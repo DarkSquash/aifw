@@ -22,7 +22,7 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 - falha parcial deixa instrução de recovery;
 - downgrade só é prometido quando testado.
 
-Aprendizado de um projeto vira default apenas por RFC/ADR, evidência em contextos diferentes e aprovação. Até lá permanece project rule ou waiver local.
+Aprendizado de um projeto vira default apenas por RFC/ADR, evidência em contextos diferentes e aprovação. Até lá permanece project rule.
 
 ## v0.1.x → v0.2.0
 
@@ -68,7 +68,7 @@ Esta versão troca o host de referência para o Claude Code e endurece a valida�
 3. No projeto, rode `aifw claude enable` para gravar os hooks e a skill `aifw-workflow`; abra uma nova sessão do Claude Code.
 4. Fixe `frameworkVersion: 0.4.0` em `aifw.yaml` e rode `aifw resolve build` e `aifw map build`.
 5. Mova a allowlist de `.aifw/permissions.yaml` (`externalServices.allowlist`) para `spec.externalAllowlist` em `aifw.yaml`. O hook só lê a do manifesto.
-6. Se `.aifw/gates.yaml` tiver gates sem `command`, configure-os ou registre um waiver (`aifw waiver add`). Para comparar, as receitas ficam em `profiles/*/gates*.yaml`.
+6. Se `.aifw/gates.yaml` tiver gates sem `command`, configure-os ou remova-os (o `aifw waiver` saiu na ADR-0047). Para comparar, as receitas ficam em `profiles/*/gates*.yaml`.
 7. Se o Charter estiver em `draft`, `intake status` deixa de dizer `complete`: revise e rode `aifw intake approve`.
 8. Antes de arquivar uma mudança ativa, rode `aifw validate --change <id> --write`. Em L2 e L3, crie os artefatos que o comando apontar como ausentes.
 9. Pare de usar `aifw handoff codex` e `aifw principle review`, que foram removidos. A extensão Pi e o pacote `aifw-pi-bridge` também saíram; remova a instalação no Pi, se existir.
