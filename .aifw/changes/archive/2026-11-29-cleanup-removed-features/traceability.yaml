@@ -1,0 +1,44 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: cleanup-removed-features
+artifacts:
+- id: DESIGN-CLEANUP-REMOVED-FEATURES
+  type: design
+  path: .aifw/changes/archive/2026-11-29-cleanup-removed-features/design.md
+  status: passed
+- id: ADR-0050
+  type: adr
+  path: docs/decisions/ADR-0050-cleanup-removed-features.md
+  status: passed
+- id: TEST-CLEANUP-REMOVED-FEATURES
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-11-29-cleanup-removed-features/evidence/tests.txt
+links:
+- from: REQ-SUBAGENTS-CASCADE
+  relation: governedBy
+  to: ADR-0050
+- from: REQ-SUBAGENTS-DELEGATION
+  relation: governedBy
+  to: ADR-0050
+- from: REQ-SUBAGENTS-INSTALL
+  relation: governedBy
+  to: ADR-0050
+- from: REQ-ASSESSOR-COMPLEXITY-PATH
+  relation: governedBy
+  to: ADR-0050
+- from: REQ-SUBAGENTS-CASCADE
+  relation: designedBy
+  to: DESIGN-CLEANUP-REMOVED-FEATURES
+- from: SCN-SUBAGENTS-CASCADE
+  relation: verifiedBy
+  to: TEST-CLEANUP-REMOVED-FEATURES
+- from: SCN-SUBAGENTS-DELEGATION
+  relation: verifiedBy
+  to: TEST-CLEANUP-REMOVED-FEATURES
+- from: SCN-SUBAGENTS-INSTALL
+  relation: verifiedBy
+  to: TEST-CLEANUP-REMOVED-FEATURES
+- from: SCN-ASSESSOR-COMPLEXITY-PATH
+  relation: verifiedBy
+  to: TEST-CLEANUP-REMOVED-FEATURES

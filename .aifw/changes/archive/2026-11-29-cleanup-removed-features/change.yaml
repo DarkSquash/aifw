@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: cleanup-removed-features
+  title: Limpar referências a recursos removidos
+  level: L3
+  createdAt: '2026-11-29T19:22:19.576Z'
+summary: Alinha Constituição §9/§13, README, Charter e specs aceitas com ADR-0047 e ADR-0048
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-11-29T19:27:57.244Z'
+  record: .aifw/changes/active/cleanup-removed-features/approval.md
+archivedAt: '2026-11-29T21:42:39.558Z'

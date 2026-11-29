@@ -103,7 +103,8 @@ def test_the_prompt_hook_waits_for_the_agent(project):
     hook = hooks["UserPromptSubmit"][0]["hooks"][0]
     assert "async" not in hook and hook["timeout"] == 60
     assert "assess judge" not in str(hooks["PreToolUse"])  # the removed judge hook is cleaned up
-    assert not any("hook " in f for f in check_project(project)["findings"])
+    # "hook <Event>" only: a bare "hook " also matches "aifw-hook is not on PATH", which depends on the machine.
+    assert not any(f.startswith("hook ") for f in check_project(project)["findings"])
 
 
 def test_there_is_no_activation_command():

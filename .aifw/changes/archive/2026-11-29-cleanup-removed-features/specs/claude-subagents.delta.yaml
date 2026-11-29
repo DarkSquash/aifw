@@ -1,0 +1,50 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: cleanup-removed-features
+capability: claude-subagents
+title: Subagentes por papel
+purpose: Delegar cada papel do trabalho ao modelo certo, com o modelo fixo na definição do subagente, sem depender de o agente lembrar de passá-lo.
+operations:
+  added: []
+  modified:
+  - id: REQ-SUBAGENTS-CASCADE
+    strength: MUST
+    statement: A skill aifw-workflow deve descrever a cascata do ADR-0048, que junta a complexidade da tarefa (L1, L2, L3) ao nível (FAST, SAFE, CRITICAL), com o Opus da conversa só orquestrando e planejando em L2 e L3, o aifw-quick (haiku) em FAST de L1 e L2, o aifw-executor (sonnet) nos demais caminhos e, em L3 CRITICAL, chamado com model opus, e o aifw-adversary seguido do aifw-qa onde o ADR manda, sem os papéis planner, lead, worker e senior.
+    scenarios:
+    - id: SCN-SUBAGENTS-CASCADE
+      given:
+      - Um projeto com aifw.yaml.
+      when:
+      - aifw claude enable roda, e a skill aifw-workflow é lida.
+      then:
+      - A skill traz a tabela de modelos por classe com os caminhos L1 FAST, L1 SAFE, L1 CRITICAL, L2 FAST, L2 SAFE, L2 CRITICAL, L3 FAST, L3 SAFE e L3 CRITICAL, cada um com quem planeja, quem executa e quem revisa.
+      - L1 não tem etapa de planejamento e a revisão é só por testes e gates; L2 e L3 são planejados pelo Opus; L3 CRITICAL manda chamar o aifw-executor com model opus.
+      - A skill não cita aifw-planner, aifw-lead, aifw-worker nem aifw-senior.
+  - id: REQ-SUBAGENTS-DELEGATION
+    strength: MUST
+    statement: O caminho entregue pelo avaliador, no registro e no JSON como L2-SAFE (no contexto, L2 SAFE), e a tabela de modelos da skill devem nomear o subagente de cada papel da cascata (aifw-quick em L1 FAST e L2 FAST, aifw-executor nos demais caminhos, aifw-adversary e aifw-qa como revisores onde a tabela manda), e a delegação por nome não deve passar model, para que valha o modelo da definição, salvo para subir, como o aifw-executor com model opus em L3 CRITICAL.
+    scenarios:
+    - id: SCN-SUBAGENTS-DELEGATION
+      given:
+      - O recurso tasks ligado e a skill aifw-workflow instalada.
+      when:
+      - O avaliador entrega um caminho como L1-FAST, L2-SAFE ou L3-CRITICAL.
+      then:
+      - O contexto traz o caminho como "L2 SAFE" (o registro e o JSON usam L2-SAFE), quem planeja, o executor (aifw-quick em L1 FAST e L2 FAST, aifw-executor nos demais, com model opus em L3 CRITICAL) e o revisor (testes e gates em L1; aifw-qa em L2 FAST, L2 SAFE e L3 FAST; aifw-adversary seguido de aifw-qa em L2 CRITICAL, L3 SAFE e L3 CRITICAL).
+      - O contexto pede o plano aprovado no chat quando o nível é CRITICAL.
+      - A skill manda delegar por subagent_type sem model e só passar model para subir.
+  - id: REQ-SUBAGENTS-INSTALL
+    strength: MUST
+    statement: O aifw claude enable deve instalar em .claude/agents os cinco subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-adversary (opus, high) e aifw-qa (sonnet, high), os revisores sem editar código, guardando antes a cópia editada, remover as cópias dos papéis aposentados aifw-planner, aifw-lead, aifw-worker e aifw-senior (guardando uma editada como .bak), e o aifw claude check deve acusar subagente ausente ou desatualizado e papel aposentado que reste.
+    scenarios:
+    - id: SCN-SUBAGENTS-INSTALL
+      given:
+      - Um projeto com aifw.yaml, sem .claude/agents, ou com uma cópia editada de aifw-executor.md e um aifw-planner.md instalado por uma versão anterior.
+      when:
+      - aifw claude enable roda, e roda de novo.
+      then:
+      - Os cinco arquivos ficam com o modelo, o esforço do papel e as ferramentas do template e o carimbo da versão; a cópia editada vai para aifw-executor.md.bak; o aifw-planner.md sai; a segunda execução não muda nada.
+      - aifw claude check acusa cada subagente ausente antes e nenhum depois, e acusa um papel aposentado que reste.
+  removed:
+  - id: REQ-SUBAGENTS-NESTING
+    reason: O ADR-0048 (item 4) aposentou o planner e o lead, os únicos subagentes que lançavam outros, e o aviso de CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH saiu do aifw claude check; nenhum subagente lança outro.

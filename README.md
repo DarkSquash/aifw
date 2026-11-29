@@ -176,7 +176,7 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 3. Impacto L0–L3 e potência cognitiva FAST/WORK/BRAIN são eixos diferentes.
 4. Toda permissão delegada a um subagente é limitada pelo teto do agente pai.
 5. Um gate obrigatório ausente é bloqueio, não aprovação implícita.
-6. Exceções expiram, têm escopo, checkpoint e aprovação.
+6. Não há exceção temporária: gate que não passa se corrige, ou muda por confirmação humana ou ADR.
 7. Um possível defeito do framework abre impasse; não autoriza o agente a mudar o framework sozinho.
 8. Autonomia no que fica registrado e é reversível; decisão humana no que sai do projeto ou não volta atrás.
 
