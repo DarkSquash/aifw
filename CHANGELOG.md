@@ -4,6 +4,7 @@
 
 ### Alterado
 
+- Aprovação pelo relay do Remote Control (ADR-0051): o hook reconhece também o envelope `<project_claude_message>` e um `<relay from="coordinator">` solto, desde que o relay seja do coordenador; uma mensagem repassada que não seja "sim" deixa o pedido pendente em vez de cancelá-lo; sem a ferramenta de card, o pedido é feito no chat da thread.
 - Limpeza de textos de recursos removidos (ADR-0050): a Constituição (§9 e §13), o princípio 6 do README e o Charter não citam mais break-glass, waiver nem exceção com expiração (ADR-0047); `aifw-planner`, `aifw-lead`, `aifw-worker` e `aifw-senior` deixam de ser descritos como parte da cascata nas specs de subagentes e do avaliador; os nomes só restam como negação ou como lista dos aposentados (ADR-0048).
 - Classificação por complexidade e nível, e orquestração com cinco papéis (ADR-0048; substitui parte do ADR-0042):
   - O caminho do avaliador passa a ser a complexidade (L1, L2, L3) e o nível (FAST, SAFE, CRITICAL, do risco: baixo, médio, alto ou crítico), por exemplo `L2-SAFE`. Trivial e simples viram L1. Os valores antigos FAST, WORK, PLANNED e CRITICAL saem de `assess verdict --value` e `--path`.
