@@ -1,6 +1,6 @@
 ---
 name: aifw-adversary
-description: Primeira etapa da revisão independente de mudanças L2/L3 do AIFW. Tenta provar que a mudança está errada e só reprova com um cenário concreto que falha. Use depois da implementação, passando só o diff, a spec, os critérios e o arquivo de revisão.
+description: Primeira etapa da revisão independente de mudanças do AIFW em L2 CRITICAL, L3 SAFE e L3 CRITICAL. Tenta provar que a mudança está errada e só reprova com um cenário concreto que falha. Use depois da implementação, passando só o diff, a spec, os critérios e o arquivo de revisão.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Write
@@ -28,4 +28,4 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a mesma seção `## Adversário` (e a linha `Resultado:`, quando houver achado provado) na resposta.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: e171f1c6f2a434be5d23b967ec973f6fbfab1d77e7cdd04c16dc955330a13b7a -->
+<!-- aifw-sha256: 0339c471ed06dbbb17f505b85b5e157c6266a5e0690ff48328467b850a2b250e -->

@@ -56,16 +56,16 @@ def test_assessor_stays_off_until_every_guard_passes(project, monkeypatch, tmp_p
 @pytest.mark.parametrize("risk", ["L0", "L3"])
 @pytest.mark.parametrize("importance", ["baixa", "crítica"])
 @pytest.mark.parametrize(
-    ("complexity", "path"),
-    [("trivial", "FAST"), ("simples", "WORK"), ("moderada", "PLANNED"), ("alta", "CRITICAL")],
+    ("complexity", "number"), [("trivial", "L1"), ("simples", "L1"), ("moderada", "L2"), ("alta", "L3")]
 )
-def test_path_rule(risk, importance, complexity, path):
-    assert path_for(risk, importance, complexity) == path
+def test_path_rule(risk, importance, complexity, number):
+    # complexity gives L1-L3, the risk gives FAST (L0) or CRITICAL (L3); importance changes nothing
+    assert path_for(risk, importance, complexity) == f"{number}-{'FAST' if risk == 'L0' else 'CRITICAL'}"
 
 
 def test_records_in_shadow_and_the_diff_sets_a_risk_floor(project):
     first = assess(project, "Corrigir texto do README", call=fake("L0", "baixa", "trivial"))
-    assert first["recorded"] and first["id"] == 1 and first["path"] == "FAST"
+    assert first["recorded"] and first["id"] == 1 and first["path"] == "L1-FAST"
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
     subprocess.run(GIT + ["add", "-A"], cwd=project, check=True)
     subprocess.run(GIT + ["commit", "-qm", "base"], cwd=project, check=True)
@@ -73,20 +73,20 @@ def test_records_in_shadow_and_the_diff_sets_a_risk_floor(project):
     (project / "src/auth/login.py").write_text("x = 1\n")
     second = assess(project, "Ajuste trivial", use_diff=True, call=fake("L0", "baixa", "trivial"))
     assert second["risk"]["value"] == "L0" and second["floor"]["level"] == "L2"
-    assert second["finalRisk"] == "L2" and second["path"] == "FAST" and second["id"] == 2
+    assert second["finalRisk"] == "L2" and second["path"] == "L1-CRITICAL" and second["id"] == 2
 
 
 def test_verdicts_feed_the_report_and_the_activation_criteria(project):
     for risk in ("L0", "L1", "L1"):
         assess(project, f"tarefa {risk}", call=fake(risk))
     record_verdicts(project, [1, 2], "human:me")
-    record_verdicts(project, [3], "human:me", value="CRITICAL", note="mexe em produção")
+    record_verdicts(project, [3], "human:me", value="L3-CRITICAL", note="mexe em produção")
     summary = report(project)["summary"]
     assert summary["judged"] == 3 and summary["agreement"] == pytest.approx(0.667, abs=0.001)
     assert summary["criticalDemoted"] == [3] and not summary["criteriaMet"]
     text = render_report(report(project))
-    assert "| 1 | tarefa L0 |" in text and "concorda" in text and "CRITICAL" in text
-    assert "Caminho CRITICAL (complexidade alta) rebaixado: 1" in text
+    assert "| 1 | tarefa L0 |" in text and "concorda" in text and "L3-CRITICAL" in text
+    assert "Complexidade L3 rebaixada: 1" in text
     with pytest.raises(AifwError):
         record_verdicts(project, [9], "human:me")
 
@@ -127,7 +127,7 @@ def test_session_start_announces_a_shadow_report_at_fifty_but_not_for_tasks(proj
     # The tasks assessor is always active (ADR-0037): its verdicts are optional and announced nowhere.
     log = project / assessment.SHADOW_LOG
     log.parent.mkdir(parents=True)
-    entry = dict(id=0, task="t", path="WORK", risk=dict(value="L1", confidence=1.0), cost=0)
+    entry = dict(id=0, task="t", path="L1-SAFE", risk=dict(value="L1", confidence=1.0), cost=0)
     log.write_text("".join(json.dumps(dict(entry, id=i)) + "\n" for i in range(1, 51)), encoding="utf-8")
     start = handle(dict(cwd=str(project), hook_event_name="SessionStart", session_id="s"))
     assert "aifw assess report" not in start["hookSpecificOutput"]["additionalContext"]
@@ -170,7 +170,7 @@ def test_each_request_is_assessed_before_the_agent(project, monkeypatch):
         assert prompt(text) is None
     assert not (project / assessment.SHADOW_LOG).exists()
     answer_text = prompt("Reescrever a busca do app com api_key=abc123 para aceitar erros de digitação")
-    assert "caminho PLANNED" in answer_text["hookSpecificOutput"]["additionalContext"]
+    assert "L2 " in answer_text["hookSpecificOutput"]["additionalContext"]
     (record,) = [json.loads(line) for line in (project / assessment.SHADOW_LOG).read_text().splitlines()]
     assert record["source"] == "prompt" and record["path"] and "abc123" not in record["task"]
     set_spec(project, assessment=dict(mode="shadow", features=["impasse"]))

@@ -168,7 +168,7 @@ def session_edit(root, payload):
         return None
     return (
         f"the approved change {', '.join(plans)} is orchestrated: delegate this edit through the cascade "
-        "(aifw-quick, aifw-executor, aifw-planner, aifw-lead or aifw-senior, ADR-0040, ADR-0042); "
+        "(aifw-quick or aifw-executor, ADR-0040, ADR-0048); "
         "only the person changes orchestration in permissions.yaml"
     )
 
@@ -812,15 +812,23 @@ def user_prompt(root, payload):
     failure only says so, and the request goes on as usual.
     """
     from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
+    from .channel import person_message
     from .context import redact
-    from .specs import record_chat_approval
+    from .specs import record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
+    asked = requested_here(root, payload)
+    # In a Claude Projects thread or Remote Control the person's words arrive inside an envelope; only the
+    # envelopes of channel.py count, never a message from another agent (ADR-0048).
+    relayed = person_message(prompt, requested_at(root, asked))
+    where = "no chat do Claude Code"
+    if relayed is not None:
+        prompt, where = relayed, "no chat do projeto (Claude Projects ou Remote Control)"
     context = []
     # only the person's own messages approve; a slash command is not an answer and leaves the request waiting
     if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt)):
         try:
-            reply = record_chat_approval(root, prompt, now(), requested_here(root, payload))
+            reply = record_chat_approval(root, prompt, now(), asked, where)
         except AifwError as error:
             context.append(f"AIFW: a aprovação não foi registrada: {error}")
         else:

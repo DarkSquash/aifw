@@ -80,7 +80,8 @@ def run_tasks(root, model, suite, call):
             expected={k: case[k] for k in got},
             got=got,
             ok=path == case["path"],
-            below=a.PATHS.index(path) < a.PATHS.index(case["path"]),
+            below=a.COMPLEXITY_LEVELS.index(a.split_path(path)[0])
+            < a.COMPLEXITY_LEVELS.index(a.split_path(case["path"])[0]),
             cost=sum(cost for _, cost in answers.values()),
         )
 

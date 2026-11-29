@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+### Alterado
+
+- Classificação por complexidade e nível, e orquestração com cinco papéis (ADR-0048; substitui parte do ADR-0042):
+  - O caminho do avaliador passa a ser a complexidade (L1, L2, L3) e o nível (FAST, SAFE, CRITICAL, do risco: baixo, médio, alto ou crítico), por exemplo `L2-SAFE`. Trivial e simples viram L1. Os valores antigos FAST, WORK, PLANNED e CRITICAL saem de `assess verdict --value` e `--path`.
+  - O agente principal (Opus) planeja só em L2 e L3 e nunca implementa. L1 delega direto. `aifw-quick` (Haiku) executa o nível FAST de L1 e L2; `aifw-executor` (Sonnet) executa o resto, em L3 CRITICAL chamado com `model: opus`.
+  - `aifw-qa` revisa todo L2 e L3; `aifw-adversary` roda antes dele em L2 CRITICAL, L3 SAFE e L3 CRITICAL; L3 FAST usa só o QA. L1 só tem testes e gates.
+  - Removidos `aifw-planner`, `aifw-lead`, `aifw-worker` e `aifw-senior` (templates, `.claude/agents`, skill, docs, `AGENTS` e testes). `aifw claude enable` apaga as cópias instaladas (uma editada vira `.bak`) e `aifw claude check` avisa se restar alguma. O aviso de `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` saiu, porque não há mais subagente que lance outro.
+  - O perfil de revisão (ADR-0046) vale só em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL.
+  - `evals/assessment/tasks-cases.yaml` usa os novos caminhos. `criticalDemoted` e `pathBelowExpected` agora medem a complexidade L3 rebaixada.
+- A aprovação do plano também vale quando a pessoa responde por uma thread do Claude Projects ou pelo Remote Control (ADR-0048):
+  - O hook `UserPromptSubmit` extrai a mensagem de um `<wake>` com `from="human" trust="principal"` e as mensagens `<cited author="user">` de um relay do coordenador enviadas depois do pedido de aprovação. Mensagens de outros agentes e o texto do coordenador continuam sem aprovar.
+  - O avaliador de tarefas também lê o pedido que chega por esse envelope.
+
 ## 0.5.0 — 2026-11-29
 
 O agente passa a trabalhar por subagentes de papel, com a mudança aprovada no chat e o caminho escolhido pelo avaliador de tarefas (ADR-0023 a ADR-0047). Quebra compatibilidade: saem `aifw waiver`, `aifw break-glass`, `aifw eval`, `aifw gates check`, `aifw route activate`, `aifw assess activate` e `aifw assess judge`; veja a migração em [docs/migrations.md](docs/migrations.md).

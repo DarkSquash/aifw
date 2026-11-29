@@ -1,6 +1,6 @@
 ---
 name: aifw-adversary
-description: Primeira etapa da revisão independente de mudanças L2/L3 do AIFW. Tenta provar que a mudança está errada e só reprova com um cenário concreto que falha. Use depois da implementação, passando só o diff, a spec, os critérios e o arquivo de revisão.
+description: Primeira etapa da revisão independente de mudanças do AIFW em L2 CRITICAL, L3 SAFE e L3 CRITICAL. Tenta provar que a mudança está errada e só reprova com um cenário concreto que falha. Use depois da implementação, passando só o diff, a spec, os critérios e o arquivo de revisão.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Write

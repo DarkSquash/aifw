@@ -548,9 +548,9 @@ options:
 usage: aifw assess verdict [-h] [--json]
                            [--feature {tasks,impasse,context,intake,traceability,decisions}]
                            --id ID [--agree]
-                           [--value {FAST,WORK,PLANNED,CRITICAL,repeat,distinct,model,keyword,right,wrong}]
-                           [--path {FAST,WORK,PLANNED,CRITICAL}] [--note NOTE]
-                           --by BY
+                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,model,keyword,right,wrong}]
+                           [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
+                           [--note NOTE] --by BY
 
 record whether you agree with shadow assessments
 
@@ -561,9 +561,9 @@ options:
                         feature
   --id ID               id
   --agree               agree
-  --value {FAST,WORK,PLANNED,CRITICAL,repeat,distinct,model,keyword,right,wrong}
+  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,model,keyword,right,wrong}
                         value
-  --path {FAST,WORK,PLANNED,CRITICAL}
+  --path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         path
   --note NOTE           note
   --by BY               by

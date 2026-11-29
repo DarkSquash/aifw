@@ -36,9 +36,24 @@ def test_the_path_reaches_the_agent_without_any_activation(project, monkeypatch)
     assert active(project)
     text = prompt(project, "Reescrever a busca do app para aceitar erros de digitação")
     context = text["hookSpecificOutput"]["additionalContext"]
-    assert "caminho CRITICAL" in context and "aifw-lead" in context and "aifw-worker" in context
+    assert "L3 CRITICAL" in context and "model: opus" in context and "aifw-adversary" in context
     assert assessment.read_lines(project / assessment.SHADOW_LOG)[-1]["mode"] == "active"
     assert prompt(project, "sim pode") is None  # short replies are not requests
+
+
+def test_a_request_from_a_project_thread_is_assessed_from_the_persons_text(project, monkeypatch):
+    use(monkeypatch)
+    wake = (
+        '<wake reason="mention" current-time="2026-11-29T18:00:00Z"><project id="c" type="project">'
+        '<thread ts="cmsg_A"><message trigger="true" from="human" trust="principal" id="cmsg_B">'
+        "Reescrever a busca do app para aceitar erros de digitação</message></thread></project></wake>"
+    )
+    context = prompt(project, wake)["hookSpecificOutput"]["additionalContext"]
+    assert "L3 CRITICAL" in context
+    record = assessment.read_lines(project / assessment.SHADOW_LOG)[-1]
+    assert record["task"].startswith("Reescrever a busca") and "<wake" not in record["task"]
+    agent = wake.replace('from="human" trust="principal"', 'from="agent" trust="relay"')
+    assert prompt(project, agent) is None
 
 
 def test_turning_the_assessment_off_turns_the_path_off(project, monkeypatch):
