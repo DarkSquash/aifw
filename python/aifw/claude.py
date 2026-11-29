@@ -68,6 +68,11 @@ def install_command(home=None):
     return dict(status="installed", skill=str(target))
 
 
+def projects_instructions():
+    """Standard text to paste into the instructions of a Claude Project that uses AIFW."""
+    return (assets() / "templates/claude/projects-instructions.md").read_text(encoding="utf-8").rstrip("\n")
+
+
 def ours(entry):
     # The removed shadow judge (ADR-0035, ADR-0037) still counts as ours, so `enable` cleans it up.
     return any(

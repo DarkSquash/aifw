@@ -49,6 +49,10 @@ Para não usar o graphify, rode `aifw claude enable --no-graphify`: vale só par
 
 Como o PreToolUse bloqueia quando falha, quem clonar um projeto habilitado precisa instalar o AIFW antes de usar o Claude Code nele. `aifw claude check` mostra o que falta: hooks, skill do projeto, `aifw-hook` no PATH, comando `/aifw` e skills obrigatórias. Também avisa quando restar um subagente aposentado em `.claude/agents/` (ADR-0048); `aifw claude enable` o remove.
 
+### Claude Projects
+
+O coordenador de um Claude Project não carrega o AIFW, então suas regras vêm das instruções do projeto. `aifw claude projects` imprime o texto padrão para colar nelas (coordenador só despacha threads; aprovação sempre dentro da thread; merge é do usuário). Edite o texto se o projeto precisar de algo a mais.
+
 ### PreToolUse
 
 `aifw-hook` aplica `.aifw/permissions.yaml` e os impasses abertos a cada ação do Claude Code. Ele nunca aprova sozinho: quando o AIFW não tem objeção, as regras de permissão do próprio Claude Code continuam valendo. Ele retorna:

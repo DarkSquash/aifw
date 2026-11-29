@@ -245,6 +245,9 @@ def create_parser():
         action="store_true",
     )
     command("claude check", "report what Claude Code still needs to run AIFW in this project")
+    command(
+        "claude projects", "print the standard instructions to paste into a Claude Project that uses AIFW"
+    )
     leaf = command("impasse open", "start tracking correction attempts for a problem")
     option(leaf, "--id", required=True)
     option(leaf, "--impact", required=True, choices=LEVELS)
@@ -620,6 +623,8 @@ def execute(args, root):
             return value, 0 if value["status"] == "pass" else 2
         if action == "claude install":
             return claude.install_command(), 0
+        if action == "claude projects":
+            return claude.projects_instructions(), 0
         return claude.enable_project(root, graphify=not args.no_graphify), 0
     if action.startswith("impasse "):
         from . import impasse
