@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: cleanup-stale-vocabulary
+  title: Limpar vocabulário antigo pós-ADR-0050
+  level: L3
+  createdAt: '2026-11-29T21:48:52.015Z'
+summary: Alinha authority.md, core.yaml, migrations.md e os REQs de revisão e da sombra ao ADR-0047/0048
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-11-29T21:52:52.563Z'
+  record: .aifw/changes/active/cleanup-stale-vocabulary/approval.md
+archivedAt: '2026-11-29T22:21:38.716Z'

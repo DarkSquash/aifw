@@ -10,7 +10,7 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 4. executar migration explícita em branch/worktree;
 5. regenerar effective policy, lock e PROJECT_MAP;
 6. atualizar schemas/templates/ADRs necessários;
-7. executar testes, conformance evals e matriz Windows/Linux;
+7. executar testes, avaliação de roteamento (`aifw route eval`) e matriz Windows/Linux;
 8. aprovar e atualizar `frameworkVersion` somente após evidência.
 
 ## Regras

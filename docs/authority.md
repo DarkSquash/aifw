@@ -43,7 +43,7 @@ Um override legítimo:
 - não enfraquece regra irrenunciável;
 - é persistido e testado.
 
-Exceção temporária não é override permanente: registre-a em ADR ou mude a regra. Mudança na Constitution/core é L3.
+Não há exceção temporária (ADR-0047): mude a regra ou registre uma ADR. Mudança na Constitution/core é L3.
 
 ## Artefatos gerados
 

@@ -1,0 +1,40 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: cleanup-stale-vocabulary
+tasks:
+- id: TASK-ADR
+  title: ADR-0052 (proposed até a aprovação, depois accepted)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  - REQ-SUBAGENTS-REVIEW-PROFILE
+  - REQ-ASSESSOR-SHADOW-METRICS
+  paths:
+  - docs/decisions/ADR-0052-cleanup-stale-vocabulary.md
+- id: TASK-SPECS
+  title: Deltas de claude-subagents e task-assessor; aplicados às specs aceitas só pelo spec sync do archive
+  status: done
+  dependsOn:
+  - TASK-ADR
+  requirementIds:
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  - REQ-SUBAGENTS-REVIEW-PROFILE
+  - REQ-ASSESSOR-SHADOW-METRICS
+  paths:
+  - .aifw/specs/current/claude-subagents.yaml
+  - .aifw/specs/current/task-assessor.yaml
+- id: TASK-TEXT
+  title: docs/authority.md, policies/core.yaml, docs/migrations.md e CHANGELOG; aifw resolve build e aifw map build se ficarem desatuais
+  status: done
+  dependsOn: []
+  requirementIds: []
+  paths:
+  - docs/authority.md
+  - policies/core.yaml
+  - docs/migrations.md
+  - CHANGELOG.md
+  - .aifw/effective-policy.json
+  - .aifw/framework.lock.yaml
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

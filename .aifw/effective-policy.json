@@ -117,7 +117,7 @@
       "id": "routing.eval-before-automation",
       "version": "2.0.0",
       "keyword": "MUST",
-      "statement": "Route models automatically only through a routing table whose conformance eval passes; delegated agents never exceed the parent's capabilities.",
+      "statement": "Route models automatically only through a routing table whose routing evaluation (`aifw route eval`) passes; delegated agents never exceed the parent's capabilities.",
       "scope": [
         "framework",
         "adapter"

@@ -1,0 +1,44 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: cleanup-stale-vocabulary
+artifacts:
+- id: DESIGN-CLEANUP-STALE-VOCABULARY
+  type: design
+  path: .aifw/changes/archive/2026-11-29-cleanup-stale-vocabulary/design.md
+  status: passed
+- id: ADR-0052
+  type: adr
+  path: docs/decisions/ADR-0052-cleanup-stale-vocabulary.md
+  status: passed
+- id: TEST-CLEANUP-STALE-VOCABULARY
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-11-29-cleanup-stale-vocabulary/evidence/tests.txt
+links:
+- from: REQ-SUBAGENTS-REVIEW-FLOW
+  relation: governedBy
+  to: ADR-0052
+- from: REQ-SUBAGENTS-REVIEW-PROFILE
+  relation: governedBy
+  to: ADR-0052
+- from: REQ-ASSESSOR-SHADOW-METRICS
+  relation: governedBy
+  to: ADR-0052
+- from: REQ-SUBAGENTS-REVIEW-FLOW
+  relation: designedBy
+  to: DESIGN-CLEANUP-STALE-VOCABULARY
+- from: SCN-SUBAGENTS-REVIEW-FLOW
+  relation: verifiedBy
+  to: TEST-CLEANUP-STALE-VOCABULARY
+- from: SCN-SUBAGENTS-REVIEW-PROFILE-GATE
+  relation: verifiedBy
+  to: TEST-CLEANUP-STALE-VOCABULARY
+- from: SCN-SUBAGENTS-REVIEW-PROFILE-MESSAGE
+  relation: verifiedBy
+  to: TEST-CLEANUP-STALE-VOCABULARY
+- from: SCN-SUBAGENTS-REVIEW-PROFILE-TEXT
+  relation: verifiedBy
+  to: TEST-CLEANUP-STALE-VOCABULARY
+- from: SCN-ASSESSOR-SHADOW-METRICS
+  relation: verifiedBy
+  to: TEST-CLEANUP-STALE-VOCABULARY
