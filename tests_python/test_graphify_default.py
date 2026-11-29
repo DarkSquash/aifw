@@ -240,3 +240,10 @@ def test_hook_without_opaque_code_key_documents_current_behavior(tmp_path, comma
     write_yaml(tmp_path / ".aifw/permissions.yaml", {k: v for k, v in policy.items() if k != "opaqueCode"})
     # Without the opaqueCode key, a plain `graphify ...` yields no decision (neither deny nor ask).
     assert decision(tmp_path, command) is None
+
+
+def test_claude_projects_prints_standard_instructions(capsys):
+    assert cli.main(["claude", "projects"]) == 0
+    out = capsys.readouterr().out
+    assert "Este projeto usa o AIFW" in out
+    assert "O merge é sempre do usuário" in out

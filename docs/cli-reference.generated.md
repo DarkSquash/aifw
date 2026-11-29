@@ -2,7 +2,7 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 55 comandos finais e suas opções.
+Esta referência contém 56 comandos finais e suas opções.
 
 ## `aifw --help`
 
@@ -704,6 +704,18 @@ options:
 usage: aifw claude check [-h] [--json]
 
 report what Claude Code still needs to run AIFW in this project
+
+options:
+  -h, --help  show this help message and exit
+  --json      emit stable machine-readable JSON
+```
+
+## `aifw claude projects`
+
+```text
+usage: aifw claude projects [-h] [--json]
+
+print the standard instructions to paste into a Claude Project that uses AIFW
 
 options:
   -h, --help  show this help message and exit
