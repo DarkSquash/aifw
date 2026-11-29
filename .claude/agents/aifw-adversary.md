@@ -27,5 +27,5 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 
 Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a mesma seção `## Adversário` (e a linha `Resultado:`, quando houver achado provado) na resposta.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: e171f1c6f2a434be5d23b967ec973f6fbfab1d77e7cdd04c16dc955330a13b7a -->

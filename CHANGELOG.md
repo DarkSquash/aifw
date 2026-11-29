@@ -1,6 +1,8 @@
 # Changelog
 
-## Não lançado
+## 0.5.0 — 2026-11-29
+
+O agente passa a trabalhar por subagentes de papel, com a mudança aprovada no chat e o caminho escolhido pelo avaliador de tarefas (ADR-0023 a ADR-0047). Quebra compatibilidade: saem `aifw waiver`, `aifw break-glass`, `aifw eval`, `aifw gates check`, `aifw route activate`, `aifw assess activate` e `aifw assess judge`; veja a migração em [docs/migrations.md](docs/migrations.md).
 
 ### Alterado
 
