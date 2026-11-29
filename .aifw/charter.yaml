@@ -16,7 +16,7 @@ scope:
   in:
   - control plane Python e CLI multiplataforma
   - Constitution, policies, profiles, schemas, templates e adapters
-  - PROJECT_MAP, gates, conformance evals, segurança e operação
+  - PROJECT_MAP, gates, avaliação de roteamento, segurança e operação
   out:
   - ativar automaticamente roteamento Luna/Terra/Sol na v0.1
   - instalar MCPs ou alterar a configuração pessoal do Pi

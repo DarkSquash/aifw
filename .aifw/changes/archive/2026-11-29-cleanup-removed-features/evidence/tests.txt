@@ -1,0 +1,6 @@
+Comando: python -m pytest tests_python/test_cascade.py tests_python/test_assessment.py tests_python/test_role_subagents.py tests_python/test_assessor_active.py -q
+
+Resultado (saída real):
+........................................................................ [ 72%]
+...........................                                              [100%]
+99 passed in 3.66s

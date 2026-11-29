@@ -6,7 +6,7 @@ purpose: Avaliar cada pedido da pessoa e, depois da ativação humana, entregar 
 requirements:
 - id: REQ-ASSESSOR-COMPLEXITY-PATH
   strength: MUST
-  statement: O caminho de execução deve vir só da complexidade (trivial L0, simples L1, moderada L2, alta L3), e o risco deve decidir a exceção de L0/L1 e a governança, sem que uma avaliação de risco alto ou crítico perca o pedido de aprovação e os revisores.
+  statement: O caminho de execução deve juntar a complexidade (trivial e simples L1, moderada L2, alta L3) ao nível, que é o risco final (baixo FAST, médio SAFE, alto ou crítico CRITICAL), num formato como L2-SAFE, e o contexto deve entregar a cascata do ADR-0048 desse caminho (quem planeja, quem executa, quem revisa, com o aifw-executor chamado com model opus em L3 CRITICAL), sem que uma avaliação de nível CRITICAL perca o pedido de aprovação do plano.
   scenarios:
   - id: SCN-ASSESSOR-COMPLEXITY-PATH
     given:
@@ -14,8 +14,9 @@ requirements:
     when:
     - O avaliador escolhe o caminho e monta o contexto do pedido.
     then:
-    - O caminho é FAST, WORK, PLANNED ou CRITICAL pela complexidade, qualquer que seja a importância.
-    - O contexto descreve a cascata do nível; com risco alto ou crítico em L0 ou L1, cita a exceção (aifw-executor ou aifw-senior sozinho) e os dois revisores; com risco alto ou crítico em qualquer nível, cita o plano aprovado no chat.
+    - O caminho tem o formato L1-FAST, L2-SAFE, L3-CRITICAL e assim por diante, pela complexidade e pelo risco, qualquer que seja a importância; os valores antigos FAST, WORK, PLANNED e CRITICAL não valem.
+    - O contexto descreve a cascata do caminho conforme o ADR-0048; em L3 CRITICAL cita o aifw-executor chamado com model opus, e nenhum caminho cita aifw-senior, aifw-planner, aifw-lead nem aifw-worker.
+    - Com nível CRITICAL, em qualquer complexidade, o contexto cita o plano aprovado no chat.
 - id: REQ-ASSESSOR-HOOK-INSTALL
   strength: MUST
   statement: O hook de pedidos deve rodar sempre em primeiro plano, porque grava a aprovação do plano e entrega o caminho antes de o agente ler a mensagem.

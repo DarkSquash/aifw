@@ -1,0 +1,53 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: cleanup-removed-features
+tasks:
+- id: TASK-NORMS
+  title: 'Constituição §9 e §13, README princípio 6 e Charter ("conformance evals" vira "avaliação de roteamento"); depois a pessoa roda aifw intake approve. Varredura feita: nenhum teste nem doc cita o título "Waivers e exceções" ou a âncora do §13; docs/authority.md linha 46 continua verdadeira'
+  status: done
+  dependsOn: []
+  requirementIds: []
+  paths:
+  - CONSTITUTION.md
+  - README.md
+  - .aifw/charter.yaml
+- id: TASK-ADR
+  title: ADR-0050 (status proposed até a aprovação, depois accepted), ligada ao ADR-0047 e ao ADR-0048
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-CASCADE
+  - REQ-SUBAGENTS-DELEGATION
+  - REQ-SUBAGENTS-INSTALL
+  - REQ-ASSESSOR-COMPLEXITY-PATH
+  paths:
+  - docs/decisions/ADR-0050-cleanup-removed-features.md
+- id: TASK-SPECS
+  title: 'Deltas de claude-subagents e task-assessor (specs/ da mudança); aplicados às specs aceitas só por aifw spec sync no archive'
+  status: done
+  dependsOn:
+  - TASK-ADR
+  requirementIds:
+  - REQ-SUBAGENTS-CASCADE
+  - REQ-SUBAGENTS-DELEGATION
+  - REQ-SUBAGENTS-INSTALL
+  - REQ-ASSESSOR-COMPLEXITY-PATH
+  - REQ-SUBAGENTS-NESTING
+  paths:
+  - .aifw/specs/current/claude-subagents.yaml
+  - .aifw/specs/current/task-assessor.yaml
+- id: TASK-CHANGELOG
+  title: Nota no CHANGELOG e conferência de testes e docs que dependam do texto alterado (tests_python/test_cascade.py, tests_python/test_assessment.py, docs/claude-code.md, docs/authority.md, PROJECT_MAP.md, .aifw/catalog.yaml se a hash da Constituição ou do Charter entrar no mapa)
+  status: done
+  dependsOn:
+  - TASK-NORMS
+  - TASK-SPECS
+  requirementIds: []
+  paths:
+  - CHANGELOG.md
+  - tests_python/test_cascade.py
+  - tests_python/test_assessment.py
+  - docs/claude-code.md
+  - docs/authority.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

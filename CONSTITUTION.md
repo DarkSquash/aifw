@@ -78,7 +78,9 @@ Segredos nunca podem aparecer em prompts, logs, commits ou respostas. Dados e fe
 
 Git local e previews podem ser autônomos quando o Charter permitir. Push, PR, escrita externa, produção, destruição e irreversibilidade exigem a política de aprovação correspondente.
 
-Subagentes nunca recebem capacidade que o agente pai não possui. Break-glass exige incidente, escopo exato, aprovação humana, expiração, evidência e revisão posterior.
+Subagentes nunca recebem capacidade que o agente pai não possui.
+
+Ação que a política manda confirmar exige confirmação humana a cada vez; não há exceção temporária.
 
 ## 10. Prevenção de impasse
 
@@ -111,9 +113,9 @@ Uma alteração de alias não muda as classes cognitivas. Subir de modelo é sem
 
 `PROJECT_MAP.md`, effective policy, locks, referências de API e outros artefatos marcados como compilados não são editados manualmente. Fontes autoritativas são alteradas e os compilados são regenerados. Drift bloqueia quando a classe da mudança o exigir.
 
-## 13. Waivers e exceções
+## 13. Exceções
 
-Exceções devem ter rule ID, justificativa, escopo mínimo, solicitante, aprovador, tempo de expiração e checkpoint. Invariantes irrenunciáveis não aceitam waiver. Expiração reativa automaticamente a regra.
+Não há waiver nem exceção temporária (ADR-0047). Gate que não passa se corrige, ou muda-se `.aifw/gates.yaml` com confirmação humana, ou registra-se uma ADR. Invariantes irrenunciáveis não se alteram assim.
 
 Preferência estética é substituível; segurança, aprovação, evidência e persistência arquitetural não são.
 

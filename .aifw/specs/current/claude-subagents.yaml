@@ -6,7 +6,7 @@ purpose: Delegar cada papel do trabalho ao modelo certo, com o modelo fixo na de
 requirements:
 - id: REQ-SUBAGENTS-CASCADE
   strength: MUST
-  statement: O aifw claude enable deve instalar os papéis da cascata, aifw-planner (sonnet, high, com Agent), aifw-lead (sonnet, medium, com Agent), aifw-worker (haiku, medium) e aifw-senior (opus, high), e a skill deve descrever a cascata de cada nível, com o Opus da conversa só orquestrando.
+  statement: A skill aifw-workflow deve descrever a cascata do ADR-0048, que junta a complexidade da tarefa (L1, L2, L3) ao nível (FAST, SAFE, CRITICAL), com o Opus da conversa só orquestrando e planejando em L2 e L3, o aifw-quick (haiku) em FAST de L1 e L2, o aifw-executor (sonnet) nos demais caminhos e, em L3 CRITICAL, chamado com model opus, e o aifw-adversary seguido do aifw-qa onde o ADR manda, sem os papéis planner, lead, worker e senior.
   scenarios:
   - id: SCN-SUBAGENTS-CASCADE
     given:
@@ -14,8 +14,9 @@ requirements:
     when:
     - aifw claude enable roda, e a skill aifw-workflow é lida.
     then:
-    - Os quatro arquivos novos ficam com o modelo, o esforço e as ferramentas do template; o planner e o lead têm Agent, o worker não; aifw claude check confere todos.
-    - A skill descreve L0 (aifw-quick sozinho), L1 (aifw-executor sozinho), L2 (aifw-planner, aifw-worker, revisores), L3 (Opus planeja, aifw-lead, aifw-worker, revisores) e a exceção de risco em L0 e L1.
+    - A skill traz a tabela de modelos por classe com os caminhos L1 FAST, L1 SAFE, L1 CRITICAL, L2 FAST, L2 SAFE, L2 CRITICAL, L3 FAST, L3 SAFE e L3 CRITICAL, cada um com quem planeja, quem executa e quem revisa.
+    - L1 não tem etapa de planejamento e a revisão é só por testes e gates; L2 e L3 são planejados pelo Opus; L3 CRITICAL manda chamar o aifw-executor com model opus.
+    - A skill não cita aifw-planner, aifw-lead, aifw-worker nem aifw-senior.
 - id: REQ-SUBAGENTS-DEFINITIONS-CONTROL
   strength: MUST
   statement: Editar as definições .claude/agents/aifw-*.md deve pedir confirmação, como a skill do AIFW, e o aifw claude enable deve continuar instalando-as sem perguntar.
@@ -29,15 +30,17 @@ requirements:
     - A edição pede confirmação; o aifw claude enable roda sem perguntar.
 - id: REQ-SUBAGENTS-DELEGATION
   strength: MUST
-  statement: O caminho entregue pelo avaliador e a tabela de modelos da skill devem nomear o subagente de cada papel da cascata (aifw-quick em L0, aifw-executor em L1, aifw-planner com aifw-worker em L2, aifw-lead com aifw-worker em L3, aifw-executor ou aifw-senior na exceção de risco), e a delegação por nome não deve passar model, para que valha o modelo da definição.
+  statement: O caminho entregue pelo avaliador, no registro e no JSON como L2-SAFE (no contexto, L2 SAFE), e a tabela de modelos da skill devem nomear o subagente de cada papel da cascata (aifw-quick em L1 FAST e L2 FAST, aifw-executor nos demais caminhos, aifw-adversary e aifw-qa como revisores onde a tabela manda), e a delegação por nome não deve passar model, para que valha o modelo da definição, salvo para subir, como o aifw-executor com model opus em L3 CRITICAL.
   scenarios:
   - id: SCN-SUBAGENTS-DELEGATION
     given:
     - O recurso tasks ligado e a skill aifw-workflow instalada.
     when:
-    - O avaliador entrega o caminho FAST, WORK, PLANNED ou CRITICAL, com risco baixo ou alto.
+    - O avaliador entrega um caminho como L1-FAST, L2-SAFE ou L3-CRITICAL.
     then:
-    - O contexto cita aifw-quick (FAST), aifw-executor (WORK), aifw-planner e aifw-worker (PLANNED) e aifw-lead e aifw-worker (CRITICAL), com aifw-adversary e aifw-qa em PLANNED e CRITICAL; com risco alto ou crítico, cita aifw-executor (FAST) ou aifw-senior (WORK) sozinho e os revisores; a skill manda delegar por subagent_type sem model e só passar model para subir.
+    - O contexto traz o caminho como "L2 SAFE" (o registro e o JSON usam L2-SAFE), quem planeja, o executor (aifw-quick em L1 FAST e L2 FAST, aifw-executor nos demais, com model opus em L3 CRITICAL) e o revisor (testes e gates em L1; aifw-qa em L2 FAST, L2 SAFE e L3 FAST; aifw-adversary seguido de aifw-qa em L2 CRITICAL, L3 SAFE e L3 CRITICAL).
+    - O contexto pede o plano aprovado no chat quando o nível é CRITICAL.
+    - A skill manda delegar por subagent_type sem model e só passar model para subir.
 - id: REQ-SUBAGENTS-EDITED-BACKUP
   strength: MUST
   statement: O aifw claude enable deve guardar a cópia anterior da skill ou de um subagente em .bak só quando ela foi editada desde a instalação, ou quando foi instalada sem hash e difere do template.
@@ -51,15 +54,16 @@ requirements:
     - A cópia intacta é trocada sem .bak; a editada e a sem hash diferente do template vão para .bak; aifw claude check passa depois.
 - id: REQ-SUBAGENTS-INSTALL
   strength: MUST
-  statement: O aifw claude enable deve instalar em .claude/agents os nove subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-planner (sonnet, high, com Agent), aifw-lead (sonnet, medium, com Agent), aifw-worker (haiku, medium), aifw-senior (opus, high), aifw-adversary (opus, high) e aifw-qa (sonnet, high), os revisores sem editar código, o worker e o senior sem a ferramenta Agent, guardando antes a cópia editada, e o aifw claude check deve acusar subagente ausente ou desatualizado.
+  statement: O aifw claude enable deve instalar em .claude/agents os cinco subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-adversary (opus, high) e aifw-qa (sonnet, high), os revisores sem editar código, guardando antes a cópia editada, remover as cópias dos papéis aposentados aifw-planner, aifw-lead, aifw-worker e aifw-senior (guardando uma editada como .bak), e o aifw claude check deve acusar subagente ausente ou desatualizado e papel aposentado que reste.
   scenarios:
   - id: SCN-SUBAGENTS-INSTALL
     given:
-    - Um projeto com aifw.yaml, sem .claude/agents, ou com uma cópia editada de aifw-executor.md.
+    - Um projeto com aifw.yaml, sem .claude/agents, ou com uma cópia editada de aifw-executor.md e um aifw-planner.md instalado por uma versão anterior.
     when:
     - aifw claude enable roda, e roda de novo.
     then:
-    - Os nove arquivos ficam com o modelo, o esforço do papel e as ferramentas do template e o carimbo da versão; a cópia editada vai para aifw-executor.md.bak; a segunda execução não muda nada; aifw claude check acusa cada subagente antes e nenhum depois.
+    - Os cinco arquivos ficam com o modelo, o esforço do papel e as ferramentas do template e o carimbo da versão; a cópia editada vai para aifw-executor.md.bak; o aifw-planner.md sai; a segunda execução não muda nada.
+    - aifw claude check acusa cada subagente ausente antes e nenhum depois, e acusa um papel aposentado que reste.
 - id: REQ-SUBAGENTS-MANDATORY-ORCHESTRATION
   strength: MUST
   statement: Com uma mudança aprovada ativa e orchestration required, o hook deve negar à sessão principal a edição de arquivos do projeto fora de .aifw/changes/active e de orchestration.sessionPaths, deixando as edições dos subagentes seguirem.
@@ -72,24 +76,6 @@ requirements:
     then:
     - A edição de python/aifw/claude.py pela sessão é negada, citando o aifw-executor e o aifw-quick; as outras seguem.
     - Sem mudança aprovada ativa, ou com orchestration mode off, a sessão edita python/aifw/claude.py sem negação.
-- id: REQ-SUBAGENTS-NESTING
-  strength: MUST
-  statement: O aifw claude check deve avisar quando CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH for um número menor que 2 no ambiente ou no env dos settings do projeto, local do projeto ou do usuário, porque o planner e o lead não conseguem lançar workers. O planner, o lead e a skill devem dizer que, sem a ferramenta Agent ou com falha ao lançar, o coordenador implementa a parte ele mesmo e avisa no resumo, sem devolver a implementação ao agente principal.
-  scenarios:
-  - id: SCN-SUBAGENTS-NESTING-CHECK
-    given:
-    - Um projeto com o Claude Code habilitado.
-    when:
-    - aifw claude check roda com a variável ausente, com 2 ou 3, com 1 no ambiente ou em cada um dos três settings, e com valores que não são inteiros positivos.
-    then:
-    - Ausente, 2 e 3 não geram aviso; 1 gera um aviso que diz onde está a variável; valores como abc e 0 e arquivos ausentes ou ilegíveis são ignorados.
-  - id: SCN-SUBAGENTS-NESTING-FALLBACK
-    given:
-    - Os templates aifw-planner e aifw-lead e a skill aifw-workflow.
-    when:
-    - O texto é lido depois de aifw claude enable.
-    then:
-    - Os três trazem o plano B de implementar a parte quando a ferramenta Agent não está disponível ou o lançamento falha, avisando no resumo.
 - id: REQ-SUBAGENTS-REVIEW-FLOW
   strength: MUST
   statement: Salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), a revisão independente de L2 e L3 deve ter duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards, cada um no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.

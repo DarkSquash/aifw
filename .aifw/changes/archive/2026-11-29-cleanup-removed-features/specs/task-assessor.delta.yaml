@@ -1,0 +1,23 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: cleanup-removed-features
+capability: task-assessor
+title: Avaliador de tarefas
+purpose: Avaliar cada pedido da pessoa e, depois da ativação humana, entregar ao agente o caminho de execução, sem nunca rebaixar a aprovação humana.
+operations:
+  added: []
+  modified:
+  - id: REQ-ASSESSOR-COMPLEXITY-PATH
+    strength: MUST
+    statement: O caminho de execução deve juntar a complexidade (trivial e simples L1, moderada L2, alta L3) ao nível, que é o risco final (baixo FAST, médio SAFE, alto ou crítico CRITICAL), num formato como L2-SAFE, e o contexto deve entregar a cascata do ADR-0048 desse caminho (quem planeja, quem executa, quem revisa, com o aifw-executor chamado com model opus em L3 CRITICAL), sem que uma avaliação de nível CRITICAL perca o pedido de aprovação do plano.
+    scenarios:
+    - id: SCN-ASSESSOR-COMPLEXITY-PATH
+      given:
+      - Avaliações com cada complexidade, combinadas com risco baixo, médio, alto e crítico e com importância baixa e crítica.
+      when:
+      - O avaliador escolhe o caminho e monta o contexto do pedido.
+      then:
+      - O caminho tem o formato L1-FAST, L2-SAFE, L3-CRITICAL e assim por diante, pela complexidade e pelo risco, qualquer que seja a importância; os valores antigos FAST, WORK, PLANNED e CRITICAL não valem.
+      - O contexto descreve a cascata do caminho conforme o ADR-0048; em L3 CRITICAL cita o aifw-executor chamado com model opus, e nenhum caminho cita aifw-senior, aifw-planner, aifw-lead nem aifw-worker.
+      - Com nível CRITICAL, em qualquer complexidade, o contexto cita o plano aprovado no chat.
+  removed: []
