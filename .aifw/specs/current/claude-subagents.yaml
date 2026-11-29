@@ -78,7 +78,7 @@ requirements:
     - Sem mudança aprovada ativa, ou com orchestration mode off, a sessão edita python/aifw/claude.py sem negação.
 - id: REQ-SUBAGENTS-REVIEW-FLOW
   strength: MUST
-  statement: A revisão independente deve seguir a cascata do ADR-0048. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 FAST, L2 SAFE e L3 FAST só o aifw-qa revisa. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
+  statement: A revisão independente deve seguir a cascata do ADR-0048. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 FAST, L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
   scenarios:
   - id: SCN-SUBAGENTS-REVIEW-FLOW
     given:
@@ -91,6 +91,7 @@ requirements:
     - Uma terceira reprovação para a revisão e leva o caso à pessoa.
     - O adversário cobre o eixo Spec e o QA o eixo Standards do code-review; nenhum dos dois tem a ferramenta Agent.
     - Em L2 FAST, L2 SAFE e L3 FAST, o contexto do avaliador cita só o aifw-qa como revisor.
+    - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
 - id: REQ-SUBAGENTS-REVIEW-PROFILE
   strength: MUST
   statement: Em L3 SAFE, a única combinação do ADR-0048 com adversário e nível abaixo de CRITICAL, o agente principal deve declarar no chat, antes de delegar e sem pedir aprovação, o perfil de revisão (completo, interface ou texto); nos perfis interface e texto só o aifw-qa revisa, conferindo primeiro que o diff cabe no perfil e fazendo também o eixo Spec, e, se o diff não couber, ele não escreve Resultado e o agente principal chama o aifw-adversary e depois o aifw-qa com perfil completo. O nível CRITICAL e a dúvida ficam no perfil completo, com os dois revisores. A skill, o aviso do avaliador e o template do aifw-qa devem dizer isso sem fixar nome de skill de front end, e nenhuma guarda do hook nem o gate independent-review passa a depender de o adversário ter rodado.

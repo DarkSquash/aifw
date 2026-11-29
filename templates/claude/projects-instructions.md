@@ -7,6 +7,10 @@ Coordenador
 
 Aprovações
 - Todo pedido de aprovação e todo plano que precise do OK do usuário é avisado no chat principal, com link para a thread.
-- O usuário responde "sim" dentro da própria thread, porque o hook do AIFW só aceita a aprovação feita lá.
+- O usuário responde "sim" dentro da thread ou no chat principal. No chat principal, o coordenador repassa à thread a mensagem do usuário citada: o hook aceita o "sim" citado pelo servidor no relay do coordenador, não o texto do próprio coordenador.
+- O toque num card do coordenador não aprova: peça que o usuário digite "sim".
 - O "sim" ao plano já autoriza commit, push da branch e abertura do PR.
 - O merge é sempre do usuário.
+
+Depois do merge
+- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull`, `uv tool install --force .` e `aifw claude enable`.
