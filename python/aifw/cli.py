@@ -7,6 +7,7 @@ import sys
 
 from . import __version__
 
+from .assessment import PATHS
 from .common import (
     FEATURES,
     AifwError,
@@ -207,10 +208,7 @@ def create_parser():
         leaf,
         "--value",
         choices=[
-            "FAST",
-            "WORK",
-            "PLANNED",
-            "CRITICAL",
+            *PATHS,
             "repeat",
             "distinct",
             "model",
@@ -219,7 +217,7 @@ def create_parser():
             "wrong",
         ],
     )
-    option(leaf, "--path", choices=["FAST", "WORK", "PLANNED", "CRITICAL"])
+    option(leaf, "--path", choices=PATHS)
     option(leaf, "--note")
     option(leaf, "--by", required=True)
     leaf = command("route explain", "explain deterministic cognitive routing")

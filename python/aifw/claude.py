@@ -3,7 +3,6 @@
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
-import json
 import os
 import re
 import shutil
@@ -46,7 +45,6 @@ def entries_for(event):
 
 REQUIRED_SKILLS = ("grilling", "grill-me", "code-review", "setup-matt-pocock-skills", "handoff")
 STAMP = "<!-- aifw-version: {} -->"
-SPAWN_DEPTH = "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"
 HASH = "<!-- aifw-sha256: {} -->"
 INSTALLED = re.compile(
     r"(?P<body>.*)\n\n<!-- aifw-version: [^\n]* -->\n<!-- aifw-sha256: (?P<hash>[0-9a-f]{64}) -->\n", re.S
@@ -57,11 +55,9 @@ AGENTS = (
     "aifw-executor",
     "aifw-adversary",
     "aifw-qa",
-    "aifw-planner",
-    "aifw-lead",
-    "aifw-worker",
-    "aifw-senior",
 )
+# Roles of the cascade before ADR-0048; `enable` removes them, keeping an edited copy as .bak.
+OBSOLETE_AGENTS = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
 
 
 def install_command(home=None):
@@ -100,6 +96,23 @@ def install_template(root, template, target):
             backup = f"{target}.bak"
     path.write_text(content, encoding="utf-8", newline="\n")
     return backup
+
+
+def remove_obsolete_agents(root):
+    """Delete the subagents ADR-0048 retired; a copy someone edited is kept as .bak. Returns the removed paths."""
+    removed = []
+    for name in OBSOLETE_AGENTS:
+        path = project_path(root, f".claude/agents/{name}.md")
+        if not path.is_file():
+            continue
+        existing = path.read_text(encoding="utf-8")
+        found = INSTALLED.fullmatch(existing)
+        untouched = found and sha256(found["body"].encode("utf-8")).hexdigest() == found["hash"]
+        if not untouched:
+            path.with_name(path.name + ".bak").write_text(existing, encoding="utf-8", newline="\n")
+        path.unlink()
+        removed.append(f".claude/agents/{name}.md")
+    return removed
 
 
 GRAPHIFY = "graphify"
@@ -183,6 +196,7 @@ def enable_project(root, graphify=True):
             )
         )
     ]
+    removed = remove_obsolete_agents(root)
     result = dict(
         status="enabled",
         hooksChanged=changed,
@@ -192,37 +206,11 @@ def enable_project(root, graphify=True):
         skillBackup=skill_backup,
         agents=[f".claude/agents/{n}.md" for n in AGENTS],
         agentBackups=agent_backups,
+        agentsRemoved=removed,
         nextAction="Open a new Claude Code session in this project so the hooks and skill load.",
     )
     result["graphify"] = enable_graphify(root) if graphify else "skipped (--no-graphify)"
     return result
-
-
-def env_value(file, name):
-    try:
-        data = json.loads(file.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
-        return None
-    env = data.get("env") if isinstance(data, dict) else None
-    return env.get(name) if isinstance(env, dict) else None
-
-
-def nesting_findings(root, home):
-    """Warn when the spawn depth is 1: the planner and lead then cannot launch workers."""
-    sources = {"environment": os.environ.get(SPAWN_DEPTH)}
-    files = [
-        root / ".claude/settings.local.json",
-        root / ".claude/settings.json",
-        home / ".claude/settings.json",
-    ]
-    for file in files:
-        sources[str(file)] = env_value(file, SPAWN_DEPTH)
-    return [
-        f"{SPAWN_DEPTH}=1 in {source}: aifw-planner and aifw-lead cannot launch aifw-worker "
-        "(they need 2 or more; Claude Code default is 3)"
-        for source, value in sources.items()
-        if re.fullmatch(r"0*1", str(value))
-    ]
 
 
 def check_project(root, home=None):
@@ -247,6 +235,9 @@ def check_project(root, home=None):
             findings.append(f"subagent {name} missing: run `aifw claude enable`")
         elif STAMP.format(__version__) not in agent.read_text(encoding="utf-8"):
             findings.append(f"subagent {name} is not from aifw {__version__}: run `aifw claude enable`")
+    for name in OBSOLETE_AGENTS:
+        if (root / f".claude/agents/{name}.md").is_file():
+            findings.append(f"subagent {name} was retired (ADR-0048): run `aifw claude enable` to remove it")
     if not shutil.which("aifw-hook"):
         findings.append("aifw-hook is not on PATH: reinstall with `uv tool install <aifw folder>`")
     command = home / ".claude/skills/aifw/SKILL.md"
@@ -259,5 +250,4 @@ def check_project(root, home=None):
         for name in REQUIRED_SKILLS
         if not (home / ".claude/skills" / name / "SKILL.md").is_file()
     ]
-    findings += nesting_findings(root, home)
     return dict(status="pass" if not findings else "warning", findings=findings)

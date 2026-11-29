@@ -1,75 +1,114 @@
-"""Cascade orchestration: the path comes from the complexity, the risk adds governance (ADR-0042)."""
+"""Cascade orchestration: complexity L1-L3 and level FAST/SAFE/CRITICAL choose the cascade (ADR-0048)."""
 
-import json
 from pathlib import Path
 
 import pytest
 import yaml
 
 from aifw import assessment
-from aifw.claude import AGENTS, check_project, enable_project
+from aifw.claude import AGENTS, OBSOLETE_AGENTS, check_project, enable_project
 from test_workflows import init
 
-CASCADE = {
-    "FAST": ("trivial", "aifw-quick (Haiku, low) planeja e executa sozinho"),
-    "WORK": ("simples", "aifw-executor (Sonnet, medium) planeja e executa sozinho"),
-    "PLANNED": ("moderada", "aifw-planner (Sonnet, high) planeja"),
-    "CRITICAL": ("alta", "o agente principal (Opus) planeja e divide entre um ou mais aifw-lead"),
-}
+COMPLEXITY = {"L1": "simples", "L2": "moderada", "L3": "alta"}
+FINAL = {"FAST": "L0", "SAFE": "L1", "CRITICAL": "L2"}
 WORDS = {"L0": "baixo", "L1": "médio", "L2": "alto", "L3": "crítico"}
+PATHS = [f"{c}-{r}" for c in COMPLEXITY for r in FINAL]
+
+# path: (planner, executor, reviewers) as the context names them
+MATRIX = {
+    "L1-FAST": ("sem etapa de planejamento", "`aifw-quick` (Haiku)", "revisão só por testes e gates"),
+    "L1-SAFE": (
+        "sem etapa de planejamento",
+        "`aifw-executor` (Sonnet) executa",
+        "revisão só por testes e gates",
+    ),
+    "L1-CRITICAL": (
+        "sem etapa de planejamento",
+        "`aifw-executor` (Sonnet) executa",
+        "revisão só por testes e gates",
+    ),
+    "L2-FAST": ("você (Opus) planeja", "`aifw-quick` (Haiku)", "`aifw-qa` revisa, sem adversário"),
+    "L2-SAFE": (
+        "você (Opus) planeja",
+        "`aifw-executor` (Sonnet) executa",
+        "`aifw-qa` revisa, sem adversário",
+    ),
+    "L2-CRITICAL": ("você (Opus) planeja", "`aifw-executor` (Sonnet) executa", "`aifw-adversary` revisa"),
+    "L3-FAST": (
+        "você (Opus) planeja",
+        "`aifw-executor` (Sonnet) executa",
+        "`aifw-qa` revisa, sem adversário",
+    ),
+    "L3-SAFE": ("você (Opus) planeja", "`aifw-executor` (Sonnet) executa", "`aifw-adversary` revisa"),
+    "L3-CRITICAL": ("você (Opus) planeja", "`model: opus`", "`aifw-adversary` revisa"),
+}
+RETIRED = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
 
 
-def context(path, final="L0", model_risk=None):
+def context(path, final=None, model_risk=None):
+    level = path.split("-")[1]
+    final = final or FINAL[level]
     return assessment.path_context(
         dict(
             status="recorded",
             risk=dict(value=model_risk or final),
             finalRisk=final,
             importance=dict(value="média"),
-            complexity=dict(value=CASCADE[path][0]),
+            complexity=dict(value=COMPLEXITY[path.split("-")[0]]),
             path=path,
         )
     )
 
 
-@pytest.mark.parametrize("path", CASCADE)
+@pytest.mark.parametrize("path", PATHS)
 def test_each_path_names_its_cascade(path):
     text = context(path)
-    assert f"caminho {path}" in text and CASCADE[path][1] in text
-    assert "O agente principal só orquestra" in text
+    complexity, level = path.split("-")
+    assert f"{complexity} {level}" in text
+    for part in MATRIX[path]:
+        assert part in text
+    assert "só orquestra e planeja" in text
+    assert not any(name in text for name in RETIRED)
 
 
-@pytest.mark.parametrize("final", ["L2", "L3"])
+@pytest.mark.parametrize("path", PATHS)
+def test_path_rule_has_one_entry_per_path(path):
+    assert assessment.PATH_RULE[path] == assessment.path_rule(path)
+    assert set(assessment.PATH_RULE) == set(PATHS)
+
+
 @pytest.mark.parametrize(
-    ("path", "alone"),
-    [
-        ("FAST", "aifw-executor (Sonnet) planeja e executa sozinho"),
-        ("WORK", "aifw-senior (Opus) planeja e executa sozinho"),
-    ],
+    ("risk", "level"), [("L0", "FAST"), ("L1", "SAFE"), ("L2", "CRITICAL"), ("L3", "CRITICAL")]
 )
-def test_high_risk_on_a_small_task_swaps_the_cascade(path, alone, final):
-    text = context(path, final)
-    assert alone in text and "aifw-adversary e aifw-qa revisam" in text and WORDS[final] in text
-    assert "sem revisor" not in text and CASCADE[path][1] not in text
+@pytest.mark.parametrize(
+    ("complexity", "number"),
+    [("trivial", "L1"), ("simples", "L1"), ("moderada", "L2"), ("alta", "L3")],
+)
+def test_path_for_joins_complexity_and_level(risk, level, complexity, number):
+    assert assessment.path_for(risk, "média", complexity) == f"{number}-{level}"
 
 
-@pytest.mark.parametrize("path", ["PLANNED", "CRITICAL"])
-def test_high_risk_keeps_the_cascade_on_larger_tasks(path):
-    assert "sozinho" not in context(path, "L3")
+@pytest.mark.parametrize("path", PATHS)
+def test_approval_follows_the_critical_level(path):
+    text = context(path)
+    assert ("aifw spec request-approval" in text) == path.endswith("CRITICAL")
 
 
-@pytest.mark.parametrize("path", CASCADE)
-@pytest.mark.parametrize("final", ["L0", "L1", "L2", "L3"])
-def test_governance_follows_the_risk(path, final):
-    text = context(path, final)
-    assert f"risco {WORDS[final]} ({final})" in text
-    assert ("aifw spec request-approval" in text) == (final in {"L2", "L3"})
-    if final in {"L0", "L1"}:
-        assert "revisam" not in text
+def test_the_adversary_runs_only_from_l2_critical_up():
+    ran = {p for p in PATHS if "`aifw-adversary`" in assessment.PATH_RULE[p]}
+    assert ran == {"L2-CRITICAL", "L3-SAFE", "L3-CRITICAL"}
+    only_qa = {p for p in PATHS if "sem adversário" in assessment.PATH_RULE[p]}
+    assert only_qa == {"L2-FAST", "L2-SAFE", "L3-FAST"}
+
+
+def test_planning_exists_only_in_l2_and_l3():
+    assert {p for p in PATHS if "planejamento" in assessment.PATH_RULE[p]} == {
+        p for p in PATHS if p.startswith("L1")
+    }
 
 
 def test_diff_raised_risk_is_shown():
-    assert "elevado pelo diff" in context("FAST", "L2", model_risk="L0")
+    assert "elevado pelo diff" in context("L2-CRITICAL", "L2", model_risk="L0")
 
 
 def meta(root, name):
@@ -77,97 +116,45 @@ def meta(root, name):
     return yaml.safe_load(text.split("---")[1])
 
 
-def test_new_templates_and_enable(tmp_path):
+def test_enable_installs_the_five_roles(tmp_path):
     init(tmp_path)
     enable_project(tmp_path)
+    assert len(AGENTS) == 5
     for name, model, effort in [
-        ("aifw-planner", "sonnet", "high"),
-        ("aifw-lead", "sonnet", "medium"),
-        ("aifw-worker", "haiku", "medium"),
-        ("aifw-senior", "opus", "high"),
+        ("aifw-explorer", "haiku", "low"),
+        ("aifw-quick", "haiku", "low"),
+        ("aifw-executor", "sonnet", "medium"),
+        ("aifw-adversary", "opus", "high"),
+        ("aifw-qa", "sonnet", "high"),
     ]:
         data = meta(tmp_path, name)
         assert (data["model"], data["effort"]) == (model, effort)
-        if name in {"aifw-planner", "aifw-lead"}:
-            assert "tools" not in data and "Agent" not in data.get("disallowedTools", "")
-        else:
-            assert data["disallowedTools"] == "Agent" and "tools" not in data
-    assert len(AGENTS) == 9
+    for name in RETIRED:
+        assert not (tmp_path / f".claude/agents/{name}.md").exists()
     assert not any("subagent" in f for f in check_project(tmp_path, tmp_path / "home")["findings"])
 
 
-SPAWN = "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"
+def test_enable_removes_the_retired_roles(tmp_path):
+    init(tmp_path)
+    agents = tmp_path / ".claude/agents"
+    agents.mkdir(parents=True)
+    for name in OBSOLETE_AGENTS:
+        (agents / f"{name}.md").write_text(f"---\nname: {name}\n---\nedited\n", encoding="utf-8")
+    home = tmp_path / "home"
+    assert sum("retired" in f for f in check_project(tmp_path, home)["findings"]) == 4
+    result = enable_project(tmp_path)
+    assert sorted(result["agentsRemoved"]) == sorted(f".claude/agents/{n}.md" for n in OBSOLETE_AGENTS)
+    for name in OBSOLETE_AGENTS:
+        assert not (agents / f"{name}.md").exists()
+        assert (agents / f"{name}.md.bak").read_text(encoding="utf-8").endswith("edited\n")
+    assert not any("retired" in f for f in check_project(tmp_path, home)["findings"])
+    assert enable_project(tmp_path)["agentsRemoved"] == []
 
 
-def spawn_findings(root, home):
-    return [f for f in check_project(root, home)["findings"] if "SPAWN_DEPTH" in f]
-
-
-def set_env(file, value):
-    file.parent.mkdir(parents=True, exist_ok=True)
-    data = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
-    data["env"] = {**data.get("env", {}), SPAWN: value}
-    file.write_text(json.dumps(data), encoding="utf-8")
-
-
-@pytest.mark.parametrize("value", [None, "2", "3"])
-def test_spawn_depth_ok_in_environment(tmp_path, monkeypatch, value):
+def test_skill_has_the_matrix_and_no_retired_role(tmp_path):
     init(tmp_path)
     enable_project(tmp_path)
-    monkeypatch.delenv(SPAWN, raising=False)
-    if value:
-        monkeypatch.setenv(SPAWN, value)
-    assert not spawn_findings(tmp_path, tmp_path / "home")
-
-
-def test_spawn_depth_one_in_environment(tmp_path, monkeypatch):
-    init(tmp_path)
-    enable_project(tmp_path)
-    monkeypatch.delenv(SPAWN, raising=False)
-    monkeypatch.setenv(SPAWN, "1")
-    findings = spawn_findings(tmp_path, tmp_path / "home")
-    assert len(findings) == 1 and "environment" in findings[0]
-
-
-@pytest.mark.parametrize(
-    "path", [".claude/settings.local.json", ".claude/settings.json", "home/.claude/settings.json"]
-)
-def test_spawn_depth_one_in_settings(tmp_path, monkeypatch, path):
-    init(tmp_path)
-    enable_project(tmp_path)
-    monkeypatch.delenv(SPAWN, raising=False)
-    file = tmp_path / path
-    set_env(file, "1")
-    findings = spawn_findings(tmp_path, tmp_path / "home")
-    assert len(findings) == 1 and str(file) in findings[0]
-
-
-@pytest.mark.parametrize("value", ["abc", "0", ""])
-def test_spawn_depth_ignored_values(tmp_path, monkeypatch, value):
-    init(tmp_path)
-    enable_project(tmp_path)
-    monkeypatch.delenv(SPAWN, raising=False)
-    monkeypatch.setenv(SPAWN, value)
-    set_env(tmp_path / ".claude/settings.local.json", value)
-    assert not spawn_findings(tmp_path, tmp_path / "home")
-
-
-def test_spawn_depth_unreadable_settings_ignored(tmp_path, monkeypatch):
-    init(tmp_path)
-    enable_project(tmp_path)
-    monkeypatch.delenv(SPAWN, raising=False)
-    (tmp_path / ".claude/settings.local.json").write_text("{nope", encoding="utf-8")
-    assert not spawn_findings(tmp_path, tmp_path / "home")
-
-
-def test_planner_lead_and_skill_carry_the_fallback(tmp_path):
-    init(tmp_path)
-    enable_project(tmp_path)
-    texts = {
-        name: (tmp_path / ".claude" / name).read_text(encoding="utf-8")
-        for name in ["agents/aifw-planner.md", "agents/aifw-lead.md", "skills/aifw-workflow/SKILL.md"]
-    }
-    for text in texts.values():
-        assert "sem worker" in text
-    for name in ["agents/aifw-planner.md", "agents/aifw-lead.md"]:
-        assert "não devolva a implementação ao agente principal" in texts[name]
+    text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    for path in PATHS:
+        assert "| " + path.replace("-", " ") + " |" in text
+    assert "model: opus" in text and not any(name in text for name in RETIRED)

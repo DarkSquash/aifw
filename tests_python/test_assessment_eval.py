@@ -55,7 +55,7 @@ def test_tasks_suite_flags_paths_below_the_answer(project):  # noqa: F811
                 risk="L3",
                 importance="alta",
                 complexity="simples",
-                path="CRITICAL",
+                path="L3-CRITICAL",
             )
         ],
     )

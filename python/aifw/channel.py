@@ -1,0 +1,80 @@
+"""The person's own words when they arrive through a Claude Projects thread or Remote Control (ADR-0048).
+
+In those sessions the prompt the hook receives is not the text the person typed but an envelope around it:
+
+- a wake, `<wake ...>... <message trigger="true" from="human" trust="principal" ...>sim</message> ...</wake>`;
+- a relay from the project's coordinator, with the person's messages copied by the server as
+  `<cited author="user" id="..." at="...">sim</cited>` before the coordinator's own `<note>`.
+
+Only those two shapes carry the person's words. Everything else that starts with a tag (reports from
+subagents, messages from other agents, hooks, background tasks) is still automatic and approves nothing,
+and so is anything a tool result or an agent's note quotes: the envelope must hold exactly one such message.
+"""
+
+from datetime import timezone
+from html import unescape
+import re
+
+from .common import AifwError, timestamp
+
+WAKE = re.compile(r"\s*<wake\s[^>]*>")
+MESSAGE_OPEN = re.compile(r"<message(?=[\s>])([^>]*)>", re.IGNORECASE)
+RELAY = re.compile(r"\s*<coordinator-relay>")
+CITED = re.compile(r"<cited(?=[\s>])([^>]*)>(.*?)</cited>", re.DOTALL)
+SESSION_CONTEXT = re.compile(r"<session-context\b.*?</session-context[^>]*>", re.DOTALL)
+ATTRIBUTE = re.compile(r'([\w-]+)="([^"]*)"')
+
+
+def attributes(text):
+    return {name: unescape(value) for name, value in ATTRIBUTE.findall(text)}
+
+
+def wake_message(prompt):
+    """The text of the one human message a wake carries, or None."""
+    if not WAKE.match(prompt):
+        return None
+    opened = list(MESSAGE_OPEN.finditer(prompt))
+    if len(opened) != 1:  # a second message tag is quoted text, not an envelope
+        return None
+    tag = attributes(opened[0].group(1))
+    if tag.get("from") != "human" or tag.get("trust") != "principal" or tag.get("trigger") != "true":
+        return None
+    start = opened[0].end()
+    end = prompt.find("</message>", start)
+    return unescape(prompt[start:end]).strip() if end != -1 else None
+
+
+def instant(value):
+    try:
+        moment = timestamp(value)
+    except AifwError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def relayed_message(prompt, after=None):
+    """The person's latest message a coordinator relay copied, sent after `after`; None without one.
+
+    Older messages ride along in a relay, so the time keeps a "sim" the person gave earlier from
+    approving a plan asked for later. Without a time to compare, nothing counts.
+    """
+    if not RELAY.match(prompt):
+        return None
+    floor = instant(after) if after else None
+    if floor is None:
+        return None
+    # The coordinator's own words (the project context and its note) are never the person's.
+    copied = SESSION_CONTEXT.sub("", prompt)
+    copied = copied.split("<note>", 1)[0]
+    found = []
+    for opening, body in CITED.findall(copied):
+        tag = attributes(opening)
+        sent = instant(tag.get("at"))
+        if tag.get("author") == "user" and tag.get("id", "").startswith("cmsg_") and sent and sent > floor:
+            found.append((sent, unescape(body).strip()))
+    return max(found, key=lambda item: item[0])[1] if found else None
+
+
+def person_message(prompt, after=None):
+    """What the person said, when the prompt is an envelope for it; None for any other prompt."""
+    return wake_message(prompt) if WAKE.match(prompt) else relayed_message(prompt, after)

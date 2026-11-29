@@ -12,7 +12,8 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "templates/claude"
 SKILL = "skills/aifw-workflow/SKILL.md"
 QA = "agents/aifw-qa.md"
 NOTICE = "Perfil de revisão interface ou texto"
-COMPLEXITY = {"FAST": "trivial", "WORK": "simples", "PLANNED": "moderada", "CRITICAL": "alta"}
+COMPLEXITY = {"L1": "simples", "L2": "moderada", "L3": "alta"}
+RISK = {"FAST": "L0", "SAFE": "L1", "CRITICAL": "L2"}
 
 
 def context(path, final):
@@ -22,7 +23,7 @@ def context(path, final):
             risk=dict(value=final),
             finalRisk=final,
             importance=dict(value="média"),
-            complexity=dict(value=COMPLEXITY[path]),
+            complexity=dict(value=COMPLEXITY[path.split("-")[0]]),
             path=path,
         )
     )
@@ -32,22 +33,20 @@ def template(name):
     return (TEMPLATES / name).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("path", ["PLANNED", "CRITICAL"])
-@pytest.mark.parametrize("final", ["L0", "L1"])
-def test_notice_on_larger_tasks_with_low_or_medium_risk(path, final):
-    assert NOTICE in context(path, final)
+def test_notice_only_where_the_adversary_runs_below_the_critical_level():
+    # ADR-0048: L3 SAFE is the one path with both reviewers and a level under CRITICAL
+    paths = [f"{c}-{r}" for c in COMPLEXITY for r in RISK]
+    assert [p for p in paths if NOTICE in context(p, RISK[p.split("-")[1]])] == ["L3-SAFE"]
 
 
-@pytest.mark.parametrize("path", ["PLANNED", "CRITICAL"])
 @pytest.mark.parametrize("final", ["L2", "L3"])
-def test_no_notice_on_high_risk(path, final):
-    assert NOTICE not in context(path, final)
+def test_no_notice_on_high_risk(final):
+    assert NOTICE not in context("L3-CRITICAL", final)
 
 
-@pytest.mark.parametrize("path", ["FAST", "WORK"])
-@pytest.mark.parametrize("final", ["L0", "L1", "L2", "L3"])
-def test_no_notice_on_small_tasks(path, final):
-    assert NOTICE not in context(path, final)
+@pytest.mark.parametrize("path", ["L1-FAST", "L1-SAFE", "L2-FAST", "L2-SAFE", "L3-FAST"])
+def test_no_notice_where_the_qa_reviews_alone_or_not_at_all(path):
+    assert NOTICE not in context(path, RISK[path.split("-")[1]])
 
 
 def test_skill_template_declares_the_profile():
@@ -55,7 +54,7 @@ def test_skill_template_declares_the_profile():
     for phrase in (
         "Perfil de revisão: completo",
         "Na dúvida",
-        "risco alto ou crítico",
+        "no nível CRITICAL",
         "devolve sem",
         "o `aifw-qa` faz os dois",
         "uma só nos perfis leves",
@@ -121,8 +120,8 @@ def test_skill_sends_the_complete_profile_back_to_the_qa():
     text = template(SKILL)
     for phrase in (
         "com `Perfil de revisão: completo` no brief",
-        "em mudança L2 ou L3 (complexidade) de risco baixo ou médio",
-        "passa só pelo `aifw-qa`",
+        "em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL",
+        "chame só o `aifw-qa`",
     ):
         assert phrase in text, phrase
 

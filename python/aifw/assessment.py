@@ -2,8 +2,9 @@
 
 Each feature asks the Decider through OpenRouter and writes its suggestion to a local log:
 
-- tasks: risk, importance and complexity of a request, turned into an execution path by a fixed rule;
-  facts from the git diff set a floor for risk that the model cannot lower.
+- tasks: risk, importance and complexity of a request, turned into an execution path by a fixed rule
+  (complexity L1/L2/L3 and level FAST/SAFE/CRITICAL, ADR-0048); facts from the git diff set a floor for
+  risk that the model cannot lower.
 - impasse: whether a new correction attempt repeats an earlier one in other words.
 
 With the tasks feature on, each request reaches the agent with its path (ADR-0036, ADR-0037). The
@@ -54,7 +55,10 @@ DOUBT_THRESHOLD = 0.1  # question a document chosen only by a shared word
 LEVELS = ["L0", "L1", "L2", "L3"]
 IMPORTANCE = ["baixa", "média", "alta", "crítica"]
 COMPLEXITY = ["trivial", "simples", "moderada", "alta"]
-PATHS = ["FAST", "WORK", "PLANNED", "CRITICAL"]
+# The execution path is the complexity (L1, L2, L3) and the level, which is the risk (ADR-0048).
+COMPLEXITY_LEVELS = ["L1", "L2", "L3"]
+RISK_LEVELS = ["FAST", "SAFE", "CRITICAL"]
+PATHS = [f"{c}-{r}" for c in COMPLEXITY_LEVELS for r in RISK_LEVELS]
 VALUES = {
     "tasks": PATHS,
     "impasse": ["repeat", "distinct"],
@@ -133,28 +137,48 @@ COVERS = dict(
         "false": "o cenário testa outra coisa, ou só uma parte irrelevante do requisito",
     },
 )
-# The path comes from the complexity alone; each one has a fixed cascade of role subagents (ADR-0042).
-PATH_RULE = {
-    "FAST": "aifw-quick (Haiku, low) planeja e executa sozinho, sem revisor",
-    "WORK": "aifw-executor (Sonnet, medium) planeja e executa sozinho, sem revisor",
-    "PLANNED": (
-        "aifw-planner (Sonnet, high) planeja; depois um ou mais aifw-worker (Haiku, medium) implementam, "
-        "o planner revisa e resume, e o agente principal chama aifw-adversary e depois aifw-qa"
-    ),
-    "CRITICAL": (
-        "o agente principal (Opus) planeja e divide entre um ou mais aifw-lead (Sonnet, medium); "
-        "cada lead quebra a sua parte para aifw-worker (Haiku, medium) e revisa, "
-        "e o agente principal chama aifw-adversary e depois aifw-qa"
-    ),
-}
-LEVEL_OF_PATH = {"FAST": "L0", "WORK": "L1", "PLANNED": "L2", "CRITICAL": "L3"}
+# Trivial and simple tasks share L1 (ADR-0048); the risk the model gives (L0-L3) becomes the level.
+COMPLEXITY_LEVEL = {"trivial": "L1", "simples": "L1", "moderada": "L2", "alta": "L3"}
+RISK_LEVEL = {"L0": "FAST", "L1": "SAFE", "L2": "CRITICAL", "L3": "CRITICAL"}
 RISK_WORD = {"L0": "baixo", "L1": "médio", "L2": "alto", "L3": "crítico"}
-# High or critical risk on a small task swaps the cascade for a lone, stronger subagent.
-EXCEPTION = {
-    "FAST": "aifw-executor (Sonnet) planeja e executa sozinho, e depois aifw-adversary e aifw-qa revisam",
-    "WORK": "aifw-senior (Opus) planeja e executa sozinho, e depois aifw-adversary e aifw-qa revisam",
-}
-# Low or medium risk on a larger task may take one reviewer; the chat declares the profile (ADR-0046).
+
+
+def split_path(path):
+    """The complexity and the level of a path such as L2-SAFE."""
+    complexity, level = path.split("-")
+    return complexity, level
+
+
+def plan_rule(complexity):
+    if complexity == "L1":
+        return "sem etapa de planejamento: delegue a tarefa inteira direto"
+    return "você (Opus) planeja e divide o trabalho em tarefas"
+
+
+def execute_rule(complexity, level):
+    if level == "FAST" and complexity != "L3":
+        return "`aifw-quick` (Haiku) executa"
+    if complexity == "L3" and level == "CRITICAL":
+        return "`aifw-executor` (Sonnet) executa, chamado com `model: opus`"
+    return "`aifw-executor` (Sonnet) executa"
+
+
+def review_rule(complexity, level):
+    if complexity == "L1":
+        return "revisão só por testes e gates"
+    if complexity == "L3" and level == "FAST" or complexity == "L2" and level != "CRITICAL":
+        return "`aifw-qa` revisa, sem adversário"
+    return "`aifw-adversary` revisa e, sem achado provado, depois `aifw-qa`"
+
+
+def path_rule(path):
+    complexity, level = split_path(path)
+    return f"{plan_rule(complexity)}; {execute_rule(complexity, level)}; {review_rule(complexity, level)}"
+
+
+# One fixed cascade per path of complexity (L1-L3) and level (FAST, SAFE, CRITICAL) (ADR-0048).
+PATH_RULE = {path: path_rule(path) for path in PATHS}
+# Where the adversary runs and the level is not CRITICAL, one reviewer may do (ADR-0046); only L3 SAFE.
 LIGHT_REVIEW = (
     "Perfil de revisão interface ou texto declarado no chat: só o aifw-qa revisa; sem declaração, os dois."
 )
@@ -229,8 +253,8 @@ def most_likely(answer, names):
 
 
 def path_for(risk, importance, complexity):
-    """The execution path: complexity alone decides it; risk and importance only add governance."""
-    return {"trivial": "FAST", "simples": "WORK", "moderada": "PLANNED"}.get(complexity, "CRITICAL")
+    """The execution path: complexity (L1-L3) and level (FAST, SAFE, CRITICAL, from the risk); importance is only logged."""
+    return f"{COMPLEXITY_LEVEL.get(complexity, 'L3')}-{RISK_LEVEL[risk]}"
 
 
 def diff_floor(root, base=None):
@@ -288,30 +312,24 @@ def path_context(result):
     if result.get("status") != "recorded":
         return f"AIFW: avaliador de tarefas indisponível ({result.get('reason')}); siga a classificação de sempre."
     path, final, risk = result["path"], result["finalRisk"], result["risk"]["value"]
+    complexity, level = split_path(path)
     raised = ", elevado pelo diff" if final != risk else ""
-    high = final in {"L2", "L3"}
-    swapped = high and path in EXCEPTION
-    rule = (
-        f"Risco {RISK_WORD[final]} em {LEVEL_OF_PATH[path]}: {EXCEPTION[path]}"
-        if swapped
-        else PATH_RULE[path]
-    )
     parts = [
-        f"AIFW, avaliador de tarefas (modo ativo): caminho {path}. "
-        f"Complexidade {LEVEL_OF_PATH[path]} ({result['complexity']['value']}), "
-        f"risco {RISK_WORD[final]} ({final}{raised}), importância {result['importance']['value']}. "
-        f"{rule}."
+        f"AIFW, avaliador de tarefas (modo ativo): {complexity} {level}. "
+        f"Complexidade {complexity} ({result['complexity']['value']}), "
+        f"nível {level} (risco {RISK_WORD[final]}, {final}{raised}), importância {result['importance']['value']}. "
+        f"{PATH_RULE[path]}."
     ]
-    if path in {"PLANNED", "CRITICAL"} and not high:
+    if complexity == "L3" and level == "SAFE":
         parts.append(LIGHT_REVIEW)
-    if high:
+    if level == "CRITICAL":
         parts.append(
             f"Risco {RISK_WORD[final]}: apresente o plano e peça a aprovação no chat "
             "(aifw spec request-approval), com spec e ADR."
         )
     parts.append(
-        "O agente principal só orquestra: delegue pelo nome do subagente. "
-        "Subir de caminho é sempre permitido, descer nunca."
+        "O agente principal (Opus) só orquestra e planeja: delegue pelo nome do subagente. "
+        "Subir de modelo é permitido, descer nunca."
     )
     return " ".join(parts)
 
@@ -657,8 +675,15 @@ def report(root, feature="tasks"):
     rows = [dict(e, suggestion=suggestion(feature, e), verdict=verdicts.get(e["id"])) for e in entries]
     judged = [r for r in rows if r["verdict"]]
     agreed = [r for r in judged if r["verdict"]["value"] == r["suggestion"]]
-    # O veredito da pessoa é de caminho, que vem da complexidade; não mede erro de risco.
-    demoted = [r for r in judged if r["verdict"]["value"] == "CRITICAL" and r["suggestion"] != "CRITICAL"]
+    # O veredito da pessoa é de caminho; só a complexidade L3 rebaixada conta, o risco tem o piso do diff.
+    demoted = [
+        r
+        for r in judged
+        if r["verdict"]["value"] in PATHS
+        and r["suggestion"] in PATHS
+        and split_path(r["verdict"]["value"])[0] == "L3"
+        and split_path(r["suggestion"])[0] != "L3"
+    ]
     agreement = len(agreed) / len(judged) if judged else 0
     ready = len(judged) >= ACTIVATION["requests"] and agreement >= ACTIVATION["agreement"] and not demoted
     return dict(
@@ -697,7 +722,7 @@ def render_report(value):
     ]
     if feature == "tasks":
         lines.append(
-            f"- Caminho CRITICAL (complexidade alta) rebaixado: {len(s['criticalDemoted'])} {s['criticalDemoted'] or ''}".rstrip()
+            f"- Complexidade L3 rebaixada: {len(s['criticalDemoted'])} {s['criticalDemoted'] or ''}".rstrip()
         )
     lines += [
         f"- Critério de ativação atingido: {'sim' if s['criteriaMet'] else 'não'}",
@@ -753,7 +778,7 @@ SHAPES = {
             r["complexity"]["value"],
             r["path"],
         ],
-        example="--value WORK",
+        example="--value L2-SAFE",
     ),
     "impasse": dict(
         title="Impasse: tentativa repetida",

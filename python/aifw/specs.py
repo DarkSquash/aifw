@@ -470,7 +470,18 @@ def person(root):
     return "human:" + (re.sub(r"\s+", "-", name) or "owner")
 
 
-def record_chat_approval(root, prompt, at, requested=lambda change_id: True):
+def requested_at(root, requested=lambda change_id: True):
+    """When the latest approval request of this chat session was made, or None without one."""
+    times = []
+    for request in (Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"):
+        if requested(request.parent.name):
+            value = (read_yaml(request) or {}).get("requestedAt")
+            if value:
+                times.append(str(value))
+    return max(times) if times else None
+
+
+def record_chat_approval(root, prompt, at, requested=lambda change_id: True, where="no chat do Claude Code"):
     """Called by the prompt hook with the person's own message, never by the agent.
 
     A pending request is consumed by the next message: an approving reply records the approval with
@@ -492,7 +503,7 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True):
     quoted = "\n".join("> " + line for line in prompt.strip().splitlines())
     record.write_text(
         f"# Aprovação — {change_id}\n\n"
-        f"- Aprovado por: {who}, no chat do Claude Code, em {at}.\n"
+        f"- Aprovado por: {who}, {where}, em {at}.\n"
         "- Gravado pelo hook `UserPromptSubmit` a partir da mensagem da pessoa (ADR-0037).\n\n"
         f"## Mensagem da pessoa, na íntegra\n\n{quoted}\n",
         encoding="utf-8",

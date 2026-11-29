@@ -12,18 +12,23 @@ Aliases não são competências garantidas e podem apontar para outros modelos e
 
 ## No Claude Code
 
-O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-workflow` distribui planejamento, execução e revisão entre os subagentes por papel que o `aifw claude enable` instala (ADR-0038), delegando pelo nome, sem passar `model`, para valer o modelo e o esforço da definição. O caminho vem da complexidade da tarefa (ADR-0042), e o agente principal só orquestra:
+O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-workflow` distribui planejamento, execução e revisão entre os subagentes por papel que o `aifw claude enable` instala (ADR-0038), delegando pelo nome, sem passar `model` (só para subir), para valer o modelo e o esforço da definição. A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). O agente principal (Opus) orquestra e planeja, nunca implementa:
 
-| Complexidade (caminho) | Planeja | Executa | Revisa |
+| Classe | Planeja | Executa | Revisa |
 | --- | --- | --- | --- |
-| L0, trivial (FAST) | `aifw-quick` (haiku) | `aifw-quick`, sozinho | testes e gates |
-| L1, simples (WORK) | `aifw-executor` (sonnet) | `aifw-executor`, sozinho | testes e gates |
-| L2, moderada (PLANNED) | `aifw-planner` (sonnet) | `aifw-worker` (haiku), um ou mais, distribuídos e revisados pelo planner | `aifw-adversary` (opus), depois `aifw-qa` (sonnet) |
-| L3, alta (CRITICAL) | agente principal (opus) | `aifw-lead` (sonnet), um ou mais, que quebram a parte para `aifw-worker` (haiku) e revisam | `aifw-adversary`, depois `aifw-qa` |
+| L1 FAST | ninguém: delega direto | `aifw-quick` (haiku) | testes e gates |
+| L1 SAFE | ninguém | `aifw-executor` (sonnet) | testes e gates |
+| L1 CRITICAL | ninguém | `aifw-executor` | testes e gates |
+| L2 FAST | agente principal (opus) | `aifw-quick` | `aifw-qa` |
+| L2 SAFE | agente principal | `aifw-executor` | `aifw-qa` |
+| L2 CRITICAL | agente principal | `aifw-executor` | `aifw-adversary` (opus), depois `aifw-qa` (sonnet) |
+| L3 FAST | agente principal | `aifw-executor` | `aifw-qa`, sem adversário |
+| L3 SAFE | agente principal | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
+| L3 CRITICAL | agente principal | `aifw-executor`, chamado com `model: opus` | `aifw-adversary`, depois `aifw-qa` |
 
-Exceção de risco: com risco alto ou crítico, L0 vai a um `aifw-executor` (sonnet) sozinho e L1 a um `aifw-senior` (opus) sozinho, seguidos dos dois revisores. Risco alto ou crítico também pede o plano aprovado no chat, spec e ADR. Subir de caminho é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L2 e L3 de risco baixo ou médio, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
+O `aifw-explorer` (haiku) faz buscas só de leitura, e o `aifw-quick` também pega tarefas simples que não exigem muita inteligência. O `aifw-planner`, o `aifw-lead`, o `aifw-worker` e o `aifw-senior` deixaram de existir (ADR-0048). Governança: o nível CRITICAL pede o plano aprovado no chat, spec e ADR, qualquer que seja a complexidade; em L1 CRITICAL não há etapa de planejamento, e o agente principal só escreve um plano curto para a aprovação. Subir de modelo é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 
-A revisão independente tem duas etapas: o `aifw-adversary` tenta provar que a mudança está errada e só reprova com um cenário concreto que falha; sem achado provado, o `aifw-qa` confere critérios, evidências e documentação. Em L2 e L3 de risco baixo ou médio, uma mudança só de interface ou só de texto, declarada no chat antes de delegar, passa só pelo `aifw-qa` (ADR-0046); risco alto ou crítico e a dúvida mantêm os dois revisores. Revisão não substitui testes e gates, que rodam em toda classe. A orquestração é obrigatória em todos os níveis (ADR-0040, ADR-0042): a sessão principal planeja (em L3) e delega, nunca implementa. Subir de modelo é permitido; L3 ou BRAIN nunca é rebaixado. Os modelos e esforços de cada subagente estão em [Claude Code](claude-code.md#modelos).
+A revisão independente tem duas etapas: o `aifw-adversary` tenta provar que a mudança está errada e só reprova com um cenário concreto que falha; sem achado provado, o `aifw-qa` confere critérios, evidências e documentação. No perfil leve de L3 SAFE, declarado no chat antes de delegar, a mudança só de interface ou só de texto passa só pelo `aifw-qa` (ADR-0046); o nível CRITICAL e a dúvida mantêm os dois revisores. Revisão não substitui testes e gates, que rodam em toda classe. A orquestração é obrigatória em todos os níveis (ADR-0040, ADR-0048): a sessão principal planeja (em L2 e L3) e delega, nunca implementa. Os modelos e esforços de cada subagente estão em [Claude Code](claude-code.md#modelos).
 
 ## Ativação
 
@@ -33,16 +38,11 @@ O roteamento fica sempre ligado (ADR-0037): `route explain` responde `executionM
 
 ## Avaliador de tarefas
 
-Com `spec.assessment.mode: shadow` em `aifw.yaml` e o recurso `tasks` ligado, cada pedido da pessoa com 5 palavras ou mais é avaliado automaticamente pelo hook `UserPromptSubmit` (ADR-0031), antes de o agente ler a mensagem; segredos reconhecidos são mascarados antes do envio. `aifw change assess --task "<pedido>"` faz o mesmo à mão. A avaliação manda três perguntas independentes ao `perplexity/pplx-decider-v1.2`, pelo OpenRouter: risco (baixo, médio, alto ou crítico; L0–L3 nos comandos do framework), importância e complexidade. Só a complexidade escolhe o caminho (ADR-0042); o risco decide a governança e a exceção:
+Com `spec.assessment.mode: shadow` em `aifw.yaml` e o recurso `tasks` ligado, cada pedido da pessoa com 5 palavras ou mais é avaliado automaticamente pelo hook `UserPromptSubmit` (ADR-0031), antes de o agente ler a mensagem; segredos reconhecidos são mascarados antes do envio. `aifw change assess --task "<pedido>"` faz o mesmo à mão. A avaliação manda três perguntas independentes ao `perplexity/pplx-decider-v1.2`, pelo OpenRouter: risco (baixo, médio, alto ou crítico; L0–L3 nos comandos do framework), importância e complexidade. A complexidade e o risco escolhem o caminho (ADR-0048); a importância só é registrada:
 
-| Caminho | Quando (complexidade) | Planeja | Executa | Revisa |
-| --- | --- | --- | --- | --- |
-| FAST | L0, trivial | `aifw-quick` (haiku) | `aifw-quick`, sozinho | testes e gates |
-| WORK | L1, simples | `aifw-executor` (sonnet) | `aifw-executor`, sozinho | testes e gates |
-| PLANNED | L2, moderada | `aifw-planner` (sonnet) | `aifw-worker` (haiku), distribuído e revisado pelo planner | `aifw-adversary`, depois `aifw-qa` |
-| CRITICAL | L3, alta | agente principal (opus) | `aifw-lead` (sonnet), que quebra a parte para `aifw-worker` | `aifw-adversary`, depois `aifw-qa` |
+O caminho é a complexidade e o nível juntos (`L2-SAFE`, `L3-CRITICAL` etc.). A complexidade vira L1 (trivial ou simples), L2 (moderada) ou L3 (alta); o nível vem do risco final: baixo (L0) é FAST, médio (L1) é SAFE, alto ou crítico (L2 e L3) é CRITICAL. A cascata de cada caminho é a tabela de [No Claude Code](#no-claude-code).
 
-- Com risco alto ou crítico em FAST, um `aifw-executor` faz sozinho; em WORK, um `aifw-senior` (opus) faz sozinho; depois, os dois revisores. Risco alto ou crítico também pede o plano aprovado no chat, spec e ADR. A importância é avaliada e registrada, mas não muda o caminho. Perfil de revisão (ADR-0046): em L2 e L3 de risco baixo ou médio, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
+- O nível CRITICAL pede o plano aprovado no chat, spec e ADR. A importância é avaliada e registrada, mas não muda o caminho. Perfil de revisão (ADR-0046): em L3 SAFE, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 
 - Com `--diff`, os fatos verificáveis do diff (autenticação, deploy, contratos, arquivos de controle) formam um piso: o risco final nunca fica abaixo dele.
 - Cada avaliação é gravada em `.aifw/assessments/shadow.jsonl`. Os outros recursos (`impasse`, `context`, `intake`, `traceability`, `decisions`) continuam em modo sombra: só registram.
@@ -53,9 +53,9 @@ Com `spec.assessment.mode: shadow` em `aifw.yaml` e o recurso `tasks` ligado, ca
 
   Sem isso, responde `unavailable` e não chama a API. Custo aproximado: US$ 0,00001 por pedido.
 - `aifw assess report` mostra as perguntas, as respostas de cada pedido e os seus vereditos.
-- `criticalDemoted` (no relatório, "Caminho CRITICAL (complexidade alta) rebaixado") e `pathBelowExpected` (no eval) medem o caminho pela complexidade, não o risco. Os nomes ficam por serem JSON público. O risco segue protegido pelo piso do diff e por `exactByStage.risk` no eval.
-- `aifw assess verdict --id 1,2 --agree --by human:<nome>`, ou `--value <caminho>`, registra se você concorda. É uma aprovação humana, rodada só no seu terminal.
+- `criticalDemoted` (no relatório, "Complexidade L3 rebaixada") e `pathBelowExpected` (no eval) medem a complexidade abaixo da esperada, não o risco. Os nomes ficam por serem JSON público. O risco segue protegido pelo piso do diff e por `exactByStage.risk` no eval.
+- `aifw assess verdict --id 1,2 --agree --by human:<nome>`, ou `--value <caminho>` (por exemplo `L2-SAFE`), registra se você concorda. É uma aprovação humana, rodada só no seu terminal.
 - **Modo ativo (ADR-0036, ADR-0037):**
-  - O recurso `tasks` é sempre ativo, sem comando de ativação: cada pedido chega ao agente com o caminho (FAST, WORK, PLANNED ou CRITICAL), que ele segue na tabela de modelos. Subir é permitido, descer nunca; a escolha do modelo não pede confirmação.
+  - O recurso `tasks` é sempre ativo, sem comando de ativação: cada pedido chega ao agente com o caminho (por exemplo L2 SAFE), que ele segue na tabela de modelos. Subir de modelo é permitido, descer nunca; a escolha do modelo não pede confirmação.
   - Se o serviço falhar, o agente só recebe um aviso e segue a classificação de sempre.
   - Para desligar, tire `tasks` de `spec.assessment.features`. Consulte o [ADR-0023](decisions/ADR-0023-task-assessor-shadow.md).
