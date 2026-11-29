@@ -13,5 +13,5 @@ Você planeja e executa sozinho uma tarefa simples (L1) de risco alto ou crític
 - Não chame revisores: o agente principal chama `aifw-adversary` e `aifw-qa` depois.
 - No fim, relate o que mudou (arquivos), o que foi verificado e como, e o que ficou pendente.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: 3c20a53849e1fe538ed4376a9ad73839bbc88c76cfb159ce513e2f830f77c9b9 -->

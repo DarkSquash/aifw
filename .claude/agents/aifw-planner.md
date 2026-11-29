@@ -12,5 +12,5 @@ Você coordena uma mudança de complexidade L2. Há dois modos, conforme o pedid
 - Não implemente as partes você mesmo enquanto puder lançar `aifw-worker` pela ferramenta Agent. Sem a ferramenta Agent, ou se o lançamento falhar, implemente a parte você mesmo, uma tarefa por vez, rode as verificações dela e avise no resumo que foi sem worker; não devolva a implementação ao agente principal. Não chame `aifw-adversary` nem `aifw-qa`: o agente principal chama.
 - Termine com um resumo curto: o que foi feito, arquivos, verificações com o resultado real (sem esconder falhas) e pendências.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: df635367db45caf997938c73b387f4dc82deb66577141afa71646312416d593a -->

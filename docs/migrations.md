@@ -78,14 +78,16 @@ Esta versão troca o host de referência para o Claude Code e endurece a valida�
 
 Nenhum arquivo é reescrito automaticamente, e os registros já arquivados continuam válidos.
 
-## v0.4.1 → próxima versão
+## v0.4.1 → v0.5.0
 
-Esta versão tira comandos e arquivos de controle de waiver e break-glass. Consulte o [CHANGELOG](../CHANGELOG.md).
+Esta versão troca a execução por subagentes de papel e tira comandos e arquivos de controle de waiver e break-glass. Consulte o [CHANGELOG](../CHANGELOG.md).
 
-1. Saem `aifw waiver`, `aifw break-glass`, `aifw eval` e `aifw gates check`, sem substituto; o argparse recusa o comando.
-2. Sai o gate `conformance`. Se o seu `.aifw/gates.yaml` o copiou das receitas, remova-o: ele chama `aifw eval`, que não existe mais.
-3. Os caminhos `.aifw/waivers/` e `.aifw/break-glass/` deixam de ser arquivos de controle. Podem ser apagados; nada os lê.
-4. A chave `breakGlass` do `.aifw/permissions.yaml` pode ficar (é ignorada) ou ser apagada.
-5. Um gate que um waiver cobria agora reprova de verdade.
-6. Grants de break-glass ativos deixam de valer no mesmo instante: o hook volta a pedir confirmação.
-7. Rode `aifw claude enable` para atualizar a skill.
+1. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`), fixe `frameworkVersion: 0.5.0` em `aifw.yaml` e rode `aifw resolve build` e `aifw map build`.
+2. Saem `aifw waiver`, `aifw break-glass`, `aifw eval` e `aifw gates check`, sem substituto; o argparse recusa o comando.
+3. Sai o gate `conformance`. Se o seu `.aifw/gates.yaml` o copiou das receitas, remova-o: ele chama `aifw eval`, que não existe mais.
+4. Os caminhos `.aifw/waivers/` e `.aifw/break-glass/` deixam de ser arquivos de controle. Podem ser apagados; nada os lê.
+5. A chave `breakGlass` do `.aifw/permissions.yaml` pode ficar (é ignorada) ou ser apagada.
+6. Um gate que um waiver cobria agora reprova de verdade.
+7. Grants de break-glass ativos deixam de valer no mesmo instante: o hook volta a pedir confirmação.
+8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
+9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.

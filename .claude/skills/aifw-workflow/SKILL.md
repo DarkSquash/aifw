@@ -127,5 +127,5 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 - `aifw impasse decide` registra a decisão humana e só roda com a confirmação do usuário. Depois da mudança aprovada, use `aifw impasse revalidate`.
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: 84f7fd75d696fb2b535b7f425db3f4cbb5f34007f2a0064289bd2fc37fe0c569 -->

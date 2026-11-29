@@ -12,5 +12,5 @@ Você planeja e executa sozinho uma tarefa simples (L1), sem revisor. Também fa
 - Rode as verificações sem esconder falhas (nada de `| tail`, `; echo` ou `|| true`) e relate o resultado real. Teste que você não rodou não conta como passando.
 - No fim, relate o que mudou (arquivos), o que foi verificado e como, e o que ficou pendente.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: a860b0ed7033ef2f73df8c627507d288e1fe89b0fcf69484a4fa3cec38c8130f -->

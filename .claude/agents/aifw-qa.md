@@ -32,5 +32,5 @@ Quando o brief declarar `Perfil de revisão: interface` ou `texto`, o adversári
 
 Acrescente ao `independent-review.md` a seção `## QA`, com cada critério e a evidência que o cobre. Termine o arquivo com uma única linha `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`, salvo na devolução por diff fora do perfil leve (item 1 de "Perfil leve"), que fica sem linha `Resultado:`. Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a seção `## QA` e a linha `Resultado:` na resposta, salvo nessa mesma devolução, em que a resposta traz só a seção `## QA`.
 
-<!-- aifw-version: 0.4.1 -->
+<!-- aifw-version: 0.5.0 -->
 <!-- aifw-sha256: b286786cd86be0e901179366b087fd40ce8658e0033d8a793394b7862b4f6ae7 -->
