@@ -4,7 +4,7 @@
 
 ### Escopo revisado
 
-Diff completo da mudança (docs/authority.md, docs/migrations.md, policies/core.yaml, .aifw/effective-policy.json, CHANGELOG.md, ADR-0051, pasta da mudança), conferido contra proposal.md (AC1–AC4), os deltas `specs/claude-subagents.delta.yaml` e `specs/task-assessor.delta.yaml`, design.md e threat-model.md. Cada frase nova dos três requisitos foi conferida contra `python/aifw/assessment.py`, `python/aifw/assessment_eval.py`, `templates/claude/agents/aifw-qa.md`, `templates/claude/agents/aifw-adversary.md`, `templates/claude/skills/aifw-workflow/SKILL.md` e os testes citados.
+Diff completo da mudança (docs/authority.md, docs/migrations.md, policies/core.yaml, .aifw/effective-policy.json, CHANGELOG.md, ADR-0052, pasta da mudança), conferido contra proposal.md (AC1–AC4), os deltas `specs/claude-subagents.delta.yaml` e `specs/task-assessor.delta.yaml`, design.md e threat-model.md. Cada frase nova dos três requisitos foi conferida contra `python/aifw/assessment.py`, `python/aifw/assessment_eval.py`, `templates/claude/agents/aifw-qa.md`, `templates/claude/agents/aifw-adversary.md`, `templates/claude/skills/aifw-workflow/SKILL.md` e os testes citados.
 
 ### Verificações feitas
 
@@ -45,9 +45,9 @@ SCN-SUBAGENTS-REVIEW-FLOW, SCN-SUBAGENTS-REVIEW-PROFILE-GATE, SCN-SUBAGENTS-REVI
 ### Documentação e artefatos
 
 - CHANGELOG: linha nova em "Alterado" cobrindo authority, regra do core, migrations e os três REQ.
-- ADR-0051: presente, `accepted`, com contexto, decisão, alternativas, consequências e rollback; ligado em `traceability.yaml` (governedBy) aos três REQ. Aprovação gravada em `approval.md`.
+- ADR-0052: presente, `accepted`, com contexto, decisão, alternativas, consequências e rollback; ligado em `traceability.yaml` (governedBy) aos três REQ. Aprovação gravada em `approval.md`.
 - `.aifw/effective-policy.json` regenerado; `.aifw/framework.lock.yaml` e `PROJECT_MAP.md` não mudam e os checks dizem atuais.
-- Ressalva menor: a regra `routing.eval-before-automation` mantém `version: 2.0.0` com o texto alterado. Nenhum doc ou check do repositório exige subir a versão e o ADR-0051 declara que ela fica (mesmo mecanismo).
+- Ressalva menor: a regra `routing.eval-before-automation` mantém `version: 2.0.0` com o texto alterado. Nenhum doc ou check do repositório exige subir a versão e o ADR-0052 declara que ela fica (mesmo mecanismo).
 
 ### Standards (principle-catalogs/ e padrões do repositório)
 

@@ -1,4 +1,4 @@
-# ADR-0051: Limpar o vocabulário antigo que restou depois do ADR-0050
+# ADR-0052: Limpar o vocabulário antigo que restou depois do ADR-0050
 
 - Status: accepted
 - Date: 2026-11-29

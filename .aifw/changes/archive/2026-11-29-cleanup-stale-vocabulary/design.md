@@ -13,7 +13,7 @@ Sobras apontadas na revisão do ADR-0050 e numa varredura (`git grep` por waiver
 
 ## Approach
 
-1. ADR-0051 e deltas (`specs/claude-subagents.delta.yaml` com 2 modified, `specs/task-assessor.delta.yaml` com 1 modified), IDs preservados.
+1. ADR-0052 e deltas (`specs/claude-subagents.delta.yaml` com 2 modified, `specs/task-assessor.delta.yaml` com 1 modified), IDs preservados.
 2. Após a aprovação, o `aifw-executor` edita `docs/authority.md`, `policies/core.yaml`, `docs/migrations.md` e `CHANGELOG.md`, e roda `aifw resolve build` e `aifw map build` se algum ficar desatual.
 3. Suíte, `spec validate/analyze`, revisão independente (adversário, depois QA), `validate --change`, `spec archive` (que faz o `spec sync`).
 

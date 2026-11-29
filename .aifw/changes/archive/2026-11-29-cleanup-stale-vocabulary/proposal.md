@@ -10,7 +10,7 @@ Terminar o alinhamento do ADR-0050: textos e specs aceitas que ainda descrevem a
 - `policies/core.yaml` (`routing.eval-before-automation`): "conformance eval" vira "routing evaluation (`aifw route eval`)"; `aifw resolve build` regenera `.aifw/effective-policy.json` e `.aifw/framework.lock.yaml`.
 - `docs/migrations.md` passo 7: "conformance evals" vira "avaliação de roteamento (`aifw route eval`)".
 - Specs aceitas por delta: `REQ-SUBAGENTS-REVIEW-FLOW`, `REQ-SUBAGENTS-REVIEW-PROFILE` (claude-subagents) e `REQ-ASSESSOR-SHADOW-METRICS` (task-assessor) passam aos caminhos L1–L3 × FAST/SAFE/CRITICAL e à cascata do ADR-0048.
-- ADR-0051 e nota no CHANGELOG.
+- ADR-0052 e nota no CHANGELOG.
 
 ## Non-goals
 

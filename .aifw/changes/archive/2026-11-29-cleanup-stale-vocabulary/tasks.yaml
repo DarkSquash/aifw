@@ -3,7 +3,7 @@ kind: ChangeTasks
 changeId: cleanup-stale-vocabulary
 tasks:
 - id: TASK-ADR
-  title: ADR-0051 (proposed até a aprovação, depois accepted)
+  title: ADR-0052 (proposed até a aprovação, depois accepted)
   status: done
   dependsOn: []
   requirementIds:
@@ -11,7 +11,7 @@ tasks:
   - REQ-SUBAGENTS-REVIEW-PROFILE
   - REQ-ASSESSOR-SHADOW-METRICS
   paths:
-  - docs/decisions/ADR-0051-cleanup-stale-vocabulary.md
+  - docs/decisions/ADR-0052-cleanup-stale-vocabulary.md
 - id: TASK-SPECS
   title: Deltas de claude-subagents e task-assessor; aplicados às specs aceitas só pelo spec sync do archive
   status: done
