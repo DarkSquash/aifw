@@ -4,6 +4,7 @@
 
 ### Alterado
 
+- Limpeza de vocabulário defasado (ADR-0051): `docs/authority.md` não cita mais exceção temporária; a regra `routing.eval-before-automation` e `docs/migrations.md` citam `aifw route eval` em vez de conformance eval; as specs REQ-SUBAGENTS-REVIEW-FLOW, REQ-SUBAGENTS-REVIEW-PROFILE e REQ-ASSESSOR-SHADOW-METRICS ficam alinhadas ao ADR-0048 (perfil leve só em L3 SAFE; `criticalDemoted` pela complexidade L3).
 - Limpeza de textos de recursos removidos (ADR-0050): a Constituição (§9 e §13), o princípio 6 do README e o Charter não citam mais break-glass, waiver nem exceção com expiração (ADR-0047); `aifw-planner`, `aifw-lead`, `aifw-worker` e `aifw-senior` deixam de ser descritos como parte da cascata nas specs de subagentes e do avaliador; os nomes só restam como negação ou como lista dos aposentados (ADR-0048).
 - Classificação por complexidade e nível, e orquestração com cinco papéis (ADR-0048; substitui parte do ADR-0042):
   - O caminho do avaliador passa a ser a complexidade (L1, L2, L3) e o nível (FAST, SAFE, CRITICAL, do risco: baixo, médio, alto ou crítico), por exemplo `L2-SAFE`. Trivial e simples viram L1. Os valores antigos FAST, WORK, PLANNED e CRITICAL saem de `assess verdict --value` e `--path`.
