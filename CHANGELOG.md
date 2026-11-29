@@ -14,6 +14,8 @@
 - A aprovação do plano também vale quando a pessoa responde por uma thread do Claude Projects ou pelo Remote Control (ADR-0048):
   - O hook `UserPromptSubmit` extrai a mensagem de um `<wake>` com `from="human" trust="principal"` e as mensagens `<cited author="user">` de um relay do coordenador enviadas depois do pedido de aprovação. Mensagens de outros agentes e o texto do coordenador continuam sem aprovar.
   - O avaliador de tarefas também lê o pedido que chega por esse envelope.
+- Em uma thread do Claude Projects, toda aprovação do AIFW sobe primeiro como card de decisão do projeto (ADR-0049):
+  - A skill `aifw-workflow` e o hook `UserPromptSubmit` passam a exigir o card para o plano e para cada confirmação; o toque no card (`Chose "<opção>" on the decision card asking ...`) é lido como a resposta da pessoa, pelo rótulo da opção.
 
 ## 0.5.0 — 2026-11-29
 

@@ -14,7 +14,10 @@ Use o núcleo Python como ferramenta de governança. O Claude executa o trabalho
 3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa. Considere `.aifw/effective-policy.json` somente após conferir sua atualidade.
 4. Para trabalho de implementação, confira `aifw intake status --json`, `aifw map check --json` e `aifw resolve check --json`. Não transforme uma consulta simples em um ciclo completo de implementação.
 
-O que exige a aprovação do usuário (ADR-0037):
+O que exige a aprovação do usuário (ADR-0037) e ADR-0049):
+
+Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card de decisão, que aparece no chat principal do projeto, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa (ADR-0049). Sem a ferramenta, pergunte no chat como de costume.
+
 - começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno. A partir daí o hook nega qualquer ferramenta até a resposta da pessoa: termine a resposta e espere, sem fazer outra pergunta. Um "sim" (ou "aprovo", "pode seguir") é registrado sozinho pelo hook `UserPromptSubmit` e aprova a mudança inteira; depois disso, não peça de novo para as alterações seguintes dela. Qualquer outra resposta cancela o pedido: ajuste o plano e peça de novo. Um comando de barra não aprova nem cancela: o pedido continua esperando;
 - instalar pacote, biblioteca, programa ou projeto novo;
 - push para a branch padrão, force push, apagar branch remota, tags, merge de PR, deploy de produção e publicar pacote;
