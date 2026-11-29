@@ -804,6 +804,14 @@ def requested_here(root, payload):
     return asked
 
 
+PROJECT_CARD_RULE = (
+    "AIFW: esta sessão é uma thread do Claude Projects (ADR-0049). Todo pedido de aprovação "
+    "(plano L2/L3 antes de `aifw spec request-approval`, e cada confirmação que a skill exige) sobe primeiro "
+    "como card de decisão do projeto (`request_decision`, ou `ask_decision`), com a opção recomendada "
+    '"Sim, aprovar ..." e a outra "Não, ajustar ...". O toque no card vale como a resposta da pessoa.'
+)
+
+
 def user_prompt(root, payload):
     """The person's message, before the agent sees it.
 
@@ -825,6 +833,8 @@ def user_prompt(root, payload):
     if relayed is not None:
         prompt, where = relayed, "no chat do projeto (Claude Projects ou Remote Control)"
     context = []
+    if relayed is not None:
+        context.append(PROJECT_CARD_RULE)
     # only the person's own messages approve; a slash command is not an answer and leaves the request waiting
     if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt)):
         try:

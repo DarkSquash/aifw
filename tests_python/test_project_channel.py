@@ -113,3 +113,41 @@ def test_a_reply_in_another_session_leaves_the_request_alone(change):  # noqa: F
     requested(change, "big")
     handle(dict(cwd=str(change), hook_event_name="UserPromptSubmit", session_id="other", prompt=wake("sim")))
     assert approval(change) is None
+
+
+def card(label, question="Aprovar o plano da mudança?"):
+    return wake(f"Chose &#34;{label}&#34; on the decision card asking &#34;{question}&#34;")
+
+
+def test_a_card_tap_yields_only_the_option_label():
+    assert channel.person_message(card("Sim, aprovar o plano")) == "Sim, aprovar o plano"
+    assert channel.person_message(card("Sim, aprovar", "Posso seguir? (não mexo em nada)")) == "Sim, aprovar"
+
+
+def test_a_card_tap_on_yes_approves_the_plan(change):  # noqa: F811
+    requested(change, "big")
+    context = say(change, card("Sim, aprovar o plano"))
+    assert approval(change) is not None and "aprovação" in context
+    record = (specs.change_dir(change, "big") / "approval.md").read_text(encoding="utf-8")
+    assert "chat do projeto" in record
+
+
+def test_a_card_tap_on_no_drops_the_request(change):  # noqa: F811
+    requested(change, "big")
+    context = say(change, card("Não, ajustar o plano"))
+    assert approval(change) is None and "não aprovou" in context
+    assert not (specs.change_dir(change, "big") / specs.APPROVAL_REQUEST).exists()
+
+
+def test_the_project_thread_gets_the_card_rule(change):  # noqa: F811
+    assert "card de decisão" in say(change, wake("sim, pode seguir"))
+    assert not say(change, "sim, pode seguir")
+
+
+def test_a_card_tap_from_another_agent_approves_nothing(change):  # noqa: F811
+    requested(change, "big")
+    say(
+        change,
+        wake("Chose &#34;Sim&#34; on the decision card asking &#34;x&#34;", sender="agent", trust="relay"),
+    )
+    assert approval(change) is None

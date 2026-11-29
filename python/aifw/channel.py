@@ -6,6 +6,9 @@ In those sessions the prompt the hook receives is not the text the person typed 
 - a relay from the project's coordinator, with the person's messages copied by the server as
   `<cited author="user" id="..." at="...">sim</cited>` before the coordinator's own `<note>`.
 
+A tap on a decision card of the project arrives in a wake as `Chose "<label>" on the decision card asking
+"<question>"`; the label is read as the person's answer (ADR-0049).
+
 Only those two shapes carry the person's words. Everything else that starts with a tag (reports from
 subagents, messages from other agents, hooks, background tasks) is still automatic and approves nothing,
 and so is anything a tool result or an agent's note quotes: the envelope must hold exactly one such message.
@@ -22,6 +25,9 @@ MESSAGE_OPEN = re.compile(r"<message(?=[\s>])([^>]*)>", re.IGNORECASE)
 RELAY = re.compile(r"\s*<coordinator-relay>")
 CITED = re.compile(r"<cited(?=[\s>])([^>]*)>(.*?)</cited>", re.DOTALL)
 SESSION_CONTEXT = re.compile(r"<session-context\b.*?</session-context[^>]*>", re.DOTALL)
+# A tap on a decision card of the project reaches the thread as a human message in this wording; only the
+# option's label is the answer, never the question the card asked (ADR-0049).
+CARD_CHOICE = re.compile(r'^Chose\s+"(.*?)"\s+on the decision card asking\s+"', re.DOTALL)
 ATTRIBUTE = re.compile(r'([\w-]+)="([^"]*)"')
 
 
@@ -41,7 +47,11 @@ def wake_message(prompt):
         return None
     start = opened[0].end()
     end = prompt.find("</message>", start)
-    return unescape(prompt[start:end]).strip() if end != -1 else None
+    if end == -1:
+        return None
+    text = unescape(prompt[start:end]).strip()
+    card = CARD_CHOICE.match(text)
+    return card.group(1).strip() if card else text
 
 
 def instant(value):
