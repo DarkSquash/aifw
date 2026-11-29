@@ -29,7 +29,6 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
 - contexto por tarefa com dependências, checagem de referências e snapshots documentais;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
-- inspeção estática da ligação entre gates e GitHub Actions, separada da execução;
 - ciclo executável de capability specs, deltas, tarefas, evidências e archive atômico;
 - analisador de rastreabilidade requisito → cenário → tarefa → teste/gate;
 - adoção brownfield em duas fases, com discovery factual, candidatos revisáveis e confirmação humana;
@@ -135,7 +134,7 @@ profiles/          capacidades e stacks opcionais
 decision-catalogs/ padrões globais comparáveis por contexto do projeto
 principle-catalogs/ princípios globais para revisão contextual
 templates/         ADR, spec, plano, contratos e operações
-evals/             casos e traces de conformidade do agente
+evals/             casos de roteamento e do avaliador de tarefas
 docs/              arquitetura, políticas e decisões
 tests_python/      testes unitários e workflows ponta a ponta
 ```
