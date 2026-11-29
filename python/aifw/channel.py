@@ -4,7 +4,10 @@ In those sessions the prompt the hook receives is not the text the person typed 
 
 - a wake, `<wake ...>... <message trigger="true" from="human" trust="principal" ...>sim</message> ...</wake>`;
 - a relay from the project's coordinator, with the person's messages copied by the server as
-  `<cited author="user" id="..." at="...">sim</cited>` before the coordinator's own `<note>`.
+  `<cited author="user" id="..." at="...">sim</cited>` before the coordinator's own `<note>`. It comes in three
+  openings: `<coordinator-relay>` (cloud), `<project_claude_message ...>` (Remote Control on the person's PC)
+  or a bare `<relay from="coordinator" ...>`; in all of them a `<relay>` tag from the coordinator must come
+  before the `<note>`, so a message from another thread or agent is no relay (ADR-0051).
 
 A tap on a decision card of the project arrives in a wake as `Chose "<label>" on the decision card asking
 "<question>"`; the label is read as the person's answer (ADR-0049).
@@ -22,7 +25,8 @@ from .common import AifwError, timestamp
 
 WAKE = re.compile(r"\s*<wake\s[^>]*>")
 MESSAGE_OPEN = re.compile(r"<message(?=[\s>])([^>]*)>", re.IGNORECASE)
-RELAY = re.compile(r"\s*<coordinator-relay>")
+RELAY = re.compile(r"\s*<(?:coordinator-relay>|project_claude_message[\s>]|relay\s)")
+RELAY_TAG = re.compile(r"<relay(?=[\s>])([^>]*)>")
 CITED = re.compile(r"<cited(?=[\s>])([^>]*)>(.*?)</cited>", re.DOTALL)
 SESSION_CONTEXT = re.compile(r"<session-context\b.*?</session-context[^>]*>", re.DOTALL)
 # A tap on a decision card of the project reaches the thread as a human message in this wording; only the
@@ -76,6 +80,9 @@ def relayed_message(prompt, after=None):
     # The coordinator's own words (the project context and its note) are never the person's.
     copied = SESSION_CONTEXT.sub("", prompt)
     copied = copied.split("<note>", 1)[0]
+    tag = RELAY_TAG.search(copied)
+    if not tag or attributes(tag.group(1)).get("from") != "coordinator":
+        return None
     found = []
     for opening, body in CITED.findall(copied):
         tag = attributes(opening)

@@ -805,10 +805,14 @@ def requested_here(root, payload):
 
 
 PROJECT_CARD_RULE = (
-    "AIFW: esta sessão é uma thread do Claude Projects (ADR-0049). Todo pedido de aprovação "
-    "(plano L2/L3 antes de `aifw spec request-approval`, e cada confirmação que a skill exige) sobe primeiro "
-    "como card de decisão do projeto (`request_decision`, ou `ask_decision`), com a opção recomendada "
-    '"Sim, aprovar ..." e a outra "Não, ajustar ...". O toque no card vale como a resposta da pessoa.'
+    "AIFW: esta sessão é uma thread do Claude Projects (ADR-0049, ADR-0051). Se a sessão tem a ferramenta de "
+    "card de decisão do projeto (`request_decision` ou `ask_decision`), todo pedido de aprovação (plano L2/L3 "
+    "antes de `aifw spec request-approval`, e cada confirmação que a skill exige) sobe primeiro como card de "
+    'decisão, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ...", e o toque vale como a '
+    "resposta da pessoa. Sem a ferramenta (thread do Remote Control), pergunte no chat da thread e o coordenador "
+    'leva o pedido ao chat principal: o "sim" vale digitado na thread ou repassado pelo coordenador com a '
+    "mensagem da pessoa citada pelo servidor. O toque num card do próprio coordenador chega só como texto dele "
+    'e não aprova nada: o coordenador deve pedir à pessoa que digite "sim".'
 )
 
 
@@ -820,14 +824,15 @@ def user_prompt(root, payload):
     failure only says so, and the request goes on as usual.
     """
     from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
-    from .channel import person_message
+    from .channel import WAKE, person_message
     from .context import redact
-    from .specs import record_chat_approval, requested_at
+    from .specs import approving, record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
     asked = requested_here(root, payload)
     # In a Claude Projects thread or Remote Control the person's words arrive inside an envelope; only the
     # envelopes of channel.py count, never a message from another agent (ADR-0048).
+    raw = prompt
     relayed = person_message(prompt, requested_at(root, asked))
     where = "no chat do Claude Code"
     if relayed is not None:
@@ -836,7 +841,10 @@ def user_prompt(root, payload):
     if relayed is not None:
         context.append(PROJECT_CARD_RULE)
     # only the person's own messages approve; a slash command is not an answer and leaves the request waiting
-    if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt)):
+    # a relayed message that is no approval may be about something else (the server attaches any message of
+    # the person), so it leaves the request alone; only a wake or typed chat cancels (ADR-0051)
+    unrelated = relayed is not None and not WAKE.match(raw) and not approving(relayed)
+    if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt) or unrelated):
         try:
             reply = record_chat_approval(root, prompt, now(), asked, where)
         except AifwError as error:

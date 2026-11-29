@@ -151,3 +151,57 @@ def test_a_card_tap_from_another_agent_approves_nothing(change):  # noqa: F811
         wake("Chose &#34;Sim&#34; on the decision card asking &#34;x&#34;", sender="agent", trust="relay"),
     )
     assert approval(change) is None
+
+
+def rc(cited_text="sim", sender="coordinator", at="2026-10-22T00:05:00Z", attached=False):
+    """The Remote Control envelope, as captured from a real session."""
+    server = (
+        "  The message below was attached by the server, not picked by the coordinator session: "
+        "it is the message the coordinator was answering when it wrote this.\n"
+        if attached
+        else ""
+    )
+    return (
+        '<project_claude_message session="session_01" thread_id="cmsg_01T">\n'
+        f'<relay from="{sender}" session="session_01" current-time="{at}">\n'
+        "  The messages below are picked by the coordinator session and not necessarily consecutive.\n"
+        f"{server}"
+        f'  <cited id="cmsg_01J9" author="user" name="Dana" at="{at}" where="timeline">\n'
+        f"      {cited_text}\n  </cited>\n"
+        "  The note below was written by the coordinator session, a Claude session, not by your user.\n"
+        '  <note>\n      "Sim" formal do usuário para o plano.\n  </note>\n'
+        "</relay>\n</project_claude_message>"
+    )
+
+
+def test_the_remote_control_envelope_yields_the_cited_message():
+    assert channel.person_message(rc(), AT) == "sim"
+    assert channel.person_message(rc(attached=True), AT) == "sim"
+    bare = rc().replace("</project_claude_message>", "")
+    bare = bare[bare.index("<relay") :]
+    assert channel.person_message(bare, AT) == "sim"
+
+
+@pytest.mark.parametrize("sender", ["thread", "agent"])
+def test_a_remote_control_envelope_not_from_the_coordinator_yields_nothing(sender):
+    assert channel.person_message(rc(sender=sender), AT) is None
+    assert channel.person_message(rc().replace("<relay ", "<other ", 1), AT) is None
+
+
+def test_a_remote_control_yes_approves_the_plan(change):  # noqa: F811
+    requested(change, "big")
+    context = say(change, rc())
+    assert approval(change) is not None and "aprovação" in context
+
+
+def test_a_relayed_answer_that_is_not_a_yes_leaves_the_request_pending(change):  # noqa: F811
+    requested(change, "big")
+    say(change, rc("o que achou do outro assunto?"))
+    assert approval(change) is None
+    assert (specs.change_dir(change, "big") / specs.APPROVAL_REQUEST).is_file()
+
+
+def test_the_card_rule_covers_threads_without_the_card_tool(change):  # noqa: F811
+    requested(change, "big")
+    context = say(change, rc("sim"))
+    assert "card de decisão" in context and "Remote Control" in context and "digite" in context
