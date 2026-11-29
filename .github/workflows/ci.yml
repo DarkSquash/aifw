@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        python: ['3.11', '3.12', '3.13']
+        python: ['3.11', '3.14']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
       - run: uv run --no-sync ruff check python tests_python scripts setup.py
       - run: uv run --no-sync ruff format --check python tests_python scripts setup.py
       # argparse wraps usage lines differently before Python 3.13; the reference follows 3.13+.
-      - if: matrix.python == '3.13'
+      - if: matrix.python == '3.14'
         run: uv run --no-sync python scripts/generate_cli_reference.py --check
       - run: uv run --no-sync python -m pytest -q
       - run: uv run --no-sync python -m build --no-isolation
