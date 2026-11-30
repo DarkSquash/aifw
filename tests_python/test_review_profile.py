@@ -57,7 +57,7 @@ def test_skill_template_declares_the_profile():
         "no nível CRITICAL",
         "devolve sem",
         "o `aifw-qa` faz os dois",
-        "uma só nos perfis leves",
+        "só pelo `aifw-qa`, que faz também o eixo Spec",
     ):
         assert phrase in text, phrase
 

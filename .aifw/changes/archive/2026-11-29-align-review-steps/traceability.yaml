@@ -1,0 +1,19 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: align-review-steps
+artifacts:
+- id: DESIGN-ALIGN-REVIEW-STEPS
+  type: design
+  path: .aifw/changes/archive/2026-11-29-align-review-steps/design.md
+  status: passed
+- id: TEST-ALIGN-REVIEW-STEPS
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-11-29-align-review-steps/evidence/tests.txt
+links:
+- from: REQ-SUBAGENTS-REVIEW-FLOW
+  relation: designedBy
+  to: DESIGN-ALIGN-REVIEW-STEPS
+- from: SCN-SUBAGENTS-REVIEW-FLOW
+  relation: verifiedBy
+  to: TEST-ALIGN-REVIEW-STEPS
