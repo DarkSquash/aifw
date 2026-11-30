@@ -1,0 +1,35 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: delegation-verdict
+artifacts:
+- id: DESIGN-DELEGATION-VERDICT
+  type: design
+  path: .aifw/changes/archive/2026-11-30-delegation-verdict/design.md
+  status: passed
+- id: ADR-0053
+  type: adr
+  path: docs/decisions/ADR-0053-delegation-verdict.md
+  status: passed
+- id: TEST-DELEGATION-VERDICT
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-11-30-delegation-verdict/evidence/tests.txt
+links:
+- from: REQ-ASSESSOR-ENVELOPE-TASK
+  relation: governedBy
+  to: ADR-0053
+- from: REQ-ASSESSOR-DELEGATION-GUARD
+  relation: governedBy
+  to: ADR-0053
+- from: REQ-ASSESSOR-DELEGATION-GUARD
+  relation: designedBy
+  to: DESIGN-DELEGATION-VERDICT
+- from: SCN-ASSESSOR-ENVELOPE-TASK
+  relation: verifiedBy
+  to: TEST-DELEGATION-VERDICT
+- from: SCN-ASSESSOR-DELEGATION-NO-VERDICT
+  relation: verifiedBy
+  to: TEST-DELEGATION-VERDICT
+- from: SCN-ASSESSOR-DELEGATION-BELOW
+  relation: verifiedBy
+  to: TEST-DELEGATION-VERDICT

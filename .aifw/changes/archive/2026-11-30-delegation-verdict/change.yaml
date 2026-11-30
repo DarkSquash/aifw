@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: delegation-verdict
+  title: Veredito do avaliador em toda tarefa e na delegação
+  level: L3
+  createdAt: '2026-11-29T22:46:29.724Z'
+summary: Avalia a mensagem inicial e os relays do coordenador nas threads do Claude Projects e barra no PreToolUse do Agent a delegação sem veredito ou abaixo da cascata (ADR-0053)
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-11-29T22:50:30.942Z'
+  record: .aifw/changes/active/delegation-verdict/approval.md
+archivedAt: '2026-11-30T00:34:58.522Z'

@@ -1,0 +1,40 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: delegation-verdict
+tasks:
+- id: TASK-ADR
+  title: ADR-0053 (proposta até a aprovação, depois aceita)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ASSESSOR-ENVELOPE-TASK
+  - REQ-ASSESSOR-DELEGATION-GUARD
+  paths:
+  - docs/decisions/ADR-0053-delegation-verdict.md
+- id: TASK-CODE
+  title: channel.task_text, veredito da sessão em user_prompt e post_tool_use, guarda delegation_gap em pre_tool_use, testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ASSESSOR-ENVELOPE-TASK
+  - REQ-ASSESSOR-DELEGATION-GUARD
+  paths:
+  - python/aifw/channel.py
+  - python/aifw/hooks.py
+  - tests_python/
+- id: TASK-DOCS
+  title: docs/claude-code.md, skill (template e cópia), CHANGELOG; spec aceita só pelo spec sync do archive; projeções se ficarem desatuais
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - docs/claude-code.md
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - CHANGELOG.md
+  - .aifw/specs/current/task-assessor.yaml
+  - .aifw/framework.lock.yaml
+  - .aifw/effective-policy.json
+  - .aifw/catalog.yaml
+  - PROJECT_MAP.md

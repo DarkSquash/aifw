@@ -78,10 +78,12 @@ def test_any_failure_reaches_the_agent_as_a_notice(project, monkeypatch, broken)
     )
 
 
-def test_delegating_to_haiku_is_the_agents_call(project, monkeypatch):
+def test_delegating_below_the_verdict_is_denied(project, monkeypatch):
     use(monkeypatch)
     prompt(project, "Reescrever a busca do app para aceitar erros de digitação")
     payload = dict(cwd=str(project), tool_name="Agent", session_id="s", tool_input=dict(model="haiku"))
+    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "deny"  # ADR-0053
+    payload["tool_input"] = dict(model="opus")
     assert handle(payload) is None
 
 

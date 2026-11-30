@@ -92,6 +92,38 @@ def relayed_message(prompt, after=None):
     return max(found, key=lambda item: item[0])[1] if found else None
 
 
+def wake_sent_at(prompt):
+    """When the wake's human message was sent (`sent-at` on the message, else on the wake), or None."""
+    if wake_message(prompt) is None:
+        return None
+    sent = attributes(MESSAGE_OPEN.search(prompt).group(1)).get("sent-at")
+    sent = sent or attributes(WAKE.match(prompt).group(0)).get("sent-at")
+    return instant(sent) if sent else None
+
+
+def task_text(prompt):
+    """The task an envelope carries, to assess it (ADR-0053); it never approves anything.
+
+    A wake gives its human message; a coordinator relay gives the person's cited messages (whatever their
+    time) and the coordinator's note, without the session context. Any other prompt gives None.
+    """
+    if WAKE.match(prompt):
+        return wake_message(prompt)
+    if not RELAY.match(prompt):
+        return None
+    copied = SESSION_CONTEXT.sub("", prompt)
+    head, _, rest = copied.partition("<note>")
+    tag = RELAY_TAG.search(head)
+    if not tag or attributes(tag.group(1)).get("from") != "coordinator":
+        return None
+    cited = CITED.findall(head)
+    parts = [unescape(body).strip() for opening, body in cited if attributes(opening).get("author") == "user"]
+    note, closed, _ = rest.partition("</note>")
+    if closed:
+        parts.append(unescape(note).strip())
+    return "\n\n".join(part for part in parts if part) or None
+
+
 def person_message(prompt, after=None):
     """What the person said, when the prompt is an envelope for it; None for any other prompt."""
     return wake_message(prompt) if WAKE.match(prompt) else relayed_message(prompt, after)

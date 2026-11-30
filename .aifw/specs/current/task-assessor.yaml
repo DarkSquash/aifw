@@ -17,6 +17,35 @@ requirements:
     - O caminho tem o formato L1-FAST, L2-SAFE, L3-CRITICAL e assim por diante, pela complexidade e pelo risco, qualquer que seja a importância; os valores antigos FAST, WORK, PLANNED e CRITICAL não valem.
     - O contexto descreve a cascata do caminho conforme o ADR-0048; em L3 CRITICAL cita o aifw-executor chamado com model opus, e nenhum caminho cita aifw-senior, aifw-planner, aifw-lead nem aifw-worker.
     - Com nível CRITICAL, em qualquer complexidade, o contexto cita o plano aprovado no chat.
+- id: REQ-ASSESSOR-DELEGATION-GUARD
+  strength: MUST
+  statement: Com o recurso tasks ligado, uma chamada Agent da sessão principal a um subagente que executa deve ser negada quando a sessão não tem veredito do avaliador, com o comando aifw change assess para registrá-lo, ou quando o executor escolhido fica abaixo da cascata do veredito (aifw-quick abaixo de aifw-executor, abaixo de model opus; o model passado vale sobre o tipo); subir é permitido, e revisores, busca, subagentes, tipos sem nível e o avaliador indisponível não são barrados.
+  scenarios:
+  - id: SCN-ASSESSOR-DELEGATION-BELOW
+    given:
+    - Vereditos L1 SAFE e L3 CRITICAL gravados na sessão.
+    when:
+    - A sessão principal delega a aifw-quick, a aifw-executor com e sem model opus, ou a um revisor.
+    then:
+    - Em L1 SAFE aifw-quick é negado e aifw-executor passa; em L3 CRITICAL aifw-executor só passa com model opus; o revisor sempre passa.
+  - id: SCN-ASSESSOR-DELEGATION-NO-VERDICT
+    given:
+    - Uma sessão sem veredito do avaliador.
+    when:
+    - A sessão principal chama Agent com aifw-quick e, depois de rodar aifw change assess, chama de novo.
+    then:
+    - A primeira chamada é negada citando aifw change assess; a segunda passa.
+- id: REQ-ASSESSOR-ENVELOPE-TASK
+  strength: MUST
+  statement: Com o recurso tasks ligado, a tarefa que chega num envelope do Claude Projects ou do Remote Control deve ser avaliada pelo seu texto, a mensagem humana do wake ou, num relay do coordenador, as mensagens citadas da pessoa e a nota do coordenador, sem o session-context, haja ou não pedido de aprovação pendente; esse texto nunca aprova nada.
+  scenarios:
+  - id: SCN-ASSESSOR-ENVELOPE-TASK
+    given:
+    - Um relay do coordenador que abre uma thread, só com a nota, e outro com uma mensagem citada da pessoa, sem aprovação pendente.
+    when:
+    - O hook de pedidos recebe cada um.
+    then:
+    - Cada um recebe o contexto do avaliador, e o texto registrado não tem tags nem o session-context.
 - id: REQ-ASSESSOR-HOOK-INSTALL
   strength: MUST
   statement: O hook de pedidos deve rodar sempre em primeiro plano, porque grava a aprovação do plano e entrega o caminho antes de o agente ler a mensagem.
