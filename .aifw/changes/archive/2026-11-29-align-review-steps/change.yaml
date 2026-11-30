@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: align-review-steps
+  title: Alinhar textos da revisão ao ADR-0048
+  level: L2
+  createdAt: '2026-11-29T22:29:27.917Z'
+summary: Skill, aifw-qa, routing e README deixam de dizer que toda revisão L2/L3 tem duas etapas; o aifw-qa faz o eixo Spec quando é o revisor único
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-11-29T22:31:52.482Z'
+  record: .aifw/changes/active/align-review-steps/approval.md
+archivedAt: '2026-11-29T22:48:02.277Z'

@@ -14,3 +14,6 @@ __pycache__/
 build/
 .ruff_cache/
 .aifw/assessments/
+
+# AIFW local files (not versioned)
+graphify-out/
