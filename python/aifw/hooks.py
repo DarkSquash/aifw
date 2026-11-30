@@ -277,6 +277,74 @@ def reviewer_change(root, payload):
     return None
 
 
+# Reviewers and search run free of the cascade; the rest is ranked by what it executes with (ADR-0053).
+FREE_AGENTS = {"aifw-explorer", "aifw-qa", "aifw-adversary", "Explore"}
+AGENT_RANK = {"aifw-quick": 1, "aifw-executor": 2}
+MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3))
+RANK_NAME = {1: "`aifw-quick`", 2: "`aifw-executor`", 3: "`aifw-executor` com `model: opus`"}
+# The aifw command itself, at the start of a command line, not a grep or a commit message that names it.
+AIFW_COMMAND = (
+    r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*(?:\S*[\\/])?"
+    r"(?:aifw(?:\.exe)?|(?:\S*[\\/])?(?:python3?|py)(?:\.exe)?\s+-m\s+aifw|uv\s+run\s+(?:python\s+-m\s+)?aifw|uvx\s+aifw)"
+)
+ASSESS_COMMAND = re.compile(AIFW_COMMAND + r"\s+change\s+assess\b", re.IGNORECASE)
+
+
+def verdict_file(root, payload):
+    return Path(root) / ".aifw/runs/verdicts" / f"{session_name(payload)}.json"
+
+
+def save_verdict(root, payload, result):
+    """The session's latest assessor verdict: the last one wins (ADR-0053)."""
+    file = verdict_file(root, payload)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    keep = {k: result.get(k) for k in ("status", "path", "id", "reason")}
+    file.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
+
+
+def required_rank(path):
+    """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it."""
+    complexity, _, level = str(path).partition("-")
+    if level == "FAST" and complexity != "L3":
+        return 1
+    return 3 if (complexity, level) == ("L3", "CRITICAL") else 2
+
+
+def delegation_gap(root, payload):
+    """Why the main session may not delegate this way: no verdict, or below its cascade (ADR-0053)."""
+    if payload.get("tool_name") not in {"Agent", "Task"} or payload.get("agent_type"):
+        return None
+    tool_input = payload.get("tool_input") or {}
+    agent, model = tool_input.get("subagent_type"), str(tool_input.get("model") or "").lower()
+    if agent in FREE_AGENTS:
+        return None
+    chosen = next((rank for name, rank in MODEL_RANK if name in model), None) or AGENT_RANK.get(agent)
+    if chosen is None:
+        return None  # no known level: it inherits the session's model
+    from . import assessment
+
+    if not assessment.active(root):
+        return None
+    try:
+        verdict = json.loads(verdict_file(root, payload).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        if assessment.blocker(assessment.settings(root)):
+            return None  # the assessor cannot answer here (no key, off): asking for a verdict would block forever
+        return (
+            "esta sessão não tem veredito do avaliador de tarefas; rode "
+            '`aifw change assess --task "<tarefa>" --diff` e delegue de novo (ADR-0053)'
+        )
+    if not isinstance(verdict, dict) or verdict.get("status") != "recorded":
+        return None  # an unavailable assessor holds nothing back
+    needed = required_rank(verdict.get("path"))
+    if chosen >= needed:
+        return None
+    return (
+        f"o veredito do avaliador é {verdict.get('path')}: delegue a {RANK_NAME[needed]} ou acima; "
+        "subir é permitido, descer nunca (ADR-0053)"
+    )
+
+
 def classify(tool_name, tool_input, allowlist, cwd=None):
     """Translate a Claude Code tool call into an AIFW action request."""
     if tool_name in EDIT_TOOLS:
@@ -430,7 +498,7 @@ def item_findings(root, policy, item, allowlist, classification):
         elif item["server"] in servers.get("ask", []):
             findings.append(("ask", f"MCP server {item['server']} requires confirmation"))
     elif kind == "delegation":
-        # Which model takes the work is the agent's call, by the model table (ADR-0037).
+        # The model may go above the assessor's cascade, never below: `delegation_gap` (ADR-0053).
         if item.get("remote"):
             # Subagents on this machine inherit these hooks; a cloud session runs outside them.
             findings.append(("ask", "delegates to a cloud session, outside this machine's AIFW hooks"))
@@ -511,11 +579,8 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     return level, [reason for _, reason in findings]
 
 
-# The command itself, at the start of a command line, not a grep or a commit message that names it.
 REQUEST_APPROVAL = re.compile(
-    r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*(?:\S*[\\/])?"
-    r"(?:aifw(?:\.exe)?|(?:\S*[\\/])?(?:python3?|py)(?:\.exe)?\s+-m\s+aifw|uv\s+run\s+(?:python\s+-m\s+)?aifw|uvx\s+aifw)"
-    r"\s+spec\s+request-approval\s+(?:-\S+\s+)*([a-z][a-z0-9-]*)",
+    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*([a-z][a-z0-9-]*)",
     re.IGNORECASE,
 )
 
@@ -554,7 +619,9 @@ def pre_tool_use(root, payload):
         )
     try:
         # A reviewer's write is denied before the policy is read, so a broken policy cannot soften it.
-        reason = reviewer_change(root, payload) or session_edit(root, payload)
+        reason = (
+            reviewer_change(root, payload) or session_edit(root, payload) or delegation_gap(root, payload)
+        )
         result = (
             ("deny", [reason])
             if reason
@@ -713,7 +780,35 @@ def streak(entries, command):
     return count
 
 
+def assessed_here(root, payload):
+    """An `aifw change assess` of the main session sets its verdict: a recorded one is saved, a failure
+    or another status counts as an unavailable assessor (so the command the denial names always unlocks),
+    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053)."""
+    try:
+        command = str((payload.get("tool_input") or {}).get("command") or "")
+        if payload.get("tool_name") not in SHELL_TOOLS or payload.get("agent_type"):
+            return
+        if not ASSESS_COMMAND.search(command):
+            return
+        response = payload.get("tool_response")
+        stdout = response.get("stdout") if isinstance(response, dict) else response
+        try:
+            result = json.loads(str(stdout or ""))
+        except ValueError:
+            result = None
+        if failed(payload):
+            result = dict(status="unavailable", reason="aifw change assess failed")
+        elif not isinstance(result, dict):
+            return
+        elif result.get("status") != "recorded":
+            result = dict(status="unavailable", reason=str(result.get("reason") or result.get("status")))
+        save_verdict(root, payload, result)
+    except Exception:  # noqa: BLE001 - a verdict that cannot be saved only leaves the guard asking for one
+        pass
+
+
 def post_tool_use(root, payload):
+    assessed_here(root, payload)
     entry = record(root, payload)
     if entry["ok"] is not False or not entry.get("verification"):
         return None
@@ -824,7 +919,7 @@ def user_prompt(root, payload):
     failure only says so, and the request goes on as usual.
     """
     from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
-    from .channel import WAKE, person_message
+    from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
     from .specs import approving, record_chat_approval, requested_at
 
@@ -833,7 +928,12 @@ def user_prompt(root, payload):
     # In a Claude Projects thread or Remote Control the person's words arrive inside an envelope; only the
     # envelopes of channel.py count, never a message from another agent (ADR-0048).
     raw = prompt
-    relayed = person_message(prompt, requested_at(root, asked))
+    pending = requested_at(root, asked)
+    relayed = person_message(prompt, pending)
+    task = relayed if relayed is not None else (task_text(raw) or prompt)
+    # a wake sent before the request was made is late: the person had not seen the plan (ADR-0053)
+    sent, floor = (wake_sent_at(raw), instant(pending)) if relayed is not None and pending else (None, None)
+    late = bool(sent and floor and sent < floor)
     where = "no chat do Claude Code"
     if relayed is not None:
         prompt, where = relayed, "no chat do projeto (Claude Projects ou Remote Control)"
@@ -844,7 +944,7 @@ def user_prompt(root, payload):
     # a relayed message that is no approval may be about something else (the server attaches any message of
     # the person), so it leaves the request alone; only a wake or typed chat cancels (ADR-0051)
     unrelated = relayed is not None and not WAKE.match(raw) and not approving(relayed)
-    if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt) or unrelated):
+    if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt) or unrelated or late):
         try:
             reply = record_chat_approval(root, prompt, now(), asked, where)
         except AifwError as error:
@@ -861,12 +961,17 @@ def user_prompt(root, payload):
                 )
     # Slash commands, short replies and automatic messages (subagent reports, other sessions) are not
     # tasks, and their text must not leave the machine.
-    if is_request(prompt) and enabled(root, "tasks"):
+    # A relay or wake with no approval pending is still a task: its text is assessed, never approves (ADR-0053).
+    if is_request(task) and enabled(root, "tasks"):
         try:
-            result = assess(root, redact(prompt)[:4000], use_diff=True, source="prompt")
+            result = assess(root, redact(task)[:4000], use_diff=True, source="prompt")
         except Exception as error:  # noqa: BLE001 - the request goes on, with the reason, whatever failed
             result = dict(status="unavailable", reason=str(error) or type(error).__name__)
         context.append(path_context(result))
+        try:
+            save_verdict(root, payload, result)
+        except OSError:  # the delegation guard then asks for `aifw change assess`
+            pass
     if not context:
         return None
     return dict(

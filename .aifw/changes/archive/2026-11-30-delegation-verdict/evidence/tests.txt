@@ -1,0 +1,28 @@
+Command: python -m pytest -q -p no:cacheprovider (worktree root, run alone)
+Date: 2026-11-29
+Result: 2909 passed in 102.61s (0:01:42)  (round 2, after the adversary's finding 2; round 1 was 2902, round 0 2898)
+
+New: tests_python/test_delegation_verdict.py (32 tests)
+- SCN-ASSESSOR-ENVELOPE-TASK: test_the_task_text_of_an_envelope,
+  test_a_relay_that_opens_a_thread_is_assessed_from_the_note,
+  test_a_relay_with_the_persons_message_is_assessed_without_the_session_context
+- SCN-ASSESSOR-DELEGATION-NO-VERDICT: test_a_delegation_without_a_verdict_is_denied_until_assess_runs
+- SCN-ASSESSOR-DELEGATION-BELOW: test_l1_safe_needs_the_executor[*], test_l3_critical_needs_opus[*],
+  test_subagents_and_tasks_off_are_not_held, test_an_unavailable_assessor_does_not_hold_the_delegation
+- Unavailable assessor never blocks (round 1, evidence/independent-review-1.md finding 1):
+  test_a_failed_assess_unlocks_the_delegation (the adversary's probe, ported),
+  test_an_assess_that_records_nothing_is_unavailable (JSON status unavailable),
+  test_no_verdict_and_no_key_does_not_hold_the_delegation
+- Only the command itself counts; success without JSON keeps the verdict (round 2,
+  evidence/independent-review-2.md finding 2 and caveat 1):
+  test_a_command_without_a_verdict_keeps_the_saved_one[*] (grep, git log --grep, git commit -m,
+  aifw change assess --help: the probe3 cases plus a commit message; an L3-CRITICAL verdict stays and
+  aifw-quick is still denied),
+  test_the_assess_command_is_recognized_at_the_start_of_a_line[*] (plain, after &&, env + path prefix,
+  python -m aifw)
+- Late wake (ADR-0053 item 5): test_a_wake_sent_before_the_request_neither_approves_nor_cancels
+
+Changed: tests_python/test_assessor_active.py::test_delegating_to_haiku_is_the_agents_call became
+test_delegating_below_the_verdict_is_denied (ADR-0053 now denies haiku below an L3 CRITICAL verdict).
+
+ruff check python tests_python: All checks passed. ruff format --check: 61 files already formatted.

@@ -58,7 +58,7 @@ def test_mcp_delegation_and_data_classification(tmp_path):
     specs.create_change(tmp_path, dict(id="routine", title="Routine", summary="S", level="L2", createdAt=AT))
     assert pre(tmp_path, "Agent", model="haiku") is None
     specs.create_change(tmp_path, dict(id="risky", title="Risky", summary="S", level="L3", createdAt=AT))
-    assert pre(tmp_path, "Agent", model="haiku") is None  # the model table is the agent's call (ADR-0037)
+    assert pre(tmp_path, "Agent", model="haiku") is None  # assessor off: no cascade to stay above (ADR-0053)
     assert pre(tmp_path, "Agent", model="sonnet") is None
     set_spec(tmp_path, externalAllowlist=["github"])
     assert pre(tmp_path, "WebFetch", url="https://api.github.com/x") is None
