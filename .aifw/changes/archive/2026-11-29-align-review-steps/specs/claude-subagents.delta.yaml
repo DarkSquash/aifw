@@ -1,0 +1,26 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: align-review-steps
+capability: claude-subagents
+title: Subagentes por papel
+purpose: Delegar cada papel do trabalho ao modelo certo, com o modelo fixo na definição do subagente, sem depender de o agente lembrar de passá-lo.
+operations:
+  added: []
+  modified:
+  - id: REQ-SUBAGENTS-REVIEW-FLOW
+    strength: MUST
+    statement: A revisão independente deve seguir a cascata do ADR-0048. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 FAST, L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
+    scenarios:
+    - id: SCN-SUBAGENTS-REVIEW-FLOW
+      given:
+      - Uma mudança L2 CRITICAL, L3 SAFE ou L3 CRITICAL pronta para a revisão independente, fora do perfil leve.
+      when:
+      - O aifw-adversary acha ou não acha um cenário concreto que falha, dentro da spec e do modelo de ameaça.
+      then:
+      - Com achado provado, independent-review.md termina em "Resultado - reprovado", o gate falha e a rodada seguinte confere só as correções e o que elas podem ter quebrado; sem prova é ressalva e não reabre rodada.
+      - Sem achado provado, o aifw-qa acrescenta a sua seção e escreve o Resultado final.
+      - Uma terceira reprovação para a revisão e leva o caso à pessoa.
+      - O adversário cobre o eixo Spec e o QA o eixo Standards do code-review; nenhum dos dois tem a ferramenta Agent.
+      - Em L2 FAST, L2 SAFE e L3 FAST, o contexto do avaliador cita só o aifw-qa como revisor.
+      - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
+  removed: []

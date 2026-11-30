@@ -1,0 +1,38 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: align-review-steps
+tasks:
+- id: TASK-TEMPLATES
+  title: SKILL.md e aifw-qa nos templates; cópias em .claude/ por aifw claude enable --no-graphify
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  paths:
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - templates/claude/agents/aifw-qa.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - .claude/agents/aifw-qa.md
+  - .claude/agents/
+  - .claude/skills/
+- id: TASK-DOCS
+  title: docs/routing.md, README.md e CHANGELOG.md
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  paths:
+  - docs/routing.md
+  - docs/claude-code.md
+  - tests_python/test_review_profile.py
+  - README.md
+  - CHANGELOG.md
+  - templates/claude/projects-instructions.md
+- id: TASK-SPEC
+  title: Delta de REQ-SUBAGENTS-REVIEW-FLOW, aplicado só pelo spec sync do archive
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  paths:
+  - .aifw/specs/current/claude-subagents.yaml
