@@ -4,16 +4,16 @@ changeId: hook-control-false-positives
 artifacts:
 - id: DESIGN-HOOK-CONTROL
   type: design
-  path: .aifw/changes/active/hook-control-false-positives/design.md
+  path: .aifw/changes/archive/2026-12-01-hook-control-false-positives/design.md
   status: passed
 - id: ADR-0054
   type: adr
   path: docs/decisions/ADR-0054-hook-control-false-positives.md
-  status: planned
+  status: passed
 - id: TEST-HOOK-CONTROL
   type: test
-  status: planned
-  path: .aifw/changes/active/hook-control-false-positives/evidence/tests.txt
+  status: passed
+  path: .aifw/changes/archive/2026-12-01-hook-control-false-positives/evidence/tests.txt
 links:
 - from: REQ-HOOK-CONTROL-WRITES
   relation: governedBy

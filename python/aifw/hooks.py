@@ -25,6 +25,7 @@ from .shell import (
     analyze,
     domains_for,
     git_subcommand,
+    program,
     runs_tests,
     segments,
     service_of,
@@ -197,7 +198,23 @@ def control_words(command, control, root):
 
 REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>", ">&"}
 LOOP_START = {"while", "for", "until"}
-CONSUMERS = LOOP_START | {"do", "xargs"}  # in a pipeline they read names from the previous segments
+OPENERS = LOOP_START | {"do"}  # a block that reads what the pipeline before it produced
+BLOCK_CMDLETS = {"{", "(", "foreach-object", "%", "where-object"}
+TARGETED = {
+    "tee",
+    "out-file",
+    "set-content",
+    "add-content",
+    "tee-object",
+}  # piped, but only their path counts
+PATH_PARAMS = {"-path", "-literalpath", "-filepath", "-file"}
+
+
+def targets_a_path(name, args):
+    """tee/Out-File/Set-Content/... with an explicit file: what it writes is that path, not the pipe's names."""
+    if name == "tee":
+        return any(not a.startswith("-") for a in args)
+    return bool(args) and (not args[0].startswith("-") or any(a.lower() in PATH_PARAMS for a in args[:-1]))
 
 
 def split_redirects(words):
@@ -227,8 +244,10 @@ def writing_text(command, cwd=None):
     The control check looks for file names there only: a name in a read, a heredoc body or a
     `git add` is data. A segment that only reads counts through its output redirections (the target
     is what it writes); a segment that writes counts whole. The pipeline counts whole when a
-    segment that writes reads its names from the others (xargs, a while/for loop fed by the pipe),
-    and so do variable assignments when something writes. An unreadable command stays whole.
+    segment that writes receives the pipe (it is not the first), unless it is tee/Out-File/Set-Content/
+    Add-Content/Tee-Object with an explicit path (then only its path counts); a block that receives the
+    pipe (`{ ...; }`, `( ... )`, a loop) feeds the segments that follow it. Variable assignments count
+    when something writes. An unreadable command stays whole.
     """
     kept, _ = split_heredocs(command)
     parts = segments(kept)
@@ -246,13 +265,23 @@ def writing_text(command, cwd=None):
         item = dict(
             raw=text, text=text if writes else fmt(targets), writes=writes or bool(targets), assign=assign
         )
-        item["consumer"] = bool(group) and first in CONSUMERS
+        name, args = program(stripped) if stripped else ("", [])
+        item["piped"] = (
+            writes
+            and bool(group)
+            and not (
+                name in TARGETED
+                and targets_a_path(name, args)
+                and not any("{" in w for i in group for w in i["words"])
+            )
+        )
+        item["words"] = words
         item["feed"] = feed if first not in LOOP_START else None
-        if first == "done":
+        if first in ("done", "}"):
             feed = None
         group.append(item)
-        if first in LOOP_START and len(group) > 1:
-            feed = group  # the loop body (do ... done) reads what this pipeline produced
+        if len(group) > 1 and (first in BLOCK_CMDLETS or first.lstrip("({") in OPENERS):
+            feed = group  # the block's body reads what this pipeline produced
         if op not in ("|", "|&"):
             groups.append(group)
             group = []
@@ -261,7 +290,7 @@ def writing_text(command, cwd=None):
     out = []
     for group in groups:
         out += [i["raw"] if i["assign"] else i["text"] for i in group if i["writes"] or i["assign"]]
-        if any(i["writes"] and i["consumer"] for i in group):
+        if any(i["writes"] and i["piped"] for i in group):
             out += [i["raw"] for i in group]
         for i in group:
             if i["writes"] and i["feed"]:

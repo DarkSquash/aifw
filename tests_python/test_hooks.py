@@ -292,8 +292,8 @@ def test_repeated_failures_reset_after_a_pass():
     assert streak([*run, dict(command="other", ok=False), dict(command="pytest", ok=None)], "pytest") == 1
 
 
-def reason(root, command):
-    return "; ".join((evaluate(root, "Bash", dict(command=command)) or (None, []))[1])
+def reason(root, command, tool="Bash"):
+    return "; ".join((evaluate(root, tool, dict(command=command)) or (None, []))[1])
 
 
 def edit_reason(root, file):
@@ -316,12 +316,31 @@ def edit_reason(root, file):
         "git diff main -- aifw.yaml 2>&1 | tee review.diff",
         "git add aifw.yaml > out.txt",
         "grep x aifw.yaml > /dev/null 2>&1",
+        "Get-Content aifw.yaml | Out-File out.txt",
+        "git diff -- aifw.yaml | Set-Content review.diff",
     ],
 )
 def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command):
     """SCN-HOOK-CONTROL-FALSE-POSITIVES"""
     init(tmp_path)
-    assert "changes the AIFW control file" not in reason(tmp_path, command)
+    tool = "PowerShell" if command.startswith(("Get-Content", "git diff -- aifw.yaml | Set")) else "Bash"
+    assert "changes the AIFW control file" not in reason(tmp_path, command, tool)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Get-ChildItem policies/*.yaml | Remove-Item",
+        "Get-ChildItem policies/*.yaml | ForEach-Object { Set-Content $_ x }",
+        "ls policies/*.yaml | % { Set-Content $_ x }",
+        "Get-ChildItem policies/core.yaml | Rename-Item -NewName x.yaml",
+        "Get-ChildItem policies/core.yaml | Copy-Item -Destination policies/y.yaml",
+    ],
+)
+def test_powershell_pipes_into_a_writer_ask(tmp_path, command):
+    """SCN-HOOK-CONTROL-REAL-WRITES"""
+    init(tmp_path)
+    assert "changes the AIFW control file" in reason(tmp_path, command, "PowerShell")
 
 
 @pytest.mark.parametrize(
@@ -345,6 +364,12 @@ def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command)
         "echo x 2> policies/core.yaml",
         "cat a > .aifw/permissions.yaml",
         "git diff -- aifw.yaml >> .aifw/permissions.yaml",
+        "ls policies/*.yaml | sudo xargs sed -i s/a/b/",
+        "ls policies/*.yaml | env xargs sed -i s/a/b/",
+        "ls policies/*.yaml | nice xargs sed -i s/a/b/",
+        "ls policies/*.yaml | parallel sed -i s/a/b/ {}",
+        'ls policies/* | { while read f; do sed -i s/a/b/ "$f"; done; }',
+        'ls policies/* | ( while read f; do sed -i s/a/b/ "$f"; done )',
     ],
 )
 def test_real_writes_to_control_files_still_ask(tmp_path, command):

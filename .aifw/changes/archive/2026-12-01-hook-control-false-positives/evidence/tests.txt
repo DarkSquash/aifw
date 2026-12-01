@@ -62,3 +62,9 @@ All checks passed!
 
 $ python -m ruff format --check python tests_python
 62 files already formatted
+
+## Rodada 3 de correção
+
+`python -m pytest -q -p no:cacheprovider`: 2956 passed in 98.93s
+`python -m ruff check python tests_python`: All checks passed!
+`python -m ruff format --check python tests_python`: 62 files already formatted

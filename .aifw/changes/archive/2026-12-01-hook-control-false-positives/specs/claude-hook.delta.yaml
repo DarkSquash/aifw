@@ -7,7 +7,7 @@ operations:
   added:
   - id: REQ-HOOK-CONTROL-WRITES
     strength: MUST
-    statement: Num comando de shell, o hook deve procurar o nome de um arquivo de controle só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push, fetch, status, diff e log; uma escrita real num arquivo de controle (sed -i, redirecionamento, rm, mv, cp, git checkout ou restore) continua pedindo confirmação. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, e o pipeline inteiro conta quando o trecho que escreve lê nomes da entrada (xargs, laço while read).
+    statement: Num comando de shell, o hook deve procurar o nome de um arquivo de controle só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real num arquivo de controle (sed -i, redirecionamento, rm, mv, cp, git checkout ou restore) continua pedindo confirmação. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
     scenarios:
     - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
       given:
