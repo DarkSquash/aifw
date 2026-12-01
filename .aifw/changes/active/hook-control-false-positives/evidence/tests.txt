@@ -48,3 +48,17 @@ $ python -m pytest -q -p no:cacheprovider
 ........................................................................ [ 98%]
 ..................................................                       [100%]
 2930 passed in 112.62s (0:01:52)
+
+
+## Rodada 2 de correção
+
+$ python -m pytest -q -p no:cacheprovider
+........................................................................ [ 97%]
+...............................................................          [100%]
+2943 passed in 97.52s (0:01:37)
+
+$ python -m ruff check python tests_python
+All checks passed!
+
+$ python -m ruff format --check python tests_python
+62 files already formatted

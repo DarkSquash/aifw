@@ -179,10 +179,15 @@ def planned_control(control, paths, target=None, words=()):
 
 def control_words(command, control, root):
     """The normalized words of the writing text that contain the control file (or folder)."""
-    base = str(Path(root).resolve()).replace("\\", "/").lower().rstrip("/") + "/"
+    # The project path as written and resolved (on Windows the short 8.3 name differs from the long one).
+    spellings = {
+        str(Path(p)).replace("\\", "/").lower().rstrip("/") + "/" for p in (root, Path(root).resolve())
+    }
+    bases = sorted(spellings, key=len, reverse=True)  # the longer spelling first
     low, out = control.lower(), []
     for word in re.split(r"[\s'\"|;&<>()=]+", command.lower()):
-        word = word.replace("\\", "/").removeprefix(base)
+        word = word.replace("\\", "/")
+        word = next((word.removeprefix(b) for b in bases if word.startswith(b)), word)
         while word.startswith("./"):
             word = word[2:]
         if low in word or (low.endswith("/") and low in word + "/"):
@@ -190,35 +195,78 @@ def control_words(command, control, root):
     return out
 
 
+REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>", ">&"}
+LOOP_START = {"while", "for", "until"}
+CONSUMERS = LOOP_START | {"do", "xargs"}  # in a pipeline they read names from the previous segments
+
+
+def split_redirects(words):
+    """(words without output redirections, their targets), /dev/null and &N dropped."""
+    kept, targets, i = [], [], 0
+    while i < len(words):
+        word = words[i]
+        if word in REDIRECT_OUT and i + 1 < len(words):
+            if kept and kept[-1].isdigit():
+                kept.pop()  # the 2 of `2> file`
+            target = words[i + 1]
+            if not target.startswith("&") and target.lower() not in ("/dev/null", "$null", "nul"):
+                if not (word == ">&" and (target.isdigit() or target == "-")):
+                    targets.append(target)
+            i += 2
+        elif word == "<" and i + 1 < len(words):
+            i += 2
+        else:
+            kept.append(word)
+            i += 1
+    return kept, targets
+
+
 def writing_text(command, cwd=None):
-    """The command's text from the segments that write, without heredoc bodies or git add/commit/...
+    """The command's text that writes, without heredoc bodies or git add/commit/...
 
     The control check looks for file names there only: a name in a read, a heredoc body or a
-    `git add` is data. A pipeline with a writing segment counts whole (xargs gets its names from the
-    other segments), and so do variable assignments when something writes. An unreadable command
-    stays whole.
+    `git add` is data. A segment that only reads counts through its output redirections (the target
+    is what it writes); a segment that writes counts whole. The pipeline counts whole when a
+    segment that writes reads its names from the others (xargs, a while/for loop fed by the pipe),
+    and so do variable assignments when something writes. An unreadable command stays whole.
     """
     kept, _ = split_heredocs(command)
     parts = segments(kept)
     if parts is None:
         return command
-    items = []  # (text, writes, is an assignment, joined to the next segment by a pipe)
+    fmt = lambda ws: " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in ws)  # noqa: E731
+    groups, group, feed = [], [], None  # feed: the group a running `while read` loop reads from
     for words, op in parts:
-        if words[0].lower() == "git" and git_subcommand(words[1:])[0] in NON_WRITING_GIT:
-            continue
-        text = " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in words)
+        first = words[0].lower()
+        stripped, targets = split_redirects(words)
+        text = fmt(words)
         assign = bool(re.match(r"(?:(?:export|declare|local|readonly|typeset)\s+)?[\w.-]+\+?=", text))
-        items.append((text, analyze(text, cwd=cwd)["mutation"], assign, op in ("|", "|&")))
-    if not any(item[1] for item in items):
-        return ""
-    out, group = [], []
-    for text, writes, assign, piped in items:
-        group.append((text, writes, assign))
-        if not piped:
-            whole = len(group) > 1 and any(w for _, w, _ in group)
-            out += [t for t, w, a in group if whole or w or a]
+        git = first == "git" and stripped[1:] and git_subcommand(stripped[1:])[0] in NON_WRITING_GIT
+        writes = bool(stripped) and not git and analyze(fmt(stripped), cwd=cwd)["mutation"]
+        item = dict(
+            raw=text, text=text if writes else fmt(targets), writes=writes or bool(targets), assign=assign
+        )
+        item["consumer"] = bool(group) and first in CONSUMERS
+        item["feed"] = feed if first not in LOOP_START else None
+        if first == "done":
+            feed = None
+        group.append(item)
+        if first in LOOP_START and len(group) > 1:
+            feed = group  # the loop body (do ... done) reads what this pipeline produced
+        if op not in ("|", "|&"):
+            groups.append(group)
             group = []
-    return "\n".join(out)
+    if not any(i["writes"] for g in groups for i in g):
+        return ""
+    out = []
+    for group in groups:
+        out += [i["raw"] if i["assign"] else i["text"] for i in group if i["writes"] or i["assign"]]
+        if any(i["writes"] and i["consumer"] for i in group):
+            out += [i["raw"] for i in group]
+        for i in group:
+            if i["writes"] and i["feed"]:
+                out += [j["raw"] for j in i["feed"]]
+    return "\n".join(dict.fromkeys(t for t in out if t))
 
 
 def outside_plan(root, policy, tool_name, tool_input):

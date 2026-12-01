@@ -309,6 +309,13 @@ def edit_reason(root, file):
         "git checkout -b x && grep -rn aifw.yaml docs",
         "git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x",
         "cat > docs/p.md <<'EOF'\nfala de .aifw/runs/\nEOF",
+        "git diff -- aifw.yaml > /tmp/x.diff",
+        "git log -p -- .aifw/permissions.yaml > out.txt",
+        "git diff main -- aifw.yaml | tee review.diff",
+        "grep -rn aifw.yaml docs | sort > out.txt",
+        "git diff main -- aifw.yaml 2>&1 | tee review.diff",
+        "git add aifw.yaml > out.txt",
+        "grep x aifw.yaml > /dev/null 2>&1",
     ],
 )
 def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command):
@@ -333,6 +340,11 @@ def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command)
         "ls .aifw/impasses/*.yaml | xargs rm -f",
         "echo aifw.yaml | xargs sed -i s/a/b/",
         'f=aifw.yaml && sed -i s/a/b/ "$f"',
+        'find .aifw/runs -type f | while read f; do rm "$f"; done',
+        "git diff | tee aifw.yaml",
+        "echo x 2> policies/core.yaml",
+        "cat a > .aifw/permissions.yaml",
+        "git diff -- aifw.yaml >> .aifw/permissions.yaml",
     ],
 )
 def test_real_writes_to_control_files_still_ask(tmp_path, command):
@@ -369,6 +381,16 @@ def approve(root, paths):
     folder.mkdir(parents=True)
     write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan"), approval=dict(approvedBy="human:x")))
     write_yaml(folder / "tasks.yaml", dict(changeId="plan", tasks=[dict(id="T", paths=paths)]))
+
+
+def test_control_words_strip_the_project_path_as_written_and_resolved(tmp_path):
+    """SCN-HOOK-CONTROL-PLANNED"""
+    from aifw.hooks import control_words
+
+    (tmp_path / "sub").mkdir()
+    written = tmp_path / "sub" / ".."  # a path whose spelling differs from its resolved form
+    for root, base in ((written, written), (written, tmp_path.resolve()), (tmp_path, tmp_path.resolve())):
+        assert control_words(f"sed -i x {base}/aifw.yaml", "aifw.yaml", root) == ["aifw.yaml"]
 
 
 def test_shell_plan_frees_only_the_named_file(tmp_path):
