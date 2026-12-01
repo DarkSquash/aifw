@@ -6,7 +6,7 @@ import pytest
 
 from aifw.cli import create_parser, execute
 from aifw.common import read_yaml, write_yaml
-from aifw.hooks import classify, handle
+from aifw.hooks import classify, dirty_control, evaluate, handle
 from test_workflows import AT, init
 
 
@@ -290,3 +290,68 @@ def test_repeated_failures_reset_after_a_pass():
     assert streak(run, "pytest") == 1
     assert streak([*run, dict(command="pytest", ok=False)], "pytest") == 2
     assert streak([*run, dict(command="other", ok=False), dict(command="pytest", ok=None)], "pytest") == 1
+
+
+def reason(root, command):
+    return "; ".join((evaluate(root, "Bash", dict(command=command)) or (None, []))[1])
+
+
+def edit_reason(root, file):
+    return "; ".join(
+        (evaluate(root, "Edit", dict(file_path=file, old_string="a", new_string="b")) or (None, []))[1]
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat > probe.py <<'EOF'\nimport json; x='aifw.yaml'\nEOF",
+        "git checkout -b x && grep -rn aifw.yaml docs",
+        "git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x",
+        "cat > docs/p.md <<'EOF'\nfala de .aifw/runs/\nEOF",
+    ],
+)
+def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command):
+    """SCN-HOOK-CONTROL-FALSE-POSITIVES"""
+    init(tmp_path)
+    assert "changes the AIFW control file" not in reason(tmp_path, command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "sed -i s/a/b/ aifw.yaml",
+        "cat > .aifw/runs/x <<'EOF'\nx\nEOF",
+        "echo x >> policies/core.yaml",
+        "rm -rf .aifw/impasses",
+        "cd docs && cp x ../aifw.yaml",
+        "git checkout -- aifw.yaml",
+    ],
+)
+def test_real_writes_to_control_files_still_ask(tmp_path, command):
+    """SCN-HOOK-CONTROL-REAL-WRITES"""
+    init(tmp_path)
+    assert "changes the AIFW control file" in reason(tmp_path, command)
+
+
+def test_control_files_in_the_approved_plan_do_not_ask(tmp_path):
+    """SCN-HOOK-CONTROL-PLANNED"""
+    init(tmp_path)
+    paths = ["aifw.yaml", ".claude/skills/aifw-workflow/SKILL.md", ".claude/settings.json"]
+    folder = tmp_path / ".aifw/changes/active/plan"
+    folder.mkdir(parents=True)
+    write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan"), approval=dict(approvedBy="human:x")))
+    write_yaml(folder / "tasks.yaml", dict(changeId="plan", tasks=[dict(id="T", paths=paths)]))
+    for file in ("aifw.yaml", ".claude/skills/aifw-workflow/SKILL.md"):
+        assert edit_reason(tmp_path, file) == ""
+    for file in (".aifw/permissions.yaml", ".claude/settings.json"):
+        assert "control file" in edit_reason(tmp_path, file)
+    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ aifw.yaml")
+    assert "control file" in reason(tmp_path, "sed -i s/a/b/ .claude/settings.json")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
+        subprocess.run([*git, *args], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+    (tmp_path / "aifw.yaml").write_text("changed: 1")
+    assert dirty_control(tmp_path) == ""  # the plan lists aifw.yaml
+    (tmp_path / ".aifw/permissions.yaml").write_text("changed: 1")
+    assert dirty_control(tmp_path) == ".aifw/permissions.yaml"

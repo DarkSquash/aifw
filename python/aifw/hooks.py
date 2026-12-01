@@ -20,11 +20,31 @@ from . import signing
 from .common import AifwError, now, parse_yaml, read_yaml
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import SECRET_FILE, analyze, domains_for, runs_tests, service_of, verification_visible
+from .shell import (
+    SECRET_FILE,
+    analyze,
+    domains_for,
+    git_subcommand,
+    runs_tests,
+    segments,
+    service_of,
+    split_heredocs,
+    verification_visible,
+)
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
 SHELL_TOOLS = {"Bash", "PowerShell"}
+NON_WRITING_GIT = {
+    "add",
+    "commit",
+    "push",
+    "fetch",
+    "status",
+    "diff",
+    "log",
+    "show",
+}  # a commit has dirty_control
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
 CONTROL = (
@@ -51,6 +71,18 @@ CONTROL = (
     # git runs code from here by itself (hooks, aliases and helpers from config), unread by the hook.
     ".git/",
     ".husky/",  # husky points core.hooksPath here: git runs these hooks on commit
+)
+# Control files the approved plan never frees: they change the hook's own rules (approvals, its
+# records, impasses, Claude Code settings, git).
+HARD_CONTROL = (
+    ".git/",
+    ".husky/",
+    "change.yaml",
+    "approval.md",
+    ".aifw/runs/",
+    ".aifw/impasses/",
+    ".claude/settings",
+    "evidence/validation.json",
 )
 # What a commit must not carry without asking: files a signature turns into an approval (Charter,
 # adoption, impasse) and the policy itself. Generated files, evidence and change
@@ -120,6 +152,10 @@ def approved_plans(root):
     return plans
 
 
+def planned_paths(root):
+    return [p for plan in approved_plans(root).values() for p in plan]
+
+
 def edited_file(root, tool_input):
     """The project-relative, lowercase path an edit tool writes, or None outside the project."""
     base = Path(root).resolve()
@@ -134,6 +170,40 @@ def in_paths(text, paths):
         if text == path or text.startswith(path + "/") or fnmatch(text, path):
             return True
     return False
+
+
+def planned_control(control, paths, target=None):
+    """The approved plans' paths cover this control file; HARD_CONTROL and the plan itself never are.
+
+    target is the edited file; without it (shell) the control prefix counts when a path is it or inside it.
+    """
+    low = control.lower()
+    if low.startswith((*HARD_CONTROL, "tasks.yaml of")):
+        return False
+    if target is not None:
+        return in_paths(target, paths)
+    norm = [p.replace("\\", "/").lower().removeprefix("./").strip("/") for p in paths]
+    return in_paths(low.rstrip("/"), paths) or any(p == low.rstrip("/") or p.startswith(low) for p in norm)
+
+
+def writing_text(command, cwd=None):
+    """The command's text from the segments that write, without heredoc bodies or git add/commit/...
+
+    The control check looks for file names there only: a name in a read, a heredoc body or a
+    `git add` is data. An unreadable command stays whole.
+    """
+    kept, _ = split_heredocs(command)
+    parts = segments(kept)
+    if parts is None:
+        return command
+    out = []
+    for words, _ in parts:
+        if words[0].lower() == "git" and git_subcommand(words[1:])[0] in NON_WRITING_GIT:
+            continue
+        text = " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in words)
+        if analyze(text, cwd=cwd)["mutation"]:
+            out.append(text)
+    return "\n".join(out)
 
 
 def outside_plan(root, policy, tool_name, tool_input):
@@ -220,6 +290,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             matches.append(text.rsplit("/", 1)[1])  # the approval and its record, kept by the prompt hook
         if INSTALLED.search(text):
             matches.append(INSTALLED.search(text).group(2) + "/")
+        paths = planned_paths(root) if matches else []
+        matches = [m for m in matches if m in protected or not planned_control(m, paths, text)]
         plan = re.fullmatch(r"\.aifw/changes/active/([^/]+)/tasks\.yaml", text)
         # The approved plan does not widen itself (ADR-0039); a status or a title may change (ADR-0041).
         if (
@@ -230,9 +302,16 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         ):
             matches.append(f"tasks.yaml of the approved change {plan.group(1)}")
     elif tool_name in SHELL_TOOLS and mutation:
-        text = tool_input.get("command", "").replace("\\", "/").lower()
+        command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
+        text = command.lower()
         controls = (*CONTROL, *protected, "change.yaml", "approval.md", ".claude/settings")
-        matches = [c for c in controls if c.lower() in text]
+        # A folder named without its trailing slash (`rm -rf .aifw/impasses`) is the folder too.
+        matches = [
+            c
+            for c in controls
+            if c.lower() in text
+            or (c.endswith("/") and re.search(re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text))
+        ]
         if scope and "tasks.yaml" in text:
             matches += [
                 f"tasks.yaml of the approved change {c}"
@@ -240,8 +319,10 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
                 if f".aifw/changes/active/{c}/tasks.yaml" in text
             ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
-        for word in PATTERN_WORD.findall(tool_input.get("command", "").replace("\\", "/")):
+        for word in PATTERN_WORD.findall(command):
             matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
+        paths = planned_paths(root) if matches else []
+        matches = [m for m in matches if m in protected or not planned_control(m, paths)]
     else:
         return None
     return matches[0] if matches else None
@@ -715,8 +796,11 @@ def dirty_control(root):
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         return None
+    paths = planned_paths(root)
     for line in listed.splitlines():
         path = line[3:].split(" -> ")[-1].strip().strip('"').lower()
+        if in_paths(path, paths):
+            continue  # the person approved a plan that lists this file
         for control in SIGNED_OR_POLICY:
             if path == control or (control.endswith("/") and path.startswith(control)):
                 return control

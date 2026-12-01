@@ -1,0 +1,41 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: hook-control-false-positives
+tasks:
+- id: TASK-ADR
+  title: ADR-0054 (proposta até a aprovação, depois aceita)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-CONTROL-WRITES
+  - REQ-HOOK-CONTROL-PLANNED
+  paths:
+  - docs/decisions/ADR-0054-hook-control-false-positives.md
+  - docs/decisions/README.md
+- id: TASK-CODE
+  title: control_target só nos trechos que escrevem; arquivos de controle do plano aprovado livres; dirty_control respeita o plano; testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-CONTROL-WRITES
+  - REQ-HOOK-CONTROL-PLANNED
+  paths:
+  - python/aifw/hooks.py
+  - python/aifw/shell.py
+  - tests_python/
+- id: TASK-DOCS
+  title: docs/claude-code.md, skill (template e cópia, com o rodapé sha256), CHANGELOG; spec aceita só pelo spec sync do archive; projeções se ficarem desatuais
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - docs/claude-code.md
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - CHANGELOG.md
+  - .aifw/specs/current/claude-hook.yaml
+  - .aifw/framework.lock.yaml
+  - .aifw/effective-policy.json
+  - .aifw/catalog.yaml
+  - PROJECT_MAP.md
