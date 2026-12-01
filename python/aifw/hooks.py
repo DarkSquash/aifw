@@ -35,16 +35,7 @@ from .shell import (
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
 SHELL_TOOLS = {"Bash", "PowerShell"}
-NON_WRITING_GIT = {
-    "add",
-    "commit",
-    "push",
-    "fetch",
-    "status",
-    "diff",
-    "log",
-    "show",
-}  # a commit has dirty_control
+NON_WRITING_GIT = {"add", "commit", "push", "fetch"}  # a commit has dirty_control
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
 CONTROL = (
@@ -172,37 +163,61 @@ def in_paths(text, paths):
     return False
 
 
-def planned_control(control, paths, target=None):
+def planned_control(control, paths, target=None, words=()):
     """The approved plans' paths cover this control file; HARD_CONTROL and the plan itself never are.
 
-    target is the edited file; without it (shell) the control prefix counts when a path is it or inside it.
+    target is the edited file. In the shell, words are the writing text's words that name the control:
+    every one must be a concrete path the plan lists (a glob, or no word at all, is not planned).
     """
     low = control.lower()
     if low.startswith((*HARD_CONTROL, "tasks.yaml of")):
         return False
     if target is not None:
         return in_paths(target, paths)
-    norm = [p.replace("\\", "/").lower().removeprefix("./").strip("/") for p in paths]
-    return in_paths(low.rstrip("/"), paths) or any(p == low.rstrip("/") or p.startswith(low) for p in norm)
+    return bool(words) and all(not re.search(r"[*?\[{$]", w) and in_paths(w, paths) for w in words)
+
+
+def control_words(command, control, root):
+    """The normalized words of the writing text that contain the control file (or folder)."""
+    base = str(Path(root).resolve()).replace("\\", "/").lower().rstrip("/") + "/"
+    low, out = control.lower(), []
+    for word in re.split(r"[\s'\"|;&<>()=]+", command.lower()):
+        word = word.replace("\\", "/").removeprefix(base)
+        while word.startswith("./"):
+            word = word[2:]
+        if low in word or (low.endswith("/") and low in word + "/"):
+            out.append(word.rstrip("/"))
+    return out
 
 
 def writing_text(command, cwd=None):
     """The command's text from the segments that write, without heredoc bodies or git add/commit/...
 
     The control check looks for file names there only: a name in a read, a heredoc body or a
-    `git add` is data. An unreadable command stays whole.
+    `git add` is data. A pipeline with a writing segment counts whole (xargs gets its names from the
+    other segments), and so do variable assignments when something writes. An unreadable command
+    stays whole.
     """
     kept, _ = split_heredocs(command)
     parts = segments(kept)
     if parts is None:
         return command
-    out = []
-    for words, _ in parts:
+    items = []  # (text, writes, is an assignment, joined to the next segment by a pipe)
+    for words, op in parts:
         if words[0].lower() == "git" and git_subcommand(words[1:])[0] in NON_WRITING_GIT:
             continue
         text = " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in words)
-        if analyze(text, cwd=cwd)["mutation"]:
-            out.append(text)
+        assign = bool(re.match(r"(?:(?:export|declare|local|readonly|typeset)\s+)?[\w.-]+\+?=", text))
+        items.append((text, analyze(text, cwd=cwd)["mutation"], assign, op in ("|", "|&")))
+    if not any(item[1] for item in items):
+        return ""
+    out, group = [], []
+    for text, writes, assign, piped in items:
+        group.append((text, writes, assign))
+        if not piped:
+            whole = len(group) > 1 and any(w for _, w, _ in group)
+            out += [t for t, w, a in group if whole or w or a]
+            group = []
     return "\n".join(out)
 
 
@@ -322,7 +337,11 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         for word in PATTERN_WORD.findall(command):
             matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
         paths = planned_paths(root) if matches else []
-        matches = [m for m in matches if m in protected or not planned_control(m, paths)]
+        matches = [
+            m
+            for m in matches
+            if m in protected or not planned_control(m, paths, words=control_words(command, m, root))
+        ]
     else:
         return None
     return matches[0] if matches else None
@@ -799,8 +818,8 @@ def dirty_control(root):
     paths = planned_paths(root)
     for line in listed.splitlines():
         path = line[3:].split(" -> ")[-1].strip().strip('"').lower()
-        if in_paths(path, paths):
-            continue  # the person approved a plan that lists this file
+        if in_paths(path, paths) and not path.startswith(HARD_CONTROL):
+            continue  # the person approved a plan that lists this file; the fixed core stays
         for control in SIGNED_OR_POLICY:
             if path == control or (control.endswith("/") and path.startswith(control)):
                 return control

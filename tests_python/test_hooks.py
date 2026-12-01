@@ -326,6 +326,13 @@ def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command)
         "rm -rf .aifw/impasses",
         "cd docs && cp x ../aifw.yaml",
         "git checkout -- aifw.yaml",
+        "git show HEAD~1:aifw.yaml > aifw.yaml",
+        "git diff main -- x > .aifw/permissions.yaml",
+        "git log --oneline > policies/core.yaml",
+        "grep -l foo policies/*.yaml | xargs sed -i s/a/b/",
+        "ls .aifw/impasses/*.yaml | xargs rm -f",
+        "echo aifw.yaml | xargs sed -i s/a/b/",
+        'f=aifw.yaml && sed -i s/a/b/ "$f"',
     ],
 )
 def test_real_writes_to_control_files_still_ask(tmp_path, command):
@@ -355,3 +362,39 @@ def test_control_files_in_the_approved_plan_do_not_ask(tmp_path):
     assert dirty_control(tmp_path) == ""  # the plan lists aifw.yaml
     (tmp_path / ".aifw/permissions.yaml").write_text("changed: 1")
     assert dirty_control(tmp_path) == ".aifw/permissions.yaml"
+
+
+def approve(root, paths):
+    folder = root / ".aifw/changes/active/plan"
+    folder.mkdir(parents=True)
+    write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan"), approval=dict(approvedBy="human:x")))
+    write_yaml(folder / "tasks.yaml", dict(changeId="plan", tasks=[dict(id="T", paths=paths)]))
+
+
+def test_shell_plan_frees_only_the_named_file(tmp_path):
+    """SCN-HOOK-CONTROL-PLANNED"""
+    init(tmp_path)
+    approve(
+        tmp_path, [".claude/agents/aifw-qa.md", ".claude/skills/aifw-workflow/SKILL.md", "policies/one.yaml"]
+    )
+    for command in (
+        "sed -i s/a/b/ .claude/agents/aifw-adversary.md",
+        "echo x > policies/core.yaml",
+        "sed -i s/a/b/ .claude/skills/aifw-workflow/other.md",
+        "rm -rf .claude/skills/aifw-workflow",
+        "sed -i s/a/b/ policies/*.yaml",
+    ):
+        assert "changes the AIFW control file" in reason(tmp_path, command), command
+    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ policies/one.yaml")
+    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ ./.claude/agents/aifw-qa.md")
+
+
+def test_dirty_control_never_frees_the_fixed_core(tmp_path):
+    init(tmp_path)
+    approve(tmp_path, [".aifw/impasses/x.yaml"])
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
+        subprocess.run([*git, *args], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+    (tmp_path / ".aifw/impasses").mkdir(exist_ok=True)
+    (tmp_path / ".aifw/impasses/x.yaml").write_text("a: 1")
+    assert dirty_control(tmp_path) == ".aifw/impasses/"
