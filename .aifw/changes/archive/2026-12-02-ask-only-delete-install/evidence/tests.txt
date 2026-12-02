@@ -1,0 +1,30 @@
+Data: 2026-12-02
+PYTHONPATH=<worktree>\python python -m pytest -q -p no:cacheprovider
+2982 passed in 118.60s
+python -m ruff check python tests_python: All checks passed!
+python -m ruff format --check python tests_python: 62 files already formatted
+aifw map check --json: current true; aifw resolve check --json: current true
+
+Rodada 1 de correção, 2026-12-02
+
+PYTHONPATH=<worktree>\python python -m pytest -q -p no:cacheprovider
+
+3000 passed in 115.54s
+
+ruff check python tests_python: All checks passed!; ruff format --check: 62 files already formatted
+
+aifw map check / resolve check / spec validate: ok
+
+Rodada 2 de correção, 2026-12-02
+
+PYTHONPATH=<worktree>\python python -m pytest -q -p no:cacheprovider
+
+3006 passed in 116.08s
+
+ruff check python tests_python: All checks passed!; ruff format --check: 62 files already formatted
+
+## Rodada final (2026-12-02, depois das correções de spec; código igual à rodada 2)
+
+PYTHONPATH=<worktree>/python python -m pytest -q -p no:cacheprovider
+3006 passed in 149.78s
+

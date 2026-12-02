@@ -4,38 +4,59 @@ capability: claude-hook
 title: Hook do Claude Code
 purpose: Decidir cada ação do agente pela política do projeto, lendo o código que ela executa, sem liberar o que não conseguir ler.
 requirements:
-- id: REQ-HOOK-CONTROL-PLANNED
+- id: REQ-HOOK-ASK-DELETE-INSTALL
   strength: MUST
-  statement: Com uma mudança aprovada ativa, editar um arquivo de controle listado nos paths do tasks.yaml dela não deve pedir confirmação, exceto .git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json e a ampliação dos paths do tasks.yaml aprovado, que continuam pedindo; o commit com um arquivo de controle alterado também não pede quando todos os arquivos de controle alterados estão nesses paths.
+  statement: O hook deve pedir confirmação só para excluir arquivos do AIFW (aifw.yaml, .aifw/, .claude/skills/aifw-*, .claude/agents/aifw-*, ou uma pasta que os contenha; excluir .claude/settings* é negado como o resto do núcleo fixo), instalar algo e as ações remotas irreversíveis (push na branch padrão, force push, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem, assinatura e arquivo de segredos citado). Arquivos de controle, edições fora dos paths do plano, commit com controle alterado e leituras externas não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
   scenarios:
-  - id: SCN-HOOK-CONTROL-PLANNED
+  - id: SCN-HOOK-ASK-DELETE-INSTALL
     given:
-    - Uma mudança aprovada ativa com aifw.yaml e .claude/skills/aifw-workflow/SKILL.md nos paths.
-    when:
-    - O agente edita esses dois arquivos, edita .aifw/permissions.yaml (fora dos paths) e .claude/settings.json (mesmo se listado), e commita com aifw.yaml alterado.
-    then:
-    - As edições planejadas e o commit não pedem; permissions.yaml e settings.json pedem confirmação.
-- id: REQ-HOOK-CONTROL-WRITES
-  strength: MUST
-  statement: Num comando de shell, o hook deve procurar o nome de um arquivo de controle só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real num arquivo de controle (sed -i, redirecionamento, rm, mv, cp, git checkout ou restore) continua pedindo confirmação. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
-  scenarios:
-  - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
-    given:
-    - Comandos que escrevem algo e só citam um arquivo de controle como dado ou leitura, como cat > probe.py com heredoc que cita aifw.yaml, git checkout -b x && grep aifw.yaml docs, e git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x.
-    when:
-    - O hook avalia cada um, sem mudança aprovada ativa.
-    then:
-    - Nenhum pede confirmação por arquivo de controle.
-  - id: SCN-HOOK-CONTROL-REAL-WRITES
-    given:
-    - Comandos que escrevem num arquivo de controle, como sed -i s/a/b/ aifw.yaml, cat > .aifw/runs/x <<EOF, echo x >> policies/core.yaml, rm -rf .aifw/impasses e cd docs && cp x ../aifw.yaml.
+    - Os comandos rm aifw.yaml, Remove-Item -Recurse .aifw, git rm .claude/skills/aifw-workflow/SKILL.md, rm -rf ., npm install left-pad, uv tool install --force ., rm docs/x.md, Remove-Item -Recurse build, git clean -fd e git reset --hard.
     when:
     - O hook avalia cada um.
     then:
-    - Cada um pede confirmação citando o arquivo de controle.
+    - As quatro exclusões de arquivos do AIFW e as duas instalações pedem confirmação; as exclusões de outros arquivos do projeto não pedem.
+  - id: SCN-HOOK-HARD-CORE-DENY
+    given:
+    - O agente edita .claude/settings.json, escreve em .aifw/runs/x e edita approval.md de uma mudança.
+    when:
+    - O hook avalia cada ação.
+    then:
+    - Cada uma é negada sem pedir confirmação, com o motivo de que a pessoa edita esses arquivos.
+  - id: SCN-HOOK-PS-READS
+    given:
+    - O comando git fetch -q origin; git status -sb | Select-Object -First 3; Get-Content .claude/settings.json; "---x"; Get-Content x | Select-String -Pattern y.
+    when:
+    - O hook avalia o comando no PowerShell.
+    then:
+    - Não pede nem nega por arquivo de controle.
+  - id: SCN-HOOK-QUIET-CONTROL
+    given:
+    - Sem mudança aprovada, o agente edita aifw.yaml, .aifw/permissions.yaml e .claude/skills/aifw-workflow/SKILL.md, roda sed -i s/a/b/ aifw.yaml, commita com aifw.yaml alterado e faz WebFetch num domínio fora da allowlist.
+    when:
+    - O hook avalia cada ação.
+    then:
+    - Nenhuma pede confirmação.
+- id: REQ-HOOK-CONTROL-WRITES
+  strength: MUST
+  statement: Num comando de shell, o hook deve procurar o núcleo fixo do AIFW só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
+  scenarios:
+  - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
+    given:
+    - Comandos que escrevem algo e só citam o núcleo fixo como dado ou leitura, como cat > probe.py com heredoc que cita .aifw/runs/x, git checkout -b x && grep approval.md docs, e git add .claude/settings.json && git commit -m x.
+    when:
+    - O hook avalia cada um.
+    then:
+    - Nenhum é negado nem pede confirmação por arquivo de controle.
+  - id: SCN-HOOK-CONTROL-REAL-WRITES
+    given:
+    - Comandos que escrevem, como cat > .aifw/runs/x <<EOF, echo x >> .claude/settings.json, sed -i s/a/b/ aifw.yaml e echo x >> policies/core.yaml.
+    when:
+    - O hook avalia cada um.
+    then:
+    - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
 - id: REQ-HOOK-GIT-EXEC
   strength: MUST
-  statement: O hook deve pedir confirmação para configurações do git que executam programas e para edições em .git/hooks e .git/config.
+  statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0055).
   scenarios:
   - id: SCN-HOOK-GIT-EXEC
     given:
@@ -43,7 +64,7 @@ requirements:
     when:
     - O hook avalia o comando ou a edição.
     then:
-    - O hook pede confirmação; a leitura de configurações continua livre.
+    - A configuração que executa programa pede confirmação; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
 - id: REQ-HOOK-GIT-LISTING
   strength: MUST
   statement: O hook deve classificar como leitura só os comandos do git que listam ou consultam, olhando todas as opções de branch e tag, e como alteração local os que guardam, criam, apagam ou expiram algo.
@@ -55,6 +76,17 @@ requirements:
     - O hook classifica git stash, git stash -a, git stash list, git tag -a, git tag -l, git tag -v, git tag -l -d, git branch -a, git branch -r -d, git reflog, git reflog expire, git config list, git config get e git remote get-url.
     then:
     - git stash list, git tag -l, git tag -v, git branch -a, git reflog, git config list, git config get e git remote get-url são leitura; git stash, git stash -a, git tag -a, git tag -l -d, git branch -r -d e git reflog expire são alteração local.
+- id: REQ-HOOK-REPLY-WHILE-WAITING
+  strength: MUST
+  statement: Enquanto o plano de uma mudança espera a resposta da pessoa, o hook deve deixar passar as ferramentas que só falam com ela (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message) e continuar negando as demais.
+  scenarios:
+  - id: SCN-HOOK-REPLY-WHILE-WAITING
+    given:
+    - Um plano pedido nesta sessão e ainda sem resposta.
+    when:
+    - O agente chama mcp__hearthbot__post_message e depois Bash.
+    then:
+    - A primeira passa; o Bash é negado.
 - id: REQ-HOOK-SCRIPT-FILES
   strength: MUST
   statement: O hook deve ler o arquivo de código que um shell, um interpretador ou a linha de comando executa e decidir pelo que ele faz.

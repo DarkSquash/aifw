@@ -188,10 +188,10 @@ def test_git_settings_that_run_programs_are_opaque(command, kind):
         ("Bash", dict(command="echo push > .git/hooks/post-commit")),
     ],
 )
-def test_git_hooks_and_config_are_control_files(tmp_path, tool, tool_input):
+def test_git_hooks_and_config_are_are_denied(tmp_path, tool, tool_input):
     init(tmp_path)
     output = handle(dict(cwd=str(tmp_path), tool_name=tool, tool_input=tool_input))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert ".git/" in output["hookSpecificOutput"]["permissionDecisionReason"]
 
 
@@ -334,14 +334,21 @@ def test_env_split_string_is_opaque():
         ("Write", dict(file_path="sub/.git/hooks/pre-commit")),
         ("Bash", dict(command="cp x .git/hook*/")),
         ("Bash", dict(command="echo x > .GIT/config")),
-        ("Write", dict(file_path=".venv/bin/tool")),
-        ("Edit", dict(file_path="node_modules/.bin/eslint")),
     ],
 )
-def test_git_folder_and_installed_tools_ask_in_any_case(tmp_path, tool, tool_input):
+def test_git_folder_is_denied_in_any_case(tmp_path, tool, tool_input):
     init(tmp_path)
     output = handle(dict(cwd=str(tmp_path), tool_name=tool, tool_input=tool_input))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+@pytest.mark.parametrize(
+    ("tool", "tool_input"),
+    [("Write", dict(file_path=".venv/bin/tool")), ("Edit", dict(file_path="node_modules/.bin/eslint"))],
+)
+def test_installed_tools_no_longer_ask(tmp_path, tool, tool_input):
+    init(tmp_path)
+    assert handle(dict(cwd=str(tmp_path), tool_name=tool, tool_input=tool_input)) is None  # ADR-0055
 
 
 @pytest.mark.parametrize(
@@ -693,10 +700,10 @@ def test_sourcing_from_home_stays_quiet(tmp_path, monkeypatch):
         assert analyze(command, cwd=project_dir)["kind"] == "read-only"
 
 
-def test_bun_publish_and_husky_hooks_ask(tmp_path):
+def test_bun_publish_and_husky_hooks_deny(tmp_path):
     assert analyze("bun publish", cwd=tmp_path)["kind"] == "publish"
     init(tmp_path)
     output = handle(
         dict(cwd=str(tmp_path), tool_name="Write", tool_input=dict(file_path=".husky/pre-commit"))
     )
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"

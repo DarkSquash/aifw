@@ -1,0 +1,51 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: ask-only-delete-install
+tasks:
+- id: TASK-ADR
+  title: ADR-0055 (proposta até a aprovação, depois aceita)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-ASK-DELETE-INSTALL
+  - REQ-HOOK-REPLY-WHILE-WAITING
+  paths:
+  - docs/decisions/
+- id: TASK-CODE
+  title: hook pede só para excluir, instalar e ações remotas irreversíveis; núcleo fixo nega; leituras do PowerShell; respostas durante a espera; testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-ASK-DELETE-INSTALL
+  - REQ-HOOK-REPLY-WHILE-WAITING
+  - REQ-HOOK-CONTROL-WRITES
+  - REQ-HOOK-CONTROL-PLANNED
+  - REQ-SUBAGENTS-DEFINITIONS-CONTROL
+  - REQ-HOOK-GIT-EXEC
+  - REQ-AUTONOMY-APPROVED-SCOPE
+  - REQ-AUTONOMY-CHAT-APPROVAL
+  paths:
+  - python/aifw/
+  - tests_python/
+  - schemas/permissions.schema.json
+  - templates/project-scaffold.json
+- id: TASK-DOCS
+  title: docs, skill (template e cópia, rodapé sha256), CHANGELOG, spec aceita pelo archive, projeções
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - docs/
+  - README.md
+  - HOW_TO_USE.md
+  - templates/claude/
+  - .claude/skills/
+  - .claude/agents/
+  - CHANGELOG.md
+  - .aifw/specs/current/
+  - .aifw/framework.lock.yaml
+  - .aifw/effective-policy.json
+  - .aifw/catalog.yaml
+  - .aifw/permissions.yaml
+  - PROJECT_MAP.md

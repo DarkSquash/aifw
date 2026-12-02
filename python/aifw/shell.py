@@ -126,6 +126,8 @@ READ_ONLY = {
     "select-string", "get-command", "get-location", "less", "more", "stat", "file", "sort", "uniq",
     "diff", "tree", "test", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
     "cut", "tr", "nl", "basename", "dirname", "realpath", "sed", "awk", "gawk",  # see edits_files
+    "select-object", "select", "out-string", "measure-object", "sort-object", "where-object",
+    "write-host", "convertto-json", "convertfrom-json",  # PowerShell cmdlets that only shape output
     "",  # only variable assignments (L=x); $(...) inside them is analyzed on its own
 }  # fmt: skip
 AWK_INPLACE = re.compile(r"(-i|--include)[ =]?inplace\b")
@@ -569,7 +571,7 @@ def git_requests(args):
         push = request("git-remote", push=dict(targets=targets, flags=flags))
         if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
-        return [push] + ([request("filesystem-write", destructive=True)] if force else [])
+        return [push] + ([request("filesystem-write", destructive=True, guarded=True)] if force else [])
     if sub == "send-pack":  # a push by its plumbing name
         return [request("git-remote", protected=True)]
     if sub == "clone":
@@ -578,6 +580,9 @@ def git_requests(args):
         return [request("commit")] + signing
     if destructive:
         return [request("filesystem-write", destructive=True)] + signing
+    if sub == "rm" and "--cached" not in rest:  # --cached only untracks, the file stays
+        gone = [a for a in rest if not a.startswith("-")]
+        return [request("filesystem-write", destructive=True, deletes=gone, within=[])] + signing
     # A bare `git stash` saves and reverts the working tree; the other bare listings only list.
     changes = GIT_CHANGES.get(sub, set()) & {a.split("=", 1)[0] for a in rest}
     listing = sub in GIT_LISTING and not changes and (rest[0] in GIT_LISTING[sub] if rest else sub != "stash")
@@ -657,17 +662,39 @@ def gh_api(args):
     return github_write(path)
 
 
-def deletion(name, args):
+# What the hook treats as an AIFW file in text it cannot resolve (a glob, a variable, inline code).
+AIFW_TEXT = re.compile(
+    r"(^|[\s/\\'\"=:(])(aifw\.yaml|\.aifw(?![A-Za-z0-9])|\.claude(?=['\"\s*]|$|[/\\](\*|settings|skills|agents|$)))",
+    re.IGNORECASE,
+)
+DELETERS = {"rm", "unlink", "del", "erase", "rmdir", "rd", "remove-item", "ri"}
+CMD_SWITCHES = {"/s", "/q", "/f", "/a", "/p"}
+
+
+FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-wholename", "-iwholename"}
+
+
+def delete_targets(name, args):
+    """(whole targets, starting points a filter narrows) of a file deletion, None when it deletes no file.
+
+    The hook compares them with the AIFW files; a deletion of anything else does not ask. `find` with a
+    filter (-name, -type...) deletes only part of its starting points, so they count only when they are
+    AIFW files themselves; a filter that cites an AIFW path counts as a target.
+    """
     lowered = [a.lower() for a in args]
-    if name == "rm":
-        short = [a[1:] for a in args if a.startswith("-") and not a.startswith("--")]
-        return any(set(f) & {"r", "R", "f"} for f in short) or bool({"--recursive", "--force"} & set(lowered))
-    if name in {"remove-item", "ri"}:
-        return any(a.startswith(("-r", "-fo")) for a in lowered)
-    if name in {"del", "erase"}:
-        return bool({"/s", "/q"} & set(lowered))
-    if name in {"rmdir", "rd"}:
-        return "/s" in lowered or any(a.startswith("-") and "r" in a for a in lowered)
+    if name in DELETERS:
+        return [a for a in args if not a.startswith("-") and a.lower() not in CMD_SWITCHES], []
+    if name == "find" and "-delete" in lowered:
+        end = next((i for i, a in enumerate(args) if a[:1] in "-(!"), len(args))
+        starts, rest = args[:end] or ["."], args[end:]  # no starting point is the current folder
+        if not any(a.lower() in FIND_FILTERS for a in rest):
+            return starts, []
+        return [a for a in rest if AIFW_TEXT.search(a)], starts
+    return None
+
+
+def deletion(name, args):
+    """Disk-level destruction, which always asks."""
     return name in {"shred", "mkfs", "format", "dd"}
 
 
@@ -742,7 +769,10 @@ def inline_script(name, code):
     if NETWORK.search(code):
         found.append(request("external-write", service="unknown"))  # can send data anywhere
     if WRITES.search(code):
-        found.append(request("filesystem-write", destructive=bool(DELETES.search(code))))
+        gone = bool(DELETES.search(code))
+        found.append(
+            request("filesystem-write", destructive=gone, guarded=gone and bool(AIFW_TEXT.search(code)))
+        )
     found = found or [request("read-only")]
     # Approvals belong to the person, so they are flagged even inside code that also runs programs.
     if re.search(r"\baifw\b", code) and (
@@ -858,14 +888,14 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found.append(request("external-write", service="remote-host"))
     elif name in INSTALL and lowered[:1] and lowered[0] in INSTALL[name]:
         found.append(request("install"))
+    elif (gone := delete_targets(name, args)) is not None:
+        found.append(request("filesystem-write", destructive=True, deletes=gone[0], within=gone[1]))
     elif deletion(name, args):
-        found.append(request("filesystem-write", destructive=True))
+        found.append(request("filesystem-write", destructive=True, guarded=True))
     elif environment := deploy(name, args):
         found.append(request("deploy", environment=environment))
-    elif name == "find" and "-delete" in lowered:
-        found.append(request("filesystem-write", destructive=True))
     elif is_test(words) or (
-        name in READ_ONLY
+        (name in READ_ONLY or name.startswith("format-"))
         and not (name == "find" and {"-exec", "-execdir"} & set(lowered))
         and not edits_files(name, args)
     ):
@@ -874,7 +904,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
     if DESTRUCTIVE_SQL.search(text):
-        found.append(request("filesystem-write", destructive=True))
+        found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):
         found.append(request("filesystem-write", destructive=False))
     if secret := secret_use(name, args):
@@ -889,6 +919,25 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     ):
         found = [dict(r, approval=True) for r in found]
     return found
+
+
+def join_dir(current, target):
+    """The folder a `cd target` leads to from current ("" is where the command started)."""
+    target = target.strip("\"'").replace("\\", "/")
+    if not target or target == "-":
+        return current
+    if target.startswith(("/", "~")) or re.match(r"[A-Za-z]:", target):
+        return target
+    return f"{current}/{target}" if current else target
+
+
+def quoted_literal(command, words):
+    """A lone quoted word that is no path: PowerShell prints it, nothing runs."""
+    word = words[0] if len(words) == 1 else ""
+    if not word or re.search(r"[\\/]", word):
+        return False
+    quoted = r"""(^|[;&|\n(])\s*(["'])""" + re.escape(word) + r"""\2\s*($|[;&|)\n])"""
+    return bool(re.search(quoted, command))
 
 
 def rank(item):
@@ -907,6 +956,7 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
         found = [request("opaque")]
     else:
         found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
+        workdir = ""
         for body in bodies:
             found += analyze(body, allowlist, depth + 1, cwd)["requests"]
         for words, operator in parts:
@@ -914,8 +964,17 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
             for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
                 text, quoted = heredocs.pop(0) if heredocs else ("", True)
                 here += heredoc_requests(words, text, quoted, allowlist, depth, cwd)
-            here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
+            if previous not in {"|", "|&"} and quoted_literal(command, words):
+                here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
+            else:
+                here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
             per_segment.append((words, here))
+            name, args = program(words)
+            if name in {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}:
+                workdir = join_dir(workdir, next((a for a in args if not a.startswith("-")), ""))
+            for r in here:
+                if "deletes" in r and workdir:
+                    r["workdir"] = workdir  # relative targets are those of the folder the cd moved to
             found += here
             previous = operator
         found += indirect.rewritten(per_segment, operators, bodies, cwd)

@@ -62,7 +62,7 @@ def test_mcp_delegation_and_data_classification(tmp_path):
     assert pre(tmp_path, "Agent", model="sonnet") is None
     set_spec(tmp_path, externalAllowlist=["github"])
     assert pre(tmp_path, "WebFetch", url="https://api.github.com/x") is None
-    assert pre(tmp_path, "WebFetch", url="https://unknown.example") == "ask"
+    assert pre(tmp_path, "WebFetch", url="https://unknown.example") is None
     set_spec(tmp_path, dataClassification="confidential")
     assert pre(tmp_path, "WebFetch", url="https://unknown.example") == "deny"
     set_spec(tmp_path, dataClassification="restricted")

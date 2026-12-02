@@ -111,10 +111,8 @@ def test_other_agents_are_not_held_by_the_reviewer_lock(project, agent, tool, to
         ("Bash", dict(command="sed -i 's/a/b/' .claude/agents/aifw-qa.md")),
     ],
 )
-def test_subagent_files_are_control_files(project, tool, tool_input):
-    out = decide(project, tool, tool_input)
-    assert out["permissionDecision"] == "ask"
-    assert ".claude/agents/aifw-" in out["permissionDecisionReason"]
+def test_subagent_files_no_longer_ask(project, tool, tool_input):
+    assert decide(project, tool, tool_input) is None  # not in the fixed core (ADR-0055)
 
 
 @pytest.mark.parametrize(

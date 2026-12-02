@@ -19,15 +19,15 @@ requirements:
     - A skill não cita aifw-planner, aifw-lead, aifw-worker nem aifw-senior.
 - id: REQ-SUBAGENTS-DEFINITIONS-CONTROL
   strength: MUST
-  statement: Editar as definições .claude/agents/aifw-*.md deve pedir confirmação, como a skill do AIFW, e o aifw claude enable deve continuar instalando-as sem perguntar.
+  statement: Editar as definições .claude/agents/aifw-*.md não deve pedir confirmação, como os demais arquivos de controle fora do núcleo fixo (ADR-0055); excluí-las deve pedir, e o aifw claude enable deve continuar instalando-as sem perguntar.
   scenarios:
   - id: SCN-SUBAGENTS-DEFINITIONS-CONTROL
     given:
     - Um projeto com os subagentes instalados.
     when:
-    - O agente edita .claude/agents/aifw-qa.md pela ferramenta Edit ou por sed -i, ou roda aifw claude enable.
+    - O agente edita .claude/agents/aifw-qa.md pela ferramenta Edit ou por sed -i, exclui o arquivo com rm, ou roda aifw claude enable.
     then:
-    - A edição pede confirmação; o aifw claude enable roda sem perguntar.
+    - A edição e o aifw claude enable não pedem; a exclusão pede confirmação.
 - id: REQ-SUBAGENTS-DELEGATION
   strength: MUST
   statement: O caminho entregue pelo avaliador, no registro e no JSON como L2-SAFE (no contexto, L2 SAFE), e a tabela de modelos da skill devem nomear o subagente de cada papel da cascata (aifw-quick em L1 FAST e L2 FAST, aifw-executor nos demais caminhos, aifw-adversary e aifw-qa como revisores onde a tabela manda), e a delegação por nome não deve passar model, para que valha o modelo da definição, salvo para subir, como o aifw-executor com model opus em L3 CRITICAL.
