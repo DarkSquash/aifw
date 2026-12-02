@@ -20,11 +20,23 @@ from . import signing
 from .common import AifwError, now, parse_yaml, read_yaml
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import SECRET_FILE, analyze, domains_for, runs_tests, service_of, verification_visible
+from .shell import (
+    SECRET_FILE,
+    analyze,
+    domains_for,
+    git_subcommand,
+    program,
+    runs_tests,
+    segments,
+    service_of,
+    split_heredocs,
+    verification_visible,
+)
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
 SHELL_TOOLS = {"Bash", "PowerShell"}
+NON_WRITING_GIT = {"add", "commit", "push", "fetch"}  # a commit has dirty_control
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
 CONTROL = (
@@ -51,6 +63,18 @@ CONTROL = (
     # git runs code from here by itself (hooks, aliases and helpers from config), unread by the hook.
     ".git/",
     ".husky/",  # husky points core.hooksPath here: git runs these hooks on commit
+)
+# Control files the approved plan never frees: they change the hook's own rules (approvals, its
+# records, impasses, Claude Code settings, git).
+HARD_CONTROL = (
+    ".git/",
+    ".husky/",
+    "change.yaml",
+    "approval.md",
+    ".aifw/runs/",
+    ".aifw/impasses/",
+    ".claude/settings",
+    "evidence/validation.json",
 )
 # What a commit must not carry without asking: files a signature turns into an approval (Charter,
 # adoption, impasse) and the policy itself. Generated files, evidence and change
@@ -120,6 +144,10 @@ def approved_plans(root):
     return plans
 
 
+def planned_paths(root):
+    return [p for plan in approved_plans(root).values() for p in plan]
+
+
 def edited_file(root, tool_input):
     """The project-relative, lowercase path an edit tool writes, or None outside the project."""
     base = Path(root).resolve()
@@ -134,6 +162,140 @@ def in_paths(text, paths):
         if text == path or text.startswith(path + "/") or fnmatch(text, path):
             return True
     return False
+
+
+def planned_control(control, paths, target=None, words=()):
+    """The approved plans' paths cover this control file; HARD_CONTROL and the plan itself never are.
+
+    target is the edited file. In the shell, words are the writing text's words that name the control:
+    every one must be a concrete path the plan lists (a glob, or no word at all, is not planned).
+    """
+    low = control.lower()
+    if low.startswith((*HARD_CONTROL, "tasks.yaml of")):
+        return False
+    if target is not None:
+        return in_paths(target, paths)
+    return bool(words) and all(not re.search(r"[*?\[{$]", w) and in_paths(w, paths) for w in words)
+
+
+def control_words(command, control, root):
+    """The normalized words of the writing text that contain the control file (or folder)."""
+    # The project path as written and resolved (on Windows the short 8.3 name differs from the long one).
+    spellings = {
+        str(Path(p)).replace("\\", "/").lower().rstrip("/") + "/" for p in (root, Path(root).resolve())
+    }
+    bases = sorted(spellings, key=len, reverse=True)  # the longer spelling first
+    low, out = control.lower(), []
+    for word in re.split(r"[\s'\"|;&<>()=]+", command.lower()):
+        word = word.replace("\\", "/")
+        word = next((word.removeprefix(b) for b in bases if word.startswith(b)), word)
+        while word.startswith("./"):
+            word = word[2:]
+        if low in word or (low.endswith("/") and low in word + "/"):
+            out.append(word.rstrip("/"))
+    return out
+
+
+REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>", ">&"}
+LOOP_START = {"while", "for", "until"}
+OPENERS = LOOP_START | {"do"}  # a block that reads what the pipeline before it produced
+BLOCK_CMDLETS = {"{", "(", "foreach-object", "%", "where-object"}
+TARGETED = {
+    "tee",
+    "out-file",
+    "set-content",
+    "add-content",
+    "tee-object",
+}  # piped, but only their path counts
+PATH_PARAMS = {"-path", "-literalpath", "-filepath", "-file"}
+
+
+def targets_a_path(name, args):
+    """tee/Out-File/Set-Content/... with an explicit file: what it writes is that path, not the pipe's names."""
+    if name == "tee":
+        return any(not a.startswith("-") for a in args)
+    return bool(args) and (not args[0].startswith("-") or any(a.lower() in PATH_PARAMS for a in args[:-1]))
+
+
+def split_redirects(words):
+    """(words without output redirections, their targets), /dev/null and &N dropped."""
+    kept, targets, i = [], [], 0
+    while i < len(words):
+        word = words[i]
+        if word in REDIRECT_OUT and i + 1 < len(words):
+            if kept and kept[-1].isdigit():
+                kept.pop()  # the 2 of `2> file`
+            target = words[i + 1]
+            if not target.startswith("&") and target.lower() not in ("/dev/null", "$null", "nul"):
+                if not (word == ">&" and (target.isdigit() or target == "-")):
+                    targets.append(target)
+            i += 2
+        elif word == "<" and i + 1 < len(words):
+            i += 2
+        else:
+            kept.append(word)
+            i += 1
+    return kept, targets
+
+
+def writing_text(command, cwd=None):
+    """The command's text that writes, without heredoc bodies or git add/commit/...
+
+    The control check looks for file names there only: a name in a read, a heredoc body or a
+    `git add` is data. A segment that only reads counts through its output redirections (the target
+    is what it writes); a segment that writes counts whole. The pipeline counts whole when a
+    segment that writes receives the pipe (it is not the first), unless it is tee/Out-File/Set-Content/
+    Add-Content/Tee-Object with an explicit path (then only its path counts); a block that receives the
+    pipe (`{ ...; }`, `( ... )`, a loop) feeds the segments that follow it. Variable assignments count
+    when something writes. An unreadable command stays whole.
+    """
+    kept, _ = split_heredocs(command)
+    parts = segments(kept)
+    if parts is None:
+        return command
+    fmt = lambda ws: " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in ws)  # noqa: E731
+    groups, group, feed = [], [], None  # feed: the group a running `while read` loop reads from
+    for words, op in parts:
+        first = words[0].lower()
+        stripped, targets = split_redirects(words)
+        text = fmt(words)
+        assign = bool(re.match(r"(?:(?:export|declare|local|readonly|typeset)\s+)?[\w.-]+\+?=", text))
+        git = first == "git" and stripped[1:] and git_subcommand(stripped[1:])[0] in NON_WRITING_GIT
+        writes = bool(stripped) and not git and analyze(fmt(stripped), cwd=cwd)["mutation"]
+        item = dict(
+            raw=text, text=text if writes else fmt(targets), writes=writes or bool(targets), assign=assign
+        )
+        name, args = program(stripped) if stripped else ("", [])
+        item["piped"] = (
+            writes
+            and bool(group)
+            and not (
+                name in TARGETED
+                and targets_a_path(name, args)
+                and not any("{" in w for i in group for w in i["words"])
+            )
+        )
+        item["words"] = words
+        item["feed"] = feed if first not in LOOP_START else None
+        if first in ("done", "}"):
+            feed = None
+        group.append(item)
+        if len(group) > 1 and (first in BLOCK_CMDLETS or first.lstrip("({") in OPENERS):
+            feed = group  # the block's body reads what this pipeline produced
+        if op not in ("|", "|&"):
+            groups.append(group)
+            group = []
+    if not any(i["writes"] for g in groups for i in g):
+        return ""
+    out = []
+    for group in groups:
+        out += [i["raw"] if i["assign"] else i["text"] for i in group if i["writes"] or i["assign"]]
+        if any(i["writes"] and i["piped"] for i in group):
+            out += [i["raw"] for i in group]
+        for i in group:
+            if i["writes"] and i["feed"]:
+                out += [j["raw"] for j in i["feed"]]
+    return "\n".join(dict.fromkeys(t for t in out if t))
 
 
 def outside_plan(root, policy, tool_name, tool_input):
@@ -220,6 +382,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             matches.append(text.rsplit("/", 1)[1])  # the approval and its record, kept by the prompt hook
         if INSTALLED.search(text):
             matches.append(INSTALLED.search(text).group(2) + "/")
+        paths = planned_paths(root) if matches else []
+        matches = [m for m in matches if m in protected or not planned_control(m, paths, text)]
         plan = re.fullmatch(r"\.aifw/changes/active/([^/]+)/tasks\.yaml", text)
         # The approved plan does not widen itself (ADR-0039); a status or a title may change (ADR-0041).
         if (
@@ -230,9 +394,16 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         ):
             matches.append(f"tasks.yaml of the approved change {plan.group(1)}")
     elif tool_name in SHELL_TOOLS and mutation:
-        text = tool_input.get("command", "").replace("\\", "/").lower()
+        command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
+        text = command.lower()
         controls = (*CONTROL, *protected, "change.yaml", "approval.md", ".claude/settings")
-        matches = [c for c in controls if c.lower() in text]
+        # A folder named without its trailing slash (`rm -rf .aifw/impasses`) is the folder too.
+        matches = [
+            c
+            for c in controls
+            if c.lower() in text
+            or (c.endswith("/") and re.search(re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text))
+        ]
         if scope and "tasks.yaml" in text:
             matches += [
                 f"tasks.yaml of the approved change {c}"
@@ -240,8 +411,14 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
                 if f".aifw/changes/active/{c}/tasks.yaml" in text
             ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
-        for word in PATTERN_WORD.findall(tool_input.get("command", "").replace("\\", "/")):
+        for word in PATTERN_WORD.findall(command):
             matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
+        paths = planned_paths(root) if matches else []
+        matches = [
+            m
+            for m in matches
+            if m in protected or not planned_control(m, paths, words=control_words(command, m, root))
+        ]
     else:
         return None
     return matches[0] if matches else None
@@ -715,8 +892,11 @@ def dirty_control(root):
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         return None
+    paths = planned_paths(root)
     for line in listed.splitlines():
         path = line[3:].split(" -> ")[-1].strip().strip('"').lower()
+        if in_paths(path, paths) and not path.startswith(HARD_CONTROL):
+            continue  # the person approved a plan that lists this file; the fixed core stays
         for control in SIGNED_OR_POLICY:
             if path == control or (control.endswith("/") and path.startswith(control)):
                 return control

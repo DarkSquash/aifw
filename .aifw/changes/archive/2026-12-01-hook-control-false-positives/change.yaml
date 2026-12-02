@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-control-false-positives
+  title: Hook sem falsos positivos de arquivo de controle
+  level: L2
+  createdAt: '2026-12-01T15:13:06.155Z'
+summary: O hook procura arquivos de controle só nos trechos do comando que escrevem, sem corpo de heredoc nem git add/commit; arquivos de controle no plano aprovado deixam de pedir confirmação ao editar.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-01T15:16:57.673Z'
+  record: .aifw/changes/active/hook-control-false-positives/approval.md
+archivedAt: '2026-12-01T19:57:53.378Z'

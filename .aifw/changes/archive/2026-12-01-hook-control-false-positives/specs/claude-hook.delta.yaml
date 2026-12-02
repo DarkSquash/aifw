@@ -1,0 +1,38 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: hook-control-false-positives
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-CONTROL-WRITES
+    strength: MUST
+    statement: Num comando de shell, o hook deve procurar o nome de um arquivo de controle só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real num arquivo de controle (sed -i, redirecionamento, rm, mv, cp, git checkout ou restore) continua pedindo confirmação. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
+    scenarios:
+    - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
+      given:
+      - Comandos que escrevem algo e só citam um arquivo de controle como dado ou leitura, como cat > probe.py com heredoc que cita aifw.yaml, git checkout -b x && grep aifw.yaml docs, e git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x.
+      when:
+      - O hook avalia cada um, sem mudança aprovada ativa.
+      then:
+      - Nenhum pede confirmação por arquivo de controle.
+    - id: SCN-HOOK-CONTROL-REAL-WRITES
+      given:
+      - Comandos que escrevem num arquivo de controle, como sed -i s/a/b/ aifw.yaml, cat > .aifw/runs/x <<EOF, echo x >> policies/core.yaml, rm -rf .aifw/impasses e cd docs && cp x ../aifw.yaml.
+      when:
+      - O hook avalia cada um.
+      then:
+      - Cada um pede confirmação citando o arquivo de controle.
+  - id: REQ-HOOK-CONTROL-PLANNED
+    strength: MUST
+    statement: Com uma mudança aprovada ativa, editar um arquivo de controle listado nos paths do tasks.yaml dela não deve pedir confirmação, exceto .git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json e a ampliação dos paths do tasks.yaml aprovado, que continuam pedindo; o commit com um arquivo de controle alterado também não pede quando todos os arquivos de controle alterados estão nesses paths.
+    scenarios:
+    - id: SCN-HOOK-CONTROL-PLANNED
+      given:
+      - Uma mudança aprovada ativa com aifw.yaml e .claude/skills/aifw-workflow/SKILL.md nos paths.
+      when:
+      - O agente edita esses dois arquivos, edita .aifw/permissions.yaml (fora dos paths) e .claude/settings.json (mesmo se listado), e commita com aifw.yaml alterado.
+      then:
+      - As edições planejadas e o commit não pedem; permissions.yaml e settings.json pedem confirmação.
+  modified: []
+  removed: []

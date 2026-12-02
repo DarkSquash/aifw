@@ -1,0 +1,35 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: hook-control-false-positives
+artifacts:
+- id: DESIGN-HOOK-CONTROL
+  type: design
+  path: .aifw/changes/archive/2026-12-01-hook-control-false-positives/design.md
+  status: passed
+- id: ADR-0054
+  type: adr
+  path: docs/decisions/ADR-0054-hook-control-false-positives.md
+  status: passed
+- id: TEST-HOOK-CONTROL
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-12-01-hook-control-false-positives/evidence/tests.txt
+links:
+- from: REQ-HOOK-CONTROL-WRITES
+  relation: governedBy
+  to: ADR-0054
+- from: REQ-HOOK-CONTROL-PLANNED
+  relation: governedBy
+  to: ADR-0054
+- from: REQ-HOOK-CONTROL-WRITES
+  relation: designedBy
+  to: DESIGN-HOOK-CONTROL
+- from: SCN-HOOK-CONTROL-FALSE-POSITIVES
+  relation: verifiedBy
+  to: TEST-HOOK-CONTROL
+- from: SCN-HOOK-CONTROL-REAL-WRITES
+  relation: verifiedBy
+  to: TEST-HOOK-CONTROL
+- from: SCN-HOOK-CONTROL-PLANNED
+  relation: verifiedBy
+  to: TEST-HOOK-CONTROL
