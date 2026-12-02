@@ -173,7 +173,9 @@ def context(path, risk):
     "path,risk,named",
     [
         ("L1-FAST", "L0", ["aifw-quick"]),
-        ("L1-SAFE", "L1", ["aifw-executor"]),
+        ("L1-SAFE", "L1", ["aifw-quick"]),
+        ("L2-FAST", "L0", ["aifw-executor", "testes e gates"]),
+        ("L2-SAFE", "L1", ["aifw-executor", "aifw-qa"]),
         ("L2-CRITICAL", "L2", ["aifw-executor", "aifw-adversary", "aifw-qa", "Opus"]),
         ("L3-CRITICAL", "L2", ["aifw-executor", "model: opus", "aifw-adversary", "aifw-qa"]),
     ],

@@ -1,0 +1,52 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: rebalance-l1-l2
+capability: claude-subagents
+title: Subagentes por papel
+purpose: Delegar cada papel do trabalho ao modelo certo, com o modelo fixo na definição do subagente, sem depender de o agente lembrar de passá-lo.
+operations:
+  added: []
+  modified:
+  - id: REQ-SUBAGENTS-CASCADE
+    strength: MUST
+    statement: A skill aifw-workflow deve descrever a cascata do ADR-0048 com os ajustes do ADR-0055, que junta a complexidade da tarefa (L1, L2, L3) ao nível (FAST, SAFE, CRITICAL), com o Opus da conversa só orquestrando e planejando em L2 CRITICAL e em L3, o aifw-quick (haiku) em L1 FAST e L1 SAFE, o aifw-executor (sonnet) nos demais caminhos, fazendo a tarefa inteira em L1 CRITICAL, L2 FAST e L2 SAFE e, em L3 CRITICAL, chamado com model opus, e o aifw-adversary seguido do aifw-qa onde o ADR manda, sem os papéis planner, lead, worker e senior.
+    scenarios:
+    - id: SCN-SUBAGENTS-CASCADE
+      given:
+      - Um projeto com aifw.yaml.
+      when:
+      - aifw claude enable roda, e a skill aifw-workflow é lida.
+      then:
+      - A skill traz a tabela de modelos por classe com os caminhos L1 FAST, L1 SAFE, L1 CRITICAL, L2 FAST, L2 SAFE, L2 CRITICAL, L3 FAST, L3 SAFE e L3 CRITICAL, cada um com quem planeja, quem executa e quem revisa.
+      - L1, L2 FAST e L2 SAFE não têm etapa de planejamento; L1 e L2 FAST são revisados só por testes e gates; L2 CRITICAL e L3 são planejados pelo Opus; L3 CRITICAL manda chamar o aifw-executor com model opus.
+      - A skill não cita aifw-planner, aifw-lead, aifw-worker nem aifw-senior.
+  - id: REQ-SUBAGENTS-DELEGATION
+    strength: MUST
+    statement: O caminho entregue pelo avaliador, no registro e no JSON como L2-SAFE (no contexto, L2 SAFE), e a tabela de modelos da skill devem nomear o subagente de cada papel da cascata (aifw-quick em L1 FAST e L1 SAFE, aifw-executor nos demais caminhos, aifw-adversary e aifw-qa como revisores onde a tabela manda), e a delegação por nome não deve passar model, para que valha o modelo da definição, salvo para subir, como o aifw-executor com model opus em L3 CRITICAL.
+    scenarios:
+    - id: SCN-SUBAGENTS-DELEGATION
+      given:
+      - O recurso tasks ligado e a skill aifw-workflow instalada.
+      when:
+      - O avaliador entrega um caminho como L1-FAST, L2-SAFE ou L3-CRITICAL.
+      then:
+      - O contexto traz o caminho como "L2 SAFE" (o registro e o JSON usam L2-SAFE), quem planeja, o executor (aifw-quick em L1 FAST e L1 SAFE, aifw-executor nos demais, com model opus em L3 CRITICAL) e o revisor (testes e gates em L1 e L2 FAST; aifw-qa em L2 SAFE e L3 FAST; aifw-adversary seguido de aifw-qa em L2 CRITICAL, L3 SAFE e L3 CRITICAL).
+      - O contexto pede o plano aprovado no chat quando o nível é CRITICAL.
+      - A skill manda delegar por subagent_type sem model e só passar model para subir.
+  - id: REQ-SUBAGENTS-REVIEW-FLOW
+    strength: MUST
+    statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
+    scenarios:
+    - id: SCN-SUBAGENTS-REVIEW-FLOW
+      given:
+      - Uma mudança L2 CRITICAL, L3 SAFE ou L3 CRITICAL pronta para a revisão independente, fora do perfil leve.
+      when:
+      - O aifw-adversary acha ou não acha um cenário concreto que falha, dentro da spec e do modelo de ameaça.
+      then:
+      - Com achado provado, independent-review.md termina em "Resultado - reprovado", o gate falha e a rodada seguinte confere só as correções e o que elas podem ter quebrado; sem prova é ressalva e não reabre rodada.
+      - Sem achado provado, o aifw-qa acrescenta a sua seção e escreve o Resultado final.
+      - Uma terceira reprovação para a revisão e leva o caso à pessoa.
+      - O adversário cobre o eixo Spec e o QA o eixo Standards do code-review; nenhum dos dois tem a ferramenta Agent.
+      - Em L2 SAFE e L3 FAST, o contexto do avaliador cita só o aifw-qa como revisor; em L2 FAST, só testes e gates.
+      - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
+  removed: []
