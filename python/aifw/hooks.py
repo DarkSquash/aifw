@@ -480,9 +480,12 @@ def save_verdict(root, payload, result):
 
 
 def required_rank(path):
-    """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it."""
+    """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it.
+
+    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is model opus (L3 CRITICAL), 2 is aifw-executor.
+    """
     complexity, _, level = str(path).partition("-")
-    if level == "FAST" and complexity != "L3":
+    if complexity == "L1" and level != "CRITICAL":
         return 1
     return 3 if (complexity, level) == ("L3", "CRITICAL") else 2
 

@@ -1,6 +1,6 @@
 ---
 name: aifw-qa
-description: Revisão independente de mudanças L2/L3 do AIFW, segunda etapa depois de o aifw-adversary não achar defeito provado em L2 CRITICAL, L3 SAFE e L3 CRITICAL, ou revisor único nos demais caminhos L2/L3 e nos perfis de revisão interface e texto. Confere critérios de aceitação, evidências, testes, gates, documentação e o eixo Standards (e o Spec quando revisa sozinho), e escreve o Resultado final.
+description: Revisão independente de mudanças L2/L3 do AIFW, segunda etapa depois de o aifw-adversary não achar defeito provado em L2 CRITICAL, L3 SAFE e L3 CRITICAL, ou revisor único em L2 SAFE e L3 FAST e nos perfis de revisão interface e texto. Confere critérios de aceitação, evidências, testes, gates, documentação e o eixo Standards (e o Spec quando revisa sozinho), e escreve o Resultado final.
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Bash, Skill, Write
@@ -17,7 +17,7 @@ Você confere se a mudança está completa e pronta. Quando o adversário roda, 
 
 ## Revisor único
 
-Em L2 FAST, L2 SAFE e L3 FAST o adversário não roda e você faz também o eixo Spec do `code-review`: requisito ou critério que falta ou está parcial, comportamento que ninguém pediu e requisito que parece implementado mas está errado. A regra de prova é a mesma.
+Em L2 SAFE e L3 FAST o adversário não roda e você faz também o eixo Spec do `code-review`: requisito ou critério que falta ou está parcial, comportamento que ninguém pediu e requisito que parece implementado mas está errado. A regra de prova é a mesma.
 
 ## Perfil leve (um revisor só)
 
@@ -37,4 +37,4 @@ Quando o brief declarar `Perfil de revisão: interface` ou `texto`, o adversári
 Acrescente ao `independent-review.md` a seção `## QA`, com cada critério e a evidência que o cobre. Termine o arquivo com uma única linha `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`, salvo na devolução por diff fora do perfil leve (item 1 de "Perfil leve"), que fica sem linha `Resultado:`. Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a seção `## QA` e a linha `Resultado:` na resposta, salvo nessa mesma devolução, em que a resposta traz só a seção `## QA`.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: f63689a91b47bd3e4c0c41b532dd9df2f06acad9b1a465bef3b441fdea92a4c8 -->
+<!-- aifw-sha256: 14aee06fdc702b3cef3940fba33d3e83824fc60a579d799ba3cdecee8cebd098 -->

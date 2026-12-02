@@ -19,15 +19,15 @@ requirements:
     - Com nível CRITICAL, em qualquer complexidade, o contexto cita o plano aprovado no chat.
 - id: REQ-ASSESSOR-DELEGATION-GUARD
   strength: MUST
-  statement: Com o recurso tasks ligado, uma chamada Agent da sessão principal a um subagente que executa deve ser negada quando a sessão não tem veredito do avaliador, com o comando aifw change assess para registrá-lo, ou quando o executor escolhido fica abaixo da cascata do veredito (aifw-quick abaixo de aifw-executor, abaixo de model opus; o model passado vale sobre o tipo); subir é permitido, e revisores, busca, subagentes, tipos sem nível e o avaliador indisponível não são barrados.
+  statement: Com o recurso tasks ligado, uma chamada Agent da sessão principal a um subagente que executa deve ser negada quando a sessão não tem veredito do avaliador, com o comando aifw change assess para registrá-lo, ou quando o executor escolhido fica abaixo da cascata do veredito (aifw-quick basta em L1 FAST e L1 SAFE; aifw-executor nos demais; model opus em L3 CRITICAL; o model passado vale sobre o tipo); subir é permitido, e revisores, busca, subagentes, tipos sem nível e o avaliador indisponível não são barrados.
   scenarios:
   - id: SCN-ASSESSOR-DELEGATION-BELOW
     given:
-    - Vereditos L1 SAFE e L3 CRITICAL gravados na sessão.
+    - Vereditos L1 SAFE, L2 FAST e L3 CRITICAL gravados na sessão.
     when:
     - A sessão principal delega a aifw-quick, a aifw-executor com e sem model opus, ou a um revisor.
     then:
-    - Em L1 SAFE aifw-quick é negado e aifw-executor passa; em L3 CRITICAL aifw-executor só passa com model opus; o revisor sempre passa.
+    - Em L1 SAFE aifw-quick e aifw-executor passam; em L2 FAST aifw-quick é negado e aifw-executor passa; em L3 CRITICAL aifw-executor só passa com model opus; o revisor sempre passa.
   - id: SCN-ASSESSOR-DELEGATION-NO-VERDICT
     given:
     - Uma sessão sem veredito do avaliador.

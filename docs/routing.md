@@ -17,18 +17,18 @@ O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-wor
 | Classe | Planeja | Executa | Revisa |
 | --- | --- | --- | --- |
 | L1 FAST | ninguém: delega direto | `aifw-quick` (haiku) | testes e gates |
-| L1 SAFE | ninguém | `aifw-executor` (sonnet) | testes e gates |
+| L1 SAFE | ninguém | `aifw-quick` | testes e gates |
 | L1 CRITICAL | ninguém | `aifw-executor` | testes e gates |
-| L2 FAST | agente principal (opus) | `aifw-quick` | `aifw-qa` |
-| L2 SAFE | agente principal | `aifw-executor` | `aifw-qa` |
+| L2 FAST | ninguém: delega direto | `aifw-executor` (sonnet), a tarefa inteira | testes e gates |
+| L2 SAFE | ninguém: delega direto | `aifw-executor`, a tarefa inteira | `aifw-qa` |
 | L2 CRITICAL | agente principal | `aifw-executor` | `aifw-adversary` (opus), depois `aifw-qa` (sonnet) |
 | L3 FAST | agente principal | `aifw-executor` | `aifw-qa`, sem adversário |
 | L3 SAFE | agente principal | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
 | L3 CRITICAL | agente principal | `aifw-executor`, chamado com `model: opus` | `aifw-adversary`, depois `aifw-qa` |
 
-O `aifw-explorer` (haiku) faz buscas só de leitura, e o `aifw-quick` também pega tarefas simples que não exigem muita inteligência. O `aifw-planner`, o `aifw-lead`, o `aifw-worker` e o `aifw-senior` deixaram de existir (ADR-0048). Governança: o nível CRITICAL pede o plano aprovado no chat, spec e ADR, qualquer que seja a complexidade; em L1 CRITICAL não há etapa de planejamento, e o agente principal só escreve um plano curto para a aprovação. Subir de modelo é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
+O `aifw-explorer` (haiku) faz buscas só de leitura, e o `aifw-quick` também pega tarefas simples que não exigem muita inteligência. O `aifw-planner`, o `aifw-lead`, o `aifw-worker` e o `aifw-senior` deixaram de existir (ADR-0048). Governança: o nível CRITICAL pede o plano aprovado no chat, spec e ADR, qualquer que seja a complexidade; em L1 CRITICAL não há etapa de planejamento, e o agente principal só escreve um plano curto para a aprovação; L1 e L2 FAST e SAFE também não têm planejamento, e o `aifw-executor` planeja a própria execução em L2 (ADR-0055). Subir de modelo é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 
-Em L2 CRITICAL, L3 SAFE e L3 CRITICAL a revisão independente tem duas etapas: o `aifw-adversary` tenta provar que a mudança está errada e só reprova com um cenário concreto que falha; sem achado provado, o `aifw-qa` confere critérios, evidências e documentação. No perfil leve de L3 SAFE, declarado no chat antes de delegar, a mudança só de interface ou só de texto passa só pelo `aifw-qa` (ADR-0046); o nível CRITICAL e a dúvida mantêm os dois revisores. Em L2 FAST, L2 SAFE e L3 FAST só o `aifw-qa` revisa, fazendo também o eixo Spec (ADR-0048). Revisão não substitui testes e gates, que rodam em toda classe. A orquestração é obrigatória em todos os níveis (ADR-0040, ADR-0048): a sessão principal planeja (em L2 e L3) e delega, nunca implementa. Os modelos e esforços de cada subagente estão em [Claude Code](claude-code.md#modelos).
+Em L2 CRITICAL, L3 SAFE e L3 CRITICAL a revisão independente tem duas etapas: o `aifw-adversary` tenta provar que a mudança está errada e só reprova com um cenário concreto que falha; sem achado provado, o `aifw-qa` confere critérios, evidências e documentação. No perfil leve de L3 SAFE, declarado no chat antes de delegar, a mudança só de interface ou só de texto passa só pelo `aifw-qa` (ADR-0046); o nível CRITICAL e a dúvida mantêm os dois revisores. Em L2 SAFE e L3 FAST só o `aifw-qa` revisa, fazendo também o eixo Spec (ADR-0048); L1 e L2 FAST ficam só com testes e gates (ADR-0055). Revisão não substitui testes e gates, que rodam em toda classe. A orquestração é obrigatória em todos os níveis (ADR-0040, ADR-0048): a sessão principal planeja (em L2 CRITICAL e L3) e delega, nunca implementa. Os modelos e esforços de cada subagente estão em [Claude Code](claude-code.md#modelos).
 
 ## Ativação
 

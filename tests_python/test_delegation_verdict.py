@@ -95,6 +95,17 @@ def test_a_delegation_without_a_verdict_is_denied_until_assess_runs(project):  #
 # SCN-ASSESSOR-DELEGATION-BELOW
 
 
+@pytest.mark.parametrize("path", ["L1-FAST", "L1-SAFE"])
+@pytest.mark.parametrize(
+    "agent, model",
+    [("aifw-quick", None), ("aifw-executor", None), ("aifw-quick", "sonnet"), ("aifw-executor", "opus")],
+)
+def test_l1_fast_and_safe_accept_the_quick_executor(project, path, agent, model):  # noqa: F811
+    assessed(project, path)
+    assert delegate(project, agent, model) is None
+
+
+@pytest.mark.parametrize("path", ["L2-FAST", "L2-SAFE"])
 @pytest.mark.parametrize(
     "agent, model, allowed",
     [
@@ -105,13 +116,13 @@ def test_a_delegation_without_a_verdict_is_denied_until_assess_runs(project):  #
         ("aifw-executor", "opus", True),
     ],
 )
-def test_l1_safe_needs_the_executor(project, agent, model, allowed):  # noqa: F811
-    assessed(project, "L1-SAFE")
+def test_l2_fast_and_safe_need_the_executor(project, path, agent, model, allowed):  # noqa: F811
+    assessed(project, path)
     output = delegate(project, agent, model)
     assert (output is None) is allowed
     if not allowed:
         reason = output["permissionDecisionReason"]
-        assert "L1-SAFE" in reason and "aifw-executor" in reason and "descer nunca" in reason
+        assert path in reason and "aifw-executor" in reason and "descer nunca" in reason
 
 
 @pytest.mark.parametrize(
