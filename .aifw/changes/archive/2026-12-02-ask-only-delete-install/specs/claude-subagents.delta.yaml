@@ -1,0 +1,20 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: ask-only-delete-install
+capability: claude-subagents
+title: Subagentes por papel
+operations:
+  added: []
+  modified:
+  - id: REQ-SUBAGENTS-DEFINITIONS-CONTROL
+    strength: MUST
+    statement: Editar as definições .claude/agents/aifw-*.md não deve pedir confirmação, como os demais arquivos de controle fora do núcleo fixo (ADR-0055); excluí-las deve pedir, e o aifw claude enable deve continuar instalando-as sem perguntar.
+    scenarios:
+    - id: SCN-SUBAGENTS-DEFINITIONS-CONTROL
+      given:
+      - Um projeto com os subagentes instalados.
+      when:
+      - O agente edita .claude/agents/aifw-qa.md pela ferramenta Edit ou por sed -i, exclui o arquivo com rm, ou roda aifw claude enable.
+      then:
+      - A edição e o aifw claude enable não pedem; a exclusão pede confirmação.
+  removed: []

@@ -61,7 +61,7 @@ def test_unknown_programs_are_marked(command, unknown):
         ("git \\\npush", "git-remote", False),
         ("git push --force", "filesystem-write", True),
         ("rm -rf build", "filesystem-write", True),
-        ("rm notes.txt", "filesystem-write", False),
+        ("rm notes.txt", "filesystem-write", True),
         ("Remove-Item -Recurse -Force out", "filesystem-write", True),
         ('psql -c "DROP TABLE users"', "filesystem-write", True),
         ("find . -name x -delete", "filesystem-write", True),
@@ -119,8 +119,8 @@ def test_sed_and_awk_reading_a_control_file_do_not_ask(tmp_path):
     reads = "sed -n 305,335p python/aifw/hooks.py; cat .aifw/specs/current/task-assessor.yaml"
     assert decision(reads) is None
     assert decision("awk 'NR>=310' .aifw/gates.yaml") is None
-    assert decision("sed -i 's/a/b/' .aifw/permissions.yaml") == "ask"
-    assert decision("""awk '{print > "x"}' .aifw/gates.yaml""") == "ask"
+    assert decision("sed -i 's/a/b/' .claude/settings.json") == "deny"
+    assert decision("""awk '{print > "x"}' .claude/settings.json""") == "deny"
     assert decision("sed -n 1p .env") == "deny"
 
 

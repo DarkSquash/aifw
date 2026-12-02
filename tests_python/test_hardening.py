@@ -43,7 +43,8 @@ def commit(root):
 )
 def test_decision_files_cannot_be_written_silently(tmp_path, path):
     init(tmp_path)
-    assert pre(tmp_path, "Write", file_path=path, content="x") == "ask"
+    expected = None if path.endswith("charter.yaml") else "deny"  # only the fixed core is denied (ADR-0055)
+    assert pre(tmp_path, "Write", file_path=path, content="x") == expected
 
 
 def test_secret_files_are_never_read_by_the_agent(tmp_path):
