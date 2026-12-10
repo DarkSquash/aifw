@@ -21,7 +21,7 @@ cases:
     expected: [docs/quality-gates.md, docs/decisions/ADR-0004-flutter-mobile-profile.md]
   - id: adopt-flutter
     task: Adotar o AIFW num projeto Flutter que já existe
-    expected: [docs/existing-project-adoption.md, docs/flutter-mobile.md, docs/project-intake.md]
+    expected: [docs/existing-project-adoption.md, docs/project-intake.md]
   - id: intake-questions
     task: Mudar as perguntas da entrevista inicial do projeto
     expected: [docs/project-intake.md, docs/decisions/ADR-0013-skill-delegation.md]

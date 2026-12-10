@@ -448,36 +448,12 @@ entities:
   relations:
   - type: partOf
     target: system:aifw
-- id: profile:flutter-mobile
-  kind: Resource
-  name: Flutter Mobile profile
-  description: Regras e receitas de gates para Dart, Flutter, Android e iOS sem impor arquitetura de pastas ou biblioteca de estado.
-  owner: framework:profiles
-  source: profiles/flutter-mobile/
-  visibility: public
-  relations:
-  - type: partOf
-    target: resource:profiles
-  - type: dependsOn
-    target: component:core
 - id: profile:python
   kind: Resource
   name: Python profile
   description: Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python.
   owner: framework:profiles
   source: profiles/python/
-  visibility: public
-  relations:
-  - type: partOf
-    target: resource:profiles
-  - type: dependsOn
-    target: component:core
-- id: profile:web
-  kind: Resource
-  name: Web profile
-  description: Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web.
-  owner: framework:profiles
-  source: profiles/web-ts/
   visibility: public
   relations:
   - type: partOf

@@ -91,3 +91,7 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
 7. Grants de break-glass ativos deixam de valer no mesmo instante: o hook volta a pedir confirmação.
 8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
 9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.
+
+## Perfis flutter-mobile e web-ts removidos
+
+Perfis `flutter-mobile` e `web-ts` removidos (ADR-0057): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.

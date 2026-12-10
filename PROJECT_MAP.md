@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=140cda1a729ba8d755bd37f2c096693d0af85357a653e2151f6ff9d5b6468e1d -->
+<!-- aifw:project-map digest=d792fac8d02e67b78dd089057d515c78adb9f32eed3419103050fbb847ff793c -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -85,9 +85,7 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | decision:docs-decisions-adr-0014-claude-code-host-md | Decision | docs/decisions/ADR-0014-claude-code-host.md | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | docs/decisions/ADR-0014-claude-code-host.md | Discovered architecture decision reference at docs/decisions/ADR-0014-claude-code-host.md. |
 | decision:python-runtime | Decision | CLI e núcleo Python | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0011-python-runtime.md | Migração integral autorizada pelo usuário; ADR-0011. |
 | decision:spec-archive-integrity | Decision | Integridade de archive e evidência | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0010-spec-archive-integrity.md | ADR-0010: separar commit de limpeza, revalidar aprovação L3 e impedir deltas/evidências inválidos. |
-| profile:flutter-mobile | Resource | Flutter Mobile profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/flutter-mobile/ | Regras e receitas de gates para Dart, Flutter, Android e iOS sem impor arquitetura de pastas ou biblioteca de estado. |
 | profile:python | Resource | Python profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/python/ | Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python. |
-| profile:web | Resource | Web profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/web-ts/ | Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web. |
 | resource:context-intelligence | Resource | Context guide | framework:core | public | manual | confirmed | not-recorded | docs/context-intelligence.md | Documents context commands, metadata, limits and opt-in gates. |
 | resource:decision-catalogs | Resource | Global decision catalogs | framework:architecture | public | manual | confirmed | not-recorded | decision-catalogs/ | Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes. |
 | resource:evals | Resource | Evaluation cases | framework:quality | public | manual | confirmed | not-recorded | evals/ | Casos de roteamento e do avaliador de tarefas. |
@@ -144,12 +142,8 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | decision:docs-decisions-adr-0014-claude-code-host-md | partOf | system:aifw |
 | decision:python-runtime | partOf | system:aifw |
 | decision:spec-archive-integrity | partOf | system:aifw |
-| profile:flutter-mobile | dependsOn | component:core |
-| profile:flutter-mobile | partOf | resource:profiles |
 | profile:python | dependsOn | component:core |
 | profile:python | partOf | resource:profiles |
-| profile:web | dependsOn | component:core |
-| profile:web | partOf | resource:profiles |
 | resource:context-intelligence | partOf | system:aifw |
 | resource:decision-catalogs | partOf | system:aifw |
 | resource:evals | partOf | system:aifw |

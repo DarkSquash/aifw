@@ -25,7 +25,7 @@ def init(root, profile=None, existing=False):
     )
 
 
-@pytest.mark.parametrize("profile", [None, "python", "web-ts", "flutter-mobile"])
+@pytest.mark.parametrize("profile", [None, "python"])
 def test_scaffold_policy_and_intake(tmp_path, profile):
     init(tmp_path, profile)
     assert workspace.build_workspace_map(tmp_path)["current"]

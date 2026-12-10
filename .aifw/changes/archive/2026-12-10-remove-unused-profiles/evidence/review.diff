@@ -1,0 +1,1214 @@
+diff --git a/.aifw/adoption/discovery.json b/.aifw/adoption/discovery.json
+index 87d183d..83aa424 100644
+--- a/.aifw/adoption/discovery.json
++++ b/.aifw/adoption/discovery.json
+@@ -71,7 +71,6 @@
+       "docs/decisions/ADR-0014-claude-code-host.md",
+       "docs/engineering-principles.md",
+       "docs/existing-project-adoption.md",
+-      "docs/flutter-mobile.md",
+       "docs/gap-audit-2026-08-23.md",
+       "docs/impasse-prevention.md",
+       "docs/migrations.md",
+@@ -87,9 +86,7 @@
+       "docs/tooling-and-mcps.md",
+       "docs/traceability.md",
+       "docs/windows-wsl.md",
+-      "profiles/flutter-mobile/README.md",
+-      "profiles/python/README.md",
+-      "profiles/web-ts/README.md"
++      "profiles/python/README.md"
+     ],
+     "sourceRoots": []
+   },
+diff --git a/.aifw/catalog.yaml b/.aifw/catalog.yaml
+index d91e83c..f3df91b 100644
+--- a/.aifw/catalog.yaml
++++ b/.aifw/catalog.yaml
+@@ -448,18 +448,6 @@ entities:
+   relations:
+   - type: partOf
+     target: system:aifw
+-- id: profile:flutter-mobile
+-  kind: Resource
+-  name: Flutter Mobile profile
+-  description: Regras e receitas de gates para Dart, Flutter, Android e iOS sem impor arquitetura de pastas ou biblioteca de estado.
+-  owner: framework:profiles
+-  source: profiles/flutter-mobile/
+-  visibility: public
+-  relations:
+-  - type: partOf
+-    target: resource:profiles
+-  - type: dependsOn
+-    target: component:core
+ - id: profile:python
+   kind: Resource
+   name: Python profile
+@@ -472,18 +460,6 @@ entities:
+     target: resource:profiles
+   - type: dependsOn
+     target: component:core
+-- id: profile:web
+-  kind: Resource
+-  name: Web profile
+-  description: Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web.
+-  owner: framework:profiles
+-  source: profiles/web-ts/
+-  visibility: public
+-  relations:
+-  - type: partOf
+-    target: resource:profiles
+-  - type: dependsOn
+-    target: component:core
+ - id: resource:context-intelligence
+   kind: Resource
+   name: Context guide
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0373be3..b475ffa 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,10 @@
+ 
+ ## Não lançado
+ 
++### Removido
++
++- Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0057; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
++
+ ### Alterado
+ 
+ - Hook pede confirmação só para excluir arquivos do AIFW, instalar e ações remotas irreversíveis (ADR-0056; altera ADR-0037, ADR-0039 e ADR-0054): arquivos de controle, edição fora dos `paths` do plano (`changeScope` passa a `allow` por padrão), commit com controle alterado e leitura externa fora da allowlist deixam de pedir; o núcleo fixo (`.git/`, `.husky/`, `change.yaml`, `approval.md`, `.aifw/runs/`, `.aifw/impasses/`, `.claude/settings*`, `evidence/validation.json`) é negado sem perguntar; a exclusão (`rm`, `Remove-Item`, `git rm`, `find -delete`, recursiva ou não) só pede quando atinge `aifw.yaml`, `.aifw/`, a skill e os subagentes do AIFW ou uma pasta que os contenha (excluir `.claude/settings*` é negado, por ser núcleo fixo); `Select-Object`, `Select-String`, `Format-*`, `Out-String`, `Measure-Object`, `Sort-Object`, `Where-Object`, `Write-Output`, `Write-Host`, `ConvertTo/From-Json` e literais de string são leitura no PowerShell; com o plano esperando o "sim", `mcp__hearthbot__*`, `AskUserQuestion` e `mcp__claude-code-remote__send_message` passam.
+diff --git a/HOW_TO_USE.md b/HOW_TO_USE.md
+index d60b56b..25a3ace 100644
+--- a/HOW_TO_USE.md
++++ b/HOW_TO_USE.md
+@@ -81,7 +81,7 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
+ | find-skills | descobrir novas skills | `npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y` |
+ | caveman | respostas curtas quando pedido | `npx skills add juliusbrussee/caveman -g -a claude-code -y` |
+ 
+-**Web, mobile e design** (profiles `web-ts` e `flutter-mobile`)
++**Web, mobile e design** (sem profile próprio; os gates saem do intake)
+ 
+ | Item | Instalação |
+ | --- | --- |
+@@ -130,11 +130,11 @@ Se usar uma instalação separada, reinstale o wheel recém-gerado nela. A insta
+ 
+ ## Primeiro uso em um projeto Flutter existente
+ 
+-Abra o PowerShell na raiz do projeto, onde está o `pubspec.yaml`:
++Abra o PowerShell na raiz do projeto:
+ 
+ ```powershell
+ Set-Location "C:\caminho\para\meu_app"
+-aifw init --id meu-app --name "Meu App" --flutter --existing
++aifw init --id meu-app --name "Meu App" --existing
+ aifw doctor
+ aifw audit --json
+ aifw adopt analyze --write
+@@ -157,10 +157,10 @@ O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod,
+ 
+ ## Primeiro uso em outros projetos
+ 
+-Projeto Web/React/JavaScript/TypeScript existente:
++Projeto Web/React/JavaScript/TypeScript existente (sem flag de stack; os gates saem do intake):
+ 
+ ```powershell
+-aifw init --id meu-site --name "Meu Site" --web --existing
++aifw init --id meu-site --name "Meu Site" --existing
+ ```
+ 
+ Projeto Python existente:
+@@ -172,10 +172,10 @@ aifw init --id minha-api --name "Minha API" --python --existing
+ Projeto novo:
+ 
+ ```powershell
+-aifw init --id novo-produto --name "Novo Produto" --web
++aifw init --id novo-produto --name "Novo Produto"
+ ```
+ 
+-Se a stack ainda não foi decidida, omita `--flutter`, `--web` e `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Use somente uma dessas flags por inicialização.
++Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Só existe o profile `python`; para outras stacks, omita a flag.
+ 
+ ## Fluxo recomendado após o `init`
+ 
+@@ -242,7 +242,7 @@ Quase todos os comandos aceitam `--json`. Use essa opção para agentes, scripts
+ Inicializa o AIFW na pasta atual. Cria `aifw.yaml`, `.aifw/`, `PROJECT_MAP.md`, diretórios de documentação e contratos. Recusa sobrescrever um projeto já inicializado.
+ 
+ ```powershell
+-aifw init --id app --name "Projeto" --flutter --existing `
++aifw init --id app --name "Projeto" --existing `
+   --locale pt-BR --primary windows --targets windows,wsl,linux-ci
+ ```
+ 
+@@ -251,7 +251,7 @@ Opções principais:
+ - `--id`: identificador estável, curto e sem espaços;
+ - `--name`: nome humano do projeto;
+ - `--existing`: informa que já existe uma base de código;
+-- `--flutter`, `--web` ou `--python`: profile primário, no máximo um;
++- `--python`: profile primário (o único que existe);
+ - `--primary`: ambiente cotidiano (`windows`, `wsl` ou `linux`);
+ - `--targets`: ambientes que deverão ser validados;
+ - `--locale`: idioma dos artefatos do projeto.
+diff --git a/PROJECT_MAP.md b/PROJECT_MAP.md
+index 2b19a82..07da759 100644
+--- a/PROJECT_MAP.md
++++ b/PROJECT_MAP.md
+@@ -1,4 +1,4 @@
+-<!-- aifw:project-map digest=140cda1a729ba8d755bd37f2c096693d0af85357a653e2151f6ff9d5b6468e1d -->
++<!-- aifw:project-map digest=d792fac8d02e67b78dd089057d515c78adb9f32eed3419103050fbb847ff793c -->
+ # PROJECT_MAP — AI Software Engineering Framework
+ 
+ > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
+@@ -85,9 +85,7 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
+ | decision:docs-decisions-adr-0014-claude-code-host-md | Decision | docs/decisions/ADR-0014-claude-code-host.md | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | docs/decisions/ADR-0014-claude-code-host.md | Discovered architecture decision reference at docs/decisions/ADR-0014-claude-code-host.md. |
+ | decision:python-runtime | Decision | CLI e núcleo Python | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0011-python-runtime.md | Migração integral autorizada pelo usuário; ADR-0011. |
+ | decision:spec-archive-integrity | Decision | Integridade de archive e evidência | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0010-spec-archive-integrity.md | ADR-0010: separar commit de limpeza, revalidar aprovação L3 e impedir deltas/evidências inválidos. |
+-| profile:flutter-mobile | Resource | Flutter Mobile profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/flutter-mobile/ | Regras e receitas de gates para Dart, Flutter, Android e iOS sem impor arquitetura de pastas ou biblioteca de estado. |
+ | profile:python | Resource | Python profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/python/ | Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python. |
+-| profile:web | Resource | Web profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/web-ts/ | Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web. |
+ | resource:context-intelligence | Resource | Context guide | framework:core | public | manual | confirmed | not-recorded | docs/context-intelligence.md | Documents context commands, metadata, limits and opt-in gates. |
+ | resource:decision-catalogs | Resource | Global decision catalogs | framework:architecture | public | manual | confirmed | not-recorded | decision-catalogs/ | Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes. |
+ | resource:evals | Resource | Evaluation cases | framework:quality | public | manual | confirmed | not-recorded | evals/ | Casos de roteamento e do avaliador de tarefas. |
+@@ -144,12 +142,8 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
+ | decision:docs-decisions-adr-0014-claude-code-host-md | partOf | system:aifw |
+ | decision:python-runtime | partOf | system:aifw |
+ | decision:spec-archive-integrity | partOf | system:aifw |
+-| profile:flutter-mobile | dependsOn | component:core |
+-| profile:flutter-mobile | partOf | resource:profiles |
+ | profile:python | dependsOn | component:core |
+ | profile:python | partOf | resource:profiles |
+-| profile:web | dependsOn | component:core |
+-| profile:web | partOf | resource:profiles |
+ | resource:context-intelligence | partOf | system:aifw |
+ | resource:decision-catalogs | partOf | system:aifw |
+ | resource:evals | partOf | system:aifw |
+diff --git a/README.md b/README.md
+index 7a72505..ac6169c 100644
+--- a/README.md
++++ b/README.md
+@@ -43,8 +43,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
+ - avaliações em modo sombra por modelo de decisão para impasse, contexto, intake, rastreabilidade e sinais de decisão, com relatório e vereditos humanos;
+ - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
+ - testes de conformidade comportamental do agente;
+-- profile oficial `flutter-mobile`, com descoberta de `pubspec.yaml`, targets Android/iOS e receitas de gates para Windows e macOS;
+-- seleção direta de stack no `init` por `--flutter`, `--web` ou `--python`, validada antes de qualquer arquivo ser criado;
++- seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;
+ - diagnóstico Windows/WSL;
+ - schemas JSON 2020-12, templates de specs/ADRs/C4/OpenAPI/AsyncAPI, segurança, observabilidade e runbooks;
+ - CI em Windows e Linux.
+@@ -97,7 +96,6 @@ Para inicializar um projeto:
+ aifw init `
+   --id meu-projeto `
+   --name "Meu Projeto" `
+-  --flutter `
+   --existing `
+   --primary windows `
+   --targets windows,wsl,linux-ci
+@@ -201,7 +199,6 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
+ - [Adoção de projeto existente](docs/existing-project-adoption.md)
+ - [Ciclo executável de specs](docs/spec-lifecycle.md)
+ - [Rastreabilidade](docs/traceability.md)
+-- [Flutter Mobile](docs/flutter-mobile.md)
+ 
+ ## Limites deliberados
+ 
+diff --git a/docs/architecture/discovered.md b/docs/architecture/discovered.md
+index b2b5237..7146aee 100644
+--- a/docs/architecture/discovered.md
++++ b/docs/architecture/discovered.md
+@@ -74,7 +74,6 @@ _None discovered._
+ - `docs/decisions/ADR-0014-claude-code-host.md`
+ - `docs/engineering-principles.md`
+ - `docs/existing-project-adoption.md`
+-- `docs/flutter-mobile.md`
+ - `docs/gap-audit-2026-08-23.md`
+ - `docs/impasse-prevention.md`
+ - `docs/migrations.md`
+@@ -90,9 +89,7 @@ _None discovered._
+ - `docs/tooling-and-mcps.md`
+ - `docs/traceability.md`
+ - `docs/windows-wsl.md`
+-- `profiles/flutter-mobile/README.md`
+ - `profiles/python/README.md`
+-- `profiles/web-ts/README.md`
+ 
+ ## Review questions
+ 
+diff --git a/docs/cli-reference.generated.md b/docs/cli-reference.generated.md
+index 88f3f8a..12251b1 100644
+--- a/docs/cli-reference.generated.md
++++ b/docs/cli-reference.generated.md
+@@ -45,9 +45,9 @@ options:
+ ## `aifw init`
+ 
+ ```text
+-usage: aifw init [-h] [--json] --id ID --name NAME [--existing] [--flutter]
+-                 [--web] [--python] [--locale LOCALE]
+-                 [--primary {windows,wsl,linux}] [--targets TARGETS]
++usage: aifw init [-h] [--json] --id ID --name NAME [--existing] [--python]
++                 [--locale LOCALE] [--primary {windows,wsl,linux}]
++                 [--targets TARGETS]
+ 
+ initialize a project control plane
+ 
+@@ -57,8 +57,6 @@ options:
+   --id ID               id
+   --name NAME           name
+   --existing            existing
+-  --flutter             flutter
+-  --web                 web
+   --python              python
+   --locale LOCALE       locale
+   --primary {windows,wsl,linux}
+diff --git a/docs/cli.md b/docs/cli.md
+index e4fbca5..8bb989d 100644
+--- a/docs/cli.md
++++ b/docs/cli.md
+@@ -39,14 +39,11 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
+ O profile principal pode ser escolhido com um nome curto no próprio comando:
+ 
+ ```powershell
+-aifw init --id app --name "Projeto" --flutter --existing
+-aifw init --id site --name "Site" --web
++aifw init --id app --name "Projeto" --existing
+ aifw init --id api --name "API" --python
+ ```
+ 
+-`--flutter` ativa internamente `flutter-mobile`; `--web` ativa `web-ts`, que cobre React, JavaScript, TypeScript e outras stacks Web; `--python` ativa `python`. Os IDs internos permanecem estáveis para não quebrar manifests existentes.
+-
+-Essas opções representam a stack primária. Informar mais de uma no mesmo `init` é um conflito e a CLI encerra antes de escrever qualquer arquivo. Sem uma delas, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
++`--python` ativa o profile `python`, o único que existe. Para outras stacks, omita a flag: os gates saem do intake e de `.aifw/gates.yaml`. Sem ela, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
+ 
+ `--json` oferece saída estável para adapters/CI. Código 0 significa operação válida; código 2 significa condição verificada mas não pronta/aprovada, como map stale, intake humano ou técnico incompleto ou gates bloqueados; código 1 representa erro de contrato/comando. Em `intake status`, `ready` se refere à aprovação humana do Charter e `complete` ao processo inteiro, incluindo `agentAssessments`.
+ 
+diff --git a/docs/decisions/ADR-0004-flutter-mobile-profile.md b/docs/decisions/ADR-0004-flutter-mobile-profile.md
+index 252c56b..686ed56 100644
+--- a/docs/decisions/ADR-0004-flutter-mobile-profile.md
++++ b/docs/decisions/ADR-0004-flutter-mobile-profile.md
+@@ -1,6 +1,6 @@
+ # ADR-0004 — Profile Flutter Mobile e gates multiplataforma
+ 
+-- Estado: aceito
++- Estado: substituído pelo ADR-0057 (2026-12-10)
+ - Data: 2026-08-22
+ - Dono: human:owner
+ - Impacto: L3 (extensão do framework e do executor de gates)
+diff --git a/docs/decisions/ADR-0006-short-stack-flags.md b/docs/decisions/ADR-0006-short-stack-flags.md
+index fbd1f02..931d5fa 100644
+--- a/docs/decisions/ADR-0006-short-stack-flags.md
++++ b/docs/decisions/ADR-0006-short-stack-flags.md
+@@ -1,6 +1,7 @@
+ # ADR-0006 — Flags curtas de stack no comando init
+ 
+ - Estado: aceito
++- Emenda: o ADR-0057 removeu `--flutter` e `--web`; só `--python` permanece.
+ - Data: 2026-08-23
+ - Dono: human:owner
+ - Impacto: L3 (interface pública da CLI e novo profile distribuído)
+diff --git a/docs/decisions/ADR-0057-remove-unused-profiles.md b/docs/decisions/ADR-0057-remove-unused-profiles.md
+new file mode 100644
+index 0000000..91bcdcf
+--- /dev/null
++++ b/docs/decisions/ADR-0057-remove-unused-profiles.md
+@@ -0,0 +1,34 @@
++# ADR-0057: Remover os perfis flutter-mobile e web-ts
++
++- Status: accepted
++- Date: 2026-12-10
++- Impact: L2
++- Change: `remove-unused-profiles`
++- Amends: ADR-0004 (perfil `flutter-mobile` e receitas de gates) e ADR-0006 (flags `--flutter` e `--web` do `init`)
++
++## Contexto
++
++Card PRA-9. Os perfis `flutter-mobile` e `web-ts` e as flags `--flutter` e `--web` do `aifw init` não estão em uso. Conferido em 2026-12-10: o `aifw.yaml` deste repositório tem `profiles: []`, o único outro projeto com AIFW usa `python`, e nenhum projeto Flutter da pessoa tem `aifw.yaml`. Sem uso real, os perfis só aumentam a superfície de regras, receitas de gates, testes e documentação.
++
++## Decisão
++
++1. Apagar `profiles/flutter-mobile/`, `profiles/web-ts/` e o guia `flutter-mobile.md`.
++2. `aifw init` perde `--flutter` e `--web`; fica `--python`. O argparse recusa as flags removidas.
++3. `gate_recipe` perde o ramo de FVM do Flutter.
++4. `resolve_workspace` falha com `POLICY_CONFLICT` e mensagem que cita o id quando `spec.profiles` aponta para um perfil que não existe, antes de gravar `effective-policy.json`.
++5. ADR-0004 e ADR-0006 ficam como histórico, com estado e emenda atualizados. O catálogo perde `profile:flutter-mobile` e `profile:web`.
++
++## Alternativas descartadas
++
++- Manter `flutter-mobile` para os apps Flutter sem AIFW: a pessoa decidiu cortar; dá para recriar depois a partir do histórico git.
++- Aviso "deprecated" no `init` e no `resolve`: mantém o código e os testes que a mudança quer remover.
++- Ignorar calado um perfil desconhecido: mudaria a política efetiva sem avisar.
++
++## Consequências
++
++- Um manifest que cite `flutter-mobile` ou `web-ts` em `spec.profiles` falha em `resolve` e `validate` com erro claro até a pessoa tirar o perfil e configurar os gates em `.aifw/gates.yaml`. Nenhum projeto conhecido faz isso.
++- Projetos Web e Flutter novos entram sem flag de stack; os gates saem do intake.
++
++## Rollback
++
++Reverter o commit da mudança e regenerar os derivados com `scripts/generate_cli_reference.py` e `aifw map build`. Nenhum formato persistido muda.
+diff --git a/docs/existing-project-adoption.md b/docs/existing-project-adoption.md
+index 2b59248..3388b18 100644
+--- a/docs/existing-project-adoption.md
++++ b/docs/existing-project-adoption.md
+@@ -7,10 +7,10 @@ AIFW v0.2 possui um fluxo brownfield nativo. Ele analisa a base existente, persi
+ Na raiz real do projeto:
+ 
+ ```powershell
+-aifw init --id app --name "Projeto" --existing --flutter
++aifw init --id app --name "Projeto" --existing
+ ```
+ 
+-Troque `--flutter` por `--web` ou `--python`; omita a stack quando o agente ainda precisar recomendá-la. `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
++Acrescente `--python` num projeto Python; para qualquer outra stack, ou quando o agente ainda precisar recomendá-la, omita a flag. `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
+ 
+ ## 2. Descobrir sem escrever
+ 
+diff --git a/docs/flutter-mobile.md b/docs/flutter-mobile.md
+deleted file mode 100644
+index 93afc11..0000000
+--- a/docs/flutter-mobile.md
++++ /dev/null
+@@ -1,58 +0,0 @@
+-# Flutter Mobile
+-
+-O profile `flutter-mobile` permite ao AIFW governar projetos Flutter para Android, iOS ou ambos. Ele não redefine o core e não impõe Clean Architecture, Provider, Riverpod, BLoC ou uma estrutura universal de pastas. Os limites reais continuam declarados pelo projeto no `PROJECT_MAP.md`, em ADRs e nos contratos aplicáveis.
+-
+-## Ativação no projeto
+-
+-Adicione o profile ao `aifw.yaml`:
+-
+-```yaml
+-spec:
+-  profiles:
+-    - flutter-mobile
+-```
+-
+-O `aifw init --flutter` aplica `gates.windows.yaml`, ou `gates.windows-fvm.yaml` se o projeto tiver `.fvmrc` ou `.fvm/`. Para outro executor, troque a receita:
+-
+-- desenvolvimento Windows: `profiles/flutter-mobile/gates.windows.yaml`;
+-- desenvolvimento Windows com FVM: `profiles/flutter-mobile/gates.windows-fvm.yaml`;
+-- build/CI iOS em macOS: `profiles/flutter-mobile/gates.macos.yaml`.
+-
+-Copie a receita aplicável para `.aifw/gates.yaml`, gere novamente a policy efetiva e valide:
+-
+-```powershell
+-aifw resolve build
+-aifw audit
+-aifw validate --level L1
+-```
+-
+-O AIFW detecta `pubspec.yaml` e os diretórios de plataforma versionados (`android/`, `ios/`, `web/`, `windows/`, `macos/`, `linux/`) durante o audit. Diretório presente significa alvo descoberto, não alvo validado.
+-
+-## Gates progressivos
+-
+-L1 executa o ciclo portátil e rápido:
+-
+-```text
+-dart format --output=none --set-exit-if-changed lib test
+-flutter analyze
+-flutter test
+-```
+-
+-L2/L3 acrescentam build de plataforma e revisão independente. No Windows, a receita produz um APK de debug e registra a evidência iOS como ausente/auditável. No macOS, a receita executa `flutter build ios --release --no-codesign`. Assinatura, distribuição, serviços externos e produção continuam sob as permissões e aprovações do projeto.
+-
+-Testes de integração com dispositivo ou emulador são configurados pelo projeto, pois dependem do harness, target disponível e eventuais plugins nativos. A ausência de um dispositivo não impede `flutter analyze` ou os testes unitários/widget, mas impede declarar que o fluxo no dispositivo foi validado.
+-
+-## Windows e WSL
+-
+-O gate runner entende os shims batch do Flutter/Dart no Windows. `flutter` e `dart` devem estar no `PATH` do processo que inicia o agente/CI.
+-
+-Quando o projeto fixa o SDK com FVM, use a receita FVM; ela executa `fvm dart` e `fvm flutter`, impedindo que um SDK global diferente contamine a evidência.
+-
+-WSL é um executor Linux separado. Se o projeto optar por validá-lo, instale Flutter dentro do WSL e mantenha SDK, cache Pub e artefatos separados dos usados no Windows. WSL não substitui macOS/Xcode para iOS.
+-
+-## Fontes técnicas
+-
+-- Flutter CLI: https://docs.flutter.dev/reference/flutter-cli
+-- Testes Flutter: https://docs.flutter.dev/testing
+-- Formatter Dart em CI: https://dart.dev/tools/dart-format
+-- Build e release iOS: https://docs.flutter.dev/deployment/ios
+diff --git a/docs/migrations.md b/docs/migrations.md
+index 6b78a75..1e35719 100644
+--- a/docs/migrations.md
++++ b/docs/migrations.md
+@@ -91,3 +91,7 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
+ 7. Grants de break-glass ativos deixam de valer no mesmo instante: o hook volta a pedir confirmação.
+ 8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
+ 9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.
++
++## Perfis flutter-mobile e web-ts removidos
++
++Perfis `flutter-mobile` e `web-ts` removidos (ADR-0057): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.
+diff --git a/docs/quality-gates.md b/docs/quality-gates.md
+index c3a8cec..2856da4 100644
+--- a/docs/quality-gates.md
++++ b/docs/quality-gates.md
+@@ -34,7 +34,7 @@ No Windows, shims batch conhecidos da stack, como `flutter` e `dart`, são resol
+ 
+ Um gate selecionado sem comando ou built-in retorna `not-run`. Hard/human `not-run` bloqueia. Audit `not-run` é warning visível.
+ 
+-O `init` aplica a receita do profile escolhido (`profiles/python/gates.yaml`, `profiles/web-ts/gates.yaml`, `profiles/flutter-mobile/gates.windows*.yaml`) e a ajusta ao projeto: usa o gerenciador do lockfile (pnpm, yarn ou bun no lugar do npm), prefixa `uv run` quando há `uv.lock` e deixa sem comando o gate cujo script (`package.json`) ou ferramenta (`pyproject.toml`, `requirements*.txt`) o projeto não declara, para a validação pedir a configuração em vez de falhar por programa ausente. Sem esses arquivos ainda (projeto novo), a receita fica como está. Sem profile, configure os comandos em `.aifw/gates.yaml`. Os scaffolds incluem `secret-scan` (hard, L1+) e `session-conformance` (hard, L2+, que roda `aifw runs show` sobre a última sessão). Ele reprova falhas repetidas sem caso de impasse e respostas encerradas ignorando o aviso do Stop; código ainda não verificado e edições em arquivos de controle aparecem como notas.
++O `init` aplica a receita do profile escolhido (hoje só `profiles/python/gates.yaml`) e a ajusta ao projeto: usa o gerenciador do lockfile (pnpm, yarn ou bun no lugar do npm), prefixa `uv run` quando há `uv.lock` e deixa sem comando o gate cujo script (`package.json`) ou ferramenta (`pyproject.toml`, `requirements*.txt`) o projeto não declara, para a validação pedir a configuração em vez de falhar por programa ausente. Sem esses arquivos ainda (projeto novo), a receita fica como está. Sem profile (qualquer stack que não seja Python), configure os comandos em `.aifw/gates.yaml`. Os scaffolds incluem `secret-scan` (hard, L1+) e `session-conformance` (hard, L2+, que roda `aifw runs show` sobre a última sessão). Ele reprova falhas repetidas sem caso de impasse e respostas encerradas ignorando o aviso do Stop; código ainda não verificado e edições em arquivos de controle aparecem como notas.
+ 
+ ## TDD por risco
+ 
+diff --git a/evals/assessment/context-cases.yaml b/evals/assessment/context-cases.yaml
+index f2ff200..0d210da 100644
+--- a/evals/assessment/context-cases.yaml
++++ b/evals/assessment/context-cases.yaml
+@@ -21,7 +21,7 @@ cases:
+     expected: [docs/quality-gates.md, docs/decisions/ADR-0004-flutter-mobile-profile.md]
+   - id: adopt-flutter
+     task: Adotar o AIFW num projeto Flutter que já existe
+-    expected: [docs/existing-project-adoption.md, docs/flutter-mobile.md, docs/project-intake.md]
++    expected: [docs/existing-project-adoption.md, docs/project-intake.md]
+   - id: intake-questions
+     task: Mudar as perguntas da entrevista inicial do projeto
+     expected: [docs/project-intake.md, docs/decisions/ADR-0013-skill-delegation.md]
+diff --git a/profiles/flutter-mobile/README.md b/profiles/flutter-mobile/README.md
+deleted file mode 100644
+index b51dfa2..0000000
+--- a/profiles/flutter-mobile/README.md
++++ /dev/null
+@@ -1,23 +0,0 @@
+-# Flutter Mobile profile
+-
+-Optional stack profile for Flutter applications targeting Android, iOS or both. It adds Dart formatting, Flutter analysis and tests, platform-specific evidence, mobile security, adaptive UI and observability rules without forcing Clean Architecture, a state-management package or a universal folder structure.
+-
+-Activate it during initialization with `aifw init --flutter`. The internal id remains `flutter-mobile` for compatibility with existing manifests.
+-
+-## Gate recipes
+-
+-- `gates.windows.yaml`: local Windows validation plus Android debug build for L2/L3. iOS evidence remains an explicit audit finding.
+-- `gates.windows-fvm.yaml`: a mesma política usando o SDK Flutter fixado pelo FVM do projeto.
+-- `gates.macos.yaml`: macOS/CI validation that can produce the required unsigned iOS release build evidence.
+-
+-Copy the recipe for the executor into `.aifw/gates.yaml`. Windows and WSL installations must use their own Flutter SDK/cache. A checked-in `ios/` target is not considered validated by an Android build.
+-
+-The base L1 loop is intentionally fast and deterministic:
+-
+-```text
+-dart format --output=none --set-exit-if-changed lib test
+-flutter analyze
+-flutter test
+-```
+-
+-L2/L3 add a platform build, independent review and the normal AIFW approval rules. Device or emulator integration tests remain project-specific because their command depends on the repository's test harness and available targets.
+diff --git a/profiles/flutter-mobile/decisions/state-management.yaml b/profiles/flutter-mobile/decisions/state-management.yaml
+deleted file mode 100644
+index 8102607..0000000
+--- a/profiles/flutter-mobile/decisions/state-management.yaml
++++ /dev/null
+@@ -1,78 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: DecisionCatalog
+-metadata:
+-  id: flutter-state-management
+-  version: 1.0.0
+-  category: state-management
+-  scope: profile
+-  impact: L2
+-spec:
+-  title: Flutter state management
+-  drivers:
+-    - id: existing-state-library
+-      prompt: Is a state-management library already established in the codebase?
+-      signals: [existing:none, existing:provider, existing:riverpod, existing:bloc]
+-    - id: state-complexity
+-      prompt: How complex are state transitions and asynchronous workflows?
+-      signals: [state:simple, state:moderate, state:complex]
+-    - id: team-familiarity
+-      prompt: Which approach can the team maintain confidently?
+-      signals: [team:flutter-sdk, team:provider, team:riverpod, team:bloc]
+-  options:
+-    - id: flutter-sdk-state
+-      name: Flutter SDK state primitives
+-      summary: Uses StatefulWidget, ValueNotifier, ChangeNotifier and inherited widgets without adding a package.
+-      status: recommended
+-      maturity: stable
+-      criteria:
+-        - { signal: stack:flutter, effect: prefer, weight: 1, reason: The option is available in the selected Flutter stack. }
+-        - { signal: state:simple, effect: prefer, weight: 5, reason: Local or simple shared state does not require an external framework. }
+-        - { signal: existing:none, effect: prefer, weight: 2, reason: No migration or compatibility constraint exists. }
+-        - { signal: state:complex, effect: avoid, weight: 3, reason: Complex asynchronous transitions need more explicit structure. }
+-      tradeoffs: [No external dependency and direct alignment with Flutter, Application-wide state conventions must be designed by the team]
+-      requires: [stack:flutter]
+-      conflicts: []
+-      sources: [https://docs.flutter.dev/data-and-backend/state-mgmt/options]
+-    - id: flutter-provider
+-      name: Provider
+-      summary: Uses a common wrapper around inherited widgets for straightforward dependency exposure and ChangeNotifier state.
+-      status: supported
+-      maturity: stable
+-      criteria:
+-        - { signal: stack:flutter, effect: prefer, weight: 1, reason: The option belongs to the selected Flutter stack. }
+-        - { signal: existing:provider, effect: prefer, weight: 5, reason: Preserves the established codebase convention and avoids migration risk. }
+-        - { signal: project:existing, effect: prefer, weight: 2, reason: Continuity is valuable when adapting an existing project. }
+-        - { signal: state:simple, effect: prefer, weight: 2, reason: Provider handles common shared-state needs with low ceremony. }
+-        - { signal: state:complex, effect: avoid, weight: 2, reason: Highly explicit event and state flows may be easier to govern with another option. }
+-      tradeoffs: [Familiar Flutter integration and modest ceremony, Mutable ChangeNotifier patterns require discipline at scale]
+-      requires: [stack:flutter]
+-      conflicts: []
+-      sources: [https://pub.dev/packages/provider]
+-    - id: flutter-riverpod
+-      name: Riverpod
+-      summary: Provides testable state and dependency management without BuildContext coupling.
+-      status: supported
+-      maturity: stable
+-      criteria:
+-        - { signal: stack:flutter, effect: prefer, weight: 1, reason: The option belongs to the selected Flutter stack. }
+-        - { signal: existing:riverpod, effect: prefer, weight: 5, reason: Preserves the existing state model. }
+-        - { signal: state:moderate, effect: prefer, weight: 3, reason: Providers compose asynchronous and derived state cleanly. }
+-        - { signal: state:complex, effect: prefer, weight: 3, reason: Explicit provider dependencies improve testability of complex state. }
+-      tradeoffs: [Strong testability and dependency composition, Adds concepts and generated-code choices the team must standardize]
+-      requires: [stack:flutter]
+-      conflicts: []
+-      sources: [https://riverpod.dev/docs/introduction/why_riverpod]
+-    - id: flutter-bloc
+-      name: BLoC
+-      summary: Models behavior as explicit events and states with tooling and conventions for predictable reactive flows.
+-      status: specialized
+-      maturity: stable
+-      criteria:
+-        - { signal: stack:flutter, effect: prefer, weight: 1, reason: The option belongs to the selected Flutter stack. }
+-        - { signal: existing:bloc, effect: prefer, weight: 5, reason: Preserves the existing event and state conventions. }
+-        - { signal: state:complex, effect: prefer, weight: 5, reason: Explicit transitions support complex workflows and auditability. }
+-        - { signal: state:simple, effect: avoid, weight: 3, reason: Event and state classes can be excessive for simple state. }
+-      tradeoffs: [Predictable transitions and strong testing conventions, More boilerplate and concepts than simple state requires]
+-      requires: [stack:flutter]
+-      conflicts: []
+-      sources: [https://bloclibrary.dev]
+diff --git a/profiles/flutter-mobile/gates.macos.yaml b/profiles/flutter-mobile/gates.macos.yaml
+deleted file mode 100644
+index 5f206bd..0000000
+--- a/profiles/flutter-mobile/gates.macos.yaml
++++ /dev/null
+@@ -1,40 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: QualityGateSet
+-philosophy: progressive-by-risk
+-gates:
+-  - id: manifest
+-    enforcement: hard
+-    levels: [L0, L1, L2, L3]
+-  - id: project-map
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-  - id: dart-format
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [dart, format, --output=none, --set-exit-if-changed, lib, test]
+-  - id: flutter-analyze
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [flutter, analyze]
+-  - id: flutter-test
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [flutter, test]
+-  - id: flutter-build-ios
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [flutter, build, ios, --release, --no-codesign]
+-  - id: secret-scan
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [aifw, secrets, scan]
+-  - id: session-conformance
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [aifw, runs, show, --session, latest]
+-  - id: independent-review
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: human-approval
+-    enforcement: human
+-    levels: [L3]
+diff --git a/profiles/flutter-mobile/gates.windows-fvm.yaml b/profiles/flutter-mobile/gates.windows-fvm.yaml
+deleted file mode 100644
+index 5b3f5d9..0000000
+--- a/profiles/flutter-mobile/gates.windows-fvm.yaml
++++ /dev/null
+@@ -1,43 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: QualityGateSet
+-philosophy: progressive-by-risk
+-gates:
+-  - id: manifest
+-    enforcement: hard
+-    levels: [L0, L1, L2, L3]
+-  - id: project-map
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-  - id: dart-format
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [fvm, dart, format, --output=none, --set-exit-if-changed, lib, test]
+-  - id: flutter-analyze
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [fvm, flutter, analyze]
+-  - id: flutter-test
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [fvm, flutter, test]
+-  - id: flutter-build-android
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [fvm, flutter, build, apk, --debug]
+-  - id: ios-build-evidence
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: secret-scan
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [aifw, secrets, scan]
+-  - id: session-conformance
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [aifw, runs, show, --session, latest]
+-  - id: independent-review
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: human-approval
+-    enforcement: human
+-    levels: [L3]
+diff --git a/profiles/flutter-mobile/gates.windows.yaml b/profiles/flutter-mobile/gates.windows.yaml
+deleted file mode 100644
+index 1688d4d..0000000
+--- a/profiles/flutter-mobile/gates.windows.yaml
++++ /dev/null
+@@ -1,43 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: QualityGateSet
+-philosophy: progressive-by-risk
+-gates:
+-  - id: manifest
+-    enforcement: hard
+-    levels: [L0, L1, L2, L3]
+-  - id: project-map
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-  - id: dart-format
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [dart, format, --output=none, --set-exit-if-changed, lib, test]
+-  - id: flutter-analyze
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [flutter, analyze]
+-  - id: flutter-test
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [flutter, test]
+-  - id: flutter-build-android
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [flutter, build, apk, --debug]
+-  - id: ios-build-evidence
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: secret-scan
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [aifw, secrets, scan]
+-  - id: session-conformance
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [aifw, runs, show, --session, latest]
+-  - id: independent-review
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: human-approval
+-    enforcement: human
+-    levels: [L3]
+diff --git a/profiles/flutter-mobile/profile.yaml b/profiles/flutter-mobile/profile.yaml
+deleted file mode 100644
+index a3bfc90..0000000
+--- a/profiles/flutter-mobile/profile.yaml
++++ /dev/null
+@@ -1,122 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: Profile
+-metadata:
+-  id: flutter-mobile
+-  version: 0.1.0
+-spec:
+-  kind: stack
+-  provides:
+-    - capability:dart
+-    - capability:flutter
+-    - capability:mobile-ui
+-  requires: []
+-  conflicts: []
+-  rules:
+-    - id: architecture.flutter-declared-boundaries
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Follow the module and dependency boundaries declared by the project without imposing a framework-wide folder layout, state-management library or architecture pattern.
+-      scope: [mobile, dart]
+-      rationale: Flutter projects need explicit boundaries, but the appropriate pattern depends on product scale and existing code.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [project-map, dependency-review]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: quality.dart-format
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Keep project-owned Dart source formatted with the pinned Dart formatter.
+-      scope: [dart]
+-      rationale: Deterministic formatting reduces review noise and agent-generated drift.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [dart-format]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: quality.flutter-analyze
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Run Flutter static analysis with the repository's committed analysis options.
+-      scope: [mobile, dart]
+-      rationale: Analyzer errors and configured lints are deterministic defects.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [flutter-analyze]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: quality.flutter-tests
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Run applicable Dart unit and Flutter widget tests for every behavior change.
+-      scope: [mobile, dart]
+-      rationale: Unit and widget tests provide the fastest repeatable feedback independent of a physical device.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [flutter-test]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: mobile.target-specific-evidence
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Validate platform-specific changes on every affected checked-in target and never treat success on Android as evidence that iOS also builds or behaves correctly.
+-      scope: [android, ios, mobile]
+-      rationale: Flutter shares Dart code while retaining different native toolchains, permissions, lifecycle behavior and packaging.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [platform-build, integration-tests]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: mobile.ios-macos-toolchain
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Produce iOS build evidence on a macOS executor with the required Apple toolchain; Windows or WSL evidence alone is insufficient.
+-      scope: [ios, release]
+-      rationale: The iOS native build and signing toolchain depends on macOS and Xcode.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [macos-ci, ios-build]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: false
+-    - id: design.flutter-adaptive-states
+-      version: 1.0.0
+-      keyword: SHOULD
+-      statement: Cover critical layouts at representative viewport sizes, text scales, themes and loading, empty, error and offline states.
+-      scope: [mobile, frontend]
+-      rationale: A single happy-path screenshot does not detect overflow, accessibility or adaptive-layout regressions.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: audit
+-        evidence: [widget-tests, golden-tests, accessibility-review]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+-    - id: security.mobile-client-secrets
+-      version: 1.0.0
+-      keyword: MUST_NOT
+-      statement: Store server secrets, signing credentials or privileged long-lived tokens in Dart source, bundled assets or committed native configuration.
+-      scope: [mobile, security]
+-      rationale: Client application contents are recoverable by end users and must not be treated as a secret store.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: hard
+-        evidence: [secret-scan, threat-model]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: false
+-    - id: observability.mobile-failures
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Define privacy-safe diagnostics and user-visible recovery behavior for production-critical mobile failures.
+-      scope: [mobile, production]
+-      rationale: Mobile failures must remain diagnosable across devices, networks and application lifecycle transitions.
+-      owner: profile:flutter-mobile
+-      enforcement:
+-        mode: audit
+-        evidence: [observability-plan, runbook]
+-      source: profiles/flutter-mobile/profile.yaml
+-      overridable: true
+diff --git a/profiles/web-ts/README.md b/profiles/web-ts/README.md
+deleted file mode 100644
+index 8831cbd..0000000
+--- a/profiles/web-ts/README.md
++++ /dev/null
+@@ -1,7 +0,0 @@
+-# Web profile
+-
+-An optional stack profile for React, JavaScript, TypeScript and other web systems. It adds boundaries, contract, design-system, security and observability expectations without dictating a specific framework, language variant, database, component library or hosting provider.
+-
+-Activate it during initialization with `aifw init --web`. The internal id remains `web-ts` for compatibility with existing manifests.
+-
+-Select it only after Project Intake or repository discovery supports that choice. Framework-wide rules stay in `policies/core.yaml`; product-specific exceptions stay in `.aifw/project-rules.yaml` and require the corresponding change lifecycle.
+diff --git a/profiles/web-ts/gates.yaml b/profiles/web-ts/gates.yaml
+deleted file mode 100644
+index f115a18..0000000
+--- a/profiles/web-ts/gates.yaml
++++ /dev/null
+@@ -1,36 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: QualityGateSet
+-philosophy: progressive-by-risk
+-gates:
+-  - id: manifest
+-    enforcement: hard
+-    levels: [L0, L1, L2, L3]
+-  - id: project-map
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-  - id: lint
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [npm, run, lint]
+-  - id: tests
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [npm, test]
+-  - id: build
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [npm, run, build]
+-  - id: secret-scan
+-    enforcement: hard
+-    levels: [L1, L2, L3]
+-    command: [aifw, secrets, scan]
+-  - id: session-conformance
+-    enforcement: hard
+-    levels: [L2, L3]
+-    command: [aifw, runs, show, --session, latest]
+-  - id: independent-review
+-    enforcement: audit
+-    levels: [L2, L3]
+-  - id: human-approval
+-    enforcement: human
+-    levels: [L3]
+diff --git a/profiles/web-ts/profile.yaml b/profiles/web-ts/profile.yaml
+deleted file mode 100644
+index 2bc603e..0000000
+--- a/profiles/web-ts/profile.yaml
++++ /dev/null
+@@ -1,111 +0,0 @@
+-apiVersion: aifw.dev/v1alpha1
+-kind: Profile
+-metadata:
+-  id: web-ts
+-  version: 0.1.0
+-spec:
+-  kind: stack
+-  provides:
+-    - capability:web-ui
+-    - capability:javascript
+-    - capability:typescript
+-    - capability:node
+-  requires: []
+-  conflicts: []
+-  rules:
+-    - id: architecture.web-module-boundaries
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Keep UI, application, domain and infrastructure dependencies directed according to the project's declared module boundaries, regardless of the selected JavaScript or TypeScript framework.
+-      scope: [frontend, backend]
+-      rationale: Explicit boundaries reduce accidental coupling and make agent changes reviewable.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: hard
+-        evidence: [dependency-check, project-map]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: contracts.openapi
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Maintain an OpenAPI contract when the project exposes or consumes a material HTTP API.
+-      scope: [api]
+-      rationale: Machine-readable HTTP contracts keep implementation, clients and documentation aligned.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: hard
+-        evidence: [openapi-validation, contract-tests]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: contracts.asyncapi
+-      version: 1.0.0
+-      keyword: SHOULD
+-      statement: Maintain an AsyncAPI contract for material event-driven interfaces.
+-      scope: [events]
+-      rationale: Events need the same discoverability and compatibility discipline as HTTP APIs.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: audit
+-        evidence: [asyncapi-validation, contract-tests]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: design.system-source
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Treat versioned design tokens and components as the UI source of truth.
+-      scope: [frontend]
+-      rationale: Centralized design decisions prevent undocumented visual drift.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: hard
+-        evidence: [design-tokens, component-catalog]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: design.storybook
+-      version: 1.0.0
+-      keyword: SHOULD
+-      statement: Document reusable UI states and interaction variants in Storybook or an equivalent component workbench.
+-      scope: [frontend]
+-      rationale: Isolated states improve review, accessibility and visual regression coverage.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: audit
+-        evidence: [storybook-build, visual-tests]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: design.button-radius
+-      version: 1.0.0
+-      keyword: SHOULD
+-      statement: Derive button radius from semantic design tokens and permit documented density variants.
+-      scope: [frontend]
+-      rationale: Tokens preserve consistency while scoped variants prevent global rules from breaking dense layouts.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: audit
+-        evidence: [visual-review, visual-tests]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: security.web-threat-model
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Update the STRIDE threat model when authentication, authorization, trust boundaries or sensitive data flows change.
+-      scope: [frontend, backend, api]
+-      rationale: Security review must follow changed attack surfaces.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: human
+-        evidence: [threat-model, security-review]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+-    - id: observability.web-signals
+-      version: 1.0.0
+-      keyword: MUST
+-      statement: Define logs, metrics, traces and user-visible error behavior for production-critical flows.
+-      scope: [frontend, backend, production]
+-      rationale: Failures must be diagnosable without exposing sensitive data.
+-      owner: profile:web-ts
+-      enforcement:
+-        mode: audit
+-        evidence: [observability-plan, runbook]
+-      source: profiles/web-ts/profile.yaml
+-      overridable: true
+diff --git a/python/aifw/cli.py b/python/aifw/cli.py
+index 33fcef8..60d879f 100644
+--- a/python/aifw/cli.py
++++ b/python/aifw/cli.py
+@@ -101,7 +101,7 @@ def create_parser():
+     init = command("init", "initialize a project control plane")
+     for flag in ("--id", "--name"):
+         option(init, flag, required=True)
+-    for flag in ("--existing", "--flutter", "--web", "--python"):
++    for flag in ("--existing", "--python"):
+         option(init, flag, action="store_true")
+     option(init, "--locale", default="pt-BR")
+     option(init, "--primary", default="windows", choices=["windows", "wsl", "linux"])
+@@ -366,12 +366,6 @@ def execute(args, root):
+         value = sync_instructions(root, args.agent, args.source, write=action.endswith("build"))
+         return value, 0 if value["status"] == "pass" else 2
+     if action == "init":
+-        profiles = [
+-            profile
+-            for flag, profile in (("flutter", "flutter-mobile"), ("web", "web-ts"), ("python", "python"))
+-            if getattr(args, flag)
+-        ]
+-        require(len(profiles) <= 1, "Choose only one primary stack flag during init.", "POLICY_CONFLICT")
+         value = workspace.initialize_project(
+             root,
+             dict(
+@@ -381,7 +375,7 @@ def execute(args, root):
+                 locale=args.locale,
+                 primaryEnvironment=args.primary,
+                 validationTargets=comma_list(args.targets),
+-                profiles=profiles,
++                profiles=["python"] if args.python else [],
+             ),
+         )
+         return dict(status="initialized", **value), 0
+diff --git a/python/aifw/policy.py b/python/aifw/policy.py
+index 6db9cd7..fef3a20 100644
+--- a/python/aifw/policy.py
++++ b/python/aifw/policy.py
+@@ -106,10 +106,15 @@ def resolve_workspace(root, write=False, personal=None):
+     def optional(file):
+         return parse_policy(read_yaml(file))["rules"] if file and Path(file).exists() else []
+ 
+-    profiles = [
+-        parse_profile(read_yaml(assets() / "profiles" / slug(p) / "profile.yaml"))
+-        for p in manifest["spec"]["profiles"]
+-    ]
++    profiles = []
++    for p in manifest["spec"]["profiles"]:
++        file = assets() / "profiles" / slug(p) / "profile.yaml"
++        require(
++            file.is_file(),
++            f"Profile '{p}' não existe nesta versão do AIFW; tire-o de spec.profiles no aifw.yaml.",
++            "POLICY_CONFLICT",
++        )
++        profiles.append(parse_profile(read_yaml(file)))
+     resolution = resolve_framework(
+         dict(
+             coreRules=parse_policy(read_yaml(assets() / "policies/core.yaml"))["rules"],
+diff --git a/python/aifw/workspace.py b/python/aifw/workspace.py
+index 9d00444..01eb051 100644
+--- a/python/aifw/workspace.py
++++ b/python/aifw/workspace.py
+@@ -133,9 +133,6 @@ def gate_recipe(root, profiles):
+     """The gate set shipped by the first selected profile that has one, adapted to the project."""
+     for profile in profiles:
+         folder = assets() / "profiles" / profile
+-        if profile == "flutter-mobile":
+-            fvm = (Path(root) / ".fvmrc").exists() or (Path(root) / ".fvm").exists()
+-            return folder / ("gates.windows-fvm.yaml" if fvm else "gates.windows.yaml")
+         if (folder / "gates.yaml").is_file():
+             return folder / "gates.yaml"
+     return None
+diff --git a/templates/claude/skills/aifw/SKILL.md b/templates/claude/skills/aifw/SKILL.md
+index 493ec72..bd33f01 100644
+--- a/templates/claude/skills/aifw/SKILL.md
++++ b/templates/claude/skills/aifw/SKILL.md
+@@ -23,14 +23,14 @@ O AIFW é ativado por projeto, só quando o usuário pede. Trabalhe apenas na pa
+ 
+ ## `new` — projeto do zero
+ 
+-1. `aifw init --id <id> --name "<nome>"`. Acrescente `--flutter`, `--web` ou `--python` só se o usuário já tiver dito a stack; caso contrário ela sai do intake.
++1. `aifw init --id <id> --name "<nome>"`. Acrescente `--python` só se o usuário já tiver dito a stack; caso contrário ela sai do intake.
+ 2. `aifw claude enable`.
+ 3. Conduza a entrevista do intake com a skill `grilling`, usando as perguntas de `aifw intake status --json` como ponto de partida. Grave cada resposta com `aifw intake set --field <campo> --value <valor>`.
+ 4. Quando o intake estiver `ready`, mostre o Charter e peça aprovação. Aprovações só rodam no terminal da pessoa que aprova: o CLI recusa o shell do agente e pede que ela digite o id do projeto. Mostre o comando exato e peça para ela rodar `aifw intake approve --by human:<nome>`.
+ 
+ ## `adopt` — projeto existente
+ 
+-1. Detecte a stack: `pubspec.yaml` → `--flutter`; `package.json` → `--web`; `pyproject.toml` → `--python`. Confirme na mesma pergunta do passo 4 acima.
++1. Detecte a stack: `pyproject.toml` → `--python`; `pubspec.yaml`, `package.json` ou outra → sem flag, os gates saem do intake. Confirme na mesma pergunta do passo 4 acima.
+ 2. `aifw init --id <id> --name "<nome>" --existing [stack]`.
+ 3. `aifw claude enable`.
+ 4. `aifw adopt analyze --write` e `aifw adopt apply`. Mostre o que foi descoberto: módulos, contratos, decisões e o que ainda é incerto. Aprovações só rodam no terminal da pessoa que aprova: o CLI recusa o shell do agente e pede que ela digite o id do projeto. Mostre o comando exato e peça para ela rodar `aifw adopt approve --by human:<nome>`.
+diff --git a/tests_python/test_audit_features.py b/tests_python/test_audit_features.py
+index 59accb4..df3f6d5 100644
+--- a/tests_python/test_audit_features.py
++++ b/tests_python/test_audit_features.py
+@@ -30,8 +30,6 @@ def set_spec(root, **values):
+     ("profile", "gate", "command"),
+     [
+         ("python", "tests", "pytest"),
+-        ("web-ts", "tests", "npm"),
+-        ("flutter-mobile", "flutter-test", "flutter"),
+     ],
+ )
+ def test_init_applies_the_profile_gate_recipe(tmp_path, profile, gate, command):
+@@ -40,13 +38,6 @@ def test_init_applies_the_profile_gate_recipe(tmp_path, profile, gate, command):
+     assert command in gate_set[gate]["command"]
+ 
+ 
+-def test_flutter_recipe_follows_fvm(tmp_path):
+-    (tmp_path / ".fvmrc").write_text("{}")
+-    init(tmp_path, "flutter-mobile")
+-    commands = [g.get("command", [""])[0] for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]]
+-    assert "fvm" in commands
+-
+-
+ def test_mcp_delegation_and_data_classification(tmp_path):
+     init(tmp_path)
+     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
+diff --git a/tests_python/test_cli.py b/tests_python/test_cli.py
+index b0a150c..73db643 100644
+--- a/tests_python/test_cli.py
++++ b/tests_python/test_cli.py
+@@ -81,5 +81,5 @@ def test_framework_changes_remain_l3_and_brain(tmp_path):
+ 
+ def test_invalid_inputs_never_downgrade_risk(tmp_path):
+     assert cli(tmp_path, "change", "classify", "--complexity", "invalid").returncode != 0
+-    assert cli(tmp_path, "init", "--id", "sample", "--name", "Sample", "--web", "--python").returncode != 0
++    assert cli(tmp_path, "init", "--id", "sample", "--name", "Sample", "--web").returncode != 0
+     assert not (tmp_path / "aifw.yaml").exists()
+diff --git a/tests_python/test_open_items.py b/tests_python/test_open_items.py
+index 0c02684..900ddb0 100644
+--- a/tests_python/test_open_items.py
++++ b/tests_python/test_open_items.py
+@@ -88,9 +88,9 @@ def test_gate_recipe_follows_the_project_tools(tmp_path):
+ 
+ 
+ def test_new_project_keeps_the_recipe(tmp_path):
+-    init(tmp_path, "web-ts")
++    init(tmp_path, "python")
+     commands = {g["id"]: g.get("command") for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]}
+-    assert commands["lint"] == ["npm", "run", "lint"]
++    assert commands["python-lint"] == ["python", "-m", "ruff", "check", "."]
+ 
+ 
+ def test_secret_scan_can_read_the_history(tmp_path):
+diff --git a/tests_python/test_policy.py b/tests_python/test_policy.py
+index c3d5bb1..f4baf2b 100644
+--- a/tests_python/test_policy.py
++++ b/tests_python/test_policy.py
+@@ -2,7 +2,8 @@ from copy import deepcopy
+ 
+ import pytest
+ 
+-from aifw.common import AifwError
++from aifw import policy
++from aifw.common import AifwError, read_yaml, write_yaml
+ from aifw.policy import resolve_framework
+ 
+ 
+@@ -69,3 +70,15 @@ def test_profile_order_does_not_change_lock():
+     first = resolve_framework(data)
+     data["profiles"].reverse()
+     assert resolve_framework(data) == first
++
++
++def test_removed_profile_fails_before_writing(tmp_path):
++    from test_workflows import init
++
++    init(tmp_path)
++    manifest = read_yaml(tmp_path / "aifw.yaml")
++    manifest["spec"]["profiles"] = ["web-ts"]
++    write_yaml(tmp_path / "aifw.yaml", manifest)
++    with pytest.raises(AifwError, match="web-ts"):
++        policy.resolve_workspace(tmp_path, write=True)
++    assert not (tmp_path / ".aifw/effective-policy.json").exists()
+diff --git a/tests_python/test_workflows.py b/tests_python/test_workflows.py
+index 2200130..e96e0a0 100644
+--- a/tests_python/test_workflows.py
++++ b/tests_python/test_workflows.py
+@@ -25,7 +25,7 @@ def init(root, profile=None, existing=False):
+     )
+ 
+ 
+-@pytest.mark.parametrize("profile", [None, "python", "web-ts", "flutter-mobile"])
++@pytest.mark.parametrize("profile", [None, "python"])
+ def test_scaffold_policy_and_intake(tmp_path, profile):
+     init(tmp_path, profile)
+     assert workspace.build_workspace_map(tmp_path)["current"]

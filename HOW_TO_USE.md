@@ -81,7 +81,7 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | find-skills | descobrir novas skills | `npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y` |
 | caveman | respostas curtas quando pedido | `npx skills add juliusbrussee/caveman -g -a claude-code -y` |
 
-**Web, mobile e design** (profiles `web-ts` e `flutter-mobile`)
+**Web, mobile e design** (sem profile próprio; os gates saem do intake)
 
 | Item | Instalação |
 | --- | --- |
@@ -130,11 +130,11 @@ Se usar uma instalação separada, reinstale o wheel recém-gerado nela. A insta
 
 ## Primeiro uso em um projeto Flutter existente
 
-Abra o PowerShell na raiz do projeto, onde está o `pubspec.yaml`:
+Abra o PowerShell na raiz do projeto:
 
 ```powershell
 Set-Location "C:\caminho\para\meu_app"
-aifw init --id meu-app --name "Meu App" --flutter --existing
+aifw init --id meu-app --name "Meu App" --existing
 aifw doctor
 aifw audit --json
 aifw adopt analyze --write
@@ -153,14 +153,14 @@ Adote este projeto Flutter existente usando o AIFW. Faça discovery somente
  proporcionais ao impacto. Não invente arquitetura a partir de nomes de pastas.
 ```
 
-O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod, Bloc, Clean Architecture ou outra arquitetura. Ele cria o plano de controle. O agente analisa o projeto e usa os catálogos de decisão para recomendar padrões conforme necessidade, trade-offs e evidências.
+O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod, Bloc, Clean Architecture ou outra arquitetura. Ele cria o plano de controle. O agente analisa o projeto e recomenda padrões pela análise do projeto, trade-offs e evidências.
 
 ## Primeiro uso em outros projetos
 
-Projeto Web/React/JavaScript/TypeScript existente:
+Projeto Web/React/JavaScript/TypeScript existente (sem flag de stack; os gates saem do intake):
 
 ```powershell
-aifw init --id meu-site --name "Meu Site" --web --existing
+aifw init --id meu-site --name "Meu Site" --existing
 ```
 
 Projeto Python existente:
@@ -172,10 +172,10 @@ aifw init --id minha-api --name "Minha API" --python --existing
 Projeto novo:
 
 ```powershell
-aifw init --id novo-produto --name "Novo Produto" --web
+aifw init --id novo-produto --name "Novo Produto"
 ```
 
-Se a stack ainda não foi decidida, omita `--flutter`, `--web` e `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Use somente uma dessas flags por inicialização.
+Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Só existe o profile `python`; para outras stacks, omita a flag.
 
 ## Fluxo recomendado após o `init`
 
@@ -242,7 +242,7 @@ Quase todos os comandos aceitam `--json`. Use essa opção para agentes, scripts
 Inicializa o AIFW na pasta atual. Cria `aifw.yaml`, `.aifw/`, `PROJECT_MAP.md`, diretórios de documentação e contratos. Recusa sobrescrever um projeto já inicializado.
 
 ```powershell
-aifw init --id app --name "Projeto" --flutter --existing `
+aifw init --id app --name "Projeto" --existing `
   --locale pt-BR --primary windows --targets windows,wsl,linux-ci
 ```
 
@@ -251,7 +251,7 @@ Opções principais:
 - `--id`: identificador estável, curto e sem espaços;
 - `--name`: nome humano do projeto;
 - `--existing`: informa que já existe uma base de código;
-- `--flutter`, `--web` ou `--python`: profile primário, no máximo um;
+- `--python`: profile primário (o único que existe);
 - `--primary`: ambiente cotidiano (`windows`, `wsl` ou `linux`);
 - `--targets`: ambientes que deverão ser validados;
 - `--locale`: idioma dos artefatos do projeto.

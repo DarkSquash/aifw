@@ -101,7 +101,7 @@ def create_parser():
     init = command("init", "initialize a project control plane")
     for flag in ("--id", "--name"):
         option(init, flag, required=True)
-    for flag in ("--existing", "--flutter", "--web", "--python"):
+    for flag in ("--existing", "--python"):
         option(init, flag, action="store_true")
     option(init, "--locale", default="pt-BR")
     option(init, "--primary", default="windows", choices=["windows", "wsl", "linux"])
@@ -366,12 +366,6 @@ def execute(args, root):
         value = sync_instructions(root, args.agent, args.source, write=action.endswith("build"))
         return value, 0 if value["status"] == "pass" else 2
     if action == "init":
-        profiles = [
-            profile
-            for flag, profile in (("flutter", "flutter-mobile"), ("web", "web-ts"), ("python", "python"))
-            if getattr(args, flag)
-        ]
-        require(len(profiles) <= 1, "Choose only one primary stack flag during init.", "POLICY_CONFLICT")
         value = workspace.initialize_project(
             root,
             dict(
@@ -381,7 +375,7 @@ def execute(args, root):
                 locale=args.locale,
                 primaryEnvironment=args.primary,
                 validationTargets=comma_list(args.targets),
-                profiles=profiles,
+                profiles=["python"] if args.python else [],
             ),
         )
         return dict(status="initialized", **value), 0

@@ -106,10 +106,15 @@ def resolve_workspace(root, write=False, personal=None):
     def optional(file):
         return parse_policy(read_yaml(file))["rules"] if file and Path(file).exists() else []
 
-    profiles = [
-        parse_profile(read_yaml(assets() / "profiles" / slug(p) / "profile.yaml"))
-        for p in manifest["spec"]["profiles"]
-    ]
+    profiles = []
+    for p in manifest["spec"]["profiles"]:
+        file = assets() / "profiles" / slug(p) / "profile.yaml"
+        require(
+            file.is_file(),
+            f"Profile '{p}' não existe nesta versão do AIFW; tire-o de spec.profiles no aifw.yaml.",
+            "POLICY_CONFLICT",
+        )
+        profiles.append(parse_profile(read_yaml(file)))
     resolution = resolve_framework(
         dict(
             coreRules=parse_policy(read_yaml(assets() / "policies/core.yaml"))["rules"],
