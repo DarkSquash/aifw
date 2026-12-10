@@ -78,22 +78,6 @@
     "archive"
   ],
   [
-    "decision",
-    "list"
-  ],
-  [
-    "decision",
-    "recommend"
-  ],
-  [
-    "decision",
-    "approve"
-  ],
-  [
-    "principle",
-    "list"
-  ],
-  [
     "resolve",
     "build"
   ],

@@ -42,7 +42,7 @@ Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o 
 | [Git](https://git-scm.com/) | o AIFW usa o git para saber quais arquivos fazem parte do projeto (respeitando o `.gitignore`) e para derivar sinais de risco do diff; o `/aifw` roda `git init` se o projeto ainda não tiver | instalador oficial |
 | CLI do AIFW | `aifw`, `aifw-hook` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
 | `grilling` e `grill-me` | entrevista do intake | ver comando abaixo |
-| `code-review` | revisão de princípios contra `principle-catalogs/` | ver comando abaixo |
+| `code-review` | revisão do diff contra os padrões documentados do repositório | ver comando abaixo |
 | `setup-matt-pocock-skills` | o `code-review` exige `docs/agents/issue-tracker.md`, criado por ela; rode `/setup-matt-pocock-skills` uma vez por projeto | ver comando abaixo |
 | `handoff` | passar o trabalho para outra sessão | ver comando abaixo |
 
@@ -153,7 +153,7 @@ Adote este projeto Flutter existente usando o AIFW. Faça discovery somente
  proporcionais ao impacto. Não invente arquitetura a partir de nomes de pastas.
 ```
 
-O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod, Bloc, Clean Architecture ou outra arquitetura. Ele cria o plano de controle. O agente analisa o projeto e usa os catálogos de decisão para recomendar padrões conforme necessidade, trade-offs e evidências.
+O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod, Bloc, Clean Architecture ou outra arquitetura. Ele cria o plano de controle. O agente analisa o projeto e recomenda padrões conforme necessidade, trade-offs e evidências.
 
 ## Primeiro uso em outros projetos
 
@@ -213,7 +213,7 @@ aifw resolve check
 aifw map check
 ```
 
-O campo `ready` do intake significa “o Charter pode receber aprovação humana”. O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra `principle-catalogs/` e apresenta findings concretos.
+O campo `ready` do intake significa “o Charter pode receber aprovação humana”. O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra os padrões documentados do repositório e apresenta findings concretos.
 
 ## Ajuda e saída JSON
 
@@ -346,55 +346,6 @@ Compara o mapa existente com o catálogo sem reescrevê-lo. Retorna código 2 se
 aifw map check --json
 ```
 
-### `aifw decision list`
-
-Lista catálogos arquiteturais disponíveis, drivers e alternativas. Profiles ativos podem adicionar categorias.
-
-```powershell
-aifw decision list
-aifw decision list --category application-architecture
-```
-
-### `aifw decision recommend`
-
-Pontua alternativas usando sinais explícitos, mostra conflitos e dúvidas e, com `--write`, persiste um caso revisável.
-
-```powershell
-aifw decision recommend `
-  --category application-architecture `
-  --signals domain:complex,integrations:many,testability:high `
-  --write
-```
-
-`--selected` informa decisões já adotadas para detectar incompatibilidades. Uma recomendação não equivale a aprovação.
-
-### `aifw decision approve`
-
-Registra a alternativa escolhida depois de revisão humana. Exige um ADR já existente dentro do projeto.
-
-```powershell
-aifw decision approve `
-  --category application-architecture `
-  --option clean-architecture `
-  --by "human:proprietario" `
-  --adr docs/adr/ADR-0001-architecture.md
-```
-
-Use os IDs realmente retornados por `decision list`; o exemplo não garante que uma opção com esse ID exista no profile atual.
-
-### `aifw principle list`
-
-Lista Clean Code, SOLID e princípios fundamentais, incluindo quando se aplicam, perguntas de revisão, evidências, exceções e riscos de mau uso.
-
-```powershell
-aifw principle list
-aifw principle list --family solid
-```
-
-Famílias aceitas: `clean-code`, `solid` e `foundational`.
-
-A revisão de princípios é feita pela skill `code-review` (eixo Standards), com `principle-catalogs/` como fonte de padrões.
-
 ### `aifw resolve build`
 
 Resolve Constitution/core, defaults pessoais opcionais, profiles e regras do projeto. Grava `.aifw/effective-policy.json` e `.aifw/framework.lock.yaml`.
@@ -520,8 +471,7 @@ aifw assess eval --feature impasse
 - `impasse`, que compara cada tentativa nova com as anteriores (veja [Prevenção de impasse](docs/impasse-prevention.md));
 - `context`, que aponta documentos relevantes que o `context select` não achou (veja [Contexto por tarefa](docs/context-intelligence.md));
 - `intake`, que aponta respostas vagas ou parciais do Charter (veja [Project Intake](docs/project-intake.md));
-- `traceability`, que aponta cenários que provavelmente não verificam o requisito ligado (veja [Rastreabilidade](docs/traceability.md));
-- `decisions`, que sugere sinais para `decision recommend --suggest-signals` (veja [Catálogos de decisão](docs/decision-catalogs.md)).
+- `traceability`, que aponta cenários que provavelmente não verificam o requisito ligado (veja [Rastreabilidade](docs/traceability.md)).
 
 ### `aifw runs show`
 

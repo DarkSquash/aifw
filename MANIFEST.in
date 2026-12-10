@@ -2,8 +2,6 @@ recursive-include python *.py
 recursive-include schemas *.json
 recursive-include templates *
 recursive-include profiles *
-recursive-include decision-catalogs *
-recursive-include principle-catalogs *
 recursive-include policies *
 recursive-include evals *
 recursive-include tests_python *.py *.json

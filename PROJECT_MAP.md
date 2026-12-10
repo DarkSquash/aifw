@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=140cda1a729ba8d755bd37f2c096693d0af85357a653e2151f6ff9d5b6468e1d -->
+<!-- aifw:project-map digest=088bbc5a65d122a118d384b815079eb7c67be265e04f557cf16e7821a221c215 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -22,8 +22,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | Arquitetura | docs/architecture.md |
 | Brownfield discovery | .aifw/adoption/discovery.json |
 | Capacidades aceitas | .aifw/specs/current/ |
-| Catálogo de princípios de engenharia | principle-catalogs/ |
-| Catálogos de decisão | decision-catalogs/ |
 | Comportamento verificado | tests_python/ |
 | Constituição | CONSTITUTION.md |
 | Contexto por tarefa | docs/context-intelligence.md |
@@ -62,8 +60,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | component:cli | Component | Control-plane CLI | framework:core | public | manual | confirmed | not-recorded | python/aifw/cli.py | Interface determinística usada por agentes, humanos e CI. |
 | component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Selects documentation, validates references and detects factual snapshot drift. |
 | component:core | Component | Vendor-neutral core | framework:core | public | manual | confirmed | not-recorded | python/aifw/ | Intake, authority, lifecycle, gates, map, permissions, impasse e routing. |
-| component:decision-engine | Component | Architecture decision engine | framework:core | public | manual | confirmed | not-recorded | python/aifw/catalogs.py | Classifica alternativas, expõe incerteza e exige aprovação humana com ADR antes de registrar uma escolha. |
-| component:principle-review | Component | Engineering principle catalog | framework:quality | public | manual | confirmed | not-recorded | python/aifw/catalogs.py | Publica os princípios versionados; a revisão do diff é feita pela skill code-review (ADR-0013). |
 | component:spec-lifecycle | Component | Executable spec lifecycle | framework:core | public | manual | confirmed | not-recorded | python/aifw/specs.py | Valida capability deltas, rastreabilidade e archive atômico contra a verdade comportamental atual. |
 | contract:schemas | Contract | Framework document schemas | framework:core | public | manual | confirmed | not-recorded | schemas/ | JSON Schema 2020-12 para documentos públicos do AIFW. |
 | contract:templates-asyncapi-yaml | Contract | templates/asyncapi.yaml | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | templates/asyncapi.yaml | Discovered machine-readable contract at templates/asyncapi.yaml. |
@@ -89,13 +85,11 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | profile:python | Resource | Python profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/python/ | Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python. |
 | profile:web | Resource | Web profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/web-ts/ | Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web. |
 | resource:context-intelligence | Resource | Context guide | framework:core | public | manual | confirmed | not-recorded | docs/context-intelligence.md | Documents context commands, metadata, limits and opt-in gates. |
-| resource:decision-catalogs | Resource | Global decision catalogs | framework:architecture | public | manual | confirmed | not-recorded | decision-catalogs/ | Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes. |
 | resource:evals | Resource | Evaluation cases | framework:quality | public | manual | confirmed | not-recorded | evals/ | Casos de roteamento e do avaliador de tarefas. |
 | resource:existing-project-adoption | Resource | Existing-project adoption guide | framework:docs | public | manual | confirmed | not-recorded | docs/existing-project-adoption.md | Fluxo factual de analyze, apply e human approval para projetos brownfield. |
 | resource:github-workflows-ci-yml | Resource | .github/workflows/ci.yml | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | .github/workflows/ci.yml | Discovered continuous-integration configuration at .github/workflows/ci.yml. |
 | resource:how-to-use | Resource | AIFW operational guide | framework:docs | public | manual | confirmed | not-recorded | HOW_TO_USE.md | Instalação, fluxos recomendados, referência completa da CLI e comandos da extensão do Pi. |
 | resource:policies | Resource | Core policies | framework:governance | public | manual | confirmed | not-recorded | policies/core.yaml | Invariantes executáveis alinhados à Constitution. |
-| resource:principle-catalogs | Resource | Engineering principle catalogs | framework:quality | public | manual | confirmed | not-recorded | principle-catalogs/ | Clean Code, SOLID e princípios fundamentais aplicados por sinais, perguntas, evidências, exceções e riscos de mau uso. |
 | resource:profiles | Resource | Optional profiles | framework:profiles | public | manual | confirmed | not-recorded | profiles/ | Capability e stack rules selecionadas após intake/discovery. |
 | runtime:python | Runtime | Python | framework:runtime | public | manual | confirmed | not-recorded | pyproject.toml | Runtime do CLI e núcleo, Python 3.11 ou superior, independente de Node.js. |
 | system:aifw | System | AIFW | human:owner | public | manual | confirmed | not-recorded | CONSTITUTION.md | Framework independente de agente para governança e execução verificável de engenharia de software. |
@@ -118,10 +112,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | component:context-intelligence | partOf | system:aifw |
 | component:core | partOf | system:aifw |
 | component:core | provides | contract:schemas |
-| component:decision-engine | consumes | resource:decision-catalogs |
-| component:decision-engine | partOf | component:core |
-| component:principle-review | consumes | resource:principle-catalogs |
-| component:principle-review | partOf | component:core |
 | component:spec-lifecycle | consumes | contract:schemas |
 | component:spec-lifecycle | partOf | component:core |
 | contract:schemas | partOf | system:aifw |
@@ -151,13 +141,11 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | profile:web | dependsOn | component:core |
 | profile:web | partOf | resource:profiles |
 | resource:context-intelligence | partOf | system:aifw |
-| resource:decision-catalogs | partOf | system:aifw |
 | resource:evals | partOf | system:aifw |
 | resource:existing-project-adoption | partOf | system:aifw |
 | resource:github-workflows-ci-yml | partOf | system:aifw |
 | resource:how-to-use | partOf | system:aifw |
 | resource:policies | partOf | system:aifw |
-| resource:principle-catalogs | partOf | system:aifw |
 | resource:profiles | dependsOn | resource:policies |
 | resource:profiles | partOf | system:aifw |
 | system:aifw | documentedBy | decision:agent-independent-core |

@@ -1,0 +1,102 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: remove-decision-catalogs
+tasks:
+- id: TASK-CLI
+  title: 'Worker: cli.py sem decision e principle (parsers, APPROVALS, handlers, import); apagar catalogs.py; fixtures, test_cli_parity, test_workflows e verify_wheel ajustados. Verif: pytest test_cli test_cli_parity test_workflows'
+  status: done
+  dependsOn: []
+  requirementIds: []
+  paths:
+  - python/aifw/cli.py
+  - python/aifw/catalogs.py
+  - tests_python/fixtures/cli-parity.json
+  - tests_python/fixtures/commands.json
+  - tests_python/fixtures/legacy-parity.json
+  - tests_python/test_cli.py
+  - tests_python/test_cli_parity.py
+  - tests_python/test_workflows.py
+  - scripts/verify_wheel.py
+- id: TASK-ASSESSOR
+  title: 'Worker: FEATURES sem decisions; assessment.py e assessment_eval.py sem a avaliação decisions; apagar decisions-cases.yaml e test_assessment_decisions.py; schema tolera decisions; teste novo de compatibilidade; aifw.yaml sem decisions. Verif: pytest test_assessment*'
+  status: done
+  dependsOn:
+  - TASK-CLI
+  requirementIds:
+  - REQ-ASSESSOR-LEGACY-DECISIONS
+  paths:
+  - python/aifw/common.py
+  - python/aifw/assessment.py
+  - python/aifw/assessment_eval.py
+  - evals/assessment/decisions-cases.yaml
+  - schemas/project-manifest.schema.json
+  - tests_python/test_assessment_decisions.py
+  - tests_python/test_assessment_legacy_decisions.py
+  - tests_python/test_assessment.py
+  - tests_python/test_assessment_eval.py
+  - aifw.yaml
+- id: TASK-ASSETS
+  title: 'Worker: apagar decision-catalogs/, principle-catalogs/ e os 4 schemas de catálogo; setup.py e MANIFEST.in; .aifw/catalog.yaml sem decision-engine e principle-review. Verif: pytest hardening workflows e aifw map check'
+  status: done
+  dependsOn:
+  - TASK-ASSESSOR
+  requirementIds: []
+  paths:
+  - decision-catalogs
+  - principle-catalogs
+  - schemas/decision-catalog.schema.json
+  - schemas/principle-catalog.schema.json
+  - schemas/decision-record.schema.json
+  - schemas/decision-case.schema.json
+  - setup.py
+  - MANIFEST.in
+  - .aifw/catalog.yaml
+  - tests_python/test_hardening.py
+- id: TASK-SKILL
+  title: 'Worker (skill writing-for-agents): SKILL.md do template sem decision approve, sem o bullet de catálogos e com o eixo Standards sem principle-catalogs; aifw-qa.md idem; regenerar com aifw claude enable --no-graphify. Verif: aifw claude check e pytest review_profile cascade role_subagents'
+  status: done
+  dependsOn:
+  - TASK-ASSETS
+  requirementIds: []
+  paths:
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - templates/claude/agents/aifw-qa.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - .claude/agents/aifw-qa.md
+- id: TASK-DOCS
+  title: 'Worker: README, HOW_TO_USE, docs/cli, architecture, claude-code, project-map; apagar decision-catalogs.md e engineering-principles.md; status de ADR-0005, 0007 e 0029; migrations e CHANGELOG. Verif: grep de aceitação'
+  status: done
+  dependsOn:
+  - TASK-ASSETS
+  requirementIds: []
+  paths:
+  - README.md
+  - HOW_TO_USE.md
+  - docs/cli.md
+  - docs/architecture.md
+  - docs/claude-code.md
+  - docs/project-map.md
+  - docs/decision-catalogs.md
+  - docs/engineering-principles.md
+  - docs/decisions/ADR-0005-global-decision-catalogs.md
+  - docs/decisions/ADR-0007-contextual-engineering-principles.md
+  - docs/decisions/ADR-0029-decision-signals-shadow.md
+  - docs/decisions/ADR-0057-remove-decision-catalogs.md
+  - docs/migrations.md
+  - CHANGELOG.md
+  - docs/project-intake.md
+  - evals/assessment/context-cases.yaml
+  - docs/routing.md
+  - docs/decisions/ADR-0013-skill-delegation.md
+  - profiles/flutter-mobile/decisions
+- id: TASK-GENERATED
+  title: 'Worker: generate_cli_reference.py, aifw map build, depois --check, map check e resolve check'
+  status: done
+  dependsOn:
+  - TASK-SKILL
+  - TASK-DOCS
+  requirementIds: []
+  paths:
+  - docs/cli-reference.generated.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

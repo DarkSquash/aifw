@@ -129,39 +129,6 @@ def run_intake(root, model, suite, call):
     return rows, dict(exactLevel=sum(r["got"] == r["expected"] for r in rows))
 
 
-def run_decisions(root, model, suite, call):
-    from .catalogs import load_decision_catalogs
-
-    drivers = [d for c in load_decision_catalogs(root) for d in c["spec"]["drivers"]]
-
-    def one(job):
-        case, driver = job
-        answers, cost = call(model, f"Projeto: {case['project']}", {"driver": a.driver_question(driver)})
-        answer = answers["driver"]
-        confident = (
-            answer["choice"] != a.UNKNOWN_SIGNAL and answer.get("confidence", 0) >= a.SIGNAL_CONFIDENCE
-        )
-        suggested = answer["choice"] if confident else a.UNKNOWN_SIGNAL
-        expected = case["expected"].get(driver["id"], a.UNKNOWN_SIGNAL)
-        return dict(
-            id=f"{case['id']}/{driver['id']}",
-            expected=expected,
-            got=suggested,
-            confidence=round(answer.get("confidence", 0), 3),
-            # Silence is never wrong: the person types the signals the model leaves out.
-            ok=suggested in {expected, a.UNKNOWN_SIGNAL},
-            cost=cost,
-        )
-
-    rows = pool_map(one, [(case, driver) for case in suite["cases"] for driver in drivers], workers=12)
-    labeled = [r for r in rows if r["expected"] != a.UNKNOWN_SIGNAL]
-    return rows, dict(
-        supportedSignals=len(labeled),
-        suggestedRight=sum(r["got"] == r["expected"] for r in labeled),
-        invented=sum(r["expected"] == a.UNKNOWN_SIGNAL and r["got"] != a.UNKNOWN_SIGNAL for r in rows),
-    )
-
-
 def run_context(root, model, suite, call):
     from .context import check_context, select_context
 
@@ -211,7 +178,6 @@ RUNNERS = dict(
     context=run_context,
     intake=run_intake,
     traceability=run_traceability,
-    decisions=run_decisions,
 )
 
 
@@ -225,8 +191,8 @@ def render(result):
     if "sweep" in result:
         lines.append(f"corte atual {result['threshold']}; acertos por corte:")
         lines += [f"  {t}: {n}/{result['cases']}" for t, n in result["sweep"].items()]
-    for key in ("exactByStage", "pathBelowExpected", "exactLevel", "supportedSignals", "suggestedRight",
-                "invented", "keywordCoverage", "coverage"):  # fmt: skip
+    for key in ("exactByStage", "pathBelowExpected", "exactLevel",
+                "keywordCoverage", "coverage"):  # fmt: skip
         if key in result:
             lines.append(f"{key}: {result[key]}")
     if result["failures"]:

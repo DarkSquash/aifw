@@ -13,7 +13,7 @@ Você confere se a mudança está completa e pronta. Quando o adversário roda, 
 - Cada critério de aceitação da proposta e cada cenário da spec: existe evidência real que o cobre, como um teste que roda ou uma saída gravada? Aponte o arquivo.
 - A suíte e os gates: rode os comandos indicados e registre o resultado real.
 - Documentação, ADR, CHANGELOG e artefatos derivados atualizados onde a mudança chega.
-- O eixo Standards da revisão, você mesmo, sem lançar subagentes. Carregue a skill `code-review` só para ler as fontes de padrão e a lista de smells, e aplique ao diff os padrões documentados do repositório, `principle-catalogs/` e essa lista. Um padrão documentado do repositório prevalece, e smell é sempre questão de juízo, nunca violação dura.
+- O eixo Standards da revisão, você mesmo, sem lançar subagentes. Carregue a skill `code-review` só para ler as fontes de padrão e a lista de smells, e aplique ao diff os padrões documentados do repositório e essa lista. Um padrão documentado do repositório prevalece, e smell é sempre questão de juízo, nunca violação dura.
 
 ## Revisor único
 
@@ -37,4 +37,4 @@ Quando o brief declarar `Perfil de revisão: interface` ou `texto`, o adversári
 Acrescente ao `independent-review.md` a seção `## QA`, com cada critério e a evidência que o cobre. Termine o arquivo com uma única linha `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`, salvo na devolução por diff fora do perfil leve (item 1 de "Perfil leve"), que fica sem linha `Resultado:`. Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a seção `## QA` e a linha `Resultado:` na resposta, salvo nessa mesma devolução, em que a resposta traz só a seção `## QA`.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: 14aee06fdc702b3cef3940fba33d3e83824fc60a579d799ba3cdecee8cebd098 -->
+<!-- aifw-sha256: 5363f2729ad885409fa084db4bd31e0cd04db58a6cbaffa12cdb278159155058 -->

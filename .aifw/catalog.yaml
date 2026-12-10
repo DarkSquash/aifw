@@ -10,10 +10,6 @@ sourcesOfTruth:
   source: .aifw/adoption/discovery.json
 - topic: Capacidades aceitas
   source: .aifw/specs/current/
-- topic: Catálogo de princípios de engenharia
-  source: principle-catalogs/
-- topic: Catálogos de decisão
-  source: decision-catalogs/
 - topic: Comportamento verificado
   source: tests_python/
 - topic: Constituição
@@ -160,30 +156,6 @@ entities:
     target: system:aifw
   - type: provides
     target: contract:schemas
-- id: component:decision-engine
-  kind: Component
-  name: Architecture decision engine
-  description: Classifica alternativas, expõe incerteza e exige aprovação humana com ADR antes de registrar uma escolha.
-  owner: framework:core
-  source: python/aifw/catalogs.py
-  visibility: public
-  relations:
-  - type: partOf
-    target: component:core
-  - type: consumes
-    target: resource:decision-catalogs
-- id: component:principle-review
-  kind: Component
-  name: Engineering principle catalog
-  description: Publica os princípios versionados; a revisão do diff é feita pela skill code-review (ADR-0013).
-  owner: framework:quality
-  source: python/aifw/catalogs.py
-  visibility: public
-  relations:
-  - type: partOf
-    target: component:core
-  - type: consumes
-    target: resource:principle-catalogs
 - id: component:spec-lifecycle
   kind: Component
   name: Executable spec lifecycle
@@ -494,16 +466,6 @@ entities:
   relations:
   - type: partOf
     target: system:aifw
-- id: resource:decision-catalogs
-  kind: Resource
-  name: Global decision catalogs
-  description: Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes.
-  owner: framework:architecture
-  source: decision-catalogs/
-  visibility: public
-  relations:
-  - type: partOf
-    target: system:aifw
 - id: resource:evals
   kind: Resource
   name: Evaluation cases
@@ -553,16 +515,6 @@ entities:
   description: Invariantes executáveis alinhados à Constitution.
   owner: framework:governance
   source: policies/core.yaml
-  visibility: public
-  relations:
-  - type: partOf
-    target: system:aifw
-- id: resource:principle-catalogs
-  kind: Resource
-  name: Engineering principle catalogs
-  description: Clean Code, SOLID e princípios fundamentais aplicados por sinais, perguntas, evidências, exceções e riscos de mau uso.
-  owner: framework:quality
-  source: principle-catalogs/
   visibility: public
   relations:
   - type: partOf

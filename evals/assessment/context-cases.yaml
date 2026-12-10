@@ -31,9 +31,6 @@ cases:
   - id: commit-hook
     task: Corrigir o hook que pede confirmação para commits
     expected: [docs/claude-code.md, docs/decisions/ADR-0025-approval-scope.md, docs/decisions/ADR-0015-claude-code-hooks.md]
-  - id: decision-category
-    task: Adicionar uma nova categoria ao catálogo de decisões de arquitetura
-    expected: [docs/decision-catalogs.md, docs/decisions/ADR-0005-global-decision-catalogs.md]
   - id: decider-assessor
     task: Ajustar as perguntas do avaliador de tarefas do Decider
     expected: [docs/decisions/ADR-0023-task-assessor-shadow.md, docs/routing.md, docs/plans/2026-10-17-avaliador-de-tarefas.md]
@@ -49,9 +46,6 @@ cases:
   - id: charter-approval
     task: Mudar quem pode aprovar o Charter do projeto
     expected: [docs/authority.md, docs/project-intake.md, docs/decisions/ADR-0020-decision-files-and-evidence.md]
-  - id: new-principle
-    task: Adicionar um princípio de engenharia novo ao catálogo
-    expected: [docs/engineering-principles.md, docs/decisions/ADR-0007-contextual-engineering-principles.md]
   - id: project-map
     task: Atualizar o mapa do projeto depois de criar um módulo
     expected: [docs/project-map.md]

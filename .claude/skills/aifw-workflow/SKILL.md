@@ -34,10 +34,9 @@ Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 in
 - Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa Charter pronto para aprovação; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
 - Para projeto existente sem baseline atual, `aifw adopt analyze --json` descobre fatos. Dentro da adoção autorizada, `adopt analyze --write` e `adopt apply` persistem candidatos para revisão.
 - Não deduza responsabilidade, owner ou relação de runtime apenas por nomes de arquivos. Solicite julgamento humano somente sobre decisões que ainda não estejam resolvidas.
-- `adopt approve`, `intake approve`, `decision approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas. O CLI só as aceita no terminal da pessoa que aprova, com o id do projeto digitado por ela; no shell do agente elas falham e o hook as nega. Mostre o comando exato e peça para a pessoa rodar. Nunca tente contornar essa exigência.
+- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas. O CLI só as aceita no terminal da pessoa que aprova, com o id do projeto digitado por ela; no shell do agente elas falham e o hook as nega. Mostre o comando exato e peça para a pessoa rodar. Nunca tente contornar essa exigência.
 - Conduza a entrevista do intake invocando a skill `grilling` pela ferramenta Skill, usando as perguntas de `aifw intake status` como fronteira inicial. Grave cada resposta com `aifw intake set --field <campo> --value <valor>`; editar um Charter aprovado o reabre. A skill não aprova nada.
 - Se `aifw intake status --json` trouxer `assessment.weakAnswers`, respostas que o Decider avaliou como vagas ou parciais, use-as como as próximas perguntas da entrevista. Não bloqueiam o `ready` nem a aprovação.
-- Use catálogos de decisão apenas quando a tarefa exigir uma escolha arquitetural. Com o recurso `decisions` ligado, `decision recommend --suggest-signals --context "<pedido>"` sugere sinais. Confirme cada um com o usuário antes de passá-lo em `--signals`.
 
 ## Documentação existente e contexto
 
@@ -57,7 +56,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
    - Antes do pedido de aprovação, liste nos `paths` do `tasks.yaml` tudo o que a mudança vai tocar: arquivos, pastas (`docs/`) ou padrões (`templates/*.md`), inclusive testes, documentação e CHANGELOG. Depois do "sim", editar fora deles não pede confirmação (`changeScope: allow` é o padrão, ADR-0056; com `changeScope: ask` pede, ADR-0039, ADR-0041), mas a lista é o contrato da mudança: mantenha-a atualizada. Para incluir um arquivo descoberto no caminho, acrescente-o ao `tasks.yaml`.
 3. Preserve IDs. Use um delta por capability; `modified` e `removed` devem referenciar requisitos aceitos. Uma capability nova precisa de propósito. Consulte os schemas/templates da instalação ou do repositório do framework quando necessário; não invente campos.
 4. Implemente dentro do escopo, revise referências e dependentes e execute verificações relevantes, incluindo regressões. Atualize os outros pontos afetados, inclusive documentação e artefatos derivados quando necessário.
-5. Em mudança material de código ou design, revise o diff invocando a skill `code-review` pela ferramenta Skill; no eixo Standards, use `principle-catalogs/` como fonte de padrões. Princípios são auditoria contextual: cite arquivo, impacto e evidência, respeite exceções e riscos de mau uso.
+5. Em mudança material de código ou design, revise o diff invocando a skill `code-review` pela ferramenta Skill; no eixo Standards, use os padrões documentados do repositório e a lista de smells da skill. Princípios são auditoria contextual: cite arquivo, impacto e evidência, respeite exceções e riscos de mau uso.
 6. Registre resultados reais. Um artefato `passed` precisa apontar para um arquivo existente dentro do projeto; o arquivo de teste existir não prova que foi executado. Persista também o resultado da execução.
 7. Para uma spec change, execute `aifw validate --change <id> --write --json`. Ele usa o nível e a aprovação da mudança, roda os gates, confere os artefatos exigidos pelo nível e grava `evidence/validation.json`. Sem spec change, use `aifw validate --level <nível> --json`. Hard/human bloqueados impedem declarar aprovação; audit warnings devem ser registrados. Nunca remova um gate nem altere o núcleo para obter verde.
    - L2 exige, na pasta da mudança: `design.md` com as seções de abordagem e rollback preenchidas e `independent-review.md` com o resultado da revisão independente, feita em duas etapas (ADR-0038) em L2 CRITICAL, L3 SAFE e L3 CRITICAL; em L2 SAFE e L3 FAST e nos perfis leves de "Modelos por classe" (ADR-0046), só pelo `aifw-qa`, que faz também o eixo Spec (ADR-0048):
@@ -133,4 +132,4 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: 262cfdb43f63f8c60bdcf0e1a6b4923b5b862d91863355413c2836f2c4c431d0 -->
+<!-- aifw-sha256: ae62b3cb0d689a1287d1462ce68809e68905ac02f05f1a61bea6b33c94363a15 -->

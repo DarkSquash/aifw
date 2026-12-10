@@ -26,6 +26,15 @@
 - Em uma thread do Claude Projects, toda aprovação do AIFW sobe primeiro como card de decisão do projeto (ADR-0049):
   - A skill `aifw-workflow` e o hook `UserPromptSubmit` passam a exigir o card para o plano e para cada confirmação; o toque no card (`Chose "<opção>" on the decision card asking ...`) é lido como a resposta da pessoa, pelo rótulo da opção.
 
+### Removido
+
+- Remoção dos catálogos de decisão e de princípios (ADR-0057; substitui ADR-0005, ADR-0007 e ADR-0029 e altera ADR-0013):
+  - CLI: `aifw decision list`, `aifw decision recommend`, `aifw decision approve` e `aifw principle list`, sem substituto; o argparse recusa o comando. Uma decisão nova vira uma ADR.
+  - Módulo `catalogs.py`, pastas `decision-catalogs/` e `principle-catalogs/`, schemas `decision-catalog`, `principle-catalog`, `decision-record` e `decision-case`, `docs/decision-catalogs.md` e `docs/engineering-principles.md`.
+  - Avaliação `decisions` do modo sombra: `assess eval` e `assess verdict` recusam `--feature decisions`; a chave `decisions` em `spec.assessment.features` é ignorada e pode ser removida.
+  - `.aifw/decisions/` e `.aifw/decision-cases/` não são apagados, e o hook continua protegendo os registros já aprovados.
+  - A skill `aifw-workflow` e o `aifw-qa` deixam de citar os catálogos; o eixo Standards usa os padrões documentados do repositório e a lista de smells da skill `code-review`.
+
 ## 0.5.0 — 2026-11-29
 
 O agente passa a trabalhar por subagentes de papel, com a mudança aprovada no chat e o caminho escolhido pelo avaliador de tarefas (ADR-0023 a ADR-0047). Quebra compatibilidade: saem `aifw waiver`, `aifw break-glass`, `aifw eval`, `aifw gates check`, `aifw route activate`, `aifw assess activate` e `aifw assess judge`; veja a migração em [docs/migrations.md](docs/migrations.md).

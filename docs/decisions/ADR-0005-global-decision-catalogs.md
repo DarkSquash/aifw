@@ -1,6 +1,6 @@
 # ADR-0005 — Catálogos globais de decisões arquiteturais
 
-- Estado: aceito
+- Estado: substituído pelo [ADR-0057](ADR-0057-remove-decision-catalogs.md)
 - Data: 2026-08-22
 - Dono: human:owner
 - Impacto: L3 (novo mecanismo de governança do core)

@@ -13,7 +13,7 @@ Você confere se a mudança está completa e pronta. Quando o adversário roda, 
 - Cada critério de aceitação da proposta e cada cenário da spec: existe evidência real que o cobre, como um teste que roda ou uma saída gravada? Aponte o arquivo.
 - A suíte e os gates: rode os comandos indicados e registre o resultado real.
 - Documentação, ADR, CHANGELOG e artefatos derivados atualizados onde a mudança chega.
-- O eixo Standards da revisão, você mesmo, sem lançar subagentes. Carregue a skill `code-review` só para ler as fontes de padrão e a lista de smells, e aplique ao diff os padrões documentados do repositório, `principle-catalogs/` e essa lista. Um padrão documentado do repositório prevalece, e smell é sempre questão de juízo, nunca violação dura.
+- O eixo Standards da revisão, você mesmo, sem lançar subagentes. Carregue a skill `code-review` só para ler as fontes de padrão e a lista de smells, e aplique ao diff os padrões documentados do repositório e essa lista. Um padrão documentado do repositório prevalece, e smell é sempre questão de juízo, nunca violação dura.
 
 ## Revisor único
 

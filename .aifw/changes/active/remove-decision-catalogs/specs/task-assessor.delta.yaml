@@ -1,0 +1,23 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-decision-catalogs
+capability: task-assessor
+title: Avaliador de tarefas
+purpose: Avaliar cada pedido da pessoa e, depois da ativação humana, entregar ao agente o caminho de execução, sem nunca rebaixar a aprovação humana.
+operations:
+  added:
+  - id: REQ-ASSESSOR-LEGACY-DECISIONS
+    strength: MUST
+    statement: Um aifw.yaml que ainda lista decisions em spec.assessment.features deve continuar válido e carregando sem erro, e a entrada não deve ligar nenhuma avaliação nem lembrete; os comandos assess que recebem uma feature devem recusar decisions.
+    scenarios:
+    - id: SCN-ASSESSOR-LEGACY-DECISIONS
+      given:
+      - Um projeto com AIFW cujo aifw.yaml lista tasks e decisions em spec.assessment.features.
+      when:
+      - O manifesto é validado, a configuração do avaliador é carregada e os lembretes de início de sessão são montados.
+      - A pessoa roda assess eval ou assess verdict com --feature decisions.
+      then:
+      - A validação e o carregamento passam sem erro, e nenhum lembrete cita decisions.
+      - Os dois comandos recusam o valor decisions.
+  modified: []
+  removed: []
