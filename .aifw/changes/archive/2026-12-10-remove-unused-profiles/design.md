@@ -14,7 +14,7 @@ Só remoção, no padrão do ADR-0047.
 4. `python/aifw/policy.py` `resolve_workspace`: antes de ler cada `profile.yaml`, `require(file.is_file(), f"Profile '{p}' não existe mais nesta versão; tire-o de spec.profiles do aifw.yaml.", "POLICY_CONFLICT")` (ou o código de erro que o módulo já usa para entrada inválida).
 5. Testes conforme proposal §6.
 6. Texto conforme proposal §4 e §5; regenerar derivados com `python scripts/generate_cli_reference.py` e `aifw map build`.
-7. ADR-0057 (`docs/decisions/ADR-0057-remove-unused-profiles.md`): contexto, decisão, alternativas (manter flutter-mobile por causa dos apps Flutter sem AIFW; aviso de deprecated), consequências, rollback.
+7. ADR-0058 (`docs/decisions/ADR-0058-remove-unused-profiles.md`): contexto, decisão, alternativas (manter flutter-mobile por causa dos apps Flutter sem AIFW; aviso de deprecated), consequências, rollback.
 
 ## Decisions
 

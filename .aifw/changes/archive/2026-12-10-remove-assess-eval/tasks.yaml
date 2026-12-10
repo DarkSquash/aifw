@@ -1,0 +1,23 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: remove-assess-eval
+tasks:
+- id: TASK-REMOVE-EVAL
+  title: 'Executor: apagar assessment_eval.py, seu teste e evals/assessment; tirar assess eval do cli.py e das fixtures; regenerar cli-reference; ajustar docs/cli.md, HOW_TO_USE, docs/routing.md, catálogo, CHANGELOG, PROJECT_MAP; ADR-0057. Passos em design.md'
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ASSESSOR-SHADOW-METRICS
+  paths:
+  - python/aifw/assessment_eval.py
+  - python/aifw/cli.py
+  - tests_python/test_assessment_eval.py
+  - tests_python/fixtures/
+  - evals/assessment/
+  - docs/
+  - HOW_TO_USE.md
+  - README.md
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml
+  - .aifw/map/

@@ -94,4 +94,4 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
 
 ## Perfis flutter-mobile e web-ts removidos
 
-Perfis `flutter-mobile` e `web-ts` removidos (ADR-0057): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.
+Perfis `flutter-mobile` e `web-ts` removidos (ADR-0058): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.

@@ -10,9 +10,9 @@ artifacts:
   type: test
   path: .aifw/changes/archive/2026-12-10-remove-unused-profiles/evidence/tests.txt
   status: passed
-- id: ADR-0057
+- id: ADR-0058
   type: adr
-  path: docs/decisions/ADR-0057-remove-unused-profiles.md
+  path: docs/decisions/ADR-0058-remove-unused-profiles.md
   status: passed
 links:
 - from: SCN-AIFW-REMOVED-PROFILE
@@ -23,4 +23,4 @@ links:
   to: DESIGN-REMOVE-UNUSED-PROFILES
 - from: REQ-AIFW-REMOVED-PROFILE
   relation: governedBy
-  to: ADR-0057
+  to: ADR-0058
