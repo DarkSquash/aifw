@@ -65,16 +65,6 @@ sourcesOfTruth:
 - topic: Regras core
   source: policies/core.yaml
 entities:
-- id: component:agent-instructions
-  kind: Component
-  name: Shared agent instructions
-  description: Generates bounded instruction blocks while preserving user content.
-  owner: framework:core
-  source: python/aifw/instructions.py
-  visibility: public
-  relations:
-  - type: partOf
-    target: system:aifw
 - id: component:aifw-root
   kind: Component
   name: aifw root module

@@ -114,7 +114,6 @@ aifw resolve build
 aifw decision list
 aifw decision recommend --category application-architecture --signals domain:complex,integrations:many,testability:high --write
 aifw principle list
-aifw audit
 aifw change classify --behavior-change --local-only --reversible
 aifw validate --level L1
 aifw doctor

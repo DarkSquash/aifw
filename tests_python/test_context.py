@@ -115,31 +115,6 @@ def test_dependency_cycle_terminates_and_missing_dependency_blocks(tmp_path):
     assert len(value["selected"]) == 2
 
 
-def test_instruction_blocks_preserve_user_text_and_detect_drift(tmp_path):
-    put(tmp_path, ".aifw/project-instructions.md", "# Project rules\nUse existing conventions.\n")
-    original = b"# Universal\r\nShort answers.\r\n"
-    (tmp_path / "AGENTS.md").write_bytes(original)
-    value, code = run(tmp_path, "instructions", "build", "--agent", "all")
-    assert code == 0
-    assert (tmp_path / "AGENTS.md").read_bytes().startswith(original)
-    assert (tmp_path / "CLAUDE.md").is_file()
-    before = (tmp_path / "AGENTS.md").read_bytes()
-    run(tmp_path, "instructions", "build", "--agent", "all")
-    assert (tmp_path / "AGENTS.md").read_bytes() == before
-    put(tmp_path, ".aifw/project-instructions.md", "# New rules\n")
-    assert run(tmp_path, "instructions", "check", "--agent", "all")[1] == 2
-    put(tmp_path, "CLAUDE.md", "<!-- aifw:instructions:start -->\ncorrupt")
-    with pytest.raises(AifwError):
-        run(tmp_path, "instructions", "build", "--agent", "all")
-    assert (tmp_path / "AGENTS.md").read_bytes() == before
-
-
-def test_instruction_source_cannot_be_secret_or_generated_target(tmp_path):
-    for source in [".env", "../outside.md", "AGENTS.md"]:
-        with pytest.raises(AifwError):
-            run(tmp_path, "instructions", "build", "--source", source)
-
-
 def test_missing_hard_gate_never_passes():
     value = evaluate_quality_gates(
         dict(change={"level": "L1", "humanApproval": "none"}, requiredGateIds=["tests"], results=[])
@@ -157,29 +132,6 @@ def test_directory_links_external_metadata_and_invalid_selection(tmp_path):
     put(tmp_path, "docs/login.md", "---\nrequired: yes-not-a-boolean\n---\n")
     value, code = run(tmp_path, "context", "select", "--task", "login")
     assert code == 2 and value["status"] == "blocked"
-
-
-def test_instruction_failed_write_restores_both_files(tmp_path, monkeypatch):
-    from pathlib import Path
-
-    put(tmp_path, ".aifw/project-instructions.md", "# Project rules")
-    put(tmp_path, "AGENTS.md", "# Universal")
-    put(tmp_path, "CLAUDE.md", "# Existing")
-    original = Path.write_bytes
-    calls = []
-
-    def fail_once(path, data):
-        if path.name == "CLAUDE.md" and not calls:
-            calls.append(path)
-            original(path, b"partial")
-            raise OSError("Simulated disk failure")
-        return original(path, data)
-
-    monkeypatch.setattr(Path, "write_bytes", fail_once)
-    with pytest.raises(OSError):
-        run(tmp_path, "instructions", "build")
-    assert (tmp_path / "AGENTS.md").read_text() == "# Universal"
-    assert (tmp_path / "CLAUDE.md").read_text() == "# Existing"
 
 
 @pytest.mark.parametrize("status", ["skipped", "warning", "unknown"])

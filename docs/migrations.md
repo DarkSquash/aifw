@@ -24,6 +24,16 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 
 Aprendizado de um projeto vira default apenas por RFC/ADR, evidência em contextos diferentes e aprovação. Até lá permanece project rule.
 
+## Não lançado: remoção de `audit` e `instructions`
+
+Esta versão tira dois comandos que se sobrepunham a outros ou nunca foram usados (ADR-0058). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. `aifw audit` saiu, sem alias. Use `aifw map check` para o estado do `PROJECT_MAP` e `aifw adopt analyze --json` para a descoberta; o argparse recusa o comando antigo.
+2. `aifw instructions build` e `aifw instructions check` saíram, junto com o modelo de instruções do projeto.
+3. Saiu o gate `instructions-integrity`. Se o seu `.aifw/gates.yaml` o tem, remova-o: sem o gate embutido, com `enforcement: hard` o `aifw validate` o trata como gate sem resultado (`not-run`) e bloqueia; com `enforcement: audit` vira só aviso. Em ambos os casos, remova o gate de `.aifw/gates.yaml`.
+4. Os blocos `<!-- aifw:instructions -->` já gerados em `AGENTS.md` e `CLAUDE.md` ficam como texto comum do projeto. Podem ser apagados à mão; nada os atualiza mais.
+5. Rode `aifw claude enable` para atualizar a skill e `aifw resolve build` e `aifw map build` para regenerar a policy e o mapa.
+
 ## v0.1.x → v0.2.0
 
 Esta migração adiciona contratos executáveis de capability specs e o baseline brownfield. Ela não reorganiza nem modifica o código da aplicação.
@@ -39,7 +49,7 @@ Esta migração adiciona contratos executáveis de capability specs e o baseline
 5. para `projectType: existing`, execute `adopt analyze --write`, revise, `adopt apply` e `adopt approve`;
 6. documente o baseline comportamental confirmado como `CapabilitySpec` quando houver evidência suficiente;
 7. fixe `frameworkVersion: 0.2.0` em `aifw.yaml`;
-8. execute `aifw resolve build`, `aifw map build`, `aifw intake status`, `aifw audit` e os gates proporcionais ao impacto.
+8. execute `aifw resolve build`, `aifw map build`, `aifw intake status`, `aifw map check` e os gates proporcionais ao impacto.
 
 Se qualquer etapa falhar, preserve o relatório e restaure manifesto, catálogo, lock e mapa a partir do checkpoint. Não apague capability specs já revisadas: elas podem permanecer como documentação enquanto a automação volta à v0.1.
 

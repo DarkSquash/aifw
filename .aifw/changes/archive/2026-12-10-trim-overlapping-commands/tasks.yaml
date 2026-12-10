@@ -1,0 +1,53 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: trim-overlapping-commands
+tasks:
+- id: TASK-CODE
+  title: 'cli.py sem audit e instructions; gates.py só com context-integrity; apagar instructions.py e templates/context/project-instructions.md; testes, fixtures e verify_wheel ajustados. Verif: pytest test_context test_cli test_cli_parity e ruff'
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-CONTEXT-INSTRUCTIONS
+  paths:
+  - python/aifw/cli.py
+  - python/aifw/gates.py
+  - python/aifw/instructions.py
+  - templates/context
+  - tests_python/test_context.py
+  - tests_python/fixtures/commands.json
+  - tests_python/fixtures/cli-parity.json
+  - scripts/verify_wheel.py
+- id: TASK-SKILL
+  title: 'Template da skill sem o parágrafo de instructions build/check; cópia regenerada com aifw claude enable --no-graphify'
+  status: done
+  dependsOn: [TASK-CODE]
+  requirementIds: []
+  paths:
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .claude/skills/aifw-workflow/SKILL.md
+- id: TASK-DOCS
+  title: 'README, HOW_TO_USE, adoption, flutter-mobile, migrations (nota nova), context-intelligence e CHANGELOG; ADR-0058'
+  status: done
+  dependsOn: [TASK-CODE]
+  requirementIds: []
+  paths:
+  - README.md
+  - HOW_TO_USE.md
+  - docs/existing-project-adoption.md
+  - docs/flutter-mobile.md
+  - docs/migrations.md
+  - docs/cli.md
+  - docs/context-intelligence.md
+  - CHANGELOG.md
+  - docs/decisions/ADR-0058-trim-overlapping-commands.md
+- id: TASK-GENERATED
+  title: 'Catálogo sem component:agent-instructions; regenerar cli-reference, PROJECT_MAP e resolução; conferir --check, map check, resolve check'
+  status: done
+  dependsOn: [TASK-SKILL, TASK-DOCS]
+  requirementIds: []
+  paths:
+  - .aifw/catalog.yaml
+  - docs/cli-reference.generated.md
+  - PROJECT_MAP.md
+  - .aifw/effective-policy.json
+  - docs/architecture/discovered.md

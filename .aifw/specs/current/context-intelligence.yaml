@@ -26,17 +26,6 @@ requirements:
     - Gate evaluation runs.
     then:
     - Unproven mandatory checks block.
-- id: REQ-CONTEXT-INSTRUCTIONS
-  strength: MUST
-  statement: Generate shared managed instruction blocks preserving user text and recovery on write failure.
-  scenarios:
-  - id: SCN-CONTEXT-INSTRUCTIONS
-    given:
-    - Project rules and existing agent instruction files exist.
-    when:
-    - Managed blocks are built or checked.
-    then:
-    - External bytes are preserved, source changes detected and failed writes restored.
 - id: REQ-CONTEXT-INTEGRITY
   strength: MUST
   statement: Check local references and source drift without disclosing private file contents.

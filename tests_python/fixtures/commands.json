@@ -3,9 +3,6 @@
     "init"
   ],
   [
-    "audit"
-  ],
-  [
     "intake",
     "status"
   ],
