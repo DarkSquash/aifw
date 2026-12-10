@@ -63,6 +63,6 @@ Essas opções representam a stack primária. Informar mais de uma no mesmo `ini
 - caminhos e políticas permanecem explícitos;
 - a CLI não envia dados a serviços externos por conta própria.
 
-## JavaScript/TypeScript versus Python
+## Runtime
 
-O executável distribuído é JavaScript gerado de TypeScript. Usuários não precisam de compilador no projeto consumidor, apenas Node compatível. Python continua possível para apps e profiles; consulte ADR-0001 e o guia Windows/WSL.
+A CLI e o núcleo rodam em Python 3.11 ou superior, sem Node.js. Profiles Web continuam podendo exigir o runtime da própria aplicação nos gates; consulte o [ADR-0011](decisions/ADR-0011-python-runtime.md) e o guia [Windows e WSL](windows-wsl.md).
