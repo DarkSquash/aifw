@@ -427,9 +427,12 @@ def save_verdict(root, payload, result):
 
 
 def required_rank(path):
-    """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it."""
+    """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it.
+
+    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is model opus (L3 CRITICAL), 2 is aifw-executor.
+    """
     complexity, _, level = str(path).partition("-")
-    if level == "FAST" and complexity != "L3":
+    if complexity == "L1" and level != "CRITICAL":
         return 1
     return 3 if (complexity, level) == ("L3", "CRITICAL") else 2
 
@@ -664,12 +667,12 @@ def item_findings(root, policy, item, allowlist, classification):
     ):
         pass  # opening and discussing pull requests is how branch work reaches the person (ADR-0037)
     elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
-        # Only deleting an AIFW file asks (ADR-0055); other destructive writes only freeze impasses.
+        # Only deleting an AIFW file asks (ADR-0056); other destructive writes only freeze impasses.
         folder = Path(item.get("cwd") or root) / Path(item.get("workdir") or ".").expanduser()
         if gone := deletes_aifw(root, folder, item.get("deletes") or [], item.get("within") or []):
             findings.append(("ask", f"deletes the AIFW file {gone}"))
     elif kind == "external-read" and classification not in {"confidential", "restricted"}:
-        pass  # reading outside the allowlist no longer asks (ADR-0055); sensitive data still denies
+        pass  # reading outside the allowlist no longer asks (ADR-0056); sensitive data still denies
     else:
         decision = decide_action(item, policy, allowlist)
         # Outside the allowlist, a person confirms external reads and writes; sensitive data is denied.
@@ -772,7 +775,7 @@ def pre_tool_use(root, payload):
     # The agent stays frozen until the person answers the plan; slash commands and automatic messages are not answers.
     waiting = awaiting_reply(root, payload)
     tool = payload.get("tool_name", "")
-    # Tools that only talk to the person stay free: they carry the question, not the work (ADR-0055).
+    # Tools that only talk to the person stay free: they carry the question, not the work (ADR-0056).
     talks = tool.startswith("mcp__hearthbot__") or tool in {
         "AskUserQuestion",
         "mcp__claude-code-remote__send_message",

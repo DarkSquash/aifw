@@ -6,7 +6,7 @@
 
 ### REQ-HOOK-GIT-EXEC
 
-- O delta (`specs/claude-hook.delta.yaml`) traz o requisito em `modified`: "pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0055)", com o cenário `SCN-HOOK-GIT-EXEC` reescrito. `tasks.yaml` (TASK-CODE) lista o requisito, e a `traceability.yaml` tem `REQ-HOOK-GIT-EXEC` governedBy ADR-0055 e `SCN-HOOK-GIT-EXEC` verifiedBy `TEST-ASK-DELETE-INSTALL`.
+- O delta (`specs/claude-hook.delta.yaml`) traz o requisito em `modified`: "pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056)", com o cenário `SCN-HOOK-GIT-EXEC` reescrito. `tasks.yaml` (TASK-CODE) lista o requisito, e a `traceability.yaml` tem `REQ-HOOK-GIT-EXEC` governedBy ADR-0056 e `SCN-HOOK-GIT-EXEC` verifiedBy `TEST-ASK-DELETE-INSTALL`.
 - Provei com `aifw.hooks.evaluate` num projeto criado por `init` (`scratchpad/qa-probe5.py`):
   - `Edit` e `Write` em `.git/hooks/pre-commit` e em `.git/config`, e `echo push > .git/hooks/post-commit` dão `deny`, com o motivo "é editado pela pessoa, não pelo agente".
   - `git config alias.x '!rm -rf /'` e `git config core.hooksPath hooks` dão `ask` ("runs code the hook cannot read") com `opaqueCode: ask`.
@@ -25,7 +25,7 @@ Procurei em todas as specs de `.aifw/specs/current/` por `.git/`, `.husky`, `.ve
 
 ### Critérios, documentação e Standards
 
-- Os 5 cenários da proposta continuam provados (`evidence/independent-review-3.md` a `-5.md`). Documentação e skill sem mudança desde então (template e cópia idênticos, sha256 `9c2ed661...` confere); a ADR-0055 e `docs/claude-code.md` já descrevem `.git/` negado.
+- Os 5 cenários da proposta continuam provados (`evidence/independent-review-3.md` a `-5.md`). Documentação e skill sem mudança desde então (template e cópia idênticos, sha256 `9c2ed661...` confere); a ADR-0056 e `docs/claude-code.md` já descrevem `.git/` negado.
 - Standards: sem violação dura. Juízos que ficam: `AIFW_FILE` e `AIFW_TEXT` duplicam a ideia de "arquivo do AIFW"; o nome `deletion()` ficou enganoso; o nome do teste `test_git_hooks_and_config_are_are_denied` tem "are" repetido.
 
 ### Ressalvas (sem bloqueio)

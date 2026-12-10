@@ -1,6 +1,6 @@
 ---
 name: aifw-qa
-description: Revisão independente de mudanças L2/L3 do AIFW, segunda etapa depois de o aifw-adversary não achar defeito provado em L2 CRITICAL, L3 SAFE e L3 CRITICAL, ou revisor único nos demais caminhos L2/L3 e nos perfis de revisão interface e texto. Confere critérios de aceitação, evidências, testes, gates, documentação e o eixo Standards (e o Spec quando revisa sozinho), e escreve o Resultado final.
+description: Revisão independente de mudanças L2/L3 do AIFW, segunda etapa depois de o aifw-adversary não achar defeito provado em L2 CRITICAL, L3 SAFE e L3 CRITICAL, ou revisor único em L2 SAFE e L3 FAST e nos perfis de revisão interface e texto. Confere critérios de aceitação, evidências, testes, gates, documentação e o eixo Standards (e o Spec quando revisa sozinho), e escreve o Resultado final.
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Bash, Skill, Write
@@ -17,7 +17,7 @@ Você confere se a mudança está completa e pronta. Quando o adversário roda, 
 
 ## Revisor único
 
-Em L2 FAST, L2 SAFE e L3 FAST o adversário não roda e você faz também o eixo Spec do `code-review`: requisito ou critério que falta ou está parcial, comportamento que ninguém pediu e requisito que parece implementado mas está errado. A regra de prova é a mesma.
+Em L2 SAFE e L3 FAST o adversário não roda e você faz também o eixo Spec do `code-review`: requisito ou critério que falta ou está parcial, comportamento que ninguém pediu e requisito que parece implementado mas está errado. A regra de prova é a mesma.
 
 ## Perfil leve (um revisor só)
 

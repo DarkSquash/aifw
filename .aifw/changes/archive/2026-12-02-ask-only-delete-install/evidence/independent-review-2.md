@@ -44,7 +44,7 @@ Sem regressão:
 - Onde: `shell.py`, `delete_targets`. Qualquer opção fora de `FIND_PLAIN` vira filtro, inclusive `-type f`, que não restringe nada que importe aqui. Com isso o ponto de partida `.` só conta se ele mesmo for arquivo do AIFW.
 - Cenário: `find . -type f -delete` na raiz apaga todos os arquivos do projeto, entre eles `aifw.yaml`, `.aifw/**` e `.claude/skills/aifw-*`.
 - Evidência: `evaluate` devolve `None`. Em origin/main devolve `ask`. O teste novo `test_deletion_round_one_corrections` fixa esse caso como `None`.
-- Spec: o statement de REQ-HOOK-ASK-DELETE-INSTALL manda pedir para excluir `aifw.yaml` e `.aifw/`. O design, regra 4, só dispensa a confirmação para "glob ou variável" que não cita um caminho do AIFW, e `-type f` não é glob. O ADR-0055 (item 5) descreve a regra do filtro, mas a spec e o design não a cobrem para um filtro que não restringe o nome. `find . -name '*.yaml' -delete` também não pede, mas esse caso cabe na exceção de glob aceita no design, então fica como ressalva.
+- Spec: o statement de REQ-HOOK-ASK-DELETE-INSTALL manda pedir para excluir `aifw.yaml` e `.aifw/`. O design, regra 4, só dispensa a confirmação para "glob ou variável" que não cita um caminho do AIFW, e `-type f` não é glob. O ADR-0056 (item 5) descreve a regra do filtro, mas a spec e o design não a cobrem para um filtro que não restringe o nome. `find . -name '*.yaml' -delete` também não pede, mas esse caso cabe na exceção de glob aceita no design, então fica como ressalva.
 
 ### Ressalvas (sem reprovação)
 

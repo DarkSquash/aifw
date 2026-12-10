@@ -3,7 +3,7 @@ kind: ChangeTasks
 changeId: ask-only-delete-install
 tasks:
 - id: TASK-ADR
-  title: ADR-0055 (proposta até a aprovação, depois aceita)
+  title: ADR-0056 (proposta até a aprovação, depois aceita)
   status: done
   dependsOn: []
   requirementIds:

@@ -13,7 +13,7 @@ PATHS = ["python/aifw/claude.py", "docs/", "templates/claude/agents/*.md"]
 def project(tmp_path):
     init(tmp_path)
     policy_file = tmp_path / ".aifw/permissions.yaml"
-    write_yaml(policy_file, dict(read_yaml(policy_file), changeScope="ask"))  # opt in (ADR-0055)
+    write_yaml(policy_file, dict(read_yaml(policy_file), changeScope="ask"))  # opt in (ADR-0056)
     return tmp_path
 
 

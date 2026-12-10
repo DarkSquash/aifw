@@ -8,7 +8,7 @@ operations:
   modified:
   - id: REQ-AUTONOMY-APPROVED-SCOPE
     strength: MUST
-    statement: Com uma mudança aprovada ativa e changeScope ask, editar pelas ferramentas de edição um arquivo do projeto fora dos paths do tasks.yaml dela deve pedir confirmação, e editar o tasks.yaml aprovado deve pedir confirmação quando muda os paths de alguma tarefa. Sem changeScope, o padrão é allow e nada disso pede (ADR-0055).
+    statement: Com uma mudança aprovada ativa e changeScope ask, editar pelas ferramentas de edição um arquivo do projeto fora dos paths do tasks.yaml dela deve pedir confirmação, e editar o tasks.yaml aprovado deve pedir confirmação quando muda os paths de alguma tarefa. Sem changeScope, o padrão é allow e nada disso pede (ADR-0056).
     scenarios:
     - id: SCN-AUTONOMY-APPROVED-SCOPE
       given:

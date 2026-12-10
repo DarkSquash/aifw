@@ -112,7 +112,7 @@ def test_other_agents_are_not_held_by_the_reviewer_lock(project, agent, tool, to
     ],
 )
 def test_subagent_files_no_longer_ask(project, tool, tool_input):
-    assert decide(project, tool, tool_input) is None  # not in the fixed core (ADR-0055)
+    assert decide(project, tool, tool_input) is None  # not in the fixed core (ADR-0056)
 
 
 @pytest.mark.parametrize(

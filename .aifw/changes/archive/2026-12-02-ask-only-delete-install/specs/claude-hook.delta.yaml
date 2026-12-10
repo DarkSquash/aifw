@@ -69,7 +69,7 @@ operations:
       - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
   - id: REQ-HOOK-GIT-EXEC
     strength: MUST
-    statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0055).
+    statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
     scenarios:
     - id: SCN-HOOK-GIT-EXEC
       given:
@@ -80,4 +80,4 @@ operations:
       - A configuração que executa programa pede confirmação; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
   removed:
   - id: REQ-HOOK-CONTROL-PLANNED
-    reason: Arquivos de controle fora do núcleo fixo deixaram de pedir em qualquer caso, com ou sem plano aprovado, e o núcleo fixo passou a ser negado; o plano não muda mais a decisão (ADR-0055).
+    reason: Arquivos de controle fora do núcleo fixo deixaram de pedir em qualquer caso, com ou sem plano aprovado, e o núcleo fixo passou a ser negado; o plano não muda mais a decisão (ADR-0056).

@@ -1,4 +1,4 @@
-# ADR-0055: Pedir confirmação só para excluir arquivos do AIFW e instalar
+# ADR-0056: Pedir confirmação só para excluir arquivos do AIFW e instalar
 
 - Status: aceita
 - Data: 2026-12-02

@@ -6,9 +6,9 @@ artifacts:
   type: design
   path: .aifw/changes/archive/2026-12-02-ask-only-delete-install/design.md
   status: passed
-- id: ADR-0055
+- id: ADR-0056
   type: adr
-  path: docs/decisions/ADR-0055-ask-only-delete-install.md
+  path: docs/decisions/ADR-0056-ask-only-delete-install.md
   status: passed
 - id: TEST-ASK-DELETE-INSTALL
   type: test
@@ -17,13 +17,13 @@ artifacts:
 links:
 - from: REQ-HOOK-ASK-DELETE-INSTALL
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: REQ-HOOK-REPLY-WHILE-WAITING
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: REQ-HOOK-CONTROL-WRITES
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: SCN-HOOK-CONTROL-FALSE-POSITIVES
   relation: verifiedBy
   to: TEST-ASK-DELETE-INSTALL
@@ -32,19 +32,19 @@ links:
   to: TEST-ASK-DELETE-INSTALL
 - from: REQ-HOOK-GIT-EXEC
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: SCN-HOOK-GIT-EXEC
   relation: verifiedBy
   to: TEST-ASK-DELETE-INSTALL
 - from: REQ-SUBAGENTS-DEFINITIONS-CONTROL
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: REQ-AUTONOMY-APPROVED-SCOPE
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: REQ-AUTONOMY-CHAT-APPROVAL
   relation: governedBy
-  to: ADR-0055
+  to: ADR-0056
 - from: SCN-SUBAGENTS-DEFINITIONS-CONTROL
   relation: verifiedBy
   to: TEST-ASK-DELETE-INSTALL

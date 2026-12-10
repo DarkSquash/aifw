@@ -17,19 +17,19 @@ PATHS = [f"{c}-{r}" for c in COMPLEXITY for r in FINAL]
 # path: (planner, executor, reviewers) as the context names them
 MATRIX = {
     "L1-FAST": ("sem etapa de planejamento", "`aifw-quick` (Haiku)", "revisão só por testes e gates"),
-    "L1-SAFE": (
-        "sem etapa de planejamento",
-        "`aifw-executor` (Sonnet) executa",
-        "revisão só por testes e gates",
-    ),
+    "L1-SAFE": ("sem etapa de planejamento", "`aifw-quick` (Haiku)", "revisão só por testes e gates"),
     "L1-CRITICAL": (
         "sem etapa de planejamento",
         "`aifw-executor` (Sonnet) executa",
         "revisão só por testes e gates",
     ),
-    "L2-FAST": ("você (Opus) planeja", "`aifw-quick` (Haiku)", "`aifw-qa` revisa, sem adversário"),
+    "L2-FAST": (
+        "nem plano do Opus",
+        "`aifw-executor` (Sonnet) executa",
+        "revisão só por testes e gates",
+    ),
     "L2-SAFE": (
-        "você (Opus) planeja",
+        "nem plano do Opus",
         "`aifw-executor` (Sonnet) executa",
         "`aifw-qa` revisa, sem adversário",
     ),
@@ -98,13 +98,23 @@ def test_the_adversary_runs_only_from_l2_critical_up():
     ran = {p for p in PATHS if "`aifw-adversary`" in assessment.PATH_RULE[p]}
     assert ran == {"L2-CRITICAL", "L3-SAFE", "L3-CRITICAL"}
     only_qa = {p for p in PATHS if "sem adversário" in assessment.PATH_RULE[p]}
-    assert only_qa == {"L2-FAST", "L2-SAFE", "L3-FAST"}
+    assert only_qa == {"L2-SAFE", "L3-FAST"}
 
 
-def test_planning_exists_only_in_l2_and_l3():
-    assert {p for p in PATHS if "planejamento" in assessment.PATH_RULE[p]} == {
-        p for p in PATHS if p.startswith("L1")
+def test_the_opus_plans_only_in_l2_critical_and_l3():
+    assert {p for p in PATHS if "você (Opus) planeja" in assessment.PATH_RULE[p]} == {
+        "L2-CRITICAL",
+        "L3-FAST",
+        "L3-SAFE",
+        "L3-CRITICAL",
     }
+    assert {p for p in PATHS if "sem etapa de planejamento" in assessment.PATH_RULE[p]} == {
+        p for p in PATHS if p.startswith("L1") or p in {"L2-FAST", "L2-SAFE"}
+    }
+
+
+def test_the_quick_executor_runs_only_in_l1_fast_and_safe():
+    assert {p for p in PATHS if "`aifw-quick`" in assessment.PATH_RULE[p]} == {"L1-FAST", "L1-SAFE"}
 
 
 def test_diff_raised_risk_is_shown():

@@ -2,7 +2,7 @@
 
 ## Adversário
 
-Escopo: só o que mudou de `ask-only-r2.diff` para `ask-only-r3.diff`: `push-location` no conjunto que muda de pasta em `analyze`, a troca de `FIND_PLAIN` por `FIND_FILTERS` em `delete_targets`, os testes novos e os textos do design, da ADR-0055 e de `docs/claude-code.md`. Conferi também os achados de `evidence/independent-review-2.md`. Provei com `aifw.hooks.evaluate` num projeto criado por `init`, comparando com a cópia de origin/main (`scratchpad/adv/probe.py`, `probe_main.py`, `cases5.json`).
+Escopo: só o que mudou de `ask-only-r2.diff` para `ask-only-r3.diff`: `push-location` no conjunto que muda de pasta em `analyze`, a troca de `FIND_PLAIN` por `FIND_FILTERS` em `delete_targets`, os testes novos e os textos do design, da ADR-0056 e de `docs/claude-code.md`. Conferi também os achados de `evidence/independent-review-2.md`. Provei com `aifw.hooks.evaluate` num projeto criado por `init`, comparando com a cópia de origin/main (`scratchpad/adv/probe.py`, `probe_main.py`, `cases5.json`).
 
 ### Achados da rodada 2
 
@@ -42,12 +42,12 @@ Revisor único da segunda etapa, perfil completo (L2 CRITICAL). Rodei tudo na á
   - SCN-HOOK-HARD-CORE-DENY (`test_hooks.py` 344, 374 e 383): `.aifw/runs/x` e `rm .claude/settings.json` dão `deny` com o motivo "é editado pela pessoa, não pelo agente".
   - SCN-HOOK-PS-READS (`test_hooks.py` 497): a linha com `Select-Object`, `Get-Content .claude/settings.json`, `"---x"` e `Select-String` dá `None`.
   - SCN-HOOK-REPLY-WHILE-WAITING (`test_hooks.py` 504): coberto pelo teste; não o repeti à mão.
-- `aifw spec analyze ask-only-delete-install --json`: `pass: true`, sem achados; requisitos 2 de 2 ligados a tarefa, cenários 5 de 5 verificados (o pedido dizia 3; a spec tem 5 e os 5 estão verificados), tarefas 3 de 3 concluídas. A traceability liga cada cenário ao `TEST-ASK-DELETE-INSTALL` e os requisitos à ADR-0055 e ao design.
+- `aifw spec analyze ask-only-delete-install --json`: `pass: true`, sem achados; requisitos 2 de 2 ligados a tarefa, cenários 5 de 5 verificados (o pedido dizia 3; a spec tem 5 e os 5 estão verificados), tarefas 3 de 3 concluídas. A traceability liga cada cenário ao `TEST-ASK-DELETE-INSTALL` e os requisitos à ADR-0056 e ao design.
 - Suíte inteira, rodada por mim: `3006 passed in 101.41s`. `ruff check python tests_python`: tudo certo. `ruff format --check python tests_python`: 62 arquivos já formatados.
 
 ### Documentação e derivados
 
-- ADR-0055, `docs/claude-code.md`, README, CHANGELOG e a skill batem com o comportamento que provei (o que pede, núcleo fixo negado, `changeScope: allow` por padrão, leitura externa sem pedir, leituras do PowerShell, ferramentas de resposta durante a espera). O `schemas/permissions.schema.json` traz `default: allow` e o valor `allow` no enum.
+- ADR-0056, `docs/claude-code.md`, README, CHANGELOG e a skill batem com o comportamento que provei (o que pede, núcleo fixo negado, `changeScope: allow` por padrão, leitura externa sem pedir, leituras do PowerShell, ferramentas de resposta durante a espera). O `schemas/permissions.schema.json` traz `default: allow` e o valor `allow` no enum.
 - Skill: o corpo do template e o da cópia em `.claude/skills/aifw-workflow/SKILL.md` são idênticos, e o rodapé `aifw-sha256: 9c2ed661...` confere com o sha256 do corpo (recalculei com a mesma regex de `claude.py`).
 - `.aifw/permissions.yaml`: só o comentário de `commits` mudou.
 - `evidence/tests.txt` para na rodada 2 de correção (3006 passed). Não há registro da rodada 3, mas a minha execução dá o mesmo resultado, então é só falta de registro.

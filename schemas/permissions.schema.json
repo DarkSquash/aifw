@@ -154,7 +154,7 @@
       }
     },
     "changeScope": {
-      "description": "With an approved change active, editing outside its tasks.yaml paths and widening its paths pass by default; \"ask\" restores the confirmation (ADR-0039, ADR-0055).",
+      "description": "With an approved change active, editing outside its tasks.yaml paths and widening its paths pass by default; \"ask\" restores the confirmation (ADR-0039, ADR-0056).",
       "default": "allow",
       "enum": [
         "allow",

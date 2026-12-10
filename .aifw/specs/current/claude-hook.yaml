@@ -56,7 +56,7 @@ requirements:
     - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
 - id: REQ-HOOK-GIT-EXEC
   strength: MUST
-  statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0055).
+  statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
   scenarios:
   - id: SCN-HOOK-GIT-EXEC
     given:

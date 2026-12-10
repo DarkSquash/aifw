@@ -348,7 +348,7 @@ def test_git_folder_is_denied_in_any_case(tmp_path, tool, tool_input):
 )
 def test_installed_tools_no_longer_ask(tmp_path, tool, tool_input):
     init(tmp_path)
-    assert handle(dict(cwd=str(tmp_path), tool_name=tool, tool_input=tool_input)) is None  # ADR-0055
+    assert handle(dict(cwd=str(tmp_path), tool_name=tool, tool_input=tool_input)) is None  # ADR-0056
 
 
 @pytest.mark.parametrize(

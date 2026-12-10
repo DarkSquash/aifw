@@ -8,7 +8,7 @@ operations:
   modified:
   - id: REQ-SUBAGENTS-DEFINITIONS-CONTROL
     strength: MUST
-    statement: Editar as definições .claude/agents/aifw-*.md não deve pedir confirmação, como os demais arquivos de controle fora do núcleo fixo (ADR-0055); excluí-las deve pedir, e o aifw claude enable deve continuar instalando-as sem perguntar.
+    statement: Editar as definições .claude/agents/aifw-*.md não deve pedir confirmação, como os demais arquivos de controle fora do núcleo fixo (ADR-0056); excluí-las deve pedir, e o aifw claude enable deve continuar instalando-as sem perguntar.
     scenarios:
     - id: SCN-SUBAGENTS-DEFINITIONS-CONTROL
       given:

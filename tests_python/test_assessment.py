@@ -120,7 +120,7 @@ def test_verdicts_are_human_approvals(project):
     edit = dict(
         cwd=str(project), tool_name="Edit", tool_input=dict(file_path=".aifw/assessments/verdicts.jsonl")
     )
-    assert handle(edit) is None  # only the fixed core is denied (ADR-0055)
+    assert handle(edit) is None  # only the fixed core is denied (ADR-0056)
 
 
 def test_session_start_announces_a_shadow_report_at_fifty_but_not_for_tasks(project):

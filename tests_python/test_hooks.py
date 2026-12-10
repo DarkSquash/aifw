@@ -173,7 +173,7 @@ def test_hook_guards_aifw_control_files(tmp_path, tool, tool_input, expected):
         ("npx create-next-app demo", "ask"),
         ("winget install Git.Git", "ask"),
         ("git clone https://github.com/a/b", "ask"),
-        ('git commit -m "x"', None),  # the scaffold allows commits (ADR-0055)
+        ('git commit -m "x"', None),  # the scaffold allows commits (ADR-0056)
         ("git rebase main", None),
         ("git add -A", None),
         ("uv sync", None),

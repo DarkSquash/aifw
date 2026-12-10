@@ -43,7 +43,7 @@ def commit(root):
 )
 def test_decision_files_cannot_be_written_silently(tmp_path, path):
     init(tmp_path)
-    expected = None if path.endswith("charter.yaml") else "deny"  # only the fixed core is denied (ADR-0055)
+    expected = None if path.endswith("charter.yaml") else "deny"  # only the fixed core is denied (ADR-0056)
     assert pre(tmp_path, "Write", file_path=path, content="x") == expected
 
 

@@ -239,11 +239,11 @@ def test_committing_after_the_chat_approval_runs(change):
     (change / "app/policies").mkdir(parents=True)
     (change / "app/policies/user_policy.rb").write_text("x", encoding="utf-8")  # a project's own policies/
     assert call(change, "Bash", command="git add -A && git commit -m wip") is None
-    # The Charter and the policy are no longer held back at the commit (ADR-0055).
+    # The Charter and the policy are no longer held back at the commit (ADR-0056).
     (change / ".aifw/charter.yaml").write_text("changed: true\n", encoding="utf-8")
     assert (
         call(change, "Bash", command="git commit -am wip") is None
-    )  # control files no longer ask (ADR-0055)
+    )  # control files no longer ask (ADR-0056)
 
 
 def test_the_agent_requests_but_cannot_write_the_approval(change):

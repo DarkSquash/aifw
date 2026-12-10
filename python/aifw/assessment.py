@@ -149,14 +149,19 @@ def split_path(path):
     return complexity, level
 
 
-def plan_rule(complexity):
+def plan_rule(complexity, level):
     if complexity == "L1":
         return "sem etapa de planejamento: delegue a tarefa inteira direto"
+    if complexity == "L2" and level != "CRITICAL":
+        return (
+            "sem etapa de planejamento nem plano do Opus: "
+            "delegue a tarefa inteira direto ao `aifw-executor`, que planeja e executa"
+        )
     return "você (Opus) planeja e divide o trabalho em tarefas"
 
 
 def execute_rule(complexity, level):
-    if level == "FAST" and complexity != "L3":
+    if complexity == "L1" and level != "CRITICAL":
         return "`aifw-quick` (Haiku) executa"
     if complexity == "L3" and level == "CRITICAL":
         return "`aifw-executor` (Sonnet) executa, chamado com `model: opus`"
@@ -164,16 +169,18 @@ def execute_rule(complexity, level):
 
 
 def review_rule(complexity, level):
-    if complexity == "L1":
+    if complexity == "L1" or complexity == "L2" and level == "FAST":
         return "revisão só por testes e gates"
-    if complexity == "L3" and level == "FAST" or complexity == "L2" and level != "CRITICAL":
+    if complexity == "L3" and level == "FAST" or complexity == "L2" and level == "SAFE":
         return "`aifw-qa` revisa, sem adversário"
     return "`aifw-adversary` revisa e, sem achado provado, depois `aifw-qa`"
 
 
 def path_rule(path):
     complexity, level = split_path(path)
-    return f"{plan_rule(complexity)}; {execute_rule(complexity, level)}; {review_rule(complexity, level)}"
+    return (
+        f"{plan_rule(complexity, level)}; {execute_rule(complexity, level)}; {review_rule(complexity, level)}"
+    )
 
 
 # One fixed cascade per path of complexity (L1-L3) and level (FAST, SAFE, CRITICAL) (ADR-0048).

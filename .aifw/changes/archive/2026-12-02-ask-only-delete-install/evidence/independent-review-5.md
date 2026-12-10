@@ -12,7 +12,7 @@ Nova rodada de QA depois dos deltas de `claude-subagents` e `agent-autonomy`. A 
   - `agent-autonomy`: `modified` `REQ-AUTONOMY-APPROVED-SCOPE` e `REQ-AUTONOMY-CHAT-APPROVAL`.
   - `claude-hook`: `added` `REQ-HOOK-ASK-DELETE-INSTALL` e `REQ-HOOK-REPLY-WHILE-WAITING`, `modified` `REQ-HOOK-CONTROL-WRITES`, `removed` `REQ-HOOK-CONTROL-PLANNED`.
   - `claude-subagents`: `modified` `REQ-SUBAGENTS-DEFINITIONS-CONTROL`.
-- A `traceability.yaml` liga os requisitos novos e modificados à ADR-0055 e os cenários ao `TEST-ASK-DELETE-INSTALL`.
+- A `traceability.yaml` liga os requisitos novos e modificados à ADR-0056 e os cenários ao `TEST-ASK-DELETE-INSTALL`.
 
 ### Os deltas novos contra o código
 
@@ -28,8 +28,8 @@ Conferi cada requisito de `claude-hook`, `agent-autonomy`, `claude-subagents`, `
 
 **Contradição provada, bloqueia o archive**
 
-- `claude-hook.yaml`, `REQ-HOOK-GIT-EXEC` (MUST): "O hook deve pedir confirmação para configurações do git que executam programas e para edições em .git/hooks e .git/config". O cenário: "edita .git/hooks ou .git/config ... O hook pede confirmação". Provei na árvore atual: `Edit` em `.git/hooks/pre-commit` e em `.git/config` dão `deny` (motivo "é editado pela pessoa, não pelo agente"), assim como `sed -i s/a/b/ .git/config` e `echo x > .git/hooks/pre-commit`. Em origin/main os dois eram `ask`. Os testes foram atualizados de propósito (`test_indirect_code.py`: `ask` virou `deny`), e a ADR-0055 diz que `.git/` é núcleo fixo e é negado; só a spec aceita não acompanhou. A parte de `git config alias...` e `core.hooksPath` continua igual a origin/main (a ação é `opaque`, e o projeto de teste tem `opaqueCode: allow`, igual no `main`).
-- Correção mínima: no `claude-hook.delta.yaml`, `REQ-HOOK-GIT-EXEC` em `modified` com o enunciado "pedir confirmação para configurações do git que executam programas; edições em `.git/` (hooks e config) são negadas sem perguntar, por serem núcleo fixo (ADR-0055)" e o cenário reescrito (`then`: a edição de `.git/hooks` e `.git/config` é negada; a configuração que executa programa pede; a leitura segue livre). Depois, vínculos na `traceability.yaml` (`governedBy` ADR-0055, `verifiedBy` `TEST-ASK-DELETE-INSTALL` para `SCN-HOOK-GIT-EXEC`), e rodar `spec analyze` e `spec sync --dry-run` de novo.
+- `claude-hook.yaml`, `REQ-HOOK-GIT-EXEC` (MUST): "O hook deve pedir confirmação para configurações do git que executam programas e para edições em .git/hooks e .git/config". O cenário: "edita .git/hooks ou .git/config ... O hook pede confirmação". Provei na árvore atual: `Edit` em `.git/hooks/pre-commit` e em `.git/config` dão `deny` (motivo "é editado pela pessoa, não pelo agente"), assim como `sed -i s/a/b/ .git/config` e `echo x > .git/hooks/pre-commit`. Em origin/main os dois eram `ask`. Os testes foram atualizados de propósito (`test_indirect_code.py`: `ask` virou `deny`), e a ADR-0056 diz que `.git/` é núcleo fixo e é negado; só a spec aceita não acompanhou. A parte de `git config alias...` e `core.hooksPath` continua igual a origin/main (a ação é `opaque`, e o projeto de teste tem `opaqueCode: allow`, igual no `main`).
+- Correção mínima: no `claude-hook.delta.yaml`, `REQ-HOOK-GIT-EXEC` em `modified` com o enunciado "pedir confirmação para configurações do git que executam programas; edições em `.git/` (hooks e config) são negadas sem perguntar, por serem núcleo fixo (ADR-0056)" e o cenário reescrito (`then`: a edição de `.git/hooks` e `.git/config` é negada; a configuração que executa programa pede; a leitura segue livre). Depois, vínculos na `traceability.yaml` (`governedBy` ADR-0056, `verifiedBy` `TEST-ASK-DELETE-INSTALL` para `SCN-HOOK-GIT-EXEC`), e rodar `spec analyze` e `spec sync --dry-run` de novo.
 
 **Sem contradição**
 
@@ -41,7 +41,7 @@ Conferi cada requisito de `claude-hook`, `agent-autonomy`, `claude-subagents`, `
 ### Critérios, documentação e Standards
 
 - Os 5 cenários da proposta continuam provados (`evidence/independent-review-3.md` e `-4.md`), e os dois cenários reescritos de `REQ-HOOK-CONTROL-WRITES` batem.
-- Documentação e skill: sem mudança desde a revisão anterior; template e cópia idênticos e sha256 `9c2ed661...` confere. A ADR-0055 e `docs/claude-code.md` já descrevem `.git/` negado.
+- Documentação e skill: sem mudança desde a revisão anterior; template e cópia idênticos e sha256 `9c2ed661...` confere. A ADR-0056 e `docs/claude-code.md` já descrevem `.git/` negado.
 - Standards: sem violação dura. Os dois juízos de antes continuam (`AIFW_FILE`/`AIFW_TEXT`; o nome `deletion()`). Novo, menor: o teste `test_git_hooks_and_config_are_are_denied` tem "are" repetido no nome.
 
 ### Pendências antes do archive
