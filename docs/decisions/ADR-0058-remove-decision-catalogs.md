@@ -9,7 +9,7 @@
 
 ## Contexto
 
-Os comandos `aifw decision list/recommend/approve` e `aifw principle list`, o módulo `python/aifw/catalogs.py` e as pastas `decision-catalogs/` e `principle-catalogs/` não têm uso real. No repositório do próprio AIFW não existe `.aifw/decisions/` nem `.aifw/decision-cases/`, e a avaliação `decisions` do Decider (ADR-0029) tem um único registro, de teste, em 2026-10-18. As decisões reais do projeto vivem nas ADRs de `docs/decisions/`.
+Os comandos `aifw decision list/recommend/approve` e `aifw principle list`, o módulo `catalogs.py` e as pastas `decision-catalogs/` e `principle-catalogs/` não têm uso real. No repositório do próprio AIFW não existe `.aifw/decisions/` nem `.aifw/decision-cases/`, e a avaliação `decisions` do Decider (ADR-0029) tem um único registro, de teste, em 2026-10-18. As decisões reais do projeto vivem nas ADRs de `docs/decisions/`.
 
 Antes do corte, o uso foi conferido no código:
 

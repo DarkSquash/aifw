@@ -4,7 +4,7 @@ changeId: remove-decision-catalogs
 artifacts:
 - id: DESIGN-REMOVE-DECISION-CATALOGS
   type: design
-  path: .aifw/changes/active/remove-decision-catalogs/design.md
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/design.md
   status: passed
 - id: ADR-0058
   type: adr
@@ -12,55 +12,55 @@ artifacts:
   status: passed
 - id: TEST-REMOVE-DECISION-CATALOGS
   type: test
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/tests.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/tests.txt
   status: passed
 - id: EVIDENCE-SCENARIO-TESTS
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/scenario-tests.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/scenario-tests.txt
   status: passed
 - id: EVIDENCE-RUFF-CHECK
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/ruff-check.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/ruff-check.txt
   status: passed
 - id: EVIDENCE-RUFF-FORMAT
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/ruff-format.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/ruff-format.txt
   status: passed
 - id: EVIDENCE-CLI-REFERENCE-CHECK
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/cli-reference-check.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/cli-reference-check.txt
   status: passed
 - id: EVIDENCE-MAP-CHECK
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/map-check.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/map-check.txt
   status: passed
 - id: EVIDENCE-RESOLVE-CHECK
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/resolve-check.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/resolve-check.txt
   status: passed
 - id: EVIDENCE-CLAUDE-CHECK
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/claude-check.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/claude-check.txt
   status: passed
 - id: EVIDENCE-ACCEPTANCE-GREP
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/acceptance-grep.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/acceptance-grep.txt
   status: passed
 - id: EVIDENCE-REMOVED-COMMANDS
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/removed-commands.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/removed-commands.txt
   status: passed
 - id: EVIDENCE-BUILD
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/build.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/build.txt
   status: passed
 - id: EVIDENCE-VERIFY-WHEEL
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/verify-wheel.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/verify-wheel.txt
   status: passed
 - id: EVIDENCE-WHEEL-CONTENTS
   type: evidence
-  path: .aifw/changes/active/remove-decision-catalogs/evidence/wheel-contents.txt
+  path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/evidence/wheel-contents.txt
   status: passed
 links:
 - from: REQ-ASSESSOR-LEGACY-DECISIONS

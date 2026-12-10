@@ -89,6 +89,7 @@ tasks:
   - docs/routing.md
   - docs/decisions/ADR-0013-skill-delegation.md
   - profiles/flutter-mobile/decisions
+  - docs/architecture/discovered.md
 - id: TASK-GENERATED
   title: 'Worker: generate_cli_reference.py, aifw map build, depois --check, map check e resolve check'
   status: done
