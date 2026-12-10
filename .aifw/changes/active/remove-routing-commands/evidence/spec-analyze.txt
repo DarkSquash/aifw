@@ -145,6 +145,11 @@
         "path": "docs/"
       },
       {
+        "id": "FILE:evals/assessment/context-cases.yaml",
+        "type": "code",
+        "path": "evals/assessment/context-cases.yaml"
+      },
+      {
         "id": "FILE:evals/routing/",
         "type": "code",
         "path": "evals/routing/"
@@ -349,6 +354,11 @@
         "from": "TASK-DOCS",
         "relation": "changes",
         "to": "FILE:docs/"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:evals/assessment/context-cases.yaml"
       },
       {
         "from": "TASK-DOCS",

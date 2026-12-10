@@ -16,7 +16,6 @@ from .common import (
     parse_yaml,
     project_path,
     require,
-    write_json,
 )
 
 LEVELS = ["L0", "L1", "L2", "L3"]
