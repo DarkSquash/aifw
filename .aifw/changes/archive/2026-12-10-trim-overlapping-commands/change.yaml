@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-10T14:45:16.546Z'
 summary: Remove aifw audit (sobreposto a map check e adopt analyze) e aifw instructions build/check com o gate instructions-integrity, sem uso real; mantém doctor, validate e claude projects.
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-10T14:48:10.395Z'
   record: .aifw/changes/active/trim-overlapping-commands/approval.md
+archivedAt: '2026-12-10T15:20:08.896Z'

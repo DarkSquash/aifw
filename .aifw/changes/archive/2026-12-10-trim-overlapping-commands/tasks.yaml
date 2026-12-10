@@ -50,3 +50,4 @@ tasks:
   - docs/cli-reference.generated.md
   - PROJECT_MAP.md
   - .aifw/effective-policy.json
+  - docs/architecture/discovered.md

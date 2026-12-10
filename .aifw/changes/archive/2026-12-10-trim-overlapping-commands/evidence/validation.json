@@ -1,16 +1,6 @@
 {
-  "status": "blocked",
-  "blockers": [
-    {
-      "gateId": "context-integrity",
-      "enforcement": "hard",
-      "status": "fail",
-      "summary": "Local documentation checked; semantic correctness is not certified.",
-      "evidence": [
-        ".aifw/context-index.json"
-      ]
-    }
-  ],
+  "status": "pass",
+  "blockers": [],
   "warnings": [],
   "passed": [
     {
@@ -29,6 +19,15 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": []
+    },
+    {
+      "gateId": "context-integrity",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Local documentation checked; semantic correctness is not certified.",
+      "evidence": [
+        ".aifw/context-index.json"
+      ]
     },
     {
       "gateId": "independent-review",
@@ -82,7 +81,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:[\n  {\n    \"session\": \"3d3a89df-c4bb-44ee-b6f2-f962d8059894\",\n    \"calls\": 143,\n    \"edits\": 0,\n    \"verifications\": 11,\n    \"failedVerifications\": 0,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+        "stdout:[\n  {\n    \"session\": \"3d3a89df-c4bb-44ee-b6f2-f962d8059894\",\n    \"calls\": 162,\n    \"edits\": 0,\n    \"verifications\": 13,\n    \"failedVerifications\": 1,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
       ]
     },
     {
@@ -104,9 +103,9 @@
   ],
   "changeId": "trim-overlapping-commands",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-10T15:15:24.163Z",
+  "validatedAt": "2026-12-10T15:20:07.301Z",
   "inputs": {
-    "change": "5f8c5260e2f31fb10cc3e3841870dc73b152e36bdd814f2227f5651d854a1acc",
-    "workspace": "67198d0511abb3d20eb3354e3f48ff1c3da77a55799d037918a805c4867ef10e"
+    "change": "d6c5ff3ce875dc957983844b8467c700107efc795a41bfd3b77832a19b6fe75e",
+    "workspace": "820dc8b6765be4f10c0466173dbdf84d9460f1f1dd8e4e6442eb0854665f63e9"
   }
 }

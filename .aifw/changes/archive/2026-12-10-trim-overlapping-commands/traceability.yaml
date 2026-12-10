@@ -4,11 +4,11 @@ changeId: trim-overlapping-commands
 artifacts:
 - id: TEST-TRIM-OVERLAPPING-COMMANDS
   type: test
-  path: .aifw/changes/active/trim-overlapping-commands/evidence/tests.txt
+  path: .aifw/changes/archive/2026-12-10-trim-overlapping-commands/evidence/tests.txt
   status: passed
 - id: DESIGN-TRIM-OVERLAPPING-COMMANDS
   type: design
-  path: .aifw/changes/active/trim-overlapping-commands/design.md
+  path: .aifw/changes/archive/2026-12-10-trim-overlapping-commands/design.md
   status: passed
 - id: ADR-0057
   type: adr
@@ -16,10 +16,10 @@ artifacts:
   status: passed
 - id: EVIDENCE-MAP-CHECK
   type: evidence
-  path: .aifw/changes/active/trim-overlapping-commands/evidence/map-check.txt
+  path: .aifw/changes/archive/2026-12-10-trim-overlapping-commands/evidence/map-check.txt
   status: passed
 - id: EVIDENCE-RESOLVE-CHECK
   type: evidence
-  path: .aifw/changes/active/trim-overlapping-commands/evidence/resolve-check.txt
+  path: .aifw/changes/archive/2026-12-10-trim-overlapping-commands/evidence/resolve-check.txt
   status: passed
 links: []
