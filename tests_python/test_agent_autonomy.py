@@ -239,15 +239,17 @@ def test_committing_after_the_chat_approval_runs(change):
     (change / "app/policies").mkdir(parents=True)
     (change / "app/policies/user_policy.rb").write_text("x", encoding="utf-8")  # a project's own policies/
     assert call(change, "Bash", command="git add -A && git commit -m wip") is None
-    # The Charter and the policy still ask: signed, they would count as an approval.
+    # The Charter and the policy are no longer held back at the commit (ADR-0056).
     (change / ".aifw/charter.yaml").write_text("changed: true\n", encoding="utf-8")
-    assert call(change, "Bash", command="git commit -am wip") == "ask"
+    assert (
+        call(change, "Bash", command="git commit -am wip") is None
+    )  # control files no longer ask (ADR-0056)
 
 
 def test_the_agent_requests_but_cannot_write_the_approval(change):
     assert pre(change, "Bash", command="aifw spec request-approval big") is None
-    assert pre(change, "Write", file_path=".aifw/changes/active/big/approval.md") == "ask"
-    assert pre(change, "Edit", file_path=".aifw/changes/active/big/change.yaml") == "ask"
+    assert pre(change, "Write", file_path=".aifw/changes/active/big/approval.md") == "deny"
+    assert pre(change, "Edit", file_path=".aifw/changes/active/big/change.yaml") == "deny"
 
 
 @pytest.mark.parametrize(
@@ -259,12 +261,12 @@ def test_the_agent_requests_but_cannot_write_the_approval(change):
         "echo x > */approval.md",
     ],
 )
-def test_patterns_naming_the_approval_ask(change, command):
+def test_patterns_naming_the_approval_deny(change, command):
     folder = specs.change_dir(change, "big")
     (folder / "approval.md").write_text("x")
     cwd = folder.parent if command.endswith("*/approval.md") else folder
     output = handle(dict(cwd=str(cwd), tool_name="Bash", tool_input=dict(command=command)))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 @pytest.mark.parametrize(
@@ -310,8 +312,8 @@ def test_mentioning_the_hook_is_not_feeding_it(change, command):
     assert pre(change, "Bash", command=command) != "deny"
 
 
-def test_a_change_written_in_another_tree_asks(change):
-    assert pre(change, "Write", file_path=".wt/.aifw/changes/active/big/change.yaml") == "ask"
+def test_a_change_written_in_another_tree_denies(change):
+    assert pre(change, "Write", file_path=".wt/.aifw/changes/active/big/change.yaml") == "deny"
 
 
 @pytest.fixture

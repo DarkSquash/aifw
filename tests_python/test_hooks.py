@@ -6,7 +6,7 @@ import pytest
 
 from aifw.cli import create_parser, execute
 from aifw.common import read_yaml, write_yaml
-from aifw.hooks import classify, dirty_control, evaluate, handle
+from aifw.hooks import classify, evaluate, handle
 from test_workflows import AT, init
 
 
@@ -44,9 +44,9 @@ def test_hook_applies_permission_policy(tmp_path):
     assert decision(tmp_path, "Edit", file_path="a.py") is None
     assert decision(tmp_path, "Bash", command="git status") is None
     assert decision(tmp_path, "Bash", command="git push") == "ask"
-    assert decision(tmp_path, "Bash", command="rm -rf src") == "ask"
+    assert decision(tmp_path, "Bash", command="rm aifw.yaml") == "ask"
     assert decision(tmp_path, "Bash", command="aifw intake approve --by human:me") == "deny"
-    assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") == "ask"
+    assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") is None
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
     policy["remoteMutation"] = "denied"
     write_yaml(tmp_path / ".aifw/permissions.yaml", policy)
@@ -101,7 +101,7 @@ def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch)
         *("--evidence", "tests.log", "--artifacts", "policy.yaml"),
     )
     assert case["state"] == "RESOLVED" and code == 0
-    assert decision(tmp_path, "Bash", command="rm -rf src") == "ask"
+    assert decision(tmp_path, "Bash", command="rm aifw.yaml") == "ask"
 
 
 def test_hook_entrypoint_speaks_claude_code_json(tmp_path):
@@ -151,14 +151,14 @@ def test_claude_enable_refuses_malformed_settings(tmp_path):
 @pytest.mark.parametrize(
     ("tool", "tool_input", "expected"),
     [
-        ("Edit", dict(file_path=".aifw/permissions.yaml"), "ask"),
-        ("Write", dict(file_path=".aifw/impasses/login.yaml"), "ask"),
-        ("Edit", dict(file_path=".aifw/changes/active/x/evidence/validation.json"), "ask"),
-        ("Edit", dict(file_path=".claude/settings.json"), "ask"),
-        ("Bash", dict(command=r"echo enabled > .aifw\routing.yaml"), "ask"),
+        ("Edit", dict(file_path=".aifw/permissions.yaml"), None),
+        ("Write", dict(file_path=".aifw/impasses/login.yaml"), "deny"),
+        ("Edit", dict(file_path=".aifw/changes/active/x/evidence/validation.json"), "deny"),
+        ("Edit", dict(file_path=".claude/settings.json"), "deny"),
+        ("Bash", dict(command=r"echo enabled > .aifw\routing.yaml"), None),
         ("Bash", dict(command="cat .aifw/permissions.yaml"), None),
         ("Edit", dict(file_path=".aifw/changes/active/x/proposal.md"), None),
-        ("Edit", dict(file_path=".aifw/charter.yaml"), "ask"),
+        ("Edit", dict(file_path=".aifw/charter.yaml"), None),
     ],
 )
 def test_hook_guards_aifw_control_files(tmp_path, tool, tool_input, expected):
@@ -173,8 +173,8 @@ def test_hook_guards_aifw_control_files(tmp_path, tool, tool_input, expected):
         ("npx create-next-app demo", "ask"),
         ("winget install Git.Git", "ask"),
         ("git clone https://github.com/a/b", "ask"),
-        ('git commit -m "x"', "ask"),
-        ("git rebase main", "ask"),
+        ('git commit -m "x"', None),  # the scaffold allows commits (ADR-0056)
+        ("git rebase main", None),
         ("git add -A", None),
         ("uv sync", None),
         ("python -m pytest -q", None),
@@ -201,12 +201,15 @@ def test_opaque_code_runs_unless_the_project_asks_for_it(tmp_path):
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
 
 
-def test_commits_allowed_by_policy_still_ask_with_control_files_changed(tmp_path):
+def test_commits_allowed_by_policy_run_unless_mixed_or_signed(tmp_path):
     init(tmp_path)
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, commits="allow"))
     command = 'git commit -m "x"'
-    assert decision(tmp_path, "Bash", command=command) == "ask"  # no git repository
+    assert decision(tmp_path, "Bash", command=command) is None
+    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, commits="ask"))
+    assert decision(tmp_path, "Bash", command=command) == "ask"
+    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, commits="allow"))
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     subprocess.run(
         ["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True
@@ -330,118 +333,233 @@ def test_control_names_in_reads_and_heredoc_bodies_do_not_ask(tmp_path, command)
 @pytest.mark.parametrize(
     "command",
     [
-        "Get-ChildItem policies/*.yaml | Remove-Item",
-        "Get-ChildItem policies/*.yaml | ForEach-Object { Set-Content $_ x }",
-        "ls policies/*.yaml | % { Set-Content $_ x }",
-        "Get-ChildItem policies/core.yaml | Rename-Item -NewName x.yaml",
-        "Get-ChildItem policies/core.yaml | Copy-Item -Destination policies/y.yaml",
+        "Get-ChildItem .aifw/runs/*.yaml | Remove-Item",
+        "Get-ChildItem .aifw/runs/*.yaml | ForEach-Object { Set-Content $_ x }",
+        "ls .aifw/runs/*.yaml | % { Set-Content $_ x }",
+        "Get-ChildItem .aifw/runs/core.yaml | Rename-Item -NewName x.yaml",
+        "Get-ChildItem .aifw/runs/core.yaml | Copy-Item -Destination .aifw/runs/y.yaml",
     ],
 )
-def test_powershell_pipes_into_a_writer_ask(tmp_path, command):
-    """SCN-HOOK-CONTROL-REAL-WRITES"""
+def test_powershell_pipes_into_a_writer_deny_the_fixed_core(tmp_path, command):
+    """SCN-HOOK-HARD-CORE-DENY"""
     init(tmp_path)
-    assert "changes the AIFW control file" in reason(tmp_path, command, "PowerShell")
+    (tmp_path / ".aifw/runs").mkdir(exist_ok=True)
+    (tmp_path / ".aifw/runs/core.yaml").write_text("a: 1")
+    assert evaluate(tmp_path, "PowerShell", dict(command=command))[0] == "deny"
+    assert "é editado pela pessoa" in reason(tmp_path, command, "PowerShell")
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "sed -i s/a/b/ aifw.yaml",
+        "sed -i s/a/b/ .claude/settings.json",
         "cat > .aifw/runs/x <<'EOF'\nx\nEOF",
-        "echo x >> policies/core.yaml",
-        "rm -rf .aifw/impasses",
-        "cd docs && cp x ../aifw.yaml",
-        "git checkout -- aifw.yaml",
-        "git show HEAD~1:aifw.yaml > aifw.yaml",
-        "git diff main -- x > .aifw/permissions.yaml",
-        "git log --oneline > policies/core.yaml",
-        "grep -l foo policies/*.yaml | xargs sed -i s/a/b/",
-        "ls .aifw/impasses/*.yaml | xargs rm -f",
-        "echo aifw.yaml | xargs sed -i s/a/b/",
-        'f=aifw.yaml && sed -i s/a/b/ "$f"',
+        "echo x >> .aifw/runs/core.yaml",
+        "rm -rf .aifw/runs",
+        "cd docs && cp x ../.claude/settings.local.json",
+        "git show HEAD~1:.claude/settings.json > .claude/settings.json",
+        "git log --oneline > .aifw/runs/core.yaml",
+        "grep -l foo .aifw/runs/*.yaml | xargs sed -i s/a/b/",
+        "echo .claude/settings.json | xargs sed -i s/a/b/",
+        'f=.claude/settings.json && sed -i s/a/b/ "$f"',
         'find .aifw/runs -type f | while read f; do rm "$f"; done',
-        "git diff | tee aifw.yaml",
-        "echo x 2> policies/core.yaml",
-        "cat a > .aifw/permissions.yaml",
-        "git diff -- aifw.yaml >> .aifw/permissions.yaml",
-        "ls policies/*.yaml | sudo xargs sed -i s/a/b/",
-        "ls policies/*.yaml | env xargs sed -i s/a/b/",
-        "ls policies/*.yaml | nice xargs sed -i s/a/b/",
-        "ls policies/*.yaml | parallel sed -i s/a/b/ {}",
-        'ls policies/* | { while read f; do sed -i s/a/b/ "$f"; done; }',
-        'ls policies/* | ( while read f; do sed -i s/a/b/ "$f"; done )',
+        "git diff | tee .claude/settings.json",
+        "echo x 2> .aifw/runs/core.yaml",
+        "ls .aifw/runs/*.yaml | sudo xargs sed -i s/a/b/",
+        "ls .aifw/runs/*.yaml | parallel sed -i s/a/b/ {}",
+        'ls .aifw/runs/* | ( while read f; do sed -i s/a/b/ "$f"; done )',
     ],
 )
-def test_real_writes_to_control_files_still_ask(tmp_path, command):
-    """SCN-HOOK-CONTROL-REAL-WRITES"""
+def test_real_writes_to_the_fixed_core_are_denied(tmp_path, command):
+    """SCN-HOOK-HARD-CORE-DENY"""
     init(tmp_path)
-    assert "changes the AIFW control file" in reason(tmp_path, command)
+    (tmp_path / ".aifw/runs").mkdir(exist_ok=True)
+    (tmp_path / ".aifw/runs/core.yaml").write_text("a: 1")
+    assert evaluate(tmp_path, "Bash", dict(command=command))[0] == "deny"
+    assert "é editado pela pessoa" in reason(tmp_path, command)
 
 
-def test_control_files_in_the_approved_plan_do_not_ask(tmp_path):
-    """SCN-HOOK-CONTROL-PLANNED"""
+def test_edit_tools_on_the_fixed_core_deny_even_when_planned(tmp_path):
+    """SCN-HOOK-HARD-CORE-DENY"""
     init(tmp_path)
-    paths = ["aifw.yaml", ".claude/skills/aifw-workflow/SKILL.md", ".claude/settings.json"]
+    paths = [".claude/settings.json", ".aifw/runs/x", ".aifw/changes/active/plan/approval.md"]
     folder = tmp_path / ".aifw/changes/active/plan"
     folder.mkdir(parents=True)
     write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan"), approval=dict(approvedBy="human:x")))
     write_yaml(folder / "tasks.yaml", dict(changeId="plan", tasks=[dict(id="T", paths=paths)]))
-    for file in ("aifw.yaml", ".claude/skills/aifw-workflow/SKILL.md"):
-        assert edit_reason(tmp_path, file) == ""
-    for file in (".aifw/permissions.yaml", ".claude/settings.json"):
-        assert "control file" in edit_reason(tmp_path, file)
-    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ aifw.yaml")
-    assert "control file" in reason(tmp_path, "sed -i s/a/b/ .claude/settings.json")
+    for file in (".claude/settings.json", ".aifw/runs/x", ".aifw/changes/active/plan/approval.md"):
+        assert decision(tmp_path, "Edit", file_path=file, old_string="a", new_string="b") == "deny"
+        assert "é editado pela pessoa" in edit_reason(tmp_path, file)
+
+
+@pytest.mark.parametrize(
+    "file",
+    ["aifw.yaml", ".aifw/permissions.yaml", ".aifw/gates.yaml", ".claude/skills/aifw-workflow/SKILL.md"],
+)
+def test_other_control_files_no_longer_ask(tmp_path, file):
+    """SCN-HOOK-QUIET-CONTROL"""
+    init(tmp_path)
+    assert edit_reason(tmp_path, file) == ""
+
+
+def test_quiet_control_shell_commit_and_external_read(tmp_path):
+    """SCN-HOOK-QUIET-CONTROL"""
+    init(tmp_path)
+    assert reason(tmp_path, "sed -i s/a/b/ aifw.yaml") == ""
+    assert reason(tmp_path, "echo x >> .aifw/permissions.yaml") == ""
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
         subprocess.run([*git, *args], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
-    (tmp_path / "aifw.yaml").write_text("changed: 1")
-    assert dirty_control(tmp_path) == ""  # the plan lists aifw.yaml
-    (tmp_path / ".aifw/permissions.yaml").write_text("changed: 1")
-    assert dirty_control(tmp_path) == ".aifw/permissions.yaml"
+    (tmp_path / ".aifw/gates.yaml").write_text("changed: 1")
+    assert reason(tmp_path, "git commit -am x") == ""
+    assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") is None
 
 
-def approve(root, paths):
-    folder = root / ".aifw/changes/active/plan"
+def test_external_read_of_sensitive_data_still_denies(tmp_path):
+    """SCN-HOOK-QUIET-CONTROL"""
+    init(tmp_path)
+    manifest = read_yaml(tmp_path / "aifw.yaml")
+    manifest["spec"]["dataClassification"] = "confidential"
+    write_yaml(tmp_path / "aifw.yaml", manifest)
+    assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") == "deny"
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("rm aifw.yaml", "ask"),
+        ("Remove-Item -Recurse .aifw", "ask"),
+        ("git rm .claude/skills/aifw-workflow/SKILL.md", "ask"),
+        ("rm -rf .", "ask"),
+        ("rm -rf .claude", "ask"),
+        ("rm .claude/agents/aifw-qa.md", "ask"),
+        ("rm -f .aifw/changes/active/x/tasks.yaml", "ask"),
+        ("find .aifw -name '*.tmp' -delete", "ask"),
+        ("rm -rf .aifw/*", "ask"),
+        ("npm install left-pad", "ask"),
+        ("uv tool install --force .", "ask"),
+        ("git push --force origin work", "ask"),
+        ("rm docs/x.md", None),
+        ("rm -rf build", None),
+        ("Remove-Item -Recurse build", None),
+        ("git clean -fd", None),
+        ("git reset --hard", None),
+        ("git branch -D x", None),
+        ("git checkout -- src/a.py", None),
+        ("git rm docs/x.md", None),
+        ("rm -rf $dir", None),
+    ],
+)
+def test_only_deleting_aifw_files_and_installing_ask(tmp_path, command, expected):
+    """SCN-HOOK-ASK-DELETE-INSTALL"""
+    init(tmp_path)
+    tool = "PowerShell" if command.startswith("Remove-Item") else "Bash"
+    assert decision(tmp_path, tool, command=command) == expected
+
+
+def test_absolute_path_of_the_project_root_is_a_folder_with_aifw_files(tmp_path):
+    """SCN-HOOK-ASK-DELETE-INSTALL"""
+    init(tmp_path)
+    assert decision(tmp_path, "Bash", command=f"rm -rf {tmp_path.as_posix()}") == "ask"
+    assert decision(tmp_path, "Bash", command=f"rm -rf {tmp_path.as_posix()}/build") is None
+
+
+def test_open_impasse_still_freezes_other_deletions(tmp_path):
+    """SCN-HOOK-ASK-DELETE-INSTALL"""
+    from aifw.impasse import mutation_allowed
+
+    case = dict(state="RESOLVED", stopDestructiveChanges=True)
+    assert not mutation_allowed(case, True)
+    assert classify("Bash", dict(command="rm -rf build"), [])["destructive"] is True
+    assert classify("Bash", dict(command="git reset --hard"), [])["destructive"] is True
+
+
+PS_READS = (
+    "git fetch -q origin; git status -sb | Select-Object -First 3; gh pr view 25 --json state,mergedAt; "
+    'Get-Content .aifw/permissions.yaml; "---settings"; '
+    'Get-Content .claude/settings.json -ErrorAction SilentlyContinue; "---local"; '
+    "Get-Content .claude/settings.local.json | Select-Object -First 40"
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        PS_READS,
+        "git status -sb | Select-Object -First 3",
+        "Get-Content x | Select-String -Pattern y; \"---x\"; 'abc'",
+        "Get-ChildItem | Format-Table Name | Out-String",
+        "Get-Content a.txt | Measure-Object -Line | Sort-Object | Where-Object { $_ }",
+        'Write-Output "x"; Write-Host y; Get-Content a.json | ConvertFrom-Json | ConvertTo-Json',
+    ],
+)
+def test_powershell_reads_do_not_ask_or_deny(tmp_path, command):
+    """SCN-HOOK-PS-READS"""
+    init(tmp_path)
+    assert evaluate(tmp_path, "PowerShell", dict(command=command)) is None
+    assert "git fetch" in command or not classify("PowerShell", dict(command=command), [])["mutation"]
+
+
+def test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied(tmp_path):
+    """SCN-HOOK-REPLY-WHILE-WAITING"""
+    init(tmp_path)
+    folder = tmp_path / ".aifw/changes/active/plan"
     folder.mkdir(parents=True)
-    write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan"), approval=dict(approvedBy="human:x")))
-    write_yaml(folder / "tasks.yaml", dict(changeId="plan", tasks=[dict(id="T", paths=paths)]))
+    write_yaml(folder / "change.yaml", dict(metadata=dict(id="plan")))
+    from aifw.hooks import approval_owner
+    from aifw.specs import APPROVAL_REQUEST
+
+    (folder / APPROVAL_REQUEST).write_text("x", encoding="utf-8")
+    owner = approval_owner(tmp_path, "plan")
+    owner.parent.mkdir(parents=True, exist_ok=True)
+    owner.write_text("s", encoding="utf-8")
+
+    def call(tool, **tool_input):
+        out = handle(dict(cwd=str(tmp_path), session_id="s", tool_name=tool, tool_input=tool_input))
+        return out and out["hookSpecificOutput"]["permissionDecision"]
+
+    assert call("Bash", command="git status") == "deny"
+    assert call("Read", file_path="a.py") == "deny"
+    for tool in ("mcp__hearthbot__post_message", "AskUserQuestion", "mcp__claude-code-remote__send_message"):
+        assert call(tool) is None
+    assert call("mcp__other__post_message") == "deny"
 
 
-def test_control_words_strip_the_project_path_as_written_and_resolved(tmp_path):
-    """SCN-HOOK-CONTROL-PLANNED"""
-    from aifw.hooks import control_words
-
-    (tmp_path / "sub").mkdir()
-    written = tmp_path / "sub" / ".."  # a path whose spelling differs from its resolved form
-    for root, base in ((written, written), (written, tmp_path.resolve()), (tmp_path, tmp_path.resolve())):
-        assert control_words(f"sed -i x {base}/aifw.yaml", "aifw.yaml", root) == ["aifw.yaml"]
-
-
-def test_shell_plan_frees_only_the_named_file(tmp_path):
-    """SCN-HOOK-CONTROL-PLANNED"""
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("""python -c "import shutil; shutil.rmtree('.aifw')" """, "ask"),
+        ("""python -c "import shutil; shutil.rmtree('.claude')" """, "ask"),
+        ("rm -rf .aifw*", "ask"),
+        ("rm -rf ..", "ask"),
+        ("rm -rf ~", "ask"),
+        ("rm -rf /", "ask"),
+        ("cd .aifw && rm -rf changes", "ask"),
+        ("cd docs && rm -rf ../.aifw", "ask"),
+        ("cd docs && rm -rf x", None),
+        ("Push-Location .aifw; Remove-Item -Recurse changes", "ask"),
+        ("pushd .aifw && rm -rf changes", "ask"),
+        ("sl .aifw; Remove-Item -Recurse changes", "ask"),
+        ("find . -name '*.pyc' -delete", None),
+        ("find . -type f -delete", "ask"),
+        ("find . -type f -name '*.pyc' -delete", None),
+        ("find . -maxdepth 1 -mtime +3 -delete", "ask"),
+        ("find . -name '*.pyc' -type f -delete", None),
+        ("find .aifw -name '*.yaml' -delete", "ask"),
+        ("find . -name '.aifw/*' -delete", "ask"),
+        ("find . -delete", "ask"),
+        ("find -delete", "ask"),
+        ("git rm --cached aifw.yaml", None),
+        ("git rm -r --cached .aifw", None),
+        ("git rm aifw.yaml", "ask"),
+    ],
+)
+def test_deletion_round_one_corrections(tmp_path, monkeypatch, command, expected):
+    """SCN-HOOK-ASK-DELETE-INSTALL"""
+    # "~" must hold the project; tmp_path is under the home only on Windows.
+    monkeypatch.setenv("HOME", str(tmp_path.parent))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path.parent))
     init(tmp_path)
-    approve(
-        tmp_path, [".claude/agents/aifw-qa.md", ".claude/skills/aifw-workflow/SKILL.md", "policies/one.yaml"]
-    )
-    for command in (
-        "sed -i s/a/b/ .claude/agents/aifw-adversary.md",
-        "echo x > policies/core.yaml",
-        "sed -i s/a/b/ .claude/skills/aifw-workflow/other.md",
-        "rm -rf .claude/skills/aifw-workflow",
-        "sed -i s/a/b/ policies/*.yaml",
-    ):
-        assert "changes the AIFW control file" in reason(tmp_path, command), command
-    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ policies/one.yaml")
-    assert "control file" not in reason(tmp_path, "sed -i s/a/b/ ./.claude/agents/aifw-qa.md")
-
-
-def test_dirty_control_never_frees_the_fixed_core(tmp_path):
-    init(tmp_path)
-    approve(tmp_path, [".aifw/impasses/x.yaml"])
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
-    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
-        subprocess.run([*git, *args], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL, capture_output=True)
-    (tmp_path / ".aifw/impasses").mkdir(exist_ok=True)
-    (tmp_path / ".aifw/impasses/x.yaml").write_text("a: 1")
-    assert dirty_control(tmp_path) == ".aifw/impasses/"
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / ".aifw/changes").mkdir(parents=True, exist_ok=True)
+    assert decision(tmp_path, "Bash", command=command) == expected

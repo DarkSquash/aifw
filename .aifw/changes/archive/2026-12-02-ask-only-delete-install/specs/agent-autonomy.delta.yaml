@@ -1,0 +1,34 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: ask-only-delete-install
+capability: agent-autonomy
+title: Autonomia do agente
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-APPROVED-SCOPE
+    strength: MUST
+    statement: Com uma mudança aprovada ativa e changeScope ask, editar pelas ferramentas de edição um arquivo do projeto fora dos paths do tasks.yaml dela deve pedir confirmação, e editar o tasks.yaml aprovado deve pedir confirmação quando muda os paths de alguma tarefa. Sem changeScope, o padrão é allow e nada disso pede (ADR-0056).
+    scenarios:
+    - id: SCN-AUTONOMY-APPROVED-SCOPE
+      given:
+      - Uma política com changeScope ask e uma mudança ativa aprovada cujo tasks.yaml lista python/aifw/claude.py, docs/ e templates/claude/agents/*.md.
+      when:
+      - O agente edita python/aifw/claude.py, docs/x.md, templates/claude/agents/aifw-qa.md, um arquivo da pasta da mudança, python/aifw/hooks.py, ou o tasks.yaml dela trocando um status, incluindo um path ou por sed -i.
+      then:
+      - Os arquivos do plano, a pasta da mudança e a troca de status no tasks.yaml não pedem; python/aifw/hooks.py, a inclusão de um path e o sed -i no tasks.yaml pedem confirmação, citando a mudança.
+      - Sem mudança aprovada ativa, com changeScope off ou allow, ou sem changeScope na política, a edição de python/aifw/hooks.py não pede, e o tasks.yaml de uma mudança não aprovada também não.
+  - id: REQ-AUTONOMY-CHAT-APPROVAL
+    strength: MUST
+    statement: A aprovação de uma mudança L2 ou L3 deve vir da resposta da pessoa ao plano no chat, gravada pelo hook de pedidos, sem assinatura, e nunca de uma mensagem automática, de um comando de barra nem do próprio agente.
+    scenarios:
+    - id: SCN-AUTONOMY-CHAT-APPROVAL
+      given:
+      - O agente apresentou o plano e rodou aifw spec request-approval para uma única mudança.
+      when:
+      - A pessoa responde "sim", "aprovo", "ok" ou "pode seguir", ou responde outra coisa, ou chega uma mensagem automática, ou a pessoa digita um comando de barra como /ponytail:ponytail ultra.
+      then:
+      - Só a resposta de aprovação sem pergunta grava approval.md com a mensagem citada e aprova a mudança, mesmo com requireSignedCommit; outra resposta cancela o pedido; a mensagem automática e o comando de barra não aprovam nem cancelam, e um "sim" seguinte ainda aprova; com dois pedidos pendentes nenhum é aprovado; uma resposta em outra sessão não aprova nem cancela.
+      - Enquanto o pedido espera, o hook nega qualquer ferramenta daquela sessão, exceto as que só falam com a pessoa (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message), e a resposta da pessoa ao plano, qualquer que seja, a destrava; a mensagem automática e o comando de barra não.
+      - O agente não escreve approval.md nem change.yaml, nem por padrões de shell (o núcleo fixo é negado); rodar aifw-hook, python -m aifw.hooks, claude -p ou código que monta UserPromptSubmit é negado.
+  removed: []

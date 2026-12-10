@@ -12,6 +12,8 @@ PATHS = ["python/aifw/claude.py", "docs/", "templates/claude/agents/*.md"]
 @pytest.fixture
 def project(tmp_path):
     init(tmp_path)
+    policy_file = tmp_path / ".aifw/permissions.yaml"
+    write_yaml(policy_file, dict(read_yaml(policy_file), changeScope="ask"))  # opt in (ADR-0056)
     return tmp_path
 
 
@@ -190,3 +192,11 @@ def test_files_outside_the_project_do_not_ask(project, tmp_path_factory):
     add_change(project, "plan")
     outside = tmp_path_factory.mktemp("probe") / "probe.py"  # absolute, so project / outside is outside
     assert edit(project, outside, tool="Write") is None
+
+
+def test_change_scope_allows_by_default(tmp_path):
+    """SCN-HOOK-QUIET-CONTROL"""
+    init(tmp_path)
+    add_change(tmp_path, "plan")
+    assert edit(tmp_path, "python/aifw/hooks.py") is None
+    assert edit(tmp_path, "README.md") is None

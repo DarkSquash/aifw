@@ -21,6 +21,7 @@ from .common import AifwError, now, parse_yaml, read_yaml
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
 from .shell import (
+    AIFW_TEXT,
     SECRET_FILE,
     analyze,
     domains_for,
@@ -36,7 +37,7 @@ from .shell import (
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
 SHELL_TOOLS = {"Bash", "PowerShell"}
-NON_WRITING_GIT = {"add", "commit", "push", "fetch"}  # a commit has dirty_control
+NON_WRITING_GIT = {"add", "commit", "push", "fetch"}
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
 CONTROL = (
@@ -76,17 +77,6 @@ HARD_CONTROL = (
     ".claude/settings",
     "evidence/validation.json",
 )
-# What a commit must not carry without asking: files a signature turns into an approval (Charter,
-# adoption, impasse) and the policy itself. Generated files, evidence and change
-# approvals are left out (ADR-0037).
-SIGNED_OR_POLICY = (
-    "aifw.yaml", ".aifw/charter.yaml", ".aifw/adoption/status.yaml", ".aifw/impasses/",
-    ".aifw/permissions.yaml", ".aifw/routing.yaml", ".aifw/gates.yaml",
-    ".aifw/project-rules.yaml", ".claude/settings.json", ".claude/settings.local.json",
-)  # fmt: skip
-# Installed tools the hook runs without reading (ADR-0034): editing them with the edit tools asks.
-# Shell commands are not checked: `.venv/bin/ruff format .` names the folder without changing it.
-INSTALLED = re.compile(r"(^|[\s'\"=:/])(\.venv|node_modules|\.tox)/")
 
 
 def find_root(cwd):
@@ -144,10 +134,6 @@ def approved_plans(root):
     return plans
 
 
-def planned_paths(root):
-    return [p for plan in approved_plans(root).values() for p in plan]
-
-
 def edited_file(root, tool_input):
     """The project-relative, lowercase path an edit tool writes, or None outside the project."""
     base = Path(root).resolve()
@@ -162,38 +148,6 @@ def in_paths(text, paths):
         if text == path or text.startswith(path + "/") or fnmatch(text, path):
             return True
     return False
-
-
-def planned_control(control, paths, target=None, words=()):
-    """The approved plans' paths cover this control file; HARD_CONTROL and the plan itself never are.
-
-    target is the edited file. In the shell, words are the writing text's words that name the control:
-    every one must be a concrete path the plan lists (a glob, or no word at all, is not planned).
-    """
-    low = control.lower()
-    if low.startswith((*HARD_CONTROL, "tasks.yaml of")):
-        return False
-    if target is not None:
-        return in_paths(target, paths)
-    return bool(words) and all(not re.search(r"[*?\[{$]", w) and in_paths(w, paths) for w in words)
-
-
-def control_words(command, control, root):
-    """The normalized words of the writing text that contain the control file (or folder)."""
-    # The project path as written and resolved (on Windows the short 8.3 name differs from the long one).
-    spellings = {
-        str(Path(p)).replace("\\", "/").lower().rstrip("/") + "/" for p in (root, Path(root).resolve())
-    }
-    bases = sorted(spellings, key=len, reverse=True)  # the longer spelling first
-    low, out = control.lower(), []
-    for word in re.split(r"[\s'\"|;&<>()=]+", command.lower()):
-        word = word.replace("\\", "/")
-        word = next((word.removeprefix(b) for b in bases if word.startswith(b)), word)
-        while word.startswith("./"):
-            word = word[2:]
-        if low in word or (low.endswith("/") and low in word + "/"):
-            out.append(word.rstrip("/"))
-    return out
 
 
 REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>", ">&"}
@@ -300,7 +254,7 @@ def writing_text(command, cwd=None):
 
 def outside_plan(root, policy, tool_name, tool_input):
     """Why an edit asks: it lands outside every approved plan's paths (ADR-0039)."""
-    if tool_name not in EDIT_TOOLS or policy.get("changeScope", "ask") != "ask":
+    if tool_name not in EDIT_TOOLS or policy.get("changeScope", "allow") != "ask":
         return None
     plans = approved_plans(root)
     text = edited_file(root, tool_input) if plans else None
@@ -360,7 +314,7 @@ def widens_plan(path, tool_name, tool_input):
 
 
 def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None, scope=True):
-    """The AIFW control file this call would change, if any; scope keeps the approved tasks.yaml in."""
+    """The fixed-core or protected file this call would change, if any; scope keeps the approved tasks.yaml in."""
     if tool_name in EDIT_TOOLS:
         target = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
         target = (target if target.is_absolute() else Path(root) / target).resolve()
@@ -372,7 +326,7 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         text = target.relative_to(Path(root).resolve()).as_posix().lower()
         matches = [
             c
-            for c in (*CONTROL, *protected)
+            for c in (*HARD_CONTROL, *protected)
             if text == c.lower() or text.startswith(c.lower()) or text.endswith("/" + c.lower())
         ]
         if "/.git/" in "/" + text:
@@ -380,10 +334,6 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         # Also inside a worktree or a copy of the tree, from where a merge or a copy brings it in.
         if "/.aifw/changes/" in "/" + text and text.endswith(("/change.yaml", "/approval.md")):
             matches.append(text.rsplit("/", 1)[1])  # the approval and its record, kept by the prompt hook
-        if INSTALLED.search(text):
-            matches.append(INSTALLED.search(text).group(2) + "/")
-        paths = planned_paths(root) if matches else []
-        matches = [m for m in matches if m in protected or not planned_control(m, paths, text)]
         plan = re.fullmatch(r"\.aifw/changes/active/([^/]+)/tasks\.yaml", text)
         # The approved plan does not widen itself (ADR-0039); a status or a title may change (ADR-0041).
         if (
@@ -396,13 +346,16 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
     elif tool_name in SHELL_TOOLS and mutation:
         command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
         text = command.lower()
-        controls = (*CONTROL, *protected, "change.yaml", "approval.md", ".claude/settings")
+        controls = (*HARD_CONTROL, *protected)
         # A folder named without its trailing slash (`rm -rf .aifw/impasses`) is the folder too.
         matches = [
             c
             for c in controls
             if c.lower() in text
-            or (c.endswith("/") and re.search(re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text))
+            or (
+                c.endswith("/")
+                and re.search(r"(?<![\w.])" + re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text)
+            )
         ]
         if scope and "tasks.yaml" in text:
             matches += [
@@ -413,12 +366,6 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
         for word in PATTERN_WORD.findall(command):
             matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
-        paths = planned_paths(root) if matches else []
-        matches = [
-            m
-            for m in matches
-            if m in protected or not planned_control(m, paths, words=control_words(command, m, root))
-        ]
     else:
         return None
     return matches[0] if matches else None
@@ -630,6 +577,39 @@ def protected_push(root, item):
     return ""
 
 
+AIFW_PARENTS = {".", ".claude", ".claude/skills", ".claude/agents"}  # folders that hold AIFW files
+AIFW_FILE = re.compile(r"(aifw\.yaml|\.aifw(/|$)|\.claude/(skills|agents)/aifw-|\.claude/settings)")
+
+
+def deletes_aifw(root, cwd, targets, within=()):
+    """The first deletion target that is an AIFW file or a folder holding one, "" when none is.
+
+    A glob or a variable cannot be resolved: it counts only when its text names an AIFW path. A target
+    that is the project root or one of its parents holds the AIFW files too. Those in `within` are
+    starting points of a filtered `find`: they count only when they are AIFW files themselves.
+    """
+    base = Path(root).resolve()
+    for target, whole in [(t, True) for t in targets] + [(t, False) for t in within]:
+        word = target.strip("'\"").replace("\\", "/")
+        if re.search(r"[*?\[{$%]", word):
+            if AIFW_TEXT.search(word):
+                return target
+            continue
+        try:
+            path = Path(word).expanduser()
+            path = (path if path.is_absolute() else Path(cwd) / path).resolve()
+        except (OSError, RuntimeError):
+            continue
+        if not path.is_relative_to(base):
+            if (whole and base.is_relative_to(path)) or AIFW_TEXT.search(word):
+                return target  # the root's parent, `/` or `C:\` hold the AIFW files
+            continue
+        rel = path.relative_to(base).as_posix().lower()
+        if (whole and rel in AIFW_PARENTS) or AIFW_FILE.match(rel):
+            return target
+    return ""
+
+
 def item_findings(root, policy, item, allowlist, classification):
     """Policy findings for one action of a tool call."""
     kind, findings = item["kind"], []
@@ -663,14 +643,8 @@ def item_findings(root, policy, item, allowlist, classification):
             ("ask", "installs a package, program or new project; installs need the person's approval")
         )
     elif kind == "commit":
-        allowed = policy.get("commits", "ask") == "allow" and not item.get("mixed")
-        control = dirty_control(root) if allowed else None
-        if control is None:
+        if policy.get("commits", "ask") != "allow" or item.get("mixed"):
             findings.append(("ask", "creates or rewrites a commit; the person reviews every commit"))
-        elif control:
-            # A commit carrying a control file can turn into an approval once signed (Charter, adoption,
-            # impasse); change approvals no longer depend on signing (ADR-0037).
-            findings.append(("ask", f"commits with the AIFW control file {control} changed"))
     elif kind == "mcp":
         servers = policy.get("mcpServers", {})
         if item["server"] in servers.get("deny", []):
@@ -692,6 +666,13 @@ def item_findings(root, policy, item, allowlist, classification):
         and classification not in {"confidential", "restricted"}
     ):
         pass  # opening and discussing pull requests is how branch work reaches the person (ADR-0037)
+    elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
+        # Only deleting an AIFW file asks (ADR-0056); other destructive writes only freeze impasses.
+        folder = Path(item.get("cwd") or root) / Path(item.get("workdir") or ".").expanduser()
+        if gone := deletes_aifw(root, folder, item.get("deletes") or [], item.get("within") or []):
+            findings.append(("ask", f"deletes the AIFW file {gone}"))
+    elif kind == "external-read" and classification not in {"confidential", "restricted"}:
+        pass  # reading outside the allowlist no longer asks (ADR-0056); sensitive data still denies
     else:
         decision = decide_action(item, policy, allowlist)
         # Outside the allowlist, a person confirms external reads and writes; sensitive data is denied.
@@ -732,6 +713,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     mixed = any(i["kind"] not in {"commit", "git-local", "read-only", "signing", "git-remote"} for i in items)
     for item in items:
         item = dict(item, mixed=True) if mixed and item["kind"] == "commit" else item
+        item = dict(item, cwd=cwd or root)
         findings += item_findings(root, policy, item, allowlist, classification)
     control = control_target(
         root,
@@ -740,9 +722,15 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         request["mutation"],
         policy.get("protectedPaths", []),
         cwd,
-        scope=policy.get("changeScope", "ask") == "ask",
+        scope=policy.get("changeScope", "allow") == "ask",
     )
-    if control:
+    if (
+        control
+        and control.lower().startswith(HARD_CONTROL)
+        and control not in policy.get("protectedPaths", [])
+    ):
+        findings.append(("deny", f"{control} é editado pela pessoa, não pelo agente (núcleo fixo do AIFW)"))
+    elif control:
         findings.append(("ask", f"changes the AIFW control file {control}"))
     elif scope := outside_plan(root, policy, tool_name, tool_input):
         findings.append(("ask", scope))
@@ -786,7 +774,13 @@ def awaiting_reply(root, payload):
 def pre_tool_use(root, payload):
     # The agent stays frozen until the person answers the plan; slash commands and automatic messages are not answers.
     waiting = awaiting_reply(root, payload)
-    if waiting:
+    tool = payload.get("tool_name", "")
+    # Tools that only talk to the person stay free: they carry the question, not the work (ADR-0056).
+    talks = tool.startswith("mcp__hearthbot__") or tool in {
+        "AskUserQuestion",
+        "mcp__claude-code-remote__send_message",
+    }
+    if waiting and not talks:
         return dict(
             hookSpecificOutput=dict(
                 hookEventName="PreToolUse",
@@ -880,30 +874,6 @@ def append(root, payload, entry):
     with log.open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry
-
-
-def dirty_control(root):
-    """The first changed, staged or untracked control file, "" when there is none, None without git."""
-    try:
-        listed = subprocess.run(
-            ["git", "status", "--porcelain=v1", "--untracked-files=all"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    paths = planned_paths(root)
-    for line in listed.splitlines():
-        path = line[3:].split(" -> ")[-1].strip().strip('"').lower()
-        if in_paths(path, paths) and not path.startswith(HARD_CONTROL):
-            continue  # the person approved a plan that lists this file; the fixed core stays
-        for control in SIGNED_OR_POLICY:
-            if path == control or (control.endswith("/") and path.startswith(control)):
-                return control
-    return ""
 
 
 def tree_state(root):

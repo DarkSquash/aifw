@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: ask-only-delete-install
+  title: Pedir confirmação só para excluir e instalar
+  level: L2
+  createdAt: '2026-12-02T13:15:23.048Z'
+summary: O hook deixa de pedir confirmação para arquivos de controle, escopo do plano e leituras externas; pede ao excluir arquivos do projeto e ao instalar, e mantém as ações remotas irreversíveis. O núcleo de aprovações passa a negar em silêncio.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-02T13:22:05.466Z'
+  record: .aifw/changes/active/ask-only-delete-install/approval.md
+archivedAt: '2026-12-02T15:19:25.173Z'

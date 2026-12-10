@@ -18,7 +18,7 @@ approvals:
 # Packages that npx/uvx may download and run without asking (ADR-0025).
 trustedPackages:
   - ctx7
-# Commits run without asking, except with a control file changed (ADR-0030).
+# Commits run without asking (ADR-0030, ADR-0056).
 commits: allow
 # With an approved change active, the main session edits only the live hook core; the rest goes to
 # subagents (ADR-0040).

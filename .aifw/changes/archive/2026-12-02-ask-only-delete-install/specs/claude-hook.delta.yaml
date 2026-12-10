@@ -1,0 +1,83 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: ask-only-delete-install
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-ASK-DELETE-INSTALL
+    strength: MUST
+    statement: O hook deve pedir confirmação só para excluir arquivos do AIFW (aifw.yaml, .aifw/, .claude/skills/aifw-*, .claude/agents/aifw-*, ou uma pasta que os contenha; excluir .claude/settings* é negado como o resto do núcleo fixo), instalar algo e as ações remotas irreversíveis (push na branch padrão, force push, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem, assinatura e arquivo de segredos citado). Arquivos de controle, edições fora dos paths do plano, commit com controle alterado e leituras externas não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
+    scenarios:
+    - id: SCN-HOOK-ASK-DELETE-INSTALL
+      given:
+      - Os comandos rm aifw.yaml, Remove-Item -Recurse .aifw, git rm .claude/skills/aifw-workflow/SKILL.md, rm -rf ., npm install left-pad, uv tool install --force ., rm docs/x.md, Remove-Item -Recurse build, git clean -fd e git reset --hard.
+      when:
+      - O hook avalia cada um.
+      then:
+      - As quatro exclusões de arquivos do AIFW e as duas instalações pedem confirmação; as exclusões de outros arquivos do projeto não pedem.
+    - id: SCN-HOOK-QUIET-CONTROL
+      given:
+      - Sem mudança aprovada, o agente edita aifw.yaml, .aifw/permissions.yaml e .claude/skills/aifw-workflow/SKILL.md, roda sed -i s/a/b/ aifw.yaml, commita com aifw.yaml alterado e faz WebFetch num domínio fora da allowlist.
+      when:
+      - O hook avalia cada ação.
+      then:
+      - Nenhuma pede confirmação.
+    - id: SCN-HOOK-HARD-CORE-DENY
+      given:
+      - O agente edita .claude/settings.json, escreve em .aifw/runs/x e edita approval.md de uma mudança.
+      when:
+      - O hook avalia cada ação.
+      then:
+      - Cada uma é negada sem pedir confirmação, com o motivo de que a pessoa edita esses arquivos.
+    - id: SCN-HOOK-PS-READS
+      given:
+      - O comando git fetch -q origin; git status -sb | Select-Object -First 3; Get-Content .claude/settings.json; "---x"; Get-Content x | Select-String -Pattern y.
+      when:
+      - O hook avalia o comando no PowerShell.
+      then:
+      - Não pede nem nega por arquivo de controle.
+  - id: REQ-HOOK-REPLY-WHILE-WAITING
+    strength: MUST
+    statement: Enquanto o plano de uma mudança espera a resposta da pessoa, o hook deve deixar passar as ferramentas que só falam com ela (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message) e continuar negando as demais.
+    scenarios:
+    - id: SCN-HOOK-REPLY-WHILE-WAITING
+      given:
+      - Um plano pedido nesta sessão e ainda sem resposta.
+      when:
+      - O agente chama mcp__hearthbot__post_message e depois Bash.
+      then:
+      - A primeira passa; o Bash é negado.
+  modified:
+  - id: REQ-HOOK-CONTROL-WRITES
+    strength: MUST
+    statement: Num comando de shell, o hook deve procurar o núcleo fixo do AIFW só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
+    scenarios:
+    - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
+      given:
+      - Comandos que escrevem algo e só citam o núcleo fixo como dado ou leitura, como cat > probe.py com heredoc que cita .aifw/runs/x, git checkout -b x && grep approval.md docs, e git add .claude/settings.json && git commit -m x.
+      when:
+      - O hook avalia cada um.
+      then:
+      - Nenhum é negado nem pede confirmação por arquivo de controle.
+    - id: SCN-HOOK-CONTROL-REAL-WRITES
+      given:
+      - Comandos que escrevem, como cat > .aifw/runs/x <<EOF, echo x >> .claude/settings.json, sed -i s/a/b/ aifw.yaml e echo x >> policies/core.yaml.
+      when:
+      - O hook avalia cada um.
+      then:
+      - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
+  - id: REQ-HOOK-GIT-EXEC
+    strength: MUST
+    statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
+    scenarios:
+    - id: SCN-HOOK-GIT-EXEC
+      given:
+      - O agente define alias, core.hooksPath ou outra configuração que executa programa, ou edita .git/hooks ou .git/config.
+      when:
+      - O hook avalia o comando ou a edição.
+      then:
+      - A configuração que executa programa pede confirmação; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
+  removed:
+  - id: REQ-HOOK-CONTROL-PLANNED
+    reason: Arquivos de controle fora do núcleo fixo deixaram de pedir em qualquer caso, com ou sem plano aprovado, e o núcleo fixo passou a ser negado; o plano não muda mais a decisão (ADR-0056).
