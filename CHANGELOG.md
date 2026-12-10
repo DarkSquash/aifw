@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+### Removido
+
+- `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
+
 ### Alterado
 
 - Hook pede confirmação só para excluir arquivos do AIFW, instalar e ações remotas irreversíveis (ADR-0056; altera ADR-0037, ADR-0039 e ADR-0054): arquivos de controle, edição fora dos `paths` do plano (`changeScope` passa a `allow` por padrão), commit com controle alterado e leitura externa fora da allowlist deixam de pedir; o núcleo fixo (`.git/`, `.husky/`, `change.yaml`, `approval.md`, `.aifw/runs/`, `.aifw/impasses/`, `.claude/settings*`, `evidence/validation.json`) é negado sem perguntar; a exclusão (`rm`, `Remove-Item`, `git rm`, `find -delete`, recursiva ou não) só pede quando atinge `aifw.yaml`, `.aifw/`, a skill e os subagentes do AIFW ou uma pasta que os contenha (excluir `.claude/settings*` é negado, por ser núcleo fixo); `Select-Object`, `Select-String`, `Format-*`, `Out-String`, `Measure-Object`, `Sort-Object`, `Where-Object`, `Write-Output`, `Write-Host`, `ConvertTo/From-Json` e literais de string são leitura no PowerShell; com o plano esperando o "sim", `mcp__hearthbot__*`, `AskUserQuestion` e `mcp__claude-code-remote__send_message` passam.
