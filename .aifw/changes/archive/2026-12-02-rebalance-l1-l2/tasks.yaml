@@ -1,0 +1,47 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: rebalance-l1-l2
+tasks:
+- id: TASK-ADR
+  title: ADR-0055 (proposta até a aprovação, depois aceita)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-CASCADE
+  - REQ-ASSESSOR-DELEGATION-GUARD
+  paths:
+  - docs/decisions/ADR-0055-rebalance-l1-l2.md
+- id: TASK-CODE
+  title: plan_rule, execute_rule e review_rule em assessment.py, required_rank em hooks.py, testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-CASCADE
+  - REQ-SUBAGENTS-DELEGATION
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  - REQ-ASSESSOR-DELEGATION-GUARD
+  paths:
+  - python/aifw/assessment.py
+  - python/aifw/hooks.py
+  - tests_python/
+- id: TASK-DOCS
+  title: templates e cópias do aifw-quick, aifw-executor, aifw-qa e da skill, docs, README, CHANGELOG; spec aceita só pelo spec sync; projeções se ficarem desatuais
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - templates/claude/agents/
+  - .claude/agents/
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - docs/routing.md
+  - docs/claude-code.md
+  - README.md
+  - CHANGELOG.md
+  - .aifw/specs/current/claude-subagents.yaml
+  - .aifw/specs/current/task-assessor.yaml
+  - .aifw/framework.lock.yaml
+  - .aifw/effective-policy.json
+  - .aifw/catalog.yaml
+  - PROJECT_MAP.md

@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: rebalance-l1-l2
+  title: Haiku no L1 SAFE e Sonnet direto no L2 FAST e L2 SAFE
+  level: L2
+  createdAt: '2026-12-02T13:45:33.925Z'
+summary: L1 SAFE passa ao aifw-quick; L2 FAST e L2 SAFE perdem a etapa de planejamento do Opus e o aifw-executor faz a tarefa inteira; L2 FAST perde o aifw-qa
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-02T13:50:18.981Z'
+  record: .aifw/changes/active/rebalance-l1-l2/approval.md
+archivedAt: '2026-12-02T14:14:55.732Z'

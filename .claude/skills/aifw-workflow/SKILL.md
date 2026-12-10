@@ -59,7 +59,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 5. Em mudança material de código ou design, revise o diff invocando a skill `code-review` pela ferramenta Skill; no eixo Standards, use `principle-catalogs/` como fonte de padrões. Princípios são auditoria contextual: cite arquivo, impacto e evidência, respeite exceções e riscos de mau uso.
 6. Registre resultados reais. Um artefato `passed` precisa apontar para um arquivo existente dentro do projeto; o arquivo de teste existir não prova que foi executado. Persista também o resultado da execução.
 7. Para uma spec change, execute `aifw validate --change <id> --write --json`. Ele usa o nível e a aprovação da mudança, roda os gates, confere os artefatos exigidos pelo nível e grava `evidence/validation.json`. Sem spec change, use `aifw validate --level <nível> --json`. Hard/human bloqueados impedem declarar aprovação; audit warnings devem ser registrados. Nunca remova um gate nem altere o núcleo para obter verde.
-   - L2 exige, na pasta da mudança: `design.md` com as seções de abordagem e rollback preenchidas e `independent-review.md` com o resultado da revisão independente, feita em duas etapas (ADR-0038) em L2 CRITICAL, L3 SAFE e L3 CRITICAL; nos demais caminhos L2/L3 e nos perfis leves de "Modelos por classe" (ADR-0046), só pelo `aifw-qa`, que faz também o eixo Spec (ADR-0048):
+   - L2 exige, na pasta da mudança: `design.md` com as seções de abordagem e rollback preenchidas e `independent-review.md` com o resultado da revisão independente, feita em duas etapas (ADR-0038) em L2 CRITICAL, L3 SAFE e L3 CRITICAL; em L2 SAFE e L3 FAST e nos perfis leves de "Modelos por classe" (ADR-0046), só pelo `aifw-qa`, que faz também o eixo Spec (ADR-0048):
      1. Quando a cascata tem adversário, delegue ao subagente `aifw-adversary`, passando só o diff, a spec, os critérios e o caminho do arquivo. Ele tenta provar que a mudança está errada e, com um achado provado por um cenário concreto que falha, termina o arquivo em `Resultado: reprovado`.
      2. Sem achado provado, ou quando o adversário não roda, delegue ao `aifw-qa`, que confere critérios, evidências, testes, gates e documentação e termina o arquivo com `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`.
      O gate `independent-review` lê essa linha: sem ela, ou com `reprovado`, ele falha. Corrija os achados e peça nova revisão em vez de editar o resultado: mova o arquivo para `evidence/independent-review-<n>.md` e passe ao adversário só o diff desde a revisão anterior e os achados dela; no perfil leve, a rodada de correção volta ao `aifw-qa`, que é o único revisor. Ressalva sem prova não reabre rodada. Depois de duas rodadas de correção, uma terceira reprovação para a revisão: leve o caso à pessoa.
@@ -81,15 +81,15 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 
 A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois juntos escolhem a cascata. Importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`, gates, Constituição) o impacto continua sendo L0–L3 e significa risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify` e `route explain`.
 
-Você (Opus) é o orquestrador e o planejador: planeja só em L2 e L3, delega todo o trabalho e nunca implementa.
+Você (Opus) é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L3, delega todo o trabalho e nunca implementa.
 
 | Classe | Planeja | Executa | Revisa |
 | --- | --- | --- | --- |
 | L1 FAST | ninguém: delegue direto | `aifw-quick` (Haiku) | testes e gates |
-| L1 SAFE | ninguém | `aifw-executor` (Sonnet) | testes e gates |
+| L1 SAFE | ninguém | `aifw-quick` (Haiku) | testes e gates |
 | L1 CRITICAL | ninguém | `aifw-executor` | testes e gates |
-| L2 FAST | você (Opus) | `aifw-quick` | `aifw-qa` |
-| L2 SAFE | você | `aifw-executor` | `aifw-qa` |
+| L2 FAST | ninguém: delegue direto | `aifw-executor` (Sonnet), a tarefa inteira | testes e gates |
+| L2 SAFE | ninguém: delegue direto | `aifw-executor`, a tarefa inteira | `aifw-qa` |
 | L2 CRITICAL | você | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
 | L3 FAST | você | `aifw-executor` | `aifw-qa`, sem adversário |
 | L3 SAFE | você | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
@@ -98,15 +98,16 @@ Você (Opus) é o orquestrador e o planejador: planeja só em L2 e L3, delega to
 | Subagente | Modelo | Esforço | Papel |
 | --- | --- | --- | --- |
 | `aifw-explorer` | haiku | low | busca só de leitura no código |
-| `aifw-quick` | haiku | low | executa tarefas simples e o nível FAST de L1 e L2 |
+| `aifw-quick` | haiku | low | executa tarefas simples, L1 FAST e L1 SAFE |
 | `aifw-executor` | sonnet | medium | trabalhador principal: a maioria das tarefas |
 | `aifw-adversary` | opus | high | revisão: tenta provar que a mudança está errada |
 | `aifw-qa` | sonnet | high | revisão: confere critérios, evidências e documentação |
 
 - Delegue pelo nome (`subagent_type`). Não passe `model`, para valer o modelo da definição, exceto para subir: em L3 CRITICAL passe `model: opus` ao `aifw-executor`. A escolha não pede confirmação. Para buscar no código ou fazer uma tarefa simples que não exige inteligência, use o `aifw-explorer` ou o `aifw-quick`.
-- L1: não há etapa de planejamento. Delegue a tarefa inteira ao `aifw-quick` (FAST) ou ao `aifw-executor` (SAFE e CRITICAL), que planejam a própria execução. A revisão é por testes e gates.
-- L2 e L3: você planeja (arquivos, passos, verificações, divisão em tarefas pequenas), delega cada tarefa ao executor da tabela e confere a entrega antes de chamar os revisores. Tarefas independentes podem ir em paralelo.
-- Revisores: o `aifw-qa` revisa toda tarefa L2 ou L3. O `aifw-adversary` roda antes dele em L2 CRITICAL, L3 SAFE e L3 CRITICAL; L3 FAST usa só o `aifw-qa`. L1 não tem revisor; testes e gates continuam. Sem pasta de mudança (L2/L3 de risco baixo ou médio não criam uma), não há `independent-review.md`: avise aos revisores que não há arquivo; eles devolvem a mesma seção (`## Adversário` / `## QA`) e a linha `Resultado:` na resposta, e você relata à pessoa.
+- L1: não há etapa de planejamento. Delegue a tarefa inteira ao `aifw-quick` (FAST e SAFE) ou ao `aifw-executor` (CRITICAL), que planejam a própria execução. A revisão é por testes e gates.
+- L2 FAST e L2 SAFE: também sem planejamento. Delegue a tarefa inteira ao `aifw-executor`, que planeja e executa. L2 FAST é revisado só por testes e gates; L2 SAFE, pelo `aifw-qa`.
+- L2 CRITICAL e L3: você planeja (arquivos, passos, verificações, divisão em tarefas pequenas), delega cada tarefa ao executor da tabela e confere a entrega antes de chamar os revisores. Tarefas independentes podem ir em paralelo.
+- Revisores: o `aifw-qa` revisa toda tarefa L2 SAFE, L2 CRITICAL e L3. O `aifw-adversary` roda antes dele em L2 CRITICAL, L3 SAFE e L3 CRITICAL; L2 SAFE e L3 FAST usam só o `aifw-qa`. L1 e L2 FAST não têm revisor; testes e gates continuam. Sem pasta de mudança (L2/L3 de risco baixo ou médio não criam uma), não há `independent-review.md`: avise aos revisores que não há arquivo; eles devolvem a mesma seção (`## Adversário` / `## QA`) e a linha `Resultado:` na resposta, e você relata à pessoa.
 - Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, antes de delegar, escreva no chat a linha `Perfil de revisão: completo`, `interface` ou `texto` e siga sem perguntar; a pessoa pode barrar se discordar. `interface` é mudança só de estilo, layout ou componente visual, sem lógica, dados nem autenticação. `texto` é mudança só de docs, mensagens e comentários que pessoas leem; o que um agente ou o hook lê como regra (skill, subagente, política, spec) é comportamento e fica em `completo`. Em `interface` e `texto`, chame só o `aifw-qa`; no brief, diga o perfil e passe o plano. Em `interface`, nomeie também as skills de front end que ele deve carregar e, havendo como rodar a tela, peça a checagem visual. Na dúvida, e no nível CRITICAL, o perfil é `completo`: os dois revisores. O `aifw-qa` confere primeiro se o diff cabe no perfil; se não couber, devolve sem `Resultado:`, o perfil passa a `completo` e você chama o `aifw-adversary` e depois o `aifw-qa`, este com `Perfil de revisão: completo` no brief. A rodada de correção de um perfil leve volta ao `aifw-qa`.
 - Governança pelo risco: o nível CRITICAL pede o plano aprovado no chat (`aifw spec request-approval`), spec e ADR, e os revisores da tabela, qualquer que seja a complexidade. Em L1 CRITICAL não há etapa de planejamento: você escreve só um plano curto, para a aprovação, e delega a tarefa inteira.
 - Fora desses papéis (agentes de Workflow, Agent genérico, outra sessão), escolha o esforço pelo mesmo critério, nunca acima de `high`: planejar, revisar e papéis críticos `high`; executar e pesquisar `medium`; tarefas rápidas e busca `low`. Sem os subagentes em `.claude/agents/`, rode `aifw claude enable`; até lá, use o Agent genérico com o `model` equivalente.
@@ -131,4 +132,4 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: eb4923b1ddd17aa4bbaea1bb6caff44eef10eac1f0ba733fe464fdb90c3cde2b -->
+<!-- aifw-sha256: 88b9a5510b69c801ec49537d307bf1f66426f32c04e9c61c75ab0ae959e0c7b2 -->

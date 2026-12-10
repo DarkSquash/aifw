@@ -1,0 +1,28 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: rebalance-l1-l2
+capability: task-assessor
+title: Avaliador de tarefas
+purpose: Avaliar cada pedido da pessoa e, depois da ativação humana, entregar ao agente o caminho de execução, sem nunca rebaixar a aprovação humana.
+operations:
+  added: []
+  modified:
+  - id: REQ-ASSESSOR-DELEGATION-GUARD
+    strength: MUST
+    statement: Com o recurso tasks ligado, uma chamada Agent da sessão principal a um subagente que executa deve ser negada quando a sessão não tem veredito do avaliador, com o comando aifw change assess para registrá-lo, ou quando o executor escolhido fica abaixo da cascata do veredito (aifw-quick basta em L1 FAST e L1 SAFE; aifw-executor nos demais; model opus em L3 CRITICAL; o model passado vale sobre o tipo); subir é permitido, e revisores, busca, subagentes, tipos sem nível e o avaliador indisponível não são barrados.
+    scenarios:
+    - id: SCN-ASSESSOR-DELEGATION-BELOW
+      given:
+      - Vereditos L1 SAFE, L2 FAST e L3 CRITICAL gravados na sessão.
+      when:
+      - A sessão principal delega a aifw-quick, a aifw-executor com e sem model opus, ou a um revisor.
+      then:
+      - Em L1 SAFE aifw-quick e aifw-executor passam; em L2 FAST aifw-quick é negado e aifw-executor passa; em L3 CRITICAL aifw-executor só passa com model opus; o revisor sempre passa.
+    - id: SCN-ASSESSOR-DELEGATION-NO-VERDICT
+      given:
+      - Uma sessão sem veredito do avaliador.
+      when:
+      - A sessão principal chama Agent com aifw-quick e, depois de rodar aifw change assess, chama de novo.
+      then:
+      - A primeira chamada é negada citando aifw change assess; a segunda passa.
+  removed: []
