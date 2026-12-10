@@ -178,7 +178,9 @@ def review_rule(complexity, level):
 
 def path_rule(path):
     complexity, level = split_path(path)
-    return f"{plan_rule(complexity, level)}; {execute_rule(complexity, level)}; {review_rule(complexity, level)}"
+    return (
+        f"{plan_rule(complexity, level)}; {execute_rule(complexity, level)}; {review_rule(complexity, level)}"
+    )
 
 
 # One fixed cascade per path of complexity (L1-L3) and level (FAST, SAFE, CRITICAL) (ADR-0048).
