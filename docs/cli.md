@@ -25,7 +25,6 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `template list/copy` | cria documentos a partir dos templates |
 | `secrets scan` | procura segredos nos arquivos do projeto (e no histórico do git com `--history`), sem mostrar os valores |
 | `change assess`, `assess report/verdict` | avaliador de tarefas em modo sombra e seus vereditos |
-| `assess eval` | roda uma suíte de `evals/assessment/` contra o modelo de decisão e mostra acertos e cortes |
 | `runs show` | resume as sessões gravadas contra as regras do fluxo |
 | `claude install/enable/check/projects` | comando `/aifw`, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
 | `doctor` | diagnostica Python/Git/Windows/WSL |
@@ -59,6 +58,6 @@ Essas opções representam a stack primária. Informar mais de uma no mesmo `ini
 - caminhos e políticas permanecem explícitos;
 - a CLI não envia dados a serviços externos por conta própria.
 
-## JavaScript/TypeScript versus Python
+## Runtime
 
-O executável distribuído é JavaScript gerado de TypeScript. Usuários não precisam de compilador no projeto consumidor, apenas Node compatível. Python continua possível para apps e profiles; consulte ADR-0001 e o guia Windows/WSL.
+A CLI e o núcleo rodam em Python 3.11 ou superior, sem Node.js. Profiles Web continuam podendo exigir o runtime da própria aplicação nos gates; consulte o [ADR-0011](decisions/ADR-0011-python-runtime.md) e o guia [Windows e WSL](windows-wsl.md).

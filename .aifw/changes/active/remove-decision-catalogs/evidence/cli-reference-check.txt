@@ -1,1 +1,0 @@
-cli-reference --check: exit 0, sem saida

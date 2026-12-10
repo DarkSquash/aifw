@@ -1,6 +1,6 @@
 # ADR-0029 — Sinais dos catálogos de decisão sugeridos em modo sombra
 
-- Status: substituído pelo [ADR-0057](ADR-0057-remove-decision-catalogs.md)
+- Status: substituído pelo [ADR-0058](ADR-0058-remove-decision-catalogs.md)
 - Date: 2026-10-18
 - Impact: L2
 - Approved by: human:DarkSquash

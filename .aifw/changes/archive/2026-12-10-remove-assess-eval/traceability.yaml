@@ -1,0 +1,28 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: remove-assess-eval
+artifacts:
+- id: TEST-REMOVE-ASSESS-EVAL
+  type: test
+  path: .aifw/changes/archive/2026-12-10-remove-assess-eval/evidence/tests.txt
+  status: passed
+- id: DESIGN-REMOVE-ASSESS-EVAL
+  type: design
+  path: .aifw/changes/archive/2026-12-10-remove-assess-eval/design.md
+  status: passed
+- id: ADR-0057
+  type: adr
+  path: docs/decisions/ADR-0057-remove-assess-eval.md
+  status: passed
+- id: EVIDENCE-CLI
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-assess-eval/evidence/cli.txt
+  status: passed
+- id: EVIDENCE-RUFF-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-assess-eval/evidence/ruff-check.txt
+  status: passed
+links:
+- from: SCN-ASSESSOR-SHADOW-METRICS
+  relation: verifiedBy
+  to: TEST-REMOVE-ASSESS-EVAL

@@ -81,7 +81,7 @@ tasks:
   - docs/decisions/ADR-0005-global-decision-catalogs.md
   - docs/decisions/ADR-0007-contextual-engineering-principles.md
   - docs/decisions/ADR-0029-decision-signals-shadow.md
-  - docs/decisions/ADR-0057-remove-decision-catalogs.md
+  - docs/decisions/ADR-0058-remove-decision-catalogs.md
   - docs/migrations.md
   - CHANGELOG.md
   - docs/project-intake.md

@@ -2,7 +2,7 @@
 
 ## Intent
 
-Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, principle-catalogs/ e a avaliação decisions do Decider, sem uso real, mantendo legível o aifw.yaml que ainda lista a feature decisions. Card PRA-7 do Linear. Decisão em [ADR-0057](../../../../docs/decisions/ADR-0057-remove-decision-catalogs.md).
+Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, principle-catalogs/ e a avaliação decisions do Decider, sem uso real, mantendo legível o aifw.yaml que ainda lista a feature decisions. Card PRA-7 do Linear. Decisão em [ADR-0058](../../../../docs/decisions/ADR-0058-remove-decision-catalogs.md).
 
 ## Scope
 
@@ -22,5 +22,5 @@ Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, p
 
 - `aifw decision` e `aifw principle` não existem mais na CLI (`aifw --help`).
 - Nenhuma referência a `catalogs`, `decision-catalogs`, `principle-catalogs`, `decision recommend/list/approve`, `principle list` ou `suggest-signals` fora de ADRs, `docs/plans/`, CHANGELOG, `docs/migrations.md`, retratos de adoção e `.aifw/changes/archive/`.
-- `SCN-ASSESSOR-LEGACY-DECISIONS` passa: um `aifw.yaml` com `decisions` valida e carrega, e `assess eval/verdict --feature decisions` recusam.
+- `SCN-ASSESSOR-LEGACY-DECISIONS` passa: um `aifw.yaml` com `decisions` valida e carrega, e `assess verdict --feature decisions` recusa.
 - Suíte completa, ruff, `generate_cli_reference.py --check`, `map check`, `resolve check`, `claude check`, build e `verify_wheel.py` verdes.

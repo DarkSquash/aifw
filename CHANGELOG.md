@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+### Removido
+
+- `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
+
 ### Alterado
 
 - Hook pede confirmação só para excluir arquivos do AIFW, instalar e ações remotas irreversíveis (ADR-0056; altera ADR-0037, ADR-0039 e ADR-0054): arquivos de controle, edição fora dos `paths` do plano (`changeScope` passa a `allow` por padrão), commit com controle alterado e leitura externa fora da allowlist deixam de pedir; o núcleo fixo (`.git/`, `.husky/`, `change.yaml`, `approval.md`, `.aifw/runs/`, `.aifw/impasses/`, `.claude/settings*`, `evidence/validation.json`) é negado sem perguntar; a exclusão (`rm`, `Remove-Item`, `git rm`, `find -delete`, recursiva ou não) só pede quando atinge `aifw.yaml`, `.aifw/`, a skill e os subagentes do AIFW ou uma pasta que os contenha (excluir `.claude/settings*` é negado, por ser núcleo fixo); `Select-Object`, `Select-String`, `Format-*`, `Out-String`, `Measure-Object`, `Sort-Object`, `Where-Object`, `Write-Output`, `Write-Host`, `ConvertTo/From-Json` e literais de string são leitura no PowerShell; com o plano esperando o "sim", `mcp__hearthbot__*`, `AskUserQuestion` e `mcp__claude-code-remote__send_message` passam.
@@ -28,10 +32,10 @@
 
 ### Removido
 
-- Remoção dos catálogos de decisão e de princípios (ADR-0057; substitui ADR-0005, ADR-0007 e ADR-0029 e altera ADR-0013):
+- Remoção dos catálogos de decisão e de princípios (ADR-0058; substitui ADR-0005, ADR-0007 e ADR-0029 e altera ADR-0013):
   - CLI: `aifw decision list`, `aifw decision recommend`, `aifw decision approve` e `aifw principle list`, sem substituto; o argparse recusa o comando. Uma decisão nova vira uma ADR.
   - Módulo `catalogs.py`, pastas `decision-catalogs/` e `principle-catalogs/`, schemas `decision-catalog`, `principle-catalog`, `decision-record` e `decision-case`, `docs/decision-catalogs.md` e `docs/engineering-principles.md`.
-  - Avaliação `decisions` do modo sombra: `assess eval` e `assess verdict` recusam `--feature decisions`; a chave `decisions` em `spec.assessment.features` é ignorada e pode ser removida.
+  - Avaliação `decisions` do modo sombra: `assess verdict` recusa `--feature decisions`; a chave `decisions` em `spec.assessment.features` é ignorada e pode ser removida.
   - `.aifw/decisions/` e `.aifw/decision-cases/` não são apagados, e o hook continua protegendo os registros já aprovados.
   - A skill `aifw-workflow` e o `aifw-qa` deixam de citar os catálogos; o eixo Standards usa os padrões documentados do repositório e a lista de smells da skill `code-review`.
 

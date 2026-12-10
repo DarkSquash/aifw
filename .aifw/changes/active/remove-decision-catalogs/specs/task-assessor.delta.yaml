@@ -15,7 +15,7 @@ operations:
       - Um projeto com AIFW cujo aifw.yaml lista tasks e decisions em spec.assessment.features.
       when:
       - O manifesto é validado, a configuração do avaliador é carregada e os lembretes de início de sessão são montados.
-      - A pessoa roda assess eval ou assess verdict com --feature decisions.
+      - A pessoa roda assess verdict com --feature decisions.
       then:
       - A validação e o carregamento passam sem erro, e nenhum lembrete cita decisions.
       - Os dois comandos recusam o valor decisions.

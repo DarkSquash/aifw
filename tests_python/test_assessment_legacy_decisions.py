@@ -4,7 +4,6 @@ import pytest
 
 from aifw import assessment
 from aifw.assessment import enabled, pending_notices, record_verdicts, settings
-from aifw.assessment_eval import evaluate
 from aifw.cli import create_parser
 from aifw.common import AifwError, FEATURES, read_yaml, validate
 from aifw.hooks import handle
@@ -29,11 +28,10 @@ def test_reminders_never_mention_decisions(project):  # noqa: F811
     assert "decisions" not in start["hookSpecificOutput"]["additionalContext"].replace("docs/decisions", "")
 
 
-def test_assess_commands_refuse_the_decisions_feature(project):  # noqa: F811
-    with pytest.raises(AifwError):
-        evaluate(project, "decisions")
+def test_assess_verdict_refuses_the_decisions_feature(project):  # noqa: F811
     with pytest.raises(AifwError):
         record_verdicts(project, [1], "human:me", feature="decisions")
-    for command in (["eval"], ["verdict", "--id", "1", "--agree", "--by", "human:me"]):
-        with pytest.raises(AifwError):
-            create_parser().parse_args(["assess", *command, "--feature", "decisions"])
+    with pytest.raises(AifwError):
+        create_parser().parse_args(
+            ["assess", "verdict", "--id", "1", "--agree", "--by", "human:me", "--feature", "decisions"]
+        )

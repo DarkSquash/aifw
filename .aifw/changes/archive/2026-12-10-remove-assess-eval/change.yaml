@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: remove-assess-eval
+  title: Cortar aifw assess eval
+  level: L2
+  createdAt: '2026-12-10T14:44:14.474Z'
+summary: Remove aifw assess eval, assessment_eval.py e evals/assessment, sem uso desde outubro; assess report e assess verdict ficam.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-10T14:46:49.879Z'
+  record: .aifw/changes/active/remove-assess-eval/approval.md
+archivedAt: '2026-12-10T15:07:53.073Z'
