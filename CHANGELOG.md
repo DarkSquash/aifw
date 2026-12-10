@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+### Removido
+
+- `aifw audit` (ADR-0057): `aifw map check` e `aifw adopt analyze --json` entregam o mesmo, e nenhum hook, skill, template ou CI o chamava. A nota de migração em `docs/migrations.md` indica os substitutos.
+- `aifw instructions build/check`, o gate embutido `instructions-integrity`, o módulo `instructions.py`, o template de instruções do projeto, o requisito `REQ-CONTEXT-INSTRUCTIONS`, a entidade `component:agent-instructions` do catálogo e o parágrafo da skill (ADR-0057): nenhum projeto usava. Um `.aifw/gates.yaml` com `instructions-integrity` deve remover o gate; os blocos `<!-- aifw:instructions -->` já gerados viram texto comum e podem ser apagados à mão. `doctor`, `validate` e `claude projects` ficam.
+
 ### Alterado
 
 - Hook pede confirmação só para excluir arquivos do AIFW, instalar e ações remotas irreversíveis (ADR-0056; altera ADR-0037, ADR-0039 e ADR-0054): arquivos de controle, edição fora dos `paths` do plano (`changeScope` passa a `allow` por padrão), commit com controle alterado e leitura externa fora da allowlist deixam de pedir; o núcleo fixo (`.git/`, `.husky/`, `change.yaml`, `approval.md`, `.aifw/runs/`, `.aifw/impasses/`, `.claude/settings*`, `evidence/validation.json`) é negado sem perguntar; a exclusão (`rm`, `Remove-Item`, `git rm`, `find -delete`, recursiva ou não) só pede quando atinge `aifw.yaml`, `.aifw/`, a skill e os subagentes do AIFW ou uma pasta que os contenha (excluir `.claude/settings*` é negado, por ser núcleo fixo); `Select-Object`, `Select-String`, `Format-*`, `Out-String`, `Measure-Object`, `Sort-Object`, `Where-Object`, `Write-Output`, `Write-Host`, `ConvertTo/From-Json` e literais de string são leitura no PowerShell; com o plano esperando o "sim", `mcp__hearthbot__*`, `AskUserQuestion` e `mcp__claude-code-remote__send_message` passam.

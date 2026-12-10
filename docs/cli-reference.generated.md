@@ -2,20 +2,19 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 56 comandos finais e suas opções.
+Esta referência contém 53 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,instructions,doctor,validate} ...
+            {init,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,instructions,doctor,validate}
+  {init,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,doctor,validate}
     init                initialize a project control plane
-    audit               inspect a project without changing it
     intake              Manage intake
     map                 Manage map
     adopt               Manage adopt
@@ -32,7 +31,6 @@ positional arguments:
     claude              Manage claude
     impasse             Manage impasse
     context             Manage context
-    instructions        Manage instructions
     doctor              check Python, Git, Windows and WSL
     validate            run quality gates selected by impact, or for a spec
                         change
@@ -64,18 +62,6 @@ options:
   --primary {windows,wsl,linux}
                         primary
   --targets TARGETS     targets
-```
-
-## `aifw audit`
-
-```text
-usage: aifw audit [-h] [--json]
-
-inspect a project without changing it
-
-options:
-  -h, --help  show this help message and exit
-  --json      emit stable machine-readable JSON
 ```
 
 ## `aifw intake status`
@@ -867,40 +853,6 @@ options:
   --intent INTENT  intent
   --files FILES    files
   --budget BUDGET  budget
-```
-
-## `aifw instructions build`
-
-```text
-usage: aifw instructions build [-h] [--json]
-                               [--agent {all,codex,claude,opencode}]
-                               [--source SOURCE]
-
-generate or check managed blocks from shared project instructions
-
-options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --agent {all,codex,claude,opencode}
-                        agent
-  --source SOURCE       source
-```
-
-## `aifw instructions check`
-
-```text
-usage: aifw instructions check [-h] [--json]
-                               [--agent {all,codex,claude,opencode}]
-                               [--source SOURCE]
-
-generate or check managed blocks from shared project instructions
-
-options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --agent {all,codex,claude,opencode}
-                        agent
-  --source SOURCE       source
 ```
 
 ## `aifw doctor`

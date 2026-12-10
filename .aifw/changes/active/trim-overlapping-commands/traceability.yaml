@@ -1,0 +1,25 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: trim-overlapping-commands
+artifacts:
+- id: TEST-TRIM-OVERLAPPING-COMMANDS
+  type: test
+  path: .aifw/changes/active/trim-overlapping-commands/evidence/tests.txt
+  status: passed
+- id: DESIGN-TRIM-OVERLAPPING-COMMANDS
+  type: design
+  path: .aifw/changes/active/trim-overlapping-commands/design.md
+  status: passed
+- id: ADR-0057
+  type: adr
+  path: docs/decisions/ADR-0057-trim-overlapping-commands.md
+  status: passed
+- id: EVIDENCE-MAP-CHECK
+  type: evidence
+  path: .aifw/changes/active/trim-overlapping-commands/evidence/map-check.txt
+  status: passed
+- id: EVIDENCE-RESOLVE-CHECK
+  type: evidence
+  path: .aifw/changes/active/trim-overlapping-commands/evidence/resolve-check.txt
+  status: passed
+links: []

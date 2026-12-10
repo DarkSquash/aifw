@@ -136,7 +136,8 @@ Abra o PowerShell na raiz do projeto, onde está o `pubspec.yaml`:
 Set-Location "C:\caminho\para\meu_app"
 aifw init --id meu-app --name "Meu App" --flutter --existing
 aifw doctor
-aifw audit --json
+aifw map check
+aifw adopt analyze --json
 aifw adopt analyze --write
 aifw adopt apply
 aifw adopt approve --by "human:proprietario"
@@ -180,7 +181,7 @@ Se a stack ainda não foi decidida, omita `--flutter`, `--web` e `--python`. O a
 ## Fluxo recomendado após o `init`
 
 ```text
-1. doctor e audit
+1. doctor e map check
 2. se existente: adopt analyze → apply → revisão → approve
 3. intake status
 4. respostas humanas registradas no Charter
@@ -198,7 +199,8 @@ Comandos típicos:
 
 ```powershell
 aifw doctor
-aifw audit --json
+aifw map check
+aifw adopt analyze --json
 aifw adopt analyze --write
 aifw adopt apply
 aifw adopt approve --by "human:proprietario"
@@ -255,14 +257,6 @@ Opções principais:
 - `--primary`: ambiente cotidiano (`windows`, `wsl` ou `linux`);
 - `--targets`: ambientes que deverão ser validados;
 - `--locale`: idioma dos artefatos do projeto.
-
-### `aifw audit`
-
-Faz discovery somente leitura. Detecta stack, scripts, dependências, CI, contratos, ADRs, estrutura Flutter e freshness do mapa. Não documenta automaticamente responsabilidades sem evidência.
-
-```powershell
-aifw audit --json
-```
 
 ### `aifw adopt analyze`
 

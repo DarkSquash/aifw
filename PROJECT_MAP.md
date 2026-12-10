@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=140cda1a729ba8d755bd37f2c096693d0af85357a653e2151f6ff9d5b6468e1d -->
+<!-- aifw:project-map digest=bd10002cacc280b2511387e66bf4ff2ff2559f5a49c024aa0e92a5e47f227953 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -54,7 +54,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 
 | ID | Kind | Name | Owner | Visibility | Origin | Confidence | Verified | Source | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| component:agent-instructions | Component | Shared agent instructions | framework:core | public | manual | confirmed | not-recorded | python/aifw/instructions.py | Generates bounded instruction blocks while preserving user content. |
 | component:aifw-root | Component | aifw root module | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | pyproject.toml | Discovered module manifest at pyproject.toml; responsibility requires review. |
 | component:brownfield-adoption | Component | Brownfield adoption | framework:core | public | manual | confirmed | not-recorded | python/aifw/brownfield.py | Descobre fatos, persiste candidatos revisáveis e exige confirmação humana antes do baseline aprovado. |
 | component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). |
@@ -104,7 +103,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 
 | Source | Relation | Target |
 | --- | --- | --- |
-| component:agent-instructions | partOf | system:aifw |
 | component:aifw-root | partOf | system:aifw |
 | component:brownfield-adoption | documentedBy | resource:existing-project-adoption |
 | component:brownfield-adoption | partOf | component:core |

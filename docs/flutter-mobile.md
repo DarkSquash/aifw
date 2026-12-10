@@ -22,11 +22,11 @@ Copie a receita aplicável para `.aifw/gates.yaml`, gere novamente a policy efet
 
 ```powershell
 aifw resolve build
-aifw audit
+aifw map check
 aifw validate --level L1
 ```
 
-O AIFW detecta `pubspec.yaml` e os diretórios de plataforma versionados (`android/`, `ios/`, `web/`, `windows/`, `macos/`, `linux/`) durante o audit. Diretório presente significa alvo descoberto, não alvo validado.
+O AIFW detecta `pubspec.yaml` e os diretórios de plataforma versionados (`android/`, `ios/`, `web/`, `windows/`, `macos/`, `linux/`) durante o `adopt analyze`. Diretório presente significa alvo descoberto, não alvo validado.
 
 ## Gates progressivos
 
