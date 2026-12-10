@@ -1,0 +1,1 @@
+MANIFEST_INVALID: argument command: invalid choice: 'route' (choose from 'init', 'audit', 'intake', 'map', 'adopt', 'spec', 'decision', 'principle', 'resolve', 'change', 'assess', 'secrets', 'template', 'runs', 'claude', 'impasse', 'context', 'instructions', 'doctor', 'validate')

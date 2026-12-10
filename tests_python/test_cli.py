@@ -60,23 +60,10 @@ def test_init_map_resolution_and_pending_intake(tmp_path):
     assert (tmp_path / "aifw.yaml").read_bytes() == before
 
 
-def test_framework_changes_remain_l3_and_brain(tmp_path):
+def test_framework_changes_remain_l3(tmp_path):
     change = result(tmp_path, "change", "classify", "--framework-core")
     assert change["level"] == "L3"
     assert change["humanApproval"] == "required"
-    route = result(
-        tmp_path,
-        "route",
-        "explain",
-        "--impact",
-        "L3",
-        "--operation",
-        "implementation",
-        "--uncertainty",
-        "low",
-    )
-    assert route["route"] == "BRAIN"
-    assert route["executionMode"] == "automatic"  # routing is always on (ADR-0037)
 
 
 def test_invalid_inputs_never_downgrade_risk(tmp_path):

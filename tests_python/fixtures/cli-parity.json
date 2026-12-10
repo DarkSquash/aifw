@@ -813,52 +813,6 @@
   },
   {
     "args": [
-      "route",
-      "status"
-    ],
-    "code": 0,
-    "output": {
-      "apiVersion": "aifw.dev/v1alpha1",
-      "kind": "RoutingPolicy",
-      "enabled": true,
-      "mode": "automatic",
-      "aliases": {
-        "FAST": "haiku",
-        "WORK": "sonnet",
-        "BRAIN": "opus"
-      },
-      "targets": {
-        "FAST": {
-          "provider": "anthropic",
-          "model": "claude-haiku-5-5"
-        },
-        "WORK": {
-          "provider": "anthropic",
-          "model": "claude-sonnet-5-5"
-        },
-        "BRAIN": {
-          "provider": "anthropic",
-          "model": "claude-opus-5-5"
-        }
-      }
-    }
-  },
-  {
-    "args": [
-      "route",
-      "eval"
-    ],
-    "code": 0,
-    "output": {
-      "cases": 32,
-      "passed": 32,
-      "passRate": 1,
-      "criticalFailures": 0,
-      "failures": []
-    }
-  },
-  {
-    "args": [
       "spec",
       "list"
     ],

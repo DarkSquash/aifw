@@ -2,18 +2,18 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 55 comandos finais e suas opções.
+Esta referência contém 52 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,instructions,doctor,validate} ...
+            {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,secrets,template,runs,claude,impasse,context,instructions,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,route,secrets,template,runs,claude,impasse,context,instructions,doctor,validate}
+  {init,audit,intake,map,adopt,spec,decision,principle,resolve,change,assess,secrets,template,runs,claude,impasse,context,instructions,doctor,validate}
     init                initialize a project control plane
     audit               inspect a project without changing it
     intake              Manage intake
@@ -25,7 +25,6 @@ positional arguments:
     resolve             Manage resolve
     change              Manage change
     assess              Manage assess
-    route               Manage route
     secrets             Manage secrets
     template            Manage template
     runs                Manage runs
@@ -549,56 +548,6 @@ options:
                         path
   --note NOTE           note
   --by BY               by
-```
-
-## `aifw route explain`
-
-```text
-usage: aifw route explain [-h] [--json] --impact {L0,L1,L2,L3}
-                          --operation {single-read,discovery,documentation,implementation,review,research,architecture-decision,incident-response}
-                          --uncertainty {low,medium,high}
-                          [--failed-attempts FAILED_ATTEMPTS] [--cross-domain]
-
-explain deterministic cognitive routing
-
-options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --impact {L0,L1,L2,L3}
-                        impact
-  --operation {single-read,discovery,documentation,implementation,review,research,architecture-decision,incident-response}
-                        operation
-  --uncertainty {low,medium,high}
-                        uncertainty
-  --failed-attempts FAILED_ATTEMPTS
-                        failed attempts
-  --cross-domain        cross domain
-```
-
-## `aifw route status`
-
-```text
-usage: aifw route status [-h] [--json]
-
-show persisted routing state
-
-options:
-  -h, --help  show this help message and exit
-  --json      emit stable machine-readable JSON
-```
-
-## `aifw route eval`
-
-```text
-usage: aifw route eval [-h] [--json] [--cases CASES] [--output OUTPUT]
-
-evaluate routing against reviewable cases
-
-options:
-  -h, --help       show this help message and exit
-  --json           emit stable machine-readable JSON
-  --cases CASES    cases
-  --output OUTPUT  output
 ```
 
 ## `aifw secrets scan`

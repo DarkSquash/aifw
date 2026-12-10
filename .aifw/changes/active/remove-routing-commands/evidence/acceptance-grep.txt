@@ -1,0 +1,5 @@
+tests_python/test_workflows.py:101:    assert not (tmp_path / ".aifw/routing.yaml").exists()
+docs/migrations.md:92:8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
+docs/migrations.md:99:1. Saem `aifw route explain`, `aifw route status` e `aifw route eval`, sem substituto; o argparse recusa o comando. Tire as chamadas de scripts e de CI.
+docs/migrations.md:100:2. `.aifw/routing.yaml` deixa de ser lido e de ser arquivo de controle. Fica inerte nos projetos adotados e pode ser apagado; `aifw init` já não o cria.
+docs/python-migration.md:28:- APIs Python usam nomes `snake_case` e dicionários com as mesmas chaves dos contratos persistidos. Exemplo: `from aifw.routing import route_task` e `from aifw.specs import archive_change`.

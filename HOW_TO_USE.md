@@ -222,7 +222,6 @@ Para descobrir a sintaxe atual:
 ```powershell
 aifw --help
 aifw init --help
-aifw route explain --help
 ```
 
 A referência literal gerada de todos os comandos e opções está em [docs/cli-reference.generated.md](docs/cli-reference.generated.md).
@@ -432,38 +431,6 @@ Sinais disponíveis:
 - crítico: `--framework-core`, `--constitution`, `--security-boundary`, `--destructive-migration`, `--breaking-contract`, `--irreversible-production`;
 - complexidade independente do impacto: `--complexity fast|work|brain`.
 
-### `aifw route explain`
-
-Explica qual rota FAST/WORK/BRAIN é apropriada. O comando só recomenda; não troca o modelo da sessão. Consulte [Roteamento](docs/routing.md).
-
-```powershell
-aifw route explain `
-  --impact L2 `
-  --operation implementation `
-  --uncertainty medium `
-  --failed-attempts 0
-```
-
-Operações: `single-read`, `discovery`, `documentation`, `implementation`, `review`, `research`, `architecture-decision` e `incident-response`. Use `--cross-domain` quando a tarefa atravessar domínios relevantes.
-
-### `aifw route status`
-
-Mostra a policy persistida, aliases, modelos-alvo e modo do projeto atual. O roteamento fica sempre ligado (ADR-0037).
-
-```powershell
-aifw route status --json
-```
-
-### `aifw route eval`
-
-Executa os casos determinísticos de roteamento. Mudar a tabela de modelos exige pelo menos 30 casos, 95% de aprovação e nenhuma falha crítica.
-
-```powershell
-aifw route eval --output .aifw/routing-report.json --json
-```
-
-`--cases` permite fornecer outra fixture revisável. Falhas retornam código 2.
-
 ### `aifw intake set`
 
 Grava uma decisão no Charter, validando o schema. Editar um Charter aprovado o devolve a `draft`.
@@ -589,7 +556,7 @@ O agente descobre ou recomenda:
 - stack quando não foi determinada;
 - arquitetura e padrões adequados ao contexto;
 - quais princípios são aplicáveis;
-- nível L0–L3 e rota FAST/WORK/BRAIN;
+- nível L0–L3 e complexidade da tarefa;
 - testes, gates, documentação e evidências necessárias.
 
 ## Arquivos que você consultará com mais frequência
@@ -604,7 +571,6 @@ O agente descobre ou recomenda:
 | `.aifw/framework.lock.yaml` | versões e digests fixados |
 | `.aifw/gates.yaml` | quality gates |
 | `.aifw/permissions.yaml` | autonomia e efeitos colaterais |
-| `.aifw/routing.yaml` | política de roteamento do projeto |
 | `docs/adr/` | decisões arquiteturais persistidas |
 
 ## Manutenção deste guia

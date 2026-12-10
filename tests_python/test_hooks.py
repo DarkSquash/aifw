@@ -155,7 +155,7 @@ def test_claude_enable_refuses_malformed_settings(tmp_path):
         ("Write", dict(file_path=".aifw/impasses/login.yaml"), "deny"),
         ("Edit", dict(file_path=".aifw/changes/active/x/evidence/validation.json"), "deny"),
         ("Edit", dict(file_path=".claude/settings.json"), "deny"),
-        ("Bash", dict(command=r"echo enabled > .aifw\routing.yaml"), None),
+        ("Bash", dict(command=r"echo enabled > .aifw\gates.yaml"), None),
         ("Bash", dict(command="cat .aifw/permissions.yaml"), None),
         ("Edit", dict(file_path=".aifw/changes/active/x/proposal.md"), None),
         ("Edit", dict(file_path=".aifw/charter.yaml"), None),

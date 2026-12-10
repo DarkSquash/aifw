@@ -1,0 +1,404 @@
+{
+  "change": {
+    "apiVersion": "aifw.dev/v1alpha1",
+    "kind": "SpecChange",
+    "metadata": {
+      "id": "remove-routing-commands",
+      "title": "Remover os comandos de roteamento FAST/WORK/BRAIN",
+      "level": "L2",
+      "createdAt": "2026-12-10T14:42:46.436Z"
+    },
+    "summary": "Remove aifw route explain, status e eval, a tabela .aifw/routing.yaml, o schema e a suite evals/routing, mantendo classify_change e derive_signals, que o avaliador de tarefas usa.",
+    "status": "draft",
+    "approval": {
+      "approvedBy": "human:DarkSquash",
+      "approvedAt": "2026-12-10T14:45:51.556Z",
+      "record": ".aifw/changes/active/remove-routing-commands/approval.md"
+    }
+  },
+  "pass": true,
+  "findings": [],
+  "coverage": {
+    "requirements": {
+      "total": 1,
+      "linkedToTask": 1
+    },
+    "scenarios": {
+      "total": 1,
+      "verified": 1
+    },
+    "tasks": {
+      "total": 4,
+      "completed": 4
+    }
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "ADR-0058",
+        "type": "adr",
+        "path": "docs/decisions/ADR-0058-remove-routing-commands.md"
+      },
+      {
+        "id": "DESIGN-REMOVE-ROUTING-COMMANDS",
+        "type": "design",
+        "path": ".aifw/changes/active/remove-routing-commands/design.md"
+      },
+      {
+        "id": "EVIDENCE-ACCEPTANCE-GREP",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/acceptance-grep.txt"
+      },
+      {
+        "id": "EVIDENCE-CLAUDE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/claude-check.txt"
+      },
+      {
+        "id": "EVIDENCE-CLI-REFERENCE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/cli-reference-check.txt"
+      },
+      {
+        "id": "EVIDENCE-MAP-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/map-check.txt"
+      },
+      {
+        "id": "EVIDENCE-REMOVED-COMMANDS",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/removed-commands.txt"
+      },
+      {
+        "id": "EVIDENCE-RESOLVE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/resolve-check.txt"
+      },
+      {
+        "id": "EVIDENCE-RUFF-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/ruff-check.txt"
+      },
+      {
+        "id": "EVIDENCE-RUFF-FORMAT",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/ruff-format.txt"
+      },
+      {
+        "id": "EVIDENCE-SCENARIO-TESTS",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/scenario-tests.txt"
+      },
+      {
+        "id": "FILE:.aifw/catalog.yaml",
+        "type": "code",
+        "path": ".aifw/catalog.yaml"
+      },
+      {
+        "id": "FILE:.aifw/changes/active/remove-routing-commands/",
+        "type": "code",
+        "path": ".aifw/changes/active/remove-routing-commands/"
+      },
+      {
+        "id": "FILE:.aifw/effective-policy.json",
+        "type": "code",
+        "path": ".aifw/effective-policy.json"
+      },
+      {
+        "id": "FILE:.aifw/framework.lock.yaml",
+        "type": "code",
+        "path": ".aifw/framework.lock.yaml"
+      },
+      {
+        "id": "FILE:.aifw/routing.yaml",
+        "type": "code",
+        "path": ".aifw/routing.yaml"
+      },
+      {
+        "id": "FILE:.claude/skills/aifw-workflow/SKILL.md",
+        "type": "code",
+        "path": ".claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "id": "FILE:CHANGELOG.md",
+        "type": "code",
+        "path": "CHANGELOG.md"
+      },
+      {
+        "id": "FILE:HOW_TO_USE.md",
+        "type": "code",
+        "path": "HOW_TO_USE.md"
+      },
+      {
+        "id": "FILE:PROJECT_MAP.md",
+        "type": "code",
+        "path": "PROJECT_MAP.md"
+      },
+      {
+        "id": "FILE:README.md",
+        "type": "code",
+        "path": "README.md"
+      },
+      {
+        "id": "FILE:docs/",
+        "type": "code",
+        "path": "docs/"
+      },
+      {
+        "id": "FILE:evals/routing/",
+        "type": "code",
+        "path": "evals/routing/"
+      },
+      {
+        "id": "FILE:policies/core.yaml",
+        "type": "code",
+        "path": "policies/core.yaml"
+      },
+      {
+        "id": "FILE:python/aifw/cli.py",
+        "type": "code",
+        "path": "python/aifw/cli.py"
+      },
+      {
+        "id": "FILE:python/aifw/hooks.py",
+        "type": "code",
+        "path": "python/aifw/hooks.py"
+      },
+      {
+        "id": "FILE:python/aifw/routing.py",
+        "type": "code",
+        "path": "python/aifw/routing.py"
+      },
+      {
+        "id": "FILE:schemas/routing.schema.json",
+        "type": "code",
+        "path": "schemas/routing.schema.json"
+      },
+      {
+        "id": "FILE:scripts/verify_wheel.py",
+        "type": "code",
+        "path": "scripts/verify_wheel.py"
+      },
+      {
+        "id": "FILE:templates/claude/skills/aifw-workflow/SKILL.md",
+        "type": "code",
+        "path": "templates/claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "id": "FILE:templates/project-scaffold.json",
+        "type": "code",
+        "path": "templates/project-scaffold.json"
+      },
+      {
+        "id": "FILE:tests_python/",
+        "type": "code",
+        "path": "tests_python/"
+      },
+      {
+        "id": "FILE:tests_python/",
+        "type": "code",
+        "path": "tests_python/"
+      },
+      {
+        "id": "REQ-AUTONOMY-ROUTING",
+        "type": "requirement"
+      },
+      {
+        "id": "SCN-AUTONOMY-ROUTING",
+        "type": "scenario"
+      },
+      {
+        "id": "TASK-CLI-ROUTING",
+        "type": "task"
+      },
+      {
+        "id": "TASK-DOCS",
+        "type": "task"
+      },
+      {
+        "id": "TASK-HOOK-CORE",
+        "type": "task"
+      },
+      {
+        "id": "TASK-POLICY",
+        "type": "task"
+      },
+      {
+        "id": "TEST-REMOVE-ROUTING-COMMANDS",
+        "type": "test",
+        "path": ".aifw/changes/active/remove-routing-commands/evidence/tests.txt"
+      }
+    ],
+    "links": [
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "designedBy",
+        "to": "DESIGN-REMOVE-ROUTING-COMMANDS"
+      },
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "governedBy",
+        "to": "ADR-0058"
+      },
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "hasScenario",
+        "to": "SCN-AUTONOMY-ROUTING"
+      },
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "implementedBy",
+        "to": "TASK-CLI-ROUTING"
+      },
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "implementedBy",
+        "to": "TASK-HOOK-CORE"
+      },
+      {
+        "from": "REQ-AUTONOMY-ROUTING",
+        "relation": "provedBy",
+        "to": "TASK-CLI-ROUTING"
+      },
+      {
+        "from": "SCN-AUTONOMY-ROUTING",
+        "relation": "verifiedBy",
+        "to": "EVIDENCE-SCENARIO-TESTS"
+      },
+      {
+        "from": "SCN-AUTONOMY-ROUTING",
+        "relation": "verifiedBy",
+        "to": "TEST-REMOVE-ROUTING-COMMANDS"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:.aifw/routing.yaml"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:evals/routing/"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:python/aifw/cli.py"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:python/aifw/routing.py"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:schemas/routing.schema.json"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:scripts/verify_wheel.py"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:templates/project-scaffold.json"
+      },
+      {
+        "from": "TASK-CLI-ROUTING",
+        "relation": "changes",
+        "to": "FILE:tests_python/"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:.aifw/catalog.yaml"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:.aifw/changes/active/remove-routing-commands/"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:.claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:CHANGELOG.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:HOW_TO_USE.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:PROJECT_MAP.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:README.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:templates/claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "from": "TASK-HOOK-CORE",
+        "relation": "changes",
+        "to": "FILE:python/aifw/hooks.py"
+      },
+      {
+        "from": "TASK-POLICY",
+        "relation": "changes",
+        "to": "FILE:.aifw/effective-policy.json"
+      },
+      {
+        "from": "TASK-POLICY",
+        "relation": "changes",
+        "to": "FILE:.aifw/framework.lock.yaml"
+      },
+      {
+        "from": "TASK-POLICY",
+        "relation": "changes",
+        "to": "FILE:policies/core.yaml"
+      },
+      {
+        "from": "TASK-POLICY",
+        "relation": "changes",
+        "to": "FILE:tests_python/"
+      }
+    ]
+  },
+  "assessment": {
+    "status": "cached",
+    "mode": "shadow",
+    "recorded": false,
+    "at": "2026-12-10T15:11:15.672Z",
+    "model": "perplexity/pplx-decider-v1.2",
+    "change": "remove-routing-commands",
+    "specs": "0a6022713ed1a4c9dfc02a0272cd723c642839199fcd091e2b9ee0e3fa70c00b",
+    "pairs": [
+      {
+        "requirement": "REQ-AUTONOMY-ROUTING",
+        "scenario": "SCN-AUTONOMY-ROUTING",
+        "probability": 0.99
+      }
+    ],
+    "weakTraces": [],
+    "cost": 5.22e-06,
+    "id": 1
+  }
+}

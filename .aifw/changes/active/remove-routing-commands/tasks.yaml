@@ -1,0 +1,56 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: remove-routing-commands
+tasks:
+- id: TASK-HOOK-CORE
+  title: 'Sessão principal (hook core): tirar .aifw/routing.yaml de CONTROL em hooks.py; cópia, py_compile, instalar, import'
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-AUTONOMY-ROUTING
+  paths:
+  - python/aifw/hooks.py
+- id: TASK-CLI-ROUTING
+  title: 'Executor: remover route explain/status/eval, OPERATIONS, as funções de tabela de routing.py, schema, evals/routing, .aifw/routing.yaml, entrada do scaffold, linha do verify_wheel e testes/fixtures correspondentes. Verif: pytest completo e ruff'
+  status: done
+  dependsOn:
+  - TASK-HOOK-CORE
+  requirementIds:
+  - REQ-AUTONOMY-ROUTING
+  paths:
+  - python/aifw/cli.py
+  - python/aifw/routing.py
+  - schemas/routing.schema.json
+  - evals/routing/
+  - .aifw/routing.yaml
+  - templates/project-scaffold.json
+  - scripts/verify_wheel.py
+  - tests_python/
+- id: TASK-POLICY
+  title: 'Executor: routing.eval-before-automation vira delegation.capability-ceiling em policies/core.yaml; aifw resolve build. Verif: aifw resolve check, pytest test_policy'
+  status: done
+  dependsOn:
+  - TASK-CLI-ROUTING
+  requirementIds: []
+  paths:
+  - policies/core.yaml
+  - .aifw/effective-policy.json
+  - .aifw/framework.lock.yaml
+  - tests_python/
+- id: TASK-DOCS
+  title: 'Executor: docs, skill (template e cópia regenerada), migração, CHANGELOG, ADR-0058, cli-reference e PROJECT_MAP. Verif: generate_cli_reference --check, aifw map check, aifw claude check, grep de aceitação'
+  status: done
+  dependsOn:
+  - TASK-POLICY
+  requirementIds: []
+  paths:
+  - docs/
+  - README.md
+  - HOW_TO_USE.md
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .claude/skills/aifw-workflow/SKILL.md
+  - .aifw/changes/active/remove-routing-commands/
+  - evals/assessment/context-cases.yaml

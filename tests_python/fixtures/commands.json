@@ -106,18 +106,6 @@
     "classify"
   ],
   [
-    "route",
-    "explain"
-  ],
-  [
-    "route",
-    "status"
-  ],
-  [
-    "route",
-    "eval"
-  ],
-  [
     "claude",
     "install"
   ],

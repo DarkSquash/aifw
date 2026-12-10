@@ -1,8 +1,8 @@
 import json
 import subprocess
 
-from aifw import routing, specs
-from aifw.common import read_yaml, write_yaml
+from aifw import specs
+from aifw.common import read_yaml
 from aifw.hooks import handle, summarize_runs
 from aifw.permissions import decide_action
 from aifw.secrets import scan
@@ -102,14 +102,3 @@ def test_secret_scan_can_read_the_history(tmp_path):
     found = scan(tmp_path, history=True)["findings"]
     assert [(f["path"], f["rule"]) for f in found] == [("config.py", "aws-access-key")]
     assert len(found[0]["commit"]) == 12
-
-
-def test_routing_is_always_on_signed_or_not(tmp_path):
-    init(tmp_path)
-    assert routing.routing_state(tmp_path) == (routing.ALIASES, True)  # ADR-0037
-    permissions = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(
-        tmp_path / ".aifw/permissions.yaml", dict(permissions, approvals=dict(requireSignedCommit=True))
-    )
-    commit(tmp_path)
-    assert routing.routing_state(tmp_path)[1]

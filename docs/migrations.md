@@ -10,7 +10,7 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 4. executar migration explícita em branch/worktree;
 5. regenerar effective policy, lock e PROJECT_MAP;
 6. atualizar schemas/templates/ADRs necessários;
-7. executar testes, avaliação de roteamento (`aifw route eval`) e matriz Windows/Linux;
+7. executar testes e a matriz Windows/Linux;
 8. aprovar e atualizar `frameworkVersion` somente após evidência.
 
 ## Regras
@@ -91,3 +91,13 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
 7. Grants de break-glass ativos deixam de valer no mesmo instante: o hook volta a pedir confirmação.
 8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
 9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.
+
+## Não lançado
+
+Esta versão tira os comandos de roteamento FAST/WORK/BRAIN (ADR-0058). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Saem `aifw route explain`, `aifw route status` e `aifw route eval`, sem substituto; o argparse recusa o comando. Tire as chamadas de scripts e de CI.
+2. `.aifw/routing.yaml` deixa de ser lido e de ser arquivo de controle. Fica inerte nos projetos adotados e pode ser apagado; `aifw init` já não o cria.
+3. A classe do modelo vem do avaliador de tarefas e dos subagentes por papel (ADR-0048). `aifw change classify` segue igual, inclusive `suggestedRoute` e `--complexity`.
+4. A regra `routing.eval-before-automation` vira `delegation.capability-ceiling`; rode `aifw resolve build`.
+5. Rode `aifw claude enable` para atualizar a skill.

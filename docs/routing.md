@@ -1,14 +1,4 @@
-# Roteamento FAST/WORK/BRAIN
-
-`aifw route explain` classifica uma tarefa por impacto, operação, incerteza e tentativas falhas, e recomenda uma classe cognitiva.
-
-| Classe | Alias | Uso típico |
-| --- | --- | --- |
-| FAST | haiku | leitura única, classificação simples, docs/discovery de baixa incerteza |
-| WORK | sonnet | implementação, testes, revisão e pesquisa comuns |
-| BRAIN | opus | arquitetura, L3, alta incerteza, impasse ou falhas repetidas |
-
-Aliases não são competências garantidas e podem apontar para outros modelos em `.aifw/routing.yaml`. L3 sempre recomenda BRAIN; uma tarefa L0 semanticamente difícil também pode usar BRAIN. O impacto continua L0.
+# Roteamento por complexidade e risco
 
 ## No Claude Code
 
@@ -29,12 +19,6 @@ O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-wor
 O `aifw-explorer` (haiku) faz buscas só de leitura, e o `aifw-quick` também pega tarefas simples que não exigem muita inteligência. O `aifw-planner`, o `aifw-lead`, o `aifw-worker` e o `aifw-senior` deixaram de existir (ADR-0048). Governança: o nível CRITICAL pede o plano aprovado no chat, spec e ADR, qualquer que seja a complexidade; em L1 CRITICAL não há etapa de planejamento, e o agente principal só escreve um plano curto para a aprovação; L1 e L2 FAST e SAFE também não têm planejamento, e o `aifw-executor` planeja a própria execução em L2 (ADR-0055). Subir de modelo é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 
 Em L2 CRITICAL, L3 SAFE e L3 CRITICAL a revisão independente tem duas etapas: o `aifw-adversary` tenta provar que a mudança está errada e só reprova com um cenário concreto que falha; sem achado provado, o `aifw-qa` confere critérios, evidências e documentação. No perfil leve de L3 SAFE, declarado no chat antes de delegar, a mudança só de interface ou só de texto passa só pelo `aifw-qa` (ADR-0046); o nível CRITICAL e a dúvida mantêm os dois revisores. Em L2 SAFE e L3 FAST só o `aifw-qa` revisa, fazendo também o eixo Spec (ADR-0048); L1 e L2 FAST ficam só com testes e gates (ADR-0055). Revisão não substitui testes e gates, que rodam em toda classe. A orquestração é obrigatória em todos os níveis (ADR-0040, ADR-0048): a sessão principal planeja (em L2 CRITICAL e L3) e delega, nunca implementa. Os modelos e esforços de cada subagente estão em [Claude Code](claude-code.md#modelos).
-
-## Ativação
-
-O roteamento fica sempre ligado (ADR-0037): `route explain` responde `executionMode: automatic` e o agente escolhe o modelo pela tabela, sem pedir confirmação. Não há comando de ativação.
-
-`aifw route eval --output <report.json>` executa a suíte determinística revisável em `evals/routing/cases.yaml`. Mudar a tabela ou o modelo-alvo exige a suíte com pelo menos 30 casos, 95% de aprovação e nenhuma falha crítica.
 
 ## Avaliador de tarefas
 

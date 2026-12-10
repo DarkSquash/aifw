@@ -80,7 +80,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 
 ## Modelos por classe
 
-A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois juntos escolhem a cascata. Importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`, gates, Constituição) o impacto continua sendo L0–L3 e significa risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify` e `route explain`.
+A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois juntos escolhem a cascata. Importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`, gates, Constituição) o impacto continua sendo L0–L3 e significa risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify`.
 
 Você (Opus) é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L3, delega todo o trabalho e nunca implementa.
 
@@ -133,4 +133,4 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.
 
 <!-- aifw-version: 0.5.0 -->
-<!-- aifw-sha256: 262cfdb43f63f8c60bdcf0e1a6b4923b5b862d91863355413c2836f2c4c431d0 -->
+<!-- aifw-sha256: bdfc53e6551070a3799d8164a78ce003c3fa415efc5604f98888c149b6566c08 -->
