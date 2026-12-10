@@ -13,7 +13,7 @@ Ver proposal.md: uso real conferido no repositório, na skill, nos templates, no
 5. Skill: `templates/claude/skills/aifw-workflow/SKILL.md` sem o parágrafo de `instructions build/check`; a cópia em `.claude/` regenerada por `aifw claude enable --no-graphify`.
 6. Docs: README, HOW_TO_USE, `docs/existing-project-adoption.md`, `docs/flutter-mobile.md` e `docs/migrations.md` trocam `aifw audit` por `aifw map check` (e `adopt analyze --json` na adoção); `docs/context-intelligence.md` sem a seção de instruções e o gate; nota de migração nova e CHANGELOG.
 7. Catálogo: sai `component:agent-instructions` de `.aifw/catalog.yaml`; `map build` e `resolve build` regeneram as projeções; `generate_cli_reference.py` regenera a referência.
-8. ADR-0057 em `docs/decisions/` e a remoção de `REQ-CONTEXT-INSTRUCTIONS` pelo delta.
+8. ADR-0058 em `docs/decisions/` e a remoção de `REQ-CONTEXT-INSTRUCTIONS` pelo delta.
 
 ## Decisions
 

@@ -16,7 +16,7 @@ Card PRA-8: rever comandos sobrepostos ou sem uso e cortar o que não é usado.
 
 - Remover o comando `audit` da CLI e das docs.
 - Remover `instructions build/check`, `python/aifw/instructions.py`, o template `templates/context/project-instructions.md`, o gate embutido `instructions-integrity`, a entidade `component:agent-instructions` do catálogo, o requisito `REQ-CONTEXT-INSTRUCTIONS`, o parágrafo da skill e os testes.
-- ADR-0057, nota de migração e CHANGELOG.
+- ADR-0058, nota de migração e CHANGELOG.
 
 ## Non-goals
 

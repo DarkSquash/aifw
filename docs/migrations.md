@@ -26,7 +26,7 @@ Aprendizado de um projeto vira default apenas por RFC/ADR, evidência em context
 
 ## Não lançado: remoção de `audit` e `instructions`
 
-Esta versão tira dois comandos que se sobrepunham a outros ou nunca foram usados (ADR-0057). Consulte o [CHANGELOG](../CHANGELOG.md).
+Esta versão tira dois comandos que se sobrepunham a outros ou nunca foram usados (ADR-0058). Consulte o [CHANGELOG](../CHANGELOG.md).
 
 1. `aifw audit` saiu, sem alias. Use `aifw map check` para o estado do `PROJECT_MAP` e `aifw adopt analyze --json` para a descoberta; o argparse recusa o comando antigo.
 2. `aifw instructions build` e `aifw instructions check` saíram, junto com o modelo de instruções do projeto.

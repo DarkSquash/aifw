@@ -497,7 +497,7 @@ entities:
 - id: resource:evals
   kind: Resource
   name: Evaluation cases
-  description: Casos de roteamento e do avaliador de tarefas.
+  description: Casos de roteamento.
   owner: framework:quality
   source: evals/
   visibility: public

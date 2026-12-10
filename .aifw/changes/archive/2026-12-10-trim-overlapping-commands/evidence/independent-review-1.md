@@ -4,7 +4,7 @@
 
 ### Escopo revisado
 
-Diff `pra8.diff` (cli.py, gates.py, verify_wheel.py, testes e fixtures, skill e cópia, catálogo, docs, CHANGELOG, migrações, ADR-0057, remoção de `instructions.py` e `templates/context/project-instructions.md`) contra `proposal.md` (Scope e Acceptance), `design.md` e `specs/context-intelligence.delta.yaml`. Experimentos num projeto temporário criado por `aifw init` fora do repositório (teste pytest em scratchpad).
+Diff `pra8.diff` (cli.py, gates.py, verify_wheel.py, testes e fixtures, skill e cópia, catálogo, docs, CHANGELOG, migrações, ADR-0058, remoção de `instructions.py` e `templates/context/project-instructions.md`) contra `proposal.md` (Scope e Acceptance), `design.md` e `specs/context-intelligence.delta.yaml`. Experimentos num projeto temporário criado por `aifw init` fora do repositório (teste pytest em scratchpad).
 
 ### O que resistiu
 

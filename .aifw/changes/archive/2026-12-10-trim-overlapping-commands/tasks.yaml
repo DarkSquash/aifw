@@ -26,7 +26,7 @@ tasks:
   - templates/claude/skills/aifw-workflow/SKILL.md
   - .claude/skills/aifw-workflow/SKILL.md
 - id: TASK-DOCS
-  title: 'README, HOW_TO_USE, adoption, flutter-mobile, migrations (nota nova), context-intelligence e CHANGELOG; ADR-0057'
+  title: 'README, HOW_TO_USE, adoption, flutter-mobile, migrations (nota nova), context-intelligence e CHANGELOG; ADR-0058'
   status: done
   dependsOn: [TASK-CODE]
   requirementIds: []
@@ -39,7 +39,7 @@ tasks:
   - docs/cli.md
   - docs/context-intelligence.md
   - CHANGELOG.md
-  - docs/decisions/ADR-0057-trim-overlapping-commands.md
+  - docs/decisions/ADR-0058-trim-overlapping-commands.md
 - id: TASK-GENERATED
   title: 'Catálogo sem component:agent-instructions; regenerar cli-reference, PROJECT_MAP e resolução; conferir --check, map check, resolve check'
   status: done

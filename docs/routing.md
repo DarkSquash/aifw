@@ -53,7 +53,7 @@ O caminho é a complexidade e o nível juntos (`L2-SAFE`, `L3-CRITICAL` etc.). A
 
   Sem isso, responde `unavailable` e não chama a API. Custo aproximado: US$ 0,00001 por pedido.
 - `aifw assess report` mostra as perguntas, as respostas de cada pedido e os seus vereditos.
-- `criticalDemoted` (no relatório, "Complexidade L3 rebaixada") e `pathBelowExpected` (no eval) medem a complexidade abaixo da esperada, não o risco. Os nomes ficam por serem JSON público. O risco segue protegido pelo piso do diff e por `exactByStage.risk` no eval.
+- `criticalDemoted` (no relatório, "Complexidade L3 rebaixada") mede a complexidade abaixo da esperada, não o risco. O nome fica por ser JSON público. O risco segue protegido pelo piso do diff.
 - `aifw assess verdict --id 1,2 --agree --by human:<nome>`, ou `--value <caminho>` (por exemplo `L2-SAFE`), registra se você concorda. É uma aprovação humana, rodada só no seu terminal.
 - **Modo ativo (ADR-0036, ADR-0037):**
   - O recurso `tasks` é sempre ativo, sem comando de ativação: cada pedido chega ao agente com o caminho (por exemplo L2 SAFE), que ele segue na tabela de modelos. Subir de modelo é permitido, descer nunca; a escolha do modelo não pede confirmação.

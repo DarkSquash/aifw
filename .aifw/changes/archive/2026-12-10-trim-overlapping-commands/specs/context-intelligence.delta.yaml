@@ -8,4 +8,4 @@ operations:
   modified: []
   removed:
   - id: REQ-CONTEXT-INSTRUCTIONS
-    reason: aifw instructions build/check e o gate instructions-integrity saem sem uso real; nenhum projeto tem .aifw/project-instructions.md nem configura o gate (ADR-0057).
+    reason: aifw instructions build/check e o gate instructions-integrity saem sem uso real; nenhum projeto tem .aifw/project-instructions.md nem configura o gate (ADR-0058).

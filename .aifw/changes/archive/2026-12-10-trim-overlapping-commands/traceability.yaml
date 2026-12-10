@@ -10,9 +10,9 @@ artifacts:
   type: design
   path: .aifw/changes/archive/2026-12-10-trim-overlapping-commands/design.md
   status: passed
-- id: ADR-0057
+- id: ADR-0058
   type: adr
-  path: docs/decisions/ADR-0057-trim-overlapping-commands.md
+  path: docs/decisions/ADR-0058-trim-overlapping-commands.md
   status: passed
 - id: EVIDENCE-MAP-CHECK
   type: evidence
