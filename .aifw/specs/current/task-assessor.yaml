@@ -70,13 +70,13 @@ requirements:
     - O hook entrega o caminho com risco, importância e complexidade, ou só um aviso de indisponível; uma mensagem automática não é avaliada.
 - id: REQ-ASSESSOR-SHADOW-METRICS
   strength: MUST
-  statement: O relatório da sombra e o eval do avaliador devem medir o caminho pela complexidade e manter os nomes criticalDemoted e pathBelowExpected. criticalDemoted lista os pedidos em que a pessoa deu um caminho de complexidade L3 e o modelo sugeriu um caminho de complexidade menor; pathBelowExpected conta as respostas do eval cuja complexidade ficou abaixo da esperada; o texto do relatório chama a métrica de complexidade L3 rebaixada.
+  statement: O relatório da sombra deve medir o caminho pela complexidade e manter o nome criticalDemoted, que lista os pedidos em que a pessoa deu um caminho de complexidade L3 e o modelo sugeriu um caminho de complexidade menor; o texto do relatório chama a métrica de complexidade L3 rebaixada.
   scenarios:
   - id: SCN-ASSESSOR-SHADOW-METRICS
     given:
-    - Um veredito L3-CRITICAL da pessoa sobre uma sugestão de complexidade L1 e um caso do eval em que a complexidade é subestimada.
+    - Um veredito L3-CRITICAL da pessoa sobre uma sugestão de complexidade L1.
     when:
-    - O relatório da sombra e o assess eval rodam.
+    - O relatório da sombra roda.
     then:
-    - O resumo do relatório traz criticalDemoted com o id do pedido, e o eval traz pathBelowExpected igual a 1, com as mesmas chaves de antes.
+    - O resumo do relatório traz criticalDemoted com o id do pedido.
     - O texto do relatório cita a complexidade L3 rebaixada.
