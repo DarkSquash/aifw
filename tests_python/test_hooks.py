@@ -554,8 +554,11 @@ def test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied(tmp_path):
         ("git rm aifw.yaml", "ask"),
     ],
 )
-def test_deletion_round_one_corrections(tmp_path, command, expected):
+def test_deletion_round_one_corrections(tmp_path, monkeypatch, command, expected):
     """SCN-HOOK-ASK-DELETE-INSTALL"""
+    # "~" must hold the project; tmp_path is under the home only on Windows.
+    monkeypatch.setenv("HOME", str(tmp_path.parent))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path.parent))
     init(tmp_path)
     (tmp_path / "docs").mkdir(exist_ok=True)
     (tmp_path / ".aifw/changes").mkdir(parents=True, exist_ok=True)
