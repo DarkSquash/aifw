@@ -1,6 +1,6 @@
 # ADR-0013 — Delegar entrevista e revisão de princípios a skills do host
 
-- Status: accepted. Itens 3 e 4 (`principle-catalogs/` e `aifw principle list` restantes) substituídos pelo [ADR-0060](ADR-0060-remove-decision-catalogs.md)
+- Status: accepted. Itens 3 e 4 (`principle-catalogs/` e `aifw principle list` restantes) substituídos pelo [ADR-0061](ADR-0061-remove-decision-catalogs.md)
 - Date: 2026-10-11
 - Impact: L3
 - Approved by: human:DarkSquash

@@ -7,10 +7,10 @@ AIFW v0.2 possui um fluxo brownfield nativo. Ele analisa a base existente, persi
 Na raiz real do projeto:
 
 ```powershell
-aifw init --id app --name "Projeto" --existing --flutter
+aifw init --id app --name "Projeto" --existing
 ```
 
-Troque `--flutter` por `--web` ou `--python`; omita a stack quando o agente ainda precisar recomendá-la. `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
+Acrescente `--python` num projeto Python; para qualquer outra stack, ou quando o agente ainda precisar recomendá-la, omita a flag. `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
 
 ## 2. Descobrir sem escrever
 

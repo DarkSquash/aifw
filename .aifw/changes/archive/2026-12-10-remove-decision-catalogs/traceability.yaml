@@ -6,9 +6,9 @@ artifacts:
   type: design
   path: .aifw/changes/archive/2026-12-10-remove-decision-catalogs/design.md
   status: passed
-- id: ADR-0060
+- id: ADR-0061
   type: adr
-  path: docs/decisions/ADR-0060-remove-decision-catalogs.md
+  path: docs/decisions/ADR-0061-remove-decision-catalogs.md
   status: passed
 - id: TEST-REMOVE-DECISION-CATALOGS
   type: test
@@ -68,7 +68,7 @@ links:
   to: DESIGN-REMOVE-DECISION-CATALOGS
 - from: REQ-ASSESSOR-LEGACY-DECISIONS
   relation: governedBy
-  to: ADR-0060
+  to: ADR-0061
 - from: REQ-ASSESSOR-LEGACY-DECISIONS
   relation: provedBy
   to: TASK-ASSESSOR

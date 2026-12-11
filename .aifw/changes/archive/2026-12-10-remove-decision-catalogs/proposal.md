@@ -2,7 +2,7 @@
 
 ## Intent
 
-Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, principle-catalogs/ e a avaliação decisions do Decider, sem uso real, mantendo legível o aifw.yaml que ainda lista a feature decisions. Card PRA-7 do Linear. Decisão em [ADR-0060](../../../../docs/decisions/ADR-0060-remove-decision-catalogs.md).
+Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, principle-catalogs/ e a avaliação decisions do Decider, sem uso real, mantendo legível o aifw.yaml que ainda lista a feature decisions. Card PRA-7 do Linear. Decisão em [ADR-0061](../../../../docs/decisions/ADR-0061-remove-decision-catalogs.md).
 
 ## Scope
 

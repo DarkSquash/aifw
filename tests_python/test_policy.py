@@ -2,7 +2,8 @@ from copy import deepcopy
 
 import pytest
 
-from aifw.common import AifwError
+from aifw import policy
+from aifw.common import AifwError, read_yaml, write_yaml
 from aifw.policy import resolve_framework
 
 
@@ -69,3 +70,15 @@ def test_profile_order_does_not_change_lock():
     first = resolve_framework(data)
     data["profiles"].reverse()
     assert resolve_framework(data) == first
+
+
+def test_removed_profile_fails_before_writing(tmp_path):
+    from test_workflows import init
+
+    init(tmp_path)
+    manifest = read_yaml(tmp_path / "aifw.yaml")
+    manifest["spec"]["profiles"] = ["web-ts"]
+    write_yaml(tmp_path / "aifw.yaml", manifest)
+    with pytest.raises(AifwError, match="web-ts"):
+        policy.resolve_workspace(tmp_path, write=True)
+    assert not (tmp_path / ".aifw/effective-policy.json").exists()

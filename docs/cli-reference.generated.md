@@ -41,9 +41,9 @@ options:
 ## `aifw init`
 
 ```text
-usage: aifw init [-h] [--json] --id ID --name NAME [--existing] [--flutter]
-                 [--web] [--python] [--locale LOCALE]
-                 [--primary {windows,wsl,linux}] [--targets TARGETS]
+usage: aifw init [-h] [--json] --id ID --name NAME [--existing] [--python]
+                 [--locale LOCALE] [--primary {windows,wsl,linux}]
+                 [--targets TARGETS]
 
 initialize a project control plane
 
@@ -53,8 +53,6 @@ options:
   --id ID               id
   --name NAME           name
   --existing            existing
-  --flutter             flutter
-  --web                 web
   --python              python
   --locale LOCALE       locale
   --primary {windows,wsl,linux}

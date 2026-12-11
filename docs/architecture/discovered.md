@@ -72,7 +72,6 @@ _None discovered._
 - `docs/decisions/ADR-0013-skill-delegation.md`
 - `docs/decisions/ADR-0014-claude-code-host.md`
 - `docs/existing-project-adoption.md`
-- `docs/flutter-mobile.md`
 - `docs/impasse-prevention.md`
 - `docs/migrations.md`
 - `docs/observability-and-runbooks.md`
@@ -86,9 +85,7 @@ _None discovered._
 - `docs/tooling-and-mcps.md`
 - `docs/traceability.md`
 - `docs/windows-wsl.md`
-- `profiles/flutter-mobile/README.md`
 - `profiles/python/README.md`
-- `profiles/web-ts/README.md`
 
 ## Review questions
 

@@ -35,9 +35,9 @@
   "graph": {
     "nodes": [
       {
-        "id": "ADR-0060",
+        "id": "ADR-0061",
         "type": "adr",
-        "path": "docs/decisions/ADR-0060-remove-decision-catalogs.md"
+        "path": "docs/decisions/ADR-0061-remove-decision-catalogs.md"
       },
       {
         "id": "DESIGN-REMOVE-DECISION-CATALOGS",
@@ -205,9 +205,9 @@
         "path": "docs/decisions/ADR-0029-decision-signals-shadow.md"
       },
       {
-        "id": "FILE:docs/decisions/ADR-0060-remove-decision-catalogs.md",
+        "id": "FILE:docs/decisions/ADR-0061-remove-decision-catalogs.md",
         "type": "code",
-        "path": "docs/decisions/ADR-0060-remove-decision-catalogs.md"
+        "path": "docs/decisions/ADR-0061-remove-decision-catalogs.md"
       },
       {
         "id": "FILE:docs/engineering-principles.md",
@@ -426,7 +426,7 @@
       {
         "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
         "relation": "governedBy",
-        "to": "ADR-0060"
+        "to": "ADR-0061"
       },
       {
         "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
@@ -656,7 +656,7 @@
       {
         "from": "TASK-DOCS",
         "relation": "changes",
-        "to": "FILE:docs/decisions/ADR-0060-remove-decision-catalogs.md"
+        "to": "FILE:docs/decisions/ADR-0061-remove-decision-catalogs.md"
       },
       {
         "from": "TASK-DOCS",

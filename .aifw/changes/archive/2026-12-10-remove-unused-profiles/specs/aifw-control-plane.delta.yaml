@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-unused-profiles
+capability: aifw-control-plane
+title: AIFW control plane
+purpose: Tornar engenharia com agentes reproduzível, rastreável, segura e independente do executor.
+operations:
+  added:
+  - id: REQ-AIFW-REMOVED-PROFILE
+    strength: MUST
+    statement: Um aifw.yaml que cite em spec.profiles um perfil que a instalação não traz deve falhar na resolução da política com erro que nomeie o perfil, sem gravar política efetiva.
+    scenarios:
+    - id: SCN-AIFW-REMOVED-PROFILE
+      given:
+      - Um projeto com AIFW cujo aifw.yaml tem profiles [web-ts], perfil removido desta versão.
+      when:
+      - A política do projeto é resolvida.
+      then:
+      - A resolução falha com AifwError cuja mensagem cita web-ts.
+      - Nenhum effective-policy.json é gravado.
+  modified: []
+  removed: []

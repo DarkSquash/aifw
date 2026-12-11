@@ -1,12 +1,12 @@
 ## Adversário
 
-Rodada 2. Escopo: o diff não staged desde a rodada 1 (`docs/routing.md`, `docs/decisions/ADR-0013-skill-delegation.md`, remoção de `profiles/flutter-mobile/decisions/state-management.yaml`, `evidence/tests.txt`), contra os achados de `evidence/independent-review-1.md`, a spec `specs/task-assessor.delta.yaml`, a seção Acceptance de `proposal.md` e o ADR-0060.
+Rodada 2. Escopo: o diff não staged desde a rodada 1 (`docs/routing.md`, `docs/decisions/ADR-0013-skill-delegation.md`, remoção de `profiles/flutter-mobile/decisions/state-management.yaml`, `evidence/tests.txt`), contra os achados de `evidence/independent-review-1.md`, a spec `specs/task-assessor.delta.yaml`, a seção Acceptance de `proposal.md` e o ADR-0061.
 
 ### Achados da rodada 1
 
 - Achado 1 (`docs/routing.md:48` listava `decisions`): corrigido. A linha agora lista só `impasse`, `context`, `intake` e `traceability`, igual a `FEATURES`. `grep -n decisions docs/routing.md` só encontra o link para `decisions/ADR-0023` (linha 61).
 - Achado 2 (catálogo órfão `profiles/flutter-mobile/decisions/`): corrigido. O arquivo foi apagado e a pasta não existe mais. Nada aponta para ela: `grep -rIn "flutter-mobile/decisions\|state-management.yaml\|flutter-state-management"` fora de `.git` só encontra a evidência e a revisão desta mudança, os logs de execução e `tasks.yaml:91`, que lista a pasta como alvo. `profile.yaml` e `README.md` do profile não citam a pasta. O wheel do CI é montado a partir de um checkout limpo (`.github/workflows`, `python -m build`), então não leva mais o arquivo.
-- Ressalva da rodada 1 sobre o ADR-0013: tratada. O status agora diz que os itens 3 e 4 foram substituídos pelo ADR-0060, com link, e o arquivo `ADR-0060-remove-decision-catalogs.md` existe.
+- Ressalva da rodada 1 sobre o ADR-0013: tratada. O status agora diz que os itens 3 e 4 foram substituídos pelo ADR-0061, com link, e o arquivo `ADR-0061-remove-decision-catalogs.md` existe.
 
 ### Regressão
 
@@ -42,7 +42,7 @@ REQ-ASSESSOR-LEGACY-DECISIONS atendido e provado. Sem comportamento extra: o dif
 
 ### Documentação e artefatos derivados
 
-ADR-0060 criado (Supersedes 0005/0007/0029, Amends 0013); status dos ADRs antigos atualizados; CHANGELOG (linha 33) e `docs/migrations.md` (item 5) com a nota de migração, incluindo o aviso de que um profile com `decisions/` próprio fica sem leitor. README, HOW_TO_USE, docs/cli, architecture, claude-code, project-intake e routing atualizados. `docs/cli-reference.generated.md` e `PROJECT_MAP.md` regenerados e conferidos pelos `--check`. Cópias `.claude/` regeneradas a partir dos templates, com `claude check` limpo.
+ADR-0061 criado (Supersedes 0005/0007/0029, Amends 0013); status dos ADRs antigos atualizados; CHANGELOG (linha 33) e `docs/migrations.md` (item 5) com a nota de migração, incluindo o aviso de que um profile com `decisions/` próprio fica sem leitor. README, HOW_TO_USE, docs/cli, architecture, claude-code, project-intake e routing atualizados. `docs/cli-reference.generated.md` e `PROJECT_MAP.md` regenerados e conferidos pelos `--check`. Cópias `.claude/` regeneradas a partir dos templates, com `claude check` limpo.
 
 ### Eixo Standards
 

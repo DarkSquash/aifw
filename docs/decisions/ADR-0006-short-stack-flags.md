@@ -1,6 +1,7 @@
 # ADR-0006 — Flags curtas de stack no comando init
 
 - Estado: aceito
+- Emenda: o ADR-0060 removeu `--flutter` e `--web`; só `--python` permanece.
 - Data: 2026-08-23
 - Dono: human:owner
 - Impacto: L3 (interface pública da CLI e novo profile distribuído)
