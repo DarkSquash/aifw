@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+### Adicionado
+
+- Workflow `.github/workflows/resolve-conflicts.yml` que, em cada PR e a cada push na `main`, resolve conflitos de merge com a `anthropics/claude-code-action@v1` e envia o commit do merge, só quando há conflito e fora de forks (ADR-0059).
+
 ### Removido
 
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.

@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: claude-mention-action
+tasks:
+- id: TASK-WORKFLOW
+  title: 'Trocar claude.yml por resolve-conflicts.yml conforme design.md. Verif: parse YAML, pytest'
+  status: done
+  dependsOn: []
+  requirementIds: [REQ-GHCLAUDE-CONFLICT, REQ-GHCLAUDE-SAFE]
+  paths:
+  - .github/workflows/claude.yml
+  - .github/workflows/resolve-conflicts.yml
+- id: TASK-DOCS
+  title: 'Reescrever ADR-0059 e a linha do CHANGELOG para o novo escopo'
+  status: done
+  dependsOn: [TASK-WORKFLOW]
+  requirementIds: []
+  paths:
+  - CHANGELOG.md
+  - docs/decisions/ADR-0059-claude-mention-action.md
+  - .aifw/changes/active/claude-mention-action
