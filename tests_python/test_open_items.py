@@ -88,9 +88,9 @@ def test_gate_recipe_follows_the_project_tools(tmp_path):
 
 
 def test_new_project_keeps_the_recipe(tmp_path):
-    init(tmp_path, "web-ts")
+    init(tmp_path, "python")
     commands = {g["id"]: g.get("command") for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]}
-    assert commands["lint"] == ["npm", "run", "lint"]
+    assert commands["python-lint"] == ["python", "-m", "ruff", "check", "."]
 
 
 def test_secret_scan_can_read_the_history(tmp_path):

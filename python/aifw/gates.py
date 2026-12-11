@@ -182,21 +182,15 @@ def validate_workspace(root, level, run=run_command, approval=None, evidence=Non
         ),
     }
     configured = {g["id"] for g in gates["gates"] if level in g["levels"]}
-    for gate_id in configured & {"context-integrity", "instructions-integrity"}:
+    if "context-integrity" in configured:
         from .context import check_context
-        from .instructions import sync_instructions
 
-        result = check_context(root) if gate_id == "context-integrity" else sync_instructions(root)
-        builtins[gate_id] = dict(
-            gateId=gate_id,
+        builtins["context-integrity"] = dict(
+            gateId="context-integrity",
             enforcement="hard",
-            status="pass" if result["status"] == "pass" else "fail",
-            summary="Local documentation/instructions checked; semantic correctness is not certified.",
-            evidence=[
-                ".aifw/context-index.json"
-                if gate_id == "context-integrity"
-                else ".aifw/project-instructions.md"
-            ],
+            status="pass" if check_context(root)["status"] == "pass" else "fail",
+            summary="Local documentation checked; semantic correctness is not certified.",
+            evidence=[".aifw/context-index.json"],
         )
     builtins.update(evidence or {})
     if "independent-review" in configured and "independent-review" not in builtins:

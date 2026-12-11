@@ -43,8 +43,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - avaliações em modo sombra por modelo de decisão para impasse, contexto, intake, rastreabilidade e sinais de decisão, com relatório e vereditos humanos;
 - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
 - testes de conformidade comportamental do agente;
-- profile oficial `flutter-mobile`, com descoberta de `pubspec.yaml`, targets Android/iOS e receitas de gates para Windows e macOS;
-- seleção direta de stack no `init` por `--flutter`, `--web` ou `--python`, validada antes de qualquer arquivo ser criado;
+- seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;
 - diagnóstico Windows/WSL;
 - schemas JSON 2020-12, templates de specs/ADRs/C4/OpenAPI/AsyncAPI, segurança, observabilidade e runbooks;
 - CI em Windows e Linux.
@@ -97,7 +96,6 @@ Para inicializar um projeto:
 aifw init `
   --id meu-projeto `
   --name "Meu Projeto" `
-  --flutter `
   --existing `
   --primary windows `
   --targets windows,wsl,linux-ci
@@ -114,7 +112,6 @@ aifw resolve build
 aifw decision list
 aifw decision recommend --category application-architecture --signals domain:complex,integrations:many,testability:high --write
 aifw principle list
-aifw audit
 aifw change classify --behavior-change --local-only --reversible
 aifw validate --level L1
 aifw doctor
@@ -200,7 +197,6 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 - [Adoção de projeto existente](docs/existing-project-adoption.md)
 - [Ciclo executável de specs](docs/spec-lifecycle.md)
 - [Rastreabilidade](docs/traceability.md)
-- [Flutter Mobile](docs/flutter-mobile.md)
 
 ## Limites deliberados
 

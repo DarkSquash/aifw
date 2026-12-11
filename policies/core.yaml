@@ -69,7 +69,7 @@ rules:
     keyword: MUST
     statement: Delegated agents never exceed the parent's capabilities.
     scope: [framework, adapter]
-    rationale: Kept from the routing rule removed by ADR-0058; the ceiling is `childAgents.capabilityCeiling` in the permissions.
+    rationale: Kept from the routing rule removed by ADR-0061; the ceiling is `childAgents.capabilityCeiling` in the permissions.
     owner: framework:governance
     enforcement:
       mode: hard

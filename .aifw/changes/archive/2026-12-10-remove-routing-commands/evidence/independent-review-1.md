@@ -2,7 +2,7 @@
 
 ## Adversário
 
-Escopo: `git diff --cached HEAD` (base c3e10a1; o `origin/main` andou para 382e1eb depois, por isso `docs/gap-audit-2026-08-23.md` e `docs/python-migration.md` aparecem no diff contra `origin/main` sem fazer parte desta mudança). Contra proposal (Scope e Acceptance), design, delta `agent-autonomy` e ADR-0058. Procurei quem ainda depende do que saiu: imports, assets, schema, scaffold, wheel, política, hook, gates, fixtures, suítes de eval.
+Escopo: `git diff --cached HEAD` (base c3e10a1; o `origin/main` andou para 382e1eb depois, por isso `docs/gap-audit-2026-08-23.md` e `docs/python-migration.md` aparecem no diff contra `origin/main` sem fazer parte desta mudança). Contra proposal (Scope e Acceptance), design, delta `agent-autonomy` e ADR-0061. Procurei quem ainda depende do que saiu: imports, assets, schema, scaffold, wheel, política, hook, gates, fixtures, suítes de eval.
 
 Conferido e sem defeito:
 

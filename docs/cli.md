@@ -7,7 +7,6 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | Comando | Efeito |
 | --- | --- |
 | `init` | cria manifesto, Charter, catálogo, policies locais e mapa sem sobrescrever |
-| `audit` | discovery e drift somente leitura |
 | `adopt analyze/apply/status/approve` | cria e confirma o baseline factual de projeto existente |
 | `spec new/list/show/status` | cria e acompanha mudanças isoladas |
 | `spec validate/analyze/sync/archive` | valida deltas/trace, faz preview e archive atômico |
@@ -37,14 +36,11 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 O profile principal pode ser escolhido com um nome curto no próprio comando:
 
 ```powershell
-aifw init --id app --name "Projeto" --flutter --existing
-aifw init --id site --name "Site" --web
+aifw init --id app --name "Projeto" --existing
 aifw init --id api --name "API" --python
 ```
 
-`--flutter` ativa internamente `flutter-mobile`; `--web` ativa `web-ts`, que cobre React, JavaScript, TypeScript e outras stacks Web; `--python` ativa `python`. Os IDs internos permanecem estáveis para não quebrar manifests existentes.
-
-Essas opções representam a stack primária. Informar mais de uma no mesmo `init` é um conflito e a CLI encerra antes de escrever qualquer arquivo. Sem uma delas, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
+`--python` ativa o profile `python`, o único que existe. Para outras stacks, omita a flag: os gates saem do intake e de `.aifw/gates.yaml`. Sem ela, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
 
 `--json` oferece saída estável para adapters/CI. Código 0 significa operação válida; código 2 significa condição verificada mas não pronta/aprovada, como map stale, intake humano ou técnico incompleto ou gates bloqueados; código 1 representa erro de contrato/comando. Em `intake status`, `ready` se refere à aprovação humana do Charter e `complete` ao processo inteiro, incluindo `agentAssessments`.
 
@@ -52,7 +48,7 @@ Essas opções representam a stack primária. Informar mais de uma no mesmo `ini
 
 - init recusa overwrite;
 - init valida flags de stack conflitantes antes de escrever o manifesto;
-- audit/check e `adopt analyze` sem `--write` não escrevem;
+- comandos `check` e `adopt analyze` sem `--write` não escrevem;
 - descoberta brownfield nunca confirma semântica ou owner automaticamente;
 - `spec sync` nunca muta current specs e `archive` exige readiness revalidado;
 - gate commands são arrays executados sem shell;

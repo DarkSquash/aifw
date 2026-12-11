@@ -38,7 +38,7 @@ tasks:
   - .aifw/framework.lock.yaml
   - tests_python/
 - id: TASK-DOCS
-  title: 'Executor: docs, skill (template e cópia regenerada), migração, CHANGELOG, ADR-0058, cli-reference e PROJECT_MAP. Verif: generate_cli_reference --check, aifw map check, aifw claude check, grep de aceitação'
+  title: 'Executor: docs, skill (template e cópia regenerada), migração, CHANGELOG, ADR-0061, cli-reference e PROJECT_MAP. Verif: generate_cli_reference --check, aifw map check, aifw claude check, grep de aceitação'
   status: done
   dependsOn:
   - TASK-POLICY

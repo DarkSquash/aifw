@@ -114,6 +114,18 @@ requirements:
     - comandos de criação, resolução, catálogos e avaliações são executados
     then:
     - o pacote fornece seus recursos e conclui os comandos em Python
+- id: REQ-AIFW-REMOVED-PROFILE
+  strength: MUST
+  statement: Um aifw.yaml que cite em spec.profiles um perfil que a instalação não traz deve falhar na resolução da política com erro que nomeie o perfil, sem gravar política efetiva.
+  scenarios:
+  - id: SCN-AIFW-REMOVED-PROFILE
+    given:
+    - Um projeto com AIFW cujo aifw.yaml tem profiles [web-ts], perfil removido desta versão.
+    when:
+    - A política do projeto é resolvida.
+    then:
+    - A resolução falha com AifwError cuja mensagem cita web-ts.
+    - Nenhum effective-policy.json é gravado.
 - id: REQ-AIFW-SPEC-LIFECYCLE
   strength: MUST
   statement: O framework deve isolar propostas em mudanças ativas e só alterar a verdade aceita após validação e archive controlado.

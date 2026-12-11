@@ -68,5 +68,5 @@ def test_framework_changes_remain_l3(tmp_path):
 
 def test_invalid_inputs_never_downgrade_risk(tmp_path):
     assert cli(tmp_path, "change", "classify", "--complexity", "invalid").returncode != 0
-    assert cli(tmp_path, "init", "--id", "sample", "--name", "Sample", "--web", "--python").returncode != 0
+    assert cli(tmp_path, "init", "--id", "sample", "--name", "Sample", "--web").returncode != 0
     assert not (tmp_path / "aifw.yaml").exists()

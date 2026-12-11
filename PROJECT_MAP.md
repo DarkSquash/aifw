@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=d183e158af9f9706316105ad749221cdd9833a39f08de15f229f9a8a65b3ccd6 -->
+<!-- aifw:project-map digest=1d9ee9893b046db444c4a10c9cb7df84010b734301b0c293b4de3f2681c59e8e -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -54,7 +54,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 
 | ID | Kind | Name | Owner | Visibility | Origin | Confidence | Verified | Source | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| component:agent-instructions | Component | Shared agent instructions | framework:core | public | manual | confirmed | not-recorded | python/aifw/instructions.py | Generates bounded instruction blocks while preserving user content. |
 | component:aifw-root | Component | aifw root module | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | pyproject.toml | Discovered module manifest at pyproject.toml; responsibility requires review. |
 | component:brownfield-adoption | Component | Brownfield adoption | framework:core | public | manual | confirmed | not-recorded | python/aifw/brownfield.py | Descobre fatos, persiste candidatos revisáveis e exige confirmação humana antes do baseline aprovado. |
 | component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). |
@@ -85,9 +84,7 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | decision:docs-decisions-adr-0014-claude-code-host-md | Decision | docs/decisions/ADR-0014-claude-code-host.md | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | docs/decisions/ADR-0014-claude-code-host.md | Discovered architecture decision reference at docs/decisions/ADR-0014-claude-code-host.md. |
 | decision:python-runtime | Decision | CLI e núcleo Python | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0011-python-runtime.md | Migração integral autorizada pelo usuário; ADR-0011. |
 | decision:spec-archive-integrity | Decision | Integridade de archive e evidência | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0010-spec-archive-integrity.md | ADR-0010: separar commit de limpeza, revalidar aprovação L3 e impedir deltas/evidências inválidos. |
-| profile:flutter-mobile | Resource | Flutter Mobile profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/flutter-mobile/ | Regras e receitas de gates para Dart, Flutter, Android e iOS sem impor arquitetura de pastas ou biblioteca de estado. |
 | profile:python | Resource | Python profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/python/ | Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python. |
-| profile:web | Resource | Web profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/web-ts/ | Regras de arquitetura, contratos, design, segurança e observabilidade para React, JavaScript, TypeScript e outras stacks Web. |
 | resource:context-intelligence | Resource | Context guide | framework:core | public | manual | confirmed | not-recorded | docs/context-intelligence.md | Documents context commands, metadata, limits and opt-in gates. |
 | resource:decision-catalogs | Resource | Global decision catalogs | framework:architecture | public | manual | confirmed | not-recorded | decision-catalogs/ | Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes. |
 | resource:evals | Resource | Evaluation cases | framework:quality | public | manual | confirmed | not-recorded | evals/ | Casos de roteamento. |
@@ -104,7 +101,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 
 | Source | Relation | Target |
 | --- | --- | --- |
-| component:agent-instructions | partOf | system:aifw |
 | component:aifw-root | partOf | system:aifw |
 | component:brownfield-adoption | documentedBy | resource:existing-project-adoption |
 | component:brownfield-adoption | partOf | component:core |
@@ -144,12 +140,8 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | decision:docs-decisions-adr-0014-claude-code-host-md | partOf | system:aifw |
 | decision:python-runtime | partOf | system:aifw |
 | decision:spec-archive-integrity | partOf | system:aifw |
-| profile:flutter-mobile | dependsOn | component:core |
-| profile:flutter-mobile | partOf | resource:profiles |
 | profile:python | dependsOn | component:core |
 | profile:python | partOf | resource:profiles |
-| profile:web | dependsOn | component:core |
-| profile:web | partOf | resource:profiles |
 | resource:context-intelligence | partOf | system:aifw |
 | resource:decision-catalogs | partOf | system:aifw |
 | resource:evals | partOf | system:aifw |

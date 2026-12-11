@@ -1,0 +1,37 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: remove-unused-profiles
+tasks:
+- id: TASK-CODE
+  title: 'Apagar profiles/flutter-mobile e profiles/web-ts; cli.py sem --flutter/--web; workspace.gate_recipe sem o ramo FVM; policy.resolve_workspace com erro claro para perfil inexistente; testes ajustados e teste novo. Verif: pytest inteiro e ruff'
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-AIFW-REMOVED-PROFILE
+  paths:
+  - profiles/flutter-mobile
+  - profiles/web-ts
+  - python/aifw/cli.py
+  - python/aifw/workspace.py
+  - python/aifw/policy.py
+  - tests_python/test_audit_features.py
+  - tests_python/test_workflows.py
+  - tests_python/test_open_items.py
+  - tests_python/test_cli.py
+  - tests_python/test_policy.py
+- id: TASK-DOCS
+  title: 'Apagar docs/flutter-mobile.md; ajustar README, HOW_TO_USE, docs, skill /aifw, eval de contexto, CHANGELOG, migrations; ADR-0060; status dos ADR-0004 e ADR-0006; catalog.yaml, discovery e derivados regenerados. Verif: grep de aceitação, map check, referência da CLI'
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - docs/
+  - README.md
+  - HOW_TO_USE.md
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - templates/claude/skills/aifw/SKILL.md
+  - evals/assessment/context-cases.yaml
+  - .aifw/catalog.yaml
+  - .aifw/adoption/discovery.json
