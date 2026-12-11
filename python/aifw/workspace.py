@@ -133,9 +133,6 @@ def gate_recipe(root, profiles):
     """The gate set shipped by the first selected profile that has one, adapted to the project."""
     for profile in profiles:
         folder = assets() / "profiles" / profile
-        if profile == "flutter-mobile":
-            fvm = (Path(root) / ".fvmrc").exists() or (Path(root) / ".fvm").exists()
-            return folder / ("gates.windows-fvm.yaml" if fvm else "gates.windows.yaml")
         if (folder / "gates.yaml").is_file():
             return folder / "gates.yaml"
     return None

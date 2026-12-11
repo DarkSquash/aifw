@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: remove-unused-profiles
+  title: Remover os perfis flutter-mobile e web-ts
+  level: L2
+  createdAt: '2026-12-10T14:47:07.427Z'
+summary: Remove os perfis flutter-mobile e web-ts, sem uso em nenhum projeto, as flags --flutter e --web do init e as docs ligadas, com erro claro para manifest que ainda os cite.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-10T14:49:56.230Z'
+  record: .aifw/changes/active/remove-unused-profiles/approval.md
+archivedAt: '2026-12-10T15:28:38.928Z'

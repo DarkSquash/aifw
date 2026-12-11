@@ -30,21 +30,12 @@ def set_spec(root, **values):
     ("profile", "gate", "command"),
     [
         ("python", "tests", "pytest"),
-        ("web-ts", "tests", "npm"),
-        ("flutter-mobile", "flutter-test", "flutter"),
     ],
 )
 def test_init_applies_the_profile_gate_recipe(tmp_path, profile, gate, command):
     init(tmp_path, profile)
     gate_set = {g["id"]: g for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]}
     assert command in gate_set[gate]["command"]
-
-
-def test_flutter_recipe_follows_fvm(tmp_path):
-    (tmp_path / ".fvmrc").write_text("{}")
-    init(tmp_path, "flutter-mobile")
-    commands = [g.get("command", [""])[0] for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]]
-    assert "fvm" in commands
 
 
 def test_mcp_delegation_and_data_classification(tmp_path):
