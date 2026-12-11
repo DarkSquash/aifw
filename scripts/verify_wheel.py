@@ -47,9 +47,6 @@ def verify():
         project = Path(directory)
         (project / "docs").mkdir(exist_ok=True)
         (project / "docs/login.md").write_text("---\nscope: login\n---\n# Login\n", encoding="utf-8")
-        (project / ".aifw/project-instructions.md").write_text("# Local rules\n", encoding="utf-8")
-        run("instructions", "build", "--json")
-        run("instructions", "check", "--json")
         run("context", "index", "--write", "--json")
         run("context", "check", "--json")
         selected = json.loads(run("context", "select", "--task", "login", "--json"))
@@ -60,7 +57,6 @@ def verify():
         assert Path(aifw.__file__).is_relative_to(Path(sys.prefix))
         assert (assets() / "templates/project-scaffold.json").is_file()
         assert (assets() / "schemas/context-index.schema.json").is_file()
-        assert (assets() / "templates/context/project-instructions.md").is_file()
         print(
             json.dumps(
                 dict(

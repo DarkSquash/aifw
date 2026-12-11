@@ -1,0 +1,28 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilitySpec
+capability: github-claude-action
+title: Claude no GitHub Actions
+purpose: Resolver automaticamente conflitos de merge dos PRs do repositório com a action oficial, sem custo quando não há conflito.
+requirements:
+- id: REQ-GHCLAUDE-CONFLICT
+  strength: MUST
+  statement: O workflow deve tentar o merge da base em cada PR do próprio repositório e, só havendo conflito, resolver os marcadores com a action e enviar o commit do merge.
+  scenarios:
+  - id: SCN-GHCLAUDE-CONFLICT
+    given:
+    - um PR do repositório que conflita com a main
+    when:
+    - a main recebe push ou o PR é atualizado
+    then:
+    - a action resolve os arquivos e o merge sem marcadores é enviado à branch do PR
+- id: REQ-GHCLAUDE-SAFE
+  strength: MUST
+  statement: O workflow não deve chamar a action sem conflito, nem enviar commit com marcadores, nem rodar em PR de fork.
+  scenarios:
+  - id: SCN-GHCLAUDE-SAFE
+    given:
+    - um PR sem conflito, ou de fork, ou uma resolução com marcadores restantes
+    when:
+    - o workflow roda
+    then:
+    - nenhuma chamada à API sem conflito, nada em fork e nenhum push com marcadores

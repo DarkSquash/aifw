@@ -762,8 +762,8 @@
       "estimatedTokens": 419
     },
     {
-      "path": "docs/decisions/ADR-0058-remove-decision-catalogs.md",
-      "scope": "ADR-0058: Remover os catálogos de decisão e de princípios",
+      "path": "docs/decisions/ADR-0060-remove-decision-catalogs.md",
+      "scope": "ADR-0060: Remover os catálogos de decisão e de princípios",
       "intents": [],
       "required": false,
       "dependencies": [],

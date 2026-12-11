@@ -15,7 +15,6 @@ Troque `--flutter` por `--web` ou `--python`; omita a stack quando o agente aind
 ## 2. Descobrir sem escrever
 
 ```powershell
-aifw audit --json
 aifw adopt analyze --json
 ```
 

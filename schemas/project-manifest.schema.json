@@ -67,7 +67,7 @@
             "features": {
               "type": "array",
               "uniqueItems": true,
-              "description": "Shadow assessments to run. `decisions` is accepted only so older manifests stay valid; it is ignored (ADR-0058).",
+              "description": "Shadow assessments to run. `decisions` is accepted only so older manifests stay valid; it is ignored (ADR-0060).",
               "items": { "enum": ["tasks", "impasse", "context", "intake", "traceability", "decisions"] }
             }
           }

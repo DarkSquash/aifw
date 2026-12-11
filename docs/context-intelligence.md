@@ -79,43 +79,18 @@ retorna aviso em vez de carregar tudo.
 dependências declaradas desde o snapshot. Mudanças pedem revisão, mas não provam erro
 no conteúdo. Dependências não declaradas e contradições semânticas exigem revisão humana.
 
-## Instruções comuns, mantendo o AGENTS universal
-
-Crie `.aifw/project-instructions.md` com regras específicas e revisadas do projeto.
-Use o [modelo](../templates/context/project-instructions.md) como ponto de partida.
-Documentos encontrados não são promovidos automaticamente a regras.
-
-```powershell
-aifw instructions build --agent all
-aifw instructions check --agent all
-```
-
-`codex` e `opencode` usam AGENTS.md; `claude` usa CLAUDE.md; `all` atualiza os dois.
-Somente um bloco delimitado é gerado, referenciando a mesma fonte e seu hash. Bytes
-fora dele são preservados, incluindo instruções universais. Nenhuma configuração
-global é modificada. `--source` aceita outro Markdown local, exceto os arquivos gerados.
-
-`check` detecta alterações na fonte/bloco, sem reinterpretar regras externas ao bloco.
-Marcadores corrompidos/duplicados impedem a escrita. Destinos são verificados antes de
-escrever; falhas de escrita provocam tentativa de restauração.
-
 ## Gates e CI
 
-Acrescente estes gates opcionais ao conjunto existente quando fizerem sentido:
+Acrescente este gate opcional ao conjunto existente quando fizer sentido:
 
 ```yaml
 - id: context-integrity
   enforcement: hard
   levels: [L1, L2, L3]
-- id: instructions-integrity
-  enforcement: hard
-  levels: [L1, L2, L3]
 ```
 
-O segundo exige fonte compartilhada e ambos os arquivos gerados. Para um único agente,
-configure um gate com comando `aifw instructions check --agent codex`. O primeiro verifica
-referências e o snapshot, quando presente. Versione o snapshot para detectar drift na CI.
-Esses gates não são ativados automaticamente.
+O gate verifica referências e o snapshot, quando presente. Versione o snapshot para detectar drift na CI.
+Esse gate não é ativado automaticamente.
 
 Em `validate`, gates hard/human exigem status `pass`;
 `skipped`, estados desconhecidos e avisos não aprovam.

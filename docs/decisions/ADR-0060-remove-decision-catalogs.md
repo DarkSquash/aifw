@@ -1,4 +1,4 @@
-# ADR-0058: Remover os catálogos de decisão e de princípios
+# ADR-0060: Remover os catálogos de decisão e de princípios
 
 - Status: accepted
 - Date: 2026-12-10
@@ -25,7 +25,7 @@ Antes do corte, o uso foi conferido no código:
 3. `decisions` fica no enum de `spec.assessment.features` do schema, descrito como ignorado, para que um `aifw.yaml` antigo continue válido. Nada lê a entrada. Fica o requisito `REQ-ASSESSOR-LEGACY-DECISIONS` em `task-assessor`, com teste de compatibilidade. Nenhuma migração edita o `aifw.yaml` de um projeto; o deste repositório perde a entrada.
 4. O eixo Standards da revisão (skill `aifw-workflow` e subagente `aifw-qa`) passa a usar só os padrões documentados do repositório e a lista de smells da skill `code-review`.
 5. O hook continua protegendo `.aifw/decisions/`. Os registros que um projeto já aprovou são decisão humana ligada a ADR, e proteger contra escrita silenciosa continua tendo valor. O núcleo do hook não muda.
-6. ADR-0005, ADR-0007 e ADR-0029 passam a "substituído pelo ADR-0058". Os planos antigos em `docs/plans/` e os retratos gerados pela adoção (`docs/architecture/discovered.md`, `.aifw/adoption/discovery.json`) ficam como histórico.
+6. ADR-0005, ADR-0007 e ADR-0029 passam a "substituído pelo ADR-0060". Os planos antigos em `docs/plans/` e os retratos gerados pela adoção (`docs/architecture/discovered.md`, `.aifw/adoption/discovery.json`) ficam como histórico.
 
 ## Alternativas descartadas
 

@@ -1,0 +1,128 @@
+name: resolve-conflicts
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.list.outputs.prs }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            # PRs de fork ficam de fora (ADR-0059).
+            if [ "$PR_REPO" = "$REPO" ]; then
+              prs=$(jq -cn --argjson n "$PR_NUMBER" --arg h "$PR_HEAD" --arg b "$PR_BASE" '[{number:$n,head:$h,base:$b}]')
+            else
+              prs='[]'
+            fi
+          else
+            prs=$(gh pr list --repo "$REPO" --base main --state open --limit 100 \
+              --json number,headRefName,baseRefName,isCrossRepository \
+              --jq '[.[] | select(.isCrossRepository | not) | {number, head: .headRefName, base: .baseRefName}]')
+          fi
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+
+  resolve:
+    needs: find
+    if: needs.find.outputs.prs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    concurrency:
+      group: resolve-conflicts-${{ matrix.pr.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+    env:
+      HEAD_REF: ${{ matrix.pr.head }}
+      BASE_REF: ${{ matrix.pr.base }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.pr.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        run: |
+          git config user.name "claude[bot]"
+          git config user.email "41898282+claude[bot]@users.noreply.github.com"
+          git fetch origin "$BASE_REF"
+          if git merge --no-commit --no-ff "origin/$BASE_REF"; then
+            # Sem conflito: nada a fazer e nenhuma chamada à API.
+            git merge --abort || true
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only --diff-filter=U)
+          if [ -z "$files" ]; then
+            echo "merge falhou sem arquivos em conflito" >&2
+            exit 1
+          fi
+          while IFS= read -r f; do
+            if [ ! -f "$f" ] || ! grep -Iq . "$f" || ! git cat-file -e ":2:$f" 2>/dev/null || ! git cat-file -e ":3:$f" 2>/dev/null; then
+              echo "conflito de remoção, rename ou binário em $f; resolva à mão" >&2
+              exit 1
+            fi
+          done <<< "$files"
+          echo "conflict=true" >> "$GITHUB_OUTPUT"
+          { echo "files<<EOF"; echo "$files"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - id: claude
+        if: steps.merge.outputs.conflict == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            O repositório está no meio de um merge de origin/${{ matrix.pr.base }} na branch do PR #${{ matrix.pr.number }}.
+            Resolva os marcadores de conflito (<<<<<<<, =======, >>>>>>>) apenas nestes arquivos:
+            ${{ steps.merge.outputs.files }}
+            Preserve a intenção dos dois lados; quando forem incompatíveis, prefira a base e mantenha o que o PR acrescenta.
+            Não rode git nem outros comandos; só edite os arquivos. O commit e o push são feitos depois pelo workflow.
+          claude_args: |
+            --allowedTools "Read,Edit,Grep,Glob"
+            --disallowedTools "Bash"
+      - if: steps.merge.outputs.conflict == 'true'
+        env:
+          FILES: ${{ steps.merge.outputs.files }}
+          # Token do app do Claude: o push com ele dispara o CI de novo (o GITHUB_TOKEN não dispara).
+          PUSH_TOKEN: ${{ steps.claude.outputs.github_token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mapfile -t files <<< "$FILES"
+          set +e
+          grep -nE '^(<<<<<<< |=======$|>>>>>>> )' -- "${files[@]}"
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ]; then
+            echo "marcadores de conflito restantes ou erro na checagem (grep rc=$rc); nada foi enviado" >&2
+            exit 1
+          fi
+          git add -- "${files[@]}"
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "ainda há arquivos em conflito; nada foi enviado" >&2
+            exit 1
+          fi
+          git commit --no-edit
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${HEAD_REF}"

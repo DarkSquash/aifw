@@ -131,14 +131,14 @@ PROJECT_MAP.md:125:| decision:docs-decisions-adr-0005-global-decision-catalogs-m
 docs/architecture/discovered.md:32:- `docs/decisions/ADR-0005-global-decision-catalogs.md`
 docs/architecture/discovered.md:60:- `docs/decision-catalogs.md`
 docs/architecture/discovered.md:65:- `docs/decisions/ADR-0005-global-decision-catalogs.md`
-docs/decisions/ADR-0005-global-decision-catalogs.md:3:- Estado: substituído pelo [ADR-0058](ADR-0058-remove-decision-catalogs.md)
+docs/decisions/ADR-0005-global-decision-catalogs.md:3:- Estado: substituído pelo [ADR-0060](ADR-0060-remove-decision-catalogs.md)
 docs/decisions/ADR-0005-global-decision-catalogs.md:17:2. Manter catálogos aplicáveis a qualquer projeto em `decision-catalogs/`.
 docs/decisions/ADR-0005-global-decision-catalogs.md:21:6. Persistir a análise em `.aifw/decision-cases/<categoria>.json` com digest determinístico.
-docs/decisions/ADR-0007-contextual-engineering-principles.md:5:Aceito em 2026-08-23 por `human:owner`. Itens 3 e 4 da decisão substituídos pelo [ADR-0013](ADR-0013-skill-delegation.md). Substituído pelo [ADR-0058](ADR-0058-remove-decision-catalogs.md).
+docs/decisions/ADR-0007-contextual-engineering-principles.md:5:Aceito em 2026-08-23 por `human:owner`. Itens 3 e 4 da decisão substituídos pelo [ADR-0013](ADR-0013-skill-delegation.md). Substituído pelo [ADR-0060](ADR-0060-remove-decision-catalogs.md).
 docs/decisions/ADR-0013-skill-delegation.md:21:3. Remover `aifw principle review`, `PrincipleReview`, `schemas/principle-review.schema.json` e a avaliação `engineering-principles` do intake. A revisão de princípios é feita pela skill `code-review`, eixo Standards, usando `principle-catalogs/` como fonte de padrões documentados.
 docs/decisions/ADR-0013-skill-delegation.md:22:4. `principle-catalogs/`, seu schema e `aifw principle list` permanecem como fonte versionada dos princípios, perguntas, exceções e riscos de mau uso.
 docs/decisions/ADR-0013-skill-delegation.md:28:- O núcleo passa a referenciar skills que dependem do host. Hosts sem essas skills seguem as mesmas regras manualmente: entrevista por rodadas e revisão do diff contra `principle-catalogs/`.
-docs/decisions/ADR-0029-decision-signals-shadow.md:3:- Status: substituído pelo [ADR-0058](ADR-0058-remove-decision-catalogs.md)
+docs/decisions/ADR-0029-decision-signals-shadow.md:3:- Status: substituído pelo [ADR-0060](ADR-0060-remove-decision-catalogs.md)
 docs/decisions/ADR-0029-decision-signals-shadow.md:10:`decision recommend` ranqueia as alternativas de um catálogo a partir de sinais digitados à mão (`--signals`). Achar os sinais exige ler o Charter e responder cada direcionador. O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 7) propõe usar o Decider para sugeri-los.
 docs/decisions/ADR-0029-decision-signals-shadow.md:14:1. Com `decisions` em `spec.assessment.features`, `decision recommend --suggest-signals [--context "<pedido>"]` pergunta ao Decider cada direcionador da categoria:
 docs/decisions/ADR-0029-decision-signals-shadow.md:40:- Sem chave, sem rede ou com o recurso desligado, `decision recommend` funciona como antes.

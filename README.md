@@ -109,7 +109,6 @@ aifw adopt analyze --write
 aifw adopt apply
 aifw map check
 aifw resolve build
-aifw audit
 aifw change classify --behavior-change --local-only --reversible
 aifw validate --level L1
 aifw doctor
