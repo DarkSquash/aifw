@@ -1,0 +1,19 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: claude-mention-action
+artifacts:
+- id: ADR-0059
+  type: adr
+  status: passed
+  path: docs/decisions/ADR-0059-claude-mention-action.md
+- id: CHECKS-CLAUDE-MENTION
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-12-11-claude-mention-action/evidence/checks.txt
+links:
+- from: SCN-GHCLAUDE-CONFLICT
+  relation: verifiedBy
+  to: CHECKS-CLAUDE-MENTION
+- from: SCN-GHCLAUDE-SAFE
+  relation: verifiedBy
+  to: CHECKS-CLAUDE-MENTION

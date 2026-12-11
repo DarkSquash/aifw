@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: claude-mention-action
+  title: Responder a @claude com claude-code-action
+  level: L2
+  createdAt: '2026-12-11T04:23:22.766Z'
+summary: Workflow do GitHub Actions que roda anthropics/claude-code-action@v1 quando OWNER, MEMBER ou COLLABORATOR menciona @claude em issue ou PR, autenticando com o secret ANTHROPIC_API_KEY.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-11T04:51:42.241Z'
+  record: .aifw/changes/active/claude-mention-action/approval.md
+archivedAt: '2026-12-11T05:22:32.790Z'
