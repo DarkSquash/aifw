@@ -106,7 +106,6 @@ def create_parser():
     option(init, "--locale", default="pt-BR")
     option(init, "--primary", default="windows", choices=["windows", "wsl", "linux"])
     option(init, "--targets", default="windows,wsl,linux-ci")
-    command("audit", "inspect a project without changing it")
     command("intake status", "show missing human decisions and technical assessments")
     approval(command("intake approve", "persist human approval of a ready charter"))
     leaf = command("intake set", "record one Charter decision; editing an approved Charter reopens it")
@@ -268,12 +267,6 @@ def create_parser():
     option(leaf, "--intent", default="")
     option(leaf, "--files", default="")
     option(leaf, "--budget", default="2500")
-    for name in ("build", "check"):
-        leaf = command(
-            "instructions " + name, "generate or check managed blocks from shared project instructions"
-        )
-        option(leaf, "--agent", default="all", choices=["all", "codex", "claude", "opencode"])
-        option(leaf, "--source", default=".aifw/project-instructions.md")
     command("doctor", "check Python, Git, Windows and WSL")
     leaf = command("validate", "run quality gates selected by impact, or for a spec change")
     option(leaf, "--level", choices=LEVELS)
@@ -351,11 +344,6 @@ def execute(args, root):
                 except AifwError as error:  # shadow only: the selection stands either way
                     value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["status"] == "pass" else 2
-    if action.startswith("instructions "):
-        from .instructions import sync_instructions
-
-        value = sync_instructions(root, args.agent, args.source, write=action.endswith("build"))
-        return value, 0 if value["status"] == "pass" else 2
     if action == "init":
         value = workspace.initialize_project(
             root,
@@ -370,16 +358,6 @@ def execute(args, root):
             ),
         )
         return dict(status="initialized", **value), 0
-    if action == "audit":
-        from .discovery import discover_project
-
-        mapped = workspace.build_workspace_map(root)
-        return dict(
-            status="pass" if mapped["current"] else "warning",
-            manifest=workspace.load_manifest(root),
-            discovery=discover_project(root),
-            projectMap={k: mapped[k] for k in ("current", "digest")},
-        ), 0
     if action == "intake status":
         value = intake.assess_intake(root)
         from .assessment import enabled, review_intake

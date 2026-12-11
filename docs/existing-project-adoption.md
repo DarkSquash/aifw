@@ -15,7 +15,6 @@ Acrescente `--python` num projeto Python; para qualquer outra stack, ou quando o
 ## 2. Descobrir sem escrever
 
 ```powershell
-aifw audit --json
 aifw adopt analyze --json
 ```
 

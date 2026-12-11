@@ -7,7 +7,6 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | Comando | Efeito |
 | --- | --- |
 | `init` | cria manifesto, Charter, catálogo, policies locais e mapa sem sobrescrever |
-| `audit` | discovery e drift somente leitura |
 | `adopt analyze/apply/status/approve` | cria e confirma o baseline factual de projeto existente |
 | `spec new/list/show/status` | cria e acompanha mudanças isoladas |
 | `spec validate/analyze/sync/archive` | valida deltas/trace, faz preview e archive atômico |
@@ -50,7 +49,7 @@ aifw init --id api --name "API" --python
 
 - init recusa overwrite;
 - init valida flags de stack conflitantes antes de escrever o manifesto;
-- audit/check e `adopt analyze` sem `--write` não escrevem;
+- comandos `check` e `adopt analyze` sem `--write` não escrevem;
 - descoberta brownfield nunca confirma semântica ou owner automaticamente;
 - `spec sync` nunca muta current specs e `archive` exige readiness revalidado;
 - gate commands são arrays executados sem shell;

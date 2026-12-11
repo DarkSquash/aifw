@@ -20,7 +20,7 @@ tasks:
   - tests_python/test_cli.py
   - tests_python/test_policy.py
 - id: TASK-DOCS
-  title: 'Apagar docs/flutter-mobile.md; ajustar README, HOW_TO_USE, docs, skill /aifw, eval de contexto, CHANGELOG, migrations; ADR-0058; status dos ADR-0004 e ADR-0006; catalog.yaml, discovery e derivados regenerados. Verif: grep de aceitação, map check, referência da CLI'
+  title: 'Apagar docs/flutter-mobile.md; ajustar README, HOW_TO_USE, docs, skill /aifw, eval de contexto, CHANGELOG, migrations; ADR-0060; status dos ADR-0004 e ADR-0006; catalog.yaml, discovery e derivados regenerados. Verif: grep de aceitação, map check, referência da CLI'
   status: done
   dependsOn:
   - TASK-CODE

@@ -1,6 +1,6 @@
 # ADR-0004 — Profile Flutter Mobile e gates multiplataforma
 
-- Estado: substituído pelo ADR-0058 (2026-12-10)
+- Estado: substituído pelo ADR-0060 (2026-12-10)
 - Data: 2026-08-22
 - Dono: human:owner
 - Impacto: L3 (extensão do framework e do executor de gates)

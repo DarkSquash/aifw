@@ -2,13 +2,16 @@
 
 ## Não lançado
 
+### Adicionado
+
+- Workflow `.github/workflows/resolve-conflicts.yml` que, em cada PR e a cada push na `main`, resolve conflitos de merge com a `anthropics/claude-code-action@v1` e envia o commit do merge, só quando há conflito e fora de forks (ADR-0059).
+
 ### Removido
 
-<<<<<<< HEAD
-- Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0058; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
-=======
+- Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0060; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
->>>>>>> origin/main
+- `aifw audit` (ADR-0058): `aifw map check` e `aifw adopt analyze --json` entregam o mesmo, e nenhum hook, skill, template ou CI o chamava. A nota de migração em `docs/migrations.md` indica os substitutos.
+- `aifw instructions build/check`, o gate embutido `instructions-integrity`, o módulo `instructions.py`, o template de instruções do projeto, o requisito `REQ-CONTEXT-INSTRUCTIONS`, a entidade `component:agent-instructions` do catálogo e o parágrafo da skill (ADR-0058): nenhum projeto usava. Um `.aifw/gates.yaml` com `instructions-integrity` deve remover o gate; os blocos `<!-- aifw:instructions -->` já gerados viram texto comum e podem ser apagados à mão. `doctor`, `validate` e `claude projects` ficam.
 
 ### Alterado
 

@@ -1,0 +1,102 @@
+## yaml parse (.github/workflows/resolve-conflicts.yml, jobs == {find, resolve}): ok
+## actionlint: nao instalado, nao rodado
+## passo merge (bash, repos temporarios fora do worktree, GITHUB_OUTPUT em arquivo)
+## caso sem conflito (PR com commit proprio em h.txt, base avancou)
+From C:/Users/DarkSquash/AppData/Local/Temp/claude/s/283521812291/scratchpad/t/origin_repo
+ * branch            main       -> FETCH_HEAD
+Automatic merge went well; stopped before committing as requested
+exit=0
+conflict=false
+status:[]
+HEAD=p1 MERGE_HEAD: ausente
+
+## caso com conflito
+From C:/Users/DarkSquash/AppData/Local/Temp/claude/s/283521812291/scratchpad/t/origin_repo
+ * branch            main       -> FETCH_HEAD
+   04ee875..b7b9616  main       -> origin/main
+Auto-merging f.txt
+CONFLICT (content): Merge conflict in f.txt
+Automatic merge failed; fix conflicts and then commit the result.
+exit=0
+GITHUB_OUTPUT:
+conflict=true
+files<<EOF
+f.txt
+EOF
+## passo final com marcador restante
+1:<<<<<<< HEAD
+3:=======
+5:>>>>>>> origin/main
+ainda h� marcadores de conflito; nada foi enviado
+exit=1
+commit novo? nao
+## passo final com arquivo resolvido (push para remoto inexistente deve falhar so no push)
+[pr 172eb47] Merge remote-tracking branch 'origin/main' into pr
+remote: Invalid username or token. Password authentication is not supported for Git operations.
+fatal: Authentication failed for 'https://github.com/o/r.git/'
+commit: Merge remote-tracking branch 'origin/main' into pr
+
+## aifw spec validate claude-mention-action --json: pass true, findings []
+## python -m pytest -q: 3015 passed in 133.51s
+
+# Rodada 2
+## yaml (pyyaml) ok; persist-credentials false; --disallowedTools Bash presente
+## scratchpad/adv/r2.sh (passos merge/final extraidos do workflow)
+checkout with: {'ref': '${{ matrix.pr.head }}', 'fetch-depth': 0, 'persist-credentials': False}
+claude_args: --allowedTools "Read,Edit,Grep,Glob"
+--disallowedTools "Bash"
+
+=== A: binario em conflito
+From C:/Users/DarkSquash/AppData/Local/Temp/claude/s/283521812291/scratchpad/adv/w/A/o
+ * branch            main       -> FETCH_HEAD
+warning: Cannot merge binary files: bin.dat (HEAD vs. origin/main)
+Auto-merging bin.dat
+CONFLICT (content): Merge conflict in bin.dat
+Automatic merge failed; fix conflicts and then commit the result.
+conflito em arquivo removido, renomeado ou binário: bin.dat; resolva à mão
+merge exit=1
+=== B: rename conflito (delete/rename)
+From C:/Users/DarkSquash/AppData/Local/Temp/claude/s/283521812291/scratchpad/adv/w/B/o
+ * branch            main       -> FETCH_HEAD
+CONFLICT (rename/rename): a.txt renamed to b.txt in HEAD and to z.txt in origin/main.
+Automatic merge failed; fix conflicts and then commit the result.
+conflito em arquivo removido, renomeado ou binário: a.txt; resolva à mão
+merge exit=1
+=== C: texto normal em conflito (deve passar)
+From C:/Users/DarkSquash/AppData/Local/Temp/claude/s/283521812291/scratchpad/adv/w/C/o
+ * branch            main       -> FETCH_HEAD
+Auto-merging c.txt
+CONFLICT (content): Merge conflict in c.txt
+Automatic merge failed; fix conflicts and then commit the result.
+merge exit=0
+conflict=true
+files<<EOF
+c.txt
+EOF
+=== D: passo final com marcadores restantes (C, sem editar)
+1:<<<<<<< HEAD
+3:=======
+5:>>>>>>> origin/main
+marcadores de conflito restantes ou erro na checagem (grep rc=0); nada foi enviado
+final exit=1
+0cf887f pr
+=== E: passo final t1 (rename, marcadores em c.txt)
+grep: a.txt: No such file or directory
+c.txt:2:<<<<<<< HEAD
+c.txt:4:=======
+c.txt:6:>>>>>>> main
+marcadores de conflito restantes ou erro na checagem (grep rc=2); nada foi enviado
+final exit=1
+sem commit novo: OK
+## pytest -q: 3015 passed
+## aifw spec validate claude-mention-action --json: pass true, findings []
+
+## Rodada 3
+parse YAML (pyyaml): ok
+=== F: passo merge extraido do YAML, modify/delete (f.txt removido na base, modificado no PR)
+CONFLICT (modify/delete): f.txt deleted in origin/main and modified in HEAD.
+conflito de remocao, rename ou binario em f.txt; resolva a mao
+exit=1 (esperado 1)
+=== G: passo merge, conflito de texto normal
+CONFLICT (content): Merge conflict in f.txt
+exit=0; GITHUB_OUTPUT: conflict=true, files=f.txt (esperado exit 0 e conflict=true)
