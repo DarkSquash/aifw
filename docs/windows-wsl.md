@@ -6,4 +6,4 @@ Windows e WSL precisam de ambientes virtuais e caches próprios. Instale a parti
 
 O mesmo isolamento vale para os SDKs dos projetos governados. Um Flutter instalado apenas no Windows não fica disponível automaticamente no WSL. Build iOS continua exigindo macOS com Xcode.
 
-Use `uv sync --locked --extra dev` em cada ambiente e execute os testes com `uv run --no-sync python -m pytest`. A CI declara Windows e Ubuntu com Python 3.11–3.13. Registre resultados de cada ambiente efetivamente executado.
+Use `uv sync --locked --extra dev` em cada ambiente e execute os testes com `uv run --no-sync python -m pytest`. A CI roda Windows e Ubuntu com Python 3.11; a referência da CLI é conferida com Python 3.14 no Ubuntu. Registre resultados de cada ambiente efetivamente executado.
