@@ -5,12 +5,26 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  dispatch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # A claude-code-action não aceita push; o GITHUB_TOKEN pode disparar workflow_dispatch.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run resolve-conflicts.yml --repo "$REPO" --ref main
+
   find:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
