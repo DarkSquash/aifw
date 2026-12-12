@@ -35,9 +35,9 @@
   "graph": {
     "nodes": [
       {
-        "id": "ADR-0061",
+        "id": "ADR-0062",
         "type": "adr",
-        "path": "docs/decisions/ADR-0061-remove-routing-commands.md"
+        "path": "docs/decisions/ADR-0062-remove-routing-commands.md"
       },
       {
         "id": "DESIGN-REMOVE-ROUTING-COMMANDS",
@@ -243,7 +243,7 @@
       {
         "from": "REQ-AUTONOMY-ROUTING",
         "relation": "governedBy",
-        "to": "ADR-0061"
+        "to": "ADR-0062"
       },
       {
         "from": "REQ-AUTONOMY-ROUTING",

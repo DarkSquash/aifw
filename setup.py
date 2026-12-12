@@ -10,8 +10,6 @@ ASSET_DIRS = (
     "schemas",
     "templates",
     "profiles",
-    "decision-catalogs",
-    "principle-catalogs",
     "policies",
     "evals",
 )

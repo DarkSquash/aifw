@@ -2,25 +2,23 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 49 comandos finais e suas opções.
+Esta referência contém 45 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,intake,map,adopt,spec,decision,principle,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
+            {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,intake,map,adopt,spec,decision,principle,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
+  {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
     init                initialize a project control plane
     intake              Manage intake
     map                 Manage map
     adopt               Manage adopt
     spec                Manage spec
-    decision            Manage decision
-    principle           Manage principle
     resolve             Manage resolve
     change              Manage change
     assess              Manage assess
@@ -338,73 +336,6 @@ options:
   --at AT     at
 ```
 
-## `aifw decision list`
-
-```text
-usage: aifw decision list [-h] [--json] [--category CATEGORY]
-
-list decision categories and alternatives
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --category CATEGORY  category
-```
-
-## `aifw decision recommend`
-
-```text
-usage: aifw decision recommend [-h] [--json] --category CATEGORY
-                               [--signals SIGNALS] [--selected SELECTED]
-                               [--write] [--suggest-signals]
-                               [--context CONTEXT]
-
-rank alternatives from explicit signals
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --category CATEGORY  category
-  --signals SIGNALS    signals
-  --selected SELECTED  selected
-  --write              write
-  --suggest-signals    suggest signals
-  --context CONTEXT    context
-```
-
-## `aifw decision approve`
-
-```text
-usage: aifw decision approve [-h] [--json] --by BY [--at AT]
-                             --category CATEGORY --option OPTION --adr ADR
-
-approve an eligible decision with an ADR
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --by BY              by
-  --at AT              at
-  --category CATEGORY  category
-  --option OPTION      option
-  --adr ADR            adr
-```
-
-## `aifw principle list`
-
-```text
-usage: aifw principle list [-h] [--json]
-                           [--family {clean-code,solid,foundational}]
-
-list engineering principles
-
-options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --family {clean-code,solid,foundational}
-                        family
-```
-
 ## `aifw resolve build`
 
 ```text
@@ -496,14 +427,14 @@ options:
 
 ```text
 usage: aifw assess report [-h] [--json]
-                          [--feature {tasks,impasse,context,intake,traceability,decisions}]
+                          [--feature {tasks,impasse,context,intake,traceability}]
 
 report shadow assessments and your verdicts against the activation criteria
 
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,context,intake,traceability,decisions}
+  --feature {tasks,impasse,context,intake,traceability}
                         feature
 ```
 
@@ -511,7 +442,7 @@ options:
 
 ```text
 usage: aifw assess verdict [-h] [--json]
-                           [--feature {tasks,impasse,context,intake,traceability,decisions}]
+                           [--feature {tasks,impasse,context,intake,traceability}]
                            --id ID [--agree]
                            [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,model,keyword,right,wrong}]
                            [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
@@ -522,7 +453,7 @@ record whether you agree with shadow assessments
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,context,intake,traceability,decisions}
+  --feature {tasks,impasse,context,intake,traceability}
                         feature
   --id ID               id
   --agree               agree

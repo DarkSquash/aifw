@@ -1,0 +1,752 @@
+{
+  "change": {
+    "apiVersion": "aifw.dev/v1alpha1",
+    "kind": "SpecChange",
+    "metadata": {
+      "id": "remove-decision-catalogs",
+      "title": "Remove os catálogos de decisão e de princípios",
+      "level": "L2",
+      "createdAt": "2026-12-10T14:44:51.370Z"
+    },
+    "summary": "Remove os comandos decision e principle list, catalogs.py, decision-catalogs/, principle-catalogs/ e a avaliação decisions do Decider, sem uso real, mantendo legível o aifw.yaml que ainda lista a feature decisions.",
+    "status": "draft",
+    "approval": {
+      "approvedBy": "human:DarkSquash",
+      "approvedAt": "2026-12-10T14:48:04.923Z",
+      "record": ".aifw/changes/active/remove-decision-catalogs/approval.md"
+    }
+  },
+  "pass": true,
+  "findings": [],
+  "coverage": {
+    "requirements": {
+      "total": 1,
+      "linkedToTask": 1
+    },
+    "scenarios": {
+      "total": 1,
+      "verified": 1
+    },
+    "tasks": {
+      "total": 6,
+      "completed": 6
+    }
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "ADR-0061",
+        "type": "adr",
+        "path": "docs/decisions/ADR-0061-remove-decision-catalogs.md"
+      },
+      {
+        "id": "DESIGN-REMOVE-DECISION-CATALOGS",
+        "type": "design",
+        "path": ".aifw/changes/active/remove-decision-catalogs/design.md"
+      },
+      {
+        "id": "EVIDENCE-ACCEPTANCE-GREP",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/acceptance-grep.txt"
+      },
+      {
+        "id": "EVIDENCE-BUILD",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/build.txt"
+      },
+      {
+        "id": "EVIDENCE-CLAUDE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/claude-check.txt"
+      },
+      {
+        "id": "EVIDENCE-CLI-REFERENCE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/cli-reference-check.txt"
+      },
+      {
+        "id": "EVIDENCE-MAP-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/map-check.txt"
+      },
+      {
+        "id": "EVIDENCE-REMOVED-COMMANDS",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/removed-commands.txt"
+      },
+      {
+        "id": "EVIDENCE-RESOLVE-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/resolve-check.txt"
+      },
+      {
+        "id": "EVIDENCE-RUFF-CHECK",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/ruff-check.txt"
+      },
+      {
+        "id": "EVIDENCE-RUFF-FORMAT",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/ruff-format.txt"
+      },
+      {
+        "id": "EVIDENCE-SCENARIO-TESTS",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/scenario-tests.txt"
+      },
+      {
+        "id": "EVIDENCE-VERIFY-WHEEL",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/verify-wheel.txt"
+      },
+      {
+        "id": "EVIDENCE-WHEEL-CONTENTS",
+        "type": "evidence",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/wheel-contents.txt"
+      },
+      {
+        "id": "FILE:.aifw/catalog.yaml",
+        "type": "code",
+        "path": ".aifw/catalog.yaml"
+      },
+      {
+        "id": "FILE:.aifw/catalog.yaml",
+        "type": "code",
+        "path": ".aifw/catalog.yaml"
+      },
+      {
+        "id": "FILE:.claude/agents/aifw-qa.md",
+        "type": "code",
+        "path": ".claude/agents/aifw-qa.md"
+      },
+      {
+        "id": "FILE:.claude/skills/aifw-workflow/SKILL.md",
+        "type": "code",
+        "path": ".claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "id": "FILE:CHANGELOG.md",
+        "type": "code",
+        "path": "CHANGELOG.md"
+      },
+      {
+        "id": "FILE:HOW_TO_USE.md",
+        "type": "code",
+        "path": "HOW_TO_USE.md"
+      },
+      {
+        "id": "FILE:MANIFEST.in",
+        "type": "code",
+        "path": "MANIFEST.in"
+      },
+      {
+        "id": "FILE:PROJECT_MAP.md",
+        "type": "code",
+        "path": "PROJECT_MAP.md"
+      },
+      {
+        "id": "FILE:README.md",
+        "type": "code",
+        "path": "README.md"
+      },
+      {
+        "id": "FILE:aifw.yaml",
+        "type": "code",
+        "path": "aifw.yaml"
+      },
+      {
+        "id": "FILE:decision-catalogs",
+        "type": "code",
+        "path": "decision-catalogs"
+      },
+      {
+        "id": "FILE:docs/architecture.md",
+        "type": "code",
+        "path": "docs/architecture.md"
+      },
+      {
+        "id": "FILE:docs/claude-code.md",
+        "type": "code",
+        "path": "docs/claude-code.md"
+      },
+      {
+        "id": "FILE:docs/cli-reference.generated.md",
+        "type": "code",
+        "path": "docs/cli-reference.generated.md"
+      },
+      {
+        "id": "FILE:docs/cli.md",
+        "type": "code",
+        "path": "docs/cli.md"
+      },
+      {
+        "id": "FILE:docs/decision-catalogs.md",
+        "type": "code",
+        "path": "docs/decision-catalogs.md"
+      },
+      {
+        "id": "FILE:docs/decisions/ADR-0005-global-decision-catalogs.md",
+        "type": "code",
+        "path": "docs/decisions/ADR-0005-global-decision-catalogs.md"
+      },
+      {
+        "id": "FILE:docs/decisions/ADR-0007-contextual-engineering-principles.md",
+        "type": "code",
+        "path": "docs/decisions/ADR-0007-contextual-engineering-principles.md"
+      },
+      {
+        "id": "FILE:docs/decisions/ADR-0013-skill-delegation.md",
+        "type": "code",
+        "path": "docs/decisions/ADR-0013-skill-delegation.md"
+      },
+      {
+        "id": "FILE:docs/decisions/ADR-0029-decision-signals-shadow.md",
+        "type": "code",
+        "path": "docs/decisions/ADR-0029-decision-signals-shadow.md"
+      },
+      {
+        "id": "FILE:docs/decisions/ADR-0061-remove-decision-catalogs.md",
+        "type": "code",
+        "path": "docs/decisions/ADR-0061-remove-decision-catalogs.md"
+      },
+      {
+        "id": "FILE:docs/engineering-principles.md",
+        "type": "code",
+        "path": "docs/engineering-principles.md"
+      },
+      {
+        "id": "FILE:docs/migrations.md",
+        "type": "code",
+        "path": "docs/migrations.md"
+      },
+      {
+        "id": "FILE:docs/project-intake.md",
+        "type": "code",
+        "path": "docs/project-intake.md"
+      },
+      {
+        "id": "FILE:docs/project-map.md",
+        "type": "code",
+        "path": "docs/project-map.md"
+      },
+      {
+        "id": "FILE:docs/routing.md",
+        "type": "code",
+        "path": "docs/routing.md"
+      },
+      {
+        "id": "FILE:evals/assessment/context-cases.yaml",
+        "type": "code",
+        "path": "evals/assessment/context-cases.yaml"
+      },
+      {
+        "id": "FILE:evals/assessment/decisions-cases.yaml",
+        "type": "code",
+        "path": "evals/assessment/decisions-cases.yaml"
+      },
+      {
+        "id": "FILE:principle-catalogs",
+        "type": "code",
+        "path": "principle-catalogs"
+      },
+      {
+        "id": "FILE:profiles/flutter-mobile/decisions",
+        "type": "code",
+        "path": "profiles/flutter-mobile/decisions"
+      },
+      {
+        "id": "FILE:python/aifw/assessment.py",
+        "type": "code",
+        "path": "python/aifw/assessment.py"
+      },
+      {
+        "id": "FILE:python/aifw/assessment_eval.py",
+        "type": "code",
+        "path": "python/aifw/assessment_eval.py"
+      },
+      {
+        "id": "FILE:python/aifw/catalogs.py",
+        "type": "code",
+        "path": "python/aifw/catalogs.py"
+      },
+      {
+        "id": "FILE:python/aifw/cli.py",
+        "type": "code",
+        "path": "python/aifw/cli.py"
+      },
+      {
+        "id": "FILE:python/aifw/common.py",
+        "type": "code",
+        "path": "python/aifw/common.py"
+      },
+      {
+        "id": "FILE:schemas/decision-case.schema.json",
+        "type": "code",
+        "path": "schemas/decision-case.schema.json"
+      },
+      {
+        "id": "FILE:schemas/decision-catalog.schema.json",
+        "type": "code",
+        "path": "schemas/decision-catalog.schema.json"
+      },
+      {
+        "id": "FILE:schemas/decision-record.schema.json",
+        "type": "code",
+        "path": "schemas/decision-record.schema.json"
+      },
+      {
+        "id": "FILE:schemas/principle-catalog.schema.json",
+        "type": "code",
+        "path": "schemas/principle-catalog.schema.json"
+      },
+      {
+        "id": "FILE:schemas/project-manifest.schema.json",
+        "type": "code",
+        "path": "schemas/project-manifest.schema.json"
+      },
+      {
+        "id": "FILE:scripts/verify_wheel.py",
+        "type": "code",
+        "path": "scripts/verify_wheel.py"
+      },
+      {
+        "id": "FILE:setup.py",
+        "type": "code",
+        "path": "setup.py"
+      },
+      {
+        "id": "FILE:templates/claude/agents/aifw-qa.md",
+        "type": "code",
+        "path": "templates/claude/agents/aifw-qa.md"
+      },
+      {
+        "id": "FILE:templates/claude/skills/aifw-workflow/SKILL.md",
+        "type": "code",
+        "path": "templates/claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "id": "FILE:tests_python/fixtures/cli-parity.json",
+        "type": "code",
+        "path": "tests_python/fixtures/cli-parity.json"
+      },
+      {
+        "id": "FILE:tests_python/fixtures/commands.json",
+        "type": "code",
+        "path": "tests_python/fixtures/commands.json"
+      },
+      {
+        "id": "FILE:tests_python/fixtures/legacy-parity.json",
+        "type": "code",
+        "path": "tests_python/fixtures/legacy-parity.json"
+      },
+      {
+        "id": "FILE:tests_python/test_assessment.py",
+        "type": "code",
+        "path": "tests_python/test_assessment.py"
+      },
+      {
+        "id": "FILE:tests_python/test_assessment_decisions.py",
+        "type": "code",
+        "path": "tests_python/test_assessment_decisions.py"
+      },
+      {
+        "id": "FILE:tests_python/test_assessment_eval.py",
+        "type": "code",
+        "path": "tests_python/test_assessment_eval.py"
+      },
+      {
+        "id": "FILE:tests_python/test_assessment_legacy_decisions.py",
+        "type": "code",
+        "path": "tests_python/test_assessment_legacy_decisions.py"
+      },
+      {
+        "id": "FILE:tests_python/test_cli.py",
+        "type": "code",
+        "path": "tests_python/test_cli.py"
+      },
+      {
+        "id": "FILE:tests_python/test_cli_parity.py",
+        "type": "code",
+        "path": "tests_python/test_cli_parity.py"
+      },
+      {
+        "id": "FILE:tests_python/test_hardening.py",
+        "type": "code",
+        "path": "tests_python/test_hardening.py"
+      },
+      {
+        "id": "FILE:tests_python/test_workflows.py",
+        "type": "code",
+        "path": "tests_python/test_workflows.py"
+      },
+      {
+        "id": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "type": "requirement"
+      },
+      {
+        "id": "SCN-ASSESSOR-LEGACY-DECISIONS",
+        "type": "scenario"
+      },
+      {
+        "id": "TASK-ASSESSOR",
+        "type": "task"
+      },
+      {
+        "id": "TASK-ASSETS",
+        "type": "task"
+      },
+      {
+        "id": "TASK-CLI",
+        "type": "task"
+      },
+      {
+        "id": "TASK-DOCS",
+        "type": "task"
+      },
+      {
+        "id": "TASK-GENERATED",
+        "type": "task"
+      },
+      {
+        "id": "TASK-SKILL",
+        "type": "task"
+      },
+      {
+        "id": "TEST-REMOVE-DECISION-CATALOGS",
+        "type": "test",
+        "path": ".aifw/changes/active/remove-decision-catalogs/evidence/tests.txt"
+      }
+    ],
+    "links": [
+      {
+        "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "designedBy",
+        "to": "DESIGN-REMOVE-DECISION-CATALOGS"
+      },
+      {
+        "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "governedBy",
+        "to": "ADR-0061"
+      },
+      {
+        "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "hasScenario",
+        "to": "SCN-ASSESSOR-LEGACY-DECISIONS"
+      },
+      {
+        "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "implementedBy",
+        "to": "TASK-ASSESSOR"
+      },
+      {
+        "from": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "provedBy",
+        "to": "TASK-ASSESSOR"
+      },
+      {
+        "from": "SCN-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "verifiedBy",
+        "to": "EVIDENCE-SCENARIO-TESTS"
+      },
+      {
+        "from": "SCN-ASSESSOR-LEGACY-DECISIONS",
+        "relation": "verifiedBy",
+        "to": "TEST-REMOVE-DECISION-CATALOGS"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:aifw.yaml"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:evals/assessment/decisions-cases.yaml"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:python/aifw/assessment.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:python/aifw/assessment_eval.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:python/aifw/common.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:schemas/project-manifest.schema.json"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_assessment.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_assessment_decisions.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_assessment_eval.py"
+      },
+      {
+        "from": "TASK-ASSESSOR",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_assessment_legacy_decisions.py"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:.aifw/catalog.yaml"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:MANIFEST.in"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:decision-catalogs"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:principle-catalogs"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:schemas/decision-case.schema.json"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:schemas/decision-catalog.schema.json"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:schemas/decision-record.schema.json"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:schemas/principle-catalog.schema.json"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:setup.py"
+      },
+      {
+        "from": "TASK-ASSETS",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_hardening.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:python/aifw/catalogs.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:python/aifw/cli.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:scripts/verify_wheel.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/fixtures/cli-parity.json"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/fixtures/commands.json"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/fixtures/legacy-parity.json"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_cli.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_cli_parity.py"
+      },
+      {
+        "from": "TASK-CLI",
+        "relation": "changes",
+        "to": "FILE:tests_python/test_workflows.py"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:CHANGELOG.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:HOW_TO_USE.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:README.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/architecture.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/claude-code.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/cli.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decision-catalogs.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decisions/ADR-0005-global-decision-catalogs.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decisions/ADR-0007-contextual-engineering-principles.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decisions/ADR-0013-skill-delegation.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decisions/ADR-0029-decision-signals-shadow.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/decisions/ADR-0061-remove-decision-catalogs.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/engineering-principles.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/migrations.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/project-intake.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/project-map.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:docs/routing.md"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:evals/assessment/context-cases.yaml"
+      },
+      {
+        "from": "TASK-DOCS",
+        "relation": "changes",
+        "to": "FILE:profiles/flutter-mobile/decisions"
+      },
+      {
+        "from": "TASK-GENERATED",
+        "relation": "changes",
+        "to": "FILE:.aifw/catalog.yaml"
+      },
+      {
+        "from": "TASK-GENERATED",
+        "relation": "changes",
+        "to": "FILE:PROJECT_MAP.md"
+      },
+      {
+        "from": "TASK-GENERATED",
+        "relation": "changes",
+        "to": "FILE:docs/cli-reference.generated.md"
+      },
+      {
+        "from": "TASK-SKILL",
+        "relation": "changes",
+        "to": "FILE:.claude/agents/aifw-qa.md"
+      },
+      {
+        "from": "TASK-SKILL",
+        "relation": "changes",
+        "to": "FILE:.claude/skills/aifw-workflow/SKILL.md"
+      },
+      {
+        "from": "TASK-SKILL",
+        "relation": "changes",
+        "to": "FILE:templates/claude/agents/aifw-qa.md"
+      },
+      {
+        "from": "TASK-SKILL",
+        "relation": "changes",
+        "to": "FILE:templates/claude/skills/aifw-workflow/SKILL.md"
+      }
+    ]
+  },
+  "assessment": {
+    "status": "recorded",
+    "mode": "shadow",
+    "recorded": true,
+    "at": "2026-12-10T15:39:09.693Z",
+    "model": "perplexity/pplx-decider-v1.2",
+    "change": "remove-decision-catalogs",
+    "specs": "d3b300b8bc7e6b159c7e07d1c34d89ee0db5aa701d29ec67a22bec610c13e3e4",
+    "pairs": [
+      {
+        "requirement": "REQ-ASSESSOR-LEGACY-DECISIONS",
+        "scenario": "SCN-ASSESSOR-LEGACY-DECISIONS",
+        "probability": 0.98
+      }
+    ],
+    "weakTraces": [],
+    "cost": 5.28e-06,
+    "id": 2
+  }
+}

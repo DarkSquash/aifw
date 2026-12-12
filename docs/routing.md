@@ -29,7 +29,7 @@ O caminho é a complexidade e o nível juntos (`L2-SAFE`, `L3-CRITICAL` etc.). A
 - O nível CRITICAL pede o plano aprovado no chat, spec e ADR. A importância é avaliada e registrada, mas não muda o caminho. Perfil de revisão (ADR-0046): em L3 SAFE, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 
 - Com `--diff`, os fatos verificáveis do diff (autenticação, deploy, contratos, arquivos de controle) formam um piso: o risco final nunca fica abaixo dele.
-- Cada avaliação é gravada em `.aifw/assessments/shadow.jsonl`. Os outros recursos (`impasse`, `context`, `intake`, `traceability`, `decisions`) continuam em modo sombra: só registram.
+- Cada avaliação é gravada em `.aifw/assessments/shadow.jsonl`. Os outros recursos (`impasse`, `context`, `intake`, `traceability`) continuam em modo sombra: só registram.
 - Só o texto do pedido sai da máquina, nunca código ou diff. O comando exige:
   - `openrouter` em `spec.externalAllowlist`;
   - a chave em `OPENROUTER_API_KEY`;

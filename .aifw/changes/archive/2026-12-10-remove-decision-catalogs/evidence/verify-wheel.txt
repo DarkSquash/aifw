@@ -1,0 +1,7 @@
+{
+  "status": "pass",
+  "version": "0.5.0",
+  "nodeOnPath": false,
+  "isolatedPackage": "C:\\Users\\DarkSquash\\AppData\\Local\\Temp\\claude\\s\\987818994908\\scratchpad\\w2\\venv\\Lib\\site-packages\\aifw\\__init__.py",
+  "commands": 12
+}

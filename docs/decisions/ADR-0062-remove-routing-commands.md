@@ -1,4 +1,4 @@
-# ADR-0061: Remover os comandos de roteamento FAST/WORK/BRAIN
+# ADR-0062: Remover os comandos de roteamento FAST/WORK/BRAIN
 
 - Status: accepted
 - Date: 2026-12-10

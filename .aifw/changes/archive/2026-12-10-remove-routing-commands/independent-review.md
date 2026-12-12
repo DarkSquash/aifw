@@ -20,7 +20,7 @@ Rodada de correção. Escopo: o diff desde a revisão anterior (`evidence/indepe
 
 ## QA
 
-Escopo: `git diff HEAD` mais `git status` (base c3e10a1), contra proposal (Scope e Acceptance), design, delta `agent-autonomy`, `tasks.yaml`, `traceability.yaml` e ADR-0061. Perfil de revisão: completo; o adversário rodou nas duas rodadas. Eixos Standards e Spec: `principle-catalogs/engineering-principles.yaml` e lista de smells aplicados ao diff, sem `CODING_STANDARDS.md` nem `CONTRIBUTING.md` no repositório.
+Escopo: `git diff HEAD` mais `git status` (base c3e10a1), contra proposal (Scope e Acceptance), design, delta `agent-autonomy`, `tasks.yaml`, `traceability.yaml` e ADR-0062. Perfil de revisão: completo; o adversário rodou nas duas rodadas. Eixos Standards e Spec: `principle-catalogs/engineering-principles.yaml` e lista de smells aplicados ao diff, sem `CODING_STANDARDS.md` nem `CONTRIBUTING.md` no repositório.
 
 ### Critérios de aceitação
 
@@ -34,7 +34,7 @@ Escopo: `git diff HEAD` mais `git status` (base c3e10a1), contra proposal (Scope
 | `ruff check`, `ruff format --check` | Reexecutei: `All checks passed!`, `400 files already formatted` | ok |
 | `scripts/generate_cli_reference.py --check` | Não consegui reexecutar (o hook barra o comando ao revisor). `evidence/cli-reference-check.txt` está vazio (o `--check` não imprime em sucesso); a referência não cita `route` e a paridade de comandos (`commands.json`, `cli-parity.json`) passa na suíte | ressalva |
 | `aifw map check`, `resolve check`, `claude check` | Reexecutei: `current: true` (map e resolve), `status: pass` (claude) | ok |
-| `spec validate` e `spec analyze` sem erro; ADR-0061 ligado | Reexecutei: `pass: true`, `findings: []` nos dois. `traceability.yaml` liga `REQ-AUTONOMY-ROUTING` governedBy `ADR-0061`; `SCN-AUTONOMY-ROUTING` verifiedBy `TEST-REMOVE-ROUTING-COMMANDS` e `EVIDENCE-SCENARIO-TESTS`, ambos existentes | ok |
+| `spec validate` e `spec analyze` sem erro; ADR-0062 ligado | Reexecutei: `pass: true`, `findings: []` nos dois. `traceability.yaml` liga `REQ-AUTONOMY-ROUTING` governedBy `ADR-0062`; `SCN-AUTONOMY-ROUTING` verifiedBy `TEST-REMOVE-ROUTING-COMMANDS` e `EVIDENCE-SCENARIO-TESTS`, ambos existentes | ok |
 
 ### Itens do Scope
 
@@ -45,11 +45,11 @@ Escopo: `git diff HEAD` mais `git status` (base c3e10a1), contra proposal (Scope
 5. Política: `delegation.capability-ceiling` 1.0.0, `hard`, `overridable: false`; `routing-eval` e `routing.eval-before-automation` só restam em CHANGELOG, ADRs históricos, migrations e artefatos da própria mudança. `effective-policy.json` regenerado e `resolve check` atual.
 6. Spec: delta modifica `REQ-AUTONOMY-ROUTING` sem citar `route explain`.
 7. Testes e fixtures: acompanhados; sem testes órfãos.
-8. Texto e derivados: `docs/routing.md`, skill (template e cópia, `claude check` pass), README, HOW_TO_USE, docs, CHANGELOG, nota em `docs/migrations.md`, ADR-0061 e a referência gerada conferidos no diff. `evals/assessment/context-cases.yaml` (achado da rodada 1) corrigido, com `evidence/context-eval.txt` (`OK 20`) e listado em `tasks.yaml`.
+8. Texto e derivados: `docs/routing.md`, skill (template e cópia, `claude check` pass), README, HOW_TO_USE, docs, CHANGELOG, nota em `docs/migrations.md`, ADR-0062 e a referência gerada conferidos no diff. `evals/assessment/context-cases.yaml` (achado da rodada 1) corrigido, com `evidence/context-eval.txt` (`OK 20`) e listado em `tasks.yaml`.
 
 ### Standards
 
-- Remoção pura, sem abstração nova: sem Speculative Generality, Duplicated Code ou Shotgun Surgery. Nomes novos (`delegation.capability-ceiling`, `test_init_does_not_create_the_removed_routing_table`, `model-cascade`) são honestos. O comentário da regra diz o porquê (ADR-0061). Os testes novos são comportamentais e legíveis. Nada a apontar.
+- Remoção pura, sem abstração nova: sem Speculative Generality, Duplicated Code ou Shotgun Surgery. Nomes novos (`delegation.capability-ceiling`, `test_init_does_not_create_the_removed_routing_table`, `model-cascade`) são honestos. O comentário da regra diz o porquê (ADR-0062). Os testes novos são comportamentais e legíveis. Nada a apontar.
 
 ### Spec
 

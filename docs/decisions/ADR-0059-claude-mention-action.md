@@ -11,9 +11,9 @@ O card PRA-11 pediu integrar a `anthropics/claude-code-action` ao repositório. 
 
 ## Decisão
 
-1. Criar `.github/workflows/resolve-conflicts.yml`, disparado em `pull_request` (opened, synchronize, reopened) e em `push` na `main`.
+1. Criar `.github/workflows/resolve-conflicts.yml`, disparado em `pull_request` (opened, synchronize, reopened) e em `push` na `main`. A action não aceita o evento `push`, então o push na `main` só redespacha o workflow como `workflow_dispatch`, que também permite rodá-lo à mão.
 2. Merge, commit e push ficam com passos de shell. A action roda em modo automação (com `prompt`), só edita arquivos e tem apenas `Read,Edit,Grep,Glob`.
-3. O job `find` monta a matriz de PRs: o próprio PR no evento de PR, ou todos os PRs abertos contra a `main` no push. PRs de fork ficam de fora.
+3. O job `find` monta a matriz de PRs: o próprio PR no evento de PR, ou todos os PRs abertos contra a `main` no `workflow_dispatch` (vindo do push). PRs de fork ficam de fora.
 4. O job `resolve` roda por PR, com `concurrency` por número de PR. Ele faz `git merge --no-commit --no-ff origin/<base>`. Sem conflito, aborta o merge e termina sem chamar a API.
 5. Com conflito, a action resolve os arquivos listados. Um passo de shell confere que não restam marcadores (`<<<<<<<`, `=======`, `>>>>>>>`) nem arquivos não resolvidos; se restarem, falha sem enviar nada. Depois faz o commit do merge e o push.
 6. O push usa `steps.claude.outputs.github_token` (token do app do Claude), porque pushes com o `GITHUB_TOKEN` não disparam outros workflows e o CI não rodaria de novo.

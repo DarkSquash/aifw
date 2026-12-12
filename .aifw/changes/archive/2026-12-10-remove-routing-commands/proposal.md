@@ -15,7 +15,7 @@ No Claude Code quem escolhe o modelo é o avaliador de tarefas (cascata do ADR-0
 5. Política: a regra `routing.eval-before-automation` de `policies/core.yaml` exigia `aifw route eval`. Vira `delegation.capability-ceiling`, só com a metade que continua valendo ("agentes delegados nunca passam das capacidades do pai"), e `.aifw/effective-policy.json` / `framework.lock.yaml` são regenerados por `aifw resolve build`.
 6. Spec aceita: `REQ-AUTONOMY-ROUTING` (agent-autonomy) deixa de citar `aifw route explain`; passa a dizer que a classe vem do avaliador e que `aifw route` não existe.
 7. Testes e fixtures: os de `route_task`, `routing_state`, `load_routing`, `route eval` e `route explain` saem; `commands.json`, `cli-parity.json`, a chave `routing` de `legacy-parity.json` e a linha do `scripts/verify_wheel.py` acompanham.
-8. Texto e derivados: `docs/routing.md` (perde as seções FAST/WORK/BRAIN e Ativação, vira "Roteamento por complexidade e risco"), skill `aifw-workflow` (template e cópia regenerada), README, HOW_TO_USE, `docs/cli.md`, `docs/claude-code.md`, `docs/agent-conformance.md`, `docs/architecture.md`, `docs/tooling-and-mcps.md`, `docs/migrations.md` (nota), CHANGELOG, ADR-0061, `docs/cli-reference.generated.md` e `PROJECT_MAP.md` regenerados.
+8. Texto e derivados: `docs/routing.md` (perde as seções FAST/WORK/BRAIN e Ativação, vira "Roteamento por complexidade e risco"), skill `aifw-workflow` (template e cópia regenerada), README, HOW_TO_USE, `docs/cli.md`, `docs/claude-code.md`, `docs/agent-conformance.md`, `docs/architecture.md`, `docs/tooling-and-mcps.md`, `docs/migrations.md` (nota), CHANGELOG, ADR-0062, `docs/cli-reference.generated.md` e `PROJECT_MAP.md` regenerados.
 
 ## Non-goals
 
@@ -31,4 +31,4 @@ No Claude Code quem escolhe o modelo é o avaliador de tarefas (cascata do ADR-0
 - `change classify` e `change assess --diff` continuam iguais (testes de `classify_change`, `derive_signals` e paridade de classificação passam).
 - `test_agent_autonomy` prova que `aifw route explain` não existe.
 - Suíte completa, `ruff check`, `ruff format --check`, `scripts/generate_cli_reference.py --check`, `aifw map check`, `aifw resolve check`, `aifw claude check` passam.
-- `aifw spec validate` e `spec analyze` sem erro; ADR-0061 ligado em `traceability.yaml`.
+- `aifw spec validate` e `spec analyze` sem erro; ADR-0062 ligado em `traceability.yaml`.

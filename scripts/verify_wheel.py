@@ -42,8 +42,6 @@ def verify():
         run("map", "check", "--json")
         run("resolve", "build", "--json")
         run("resolve", "check", "--json")
-        run("principle", "list", "--json")
-        run("decision", "list", "--json")
         run("intake", "status", "--json", expected=2)
         project = Path(directory)
         (project / "docs").mkdir(exist_ok=True)
