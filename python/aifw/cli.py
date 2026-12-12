@@ -11,26 +11,14 @@ from .assessment import PATHS
 from .common import (
     FEATURES,
     AifwError,
-    assets,
     json_text,
     now,
     parse_yaml,
     project_path,
     require,
-    write_json,
 )
 
 LEVELS = ["L0", "L1", "L2", "L3"]
-OPERATIONS = [
-    "single-read",
-    "discovery",
-    "documentation",
-    "implementation",
-    "review",
-    "research",
-    "architecture-decision",
-    "incident-response",
-]
 SIGNALS = [
     "read-only",
     "docs-only",
@@ -195,16 +183,6 @@ def create_parser():
     option(leaf, "--path", choices=PATHS)
     option(leaf, "--note")
     option(leaf, "--by", required=True)
-    leaf = command("route explain", "explain deterministic cognitive routing")
-    option(leaf, "--impact", required=True, choices=LEVELS)
-    option(leaf, "--operation", required=True, choices=OPERATIONS)
-    option(leaf, "--uncertainty", required=True, choices=["low", "medium", "high"])
-    option(leaf, "--failed-attempts", default="0")
-    option(leaf, "--cross-domain", action="store_true")
-    command("route status", "show persisted routing state")
-    leaf = command("route eval", "evaluate routing against reviewable cases")
-    option(leaf, "--cases")
-    option(leaf, "--output")
     leaf = command("secrets scan", "find secrets in project files; reports locations, never values")
     option(leaf, "--history", action="store_true")
     command("template list", "list document templates")
@@ -477,31 +455,6 @@ def execute(args, root):
         derived = routing.derive_signals(root, args.base)
         signals.update({k: True for k in derived["signals"]})
         return dict(routing.classify_change(signals), derived=derived), 0
-    if action == "route explain":
-        try:
-            failures = int(args.failed_attempts)
-        except ValueError as error:
-            raise AifwError("MANIFEST_INVALID", "failed-attempts must be an integer.") from error
-        require(failures >= 0, "failed-attempts must not be negative.")
-        aliases, enabled = routing.routing_state(root)
-        return routing.route_task(
-            dict(
-                impact=args.impact,
-                operation=args.operation,
-                uncertainty=args.uncertainty,
-                failedAttempts=failures,
-                crossDomain=args.cross_domain,
-            ),
-            aliases,
-            enabled,
-        ), 0
-    if action == "route status":
-        return routing.load_routing(root), 0
-    if action == "route eval":
-        value = routing.evaluate_routing_cases(args.cases or assets() / "evals/routing/cases.yaml")
-        if args.output:
-            write_json(args.output, value)
-        return value, 2 if value["failures"] else 0  # a check of the rules; routing is always on (ADR-0037)
     if action == "secrets scan":
         from .secrets import scan
 

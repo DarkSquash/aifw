@@ -58,8 +58,7 @@ Conhecimento estreito deve ficar em stack profile opcional ou skill acionada pel
 | Extensão | Decisão |
 | --- | --- |
 | skills do Claude Code | `aifw` opera o CLI; `grilling` conduz o intake; `code-review` revisa princípios (ADR-0013) |
-| subagentes do Claude Code | usar para delegar com o modelo da rota recomendada; nunca rebaixar L3/BRAIN |
-| model router | `route explain` indica a rota; sempre ligado, tabela trocada só com a suíte de roteamento passando (ADR-0037) |
+| subagentes do Claude Code | usar para delegar pelo nome do papel, com o modelo da definição; nunca rebaixar L3 |
 
 ## Segurança operacional
 

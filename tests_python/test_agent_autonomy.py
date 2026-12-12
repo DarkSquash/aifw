@@ -516,7 +516,13 @@ def test_a_graphql_mutation_still_asks(tmp_path):
 
 @pytest.mark.parametrize(
     "args",
-    [["route", "activate", "--report", "r", "--by", "human:me", "--record", "r"], ["assess", "judge"]],
+    [
+        ["route", "activate", "--report", "r", "--by", "human:me", "--record", "r"],
+        ["route", "explain", "--impact", "L1", "--operation", "review", "--uncertainty", "low"],
+        ["route", "status"],
+        ["route", "eval"],
+        ["assess", "judge"],
+    ],
 )
 def test_removed_commands_are_gone(args):
     with pytest.raises(AifwError):

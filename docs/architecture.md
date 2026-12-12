@@ -34,8 +34,7 @@ Humano + Project Charter + ADRs + contratos
 | Gates | comandos, auditorias e evidência | `.aifw/gates.yaml` |
 | Impasse | tentativas, estados e escalada | Impasse Case |
 | Permissions | efeitos externos e capability ceiling | `.aifw/permissions.yaml` |
-| Routing | recomendação/ativação FAST–WORK–BRAIN | `.aifw/routing.yaml` |
-| Conformance | roteamento e avaliador de tarefas | `evals/` (roteamento e avaliador) |
+| Conformance | avaliador de tarefas | `evals/` (avaliador) |
 | Adapters | tradução para o host do agente | `templates/claude/` |
 
 ## Fronteiras

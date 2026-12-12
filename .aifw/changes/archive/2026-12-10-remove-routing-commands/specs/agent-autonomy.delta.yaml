@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-routing-commands
+capability: agent-autonomy
+title: Autonomia do agente
+purpose: Deixar o agente trabalhar sem pedir confirmação no que fica registrado e é reversível, e manter a decisão humana só onde o efeito sai do projeto ou não volta atrás.
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-ROUTING
+    strength: MUST
+    statement: A escolha do modelo deve vir do avaliador de tarefas e da cascata de subagentes, sempre ligada, sem comando de ativação nem tabela de roteamento própria, e a escolha do modelo de um subagente local não deve pedir confirmação.
+    scenarios:
+    - id: SCN-AUTONOMY-ROUTING
+      given:
+      - Um projeto novo, ou uma mudança L3 ativa.
+      when:
+      - O agente delega a um subagente haiku, ou alguém tenta aifw route explain, aifw route eval, aifw route activate ou aifw assess judge.
+      then:
+      - A delegação roda sem confirmação, os comandos removidos não existem e o projeto novo não ganha .aifw/routing.yaml.
+  removed: []

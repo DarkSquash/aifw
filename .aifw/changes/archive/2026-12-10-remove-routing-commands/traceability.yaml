@@ -1,0 +1,69 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: remove-routing-commands
+artifacts:
+- id: DESIGN-REMOVE-ROUTING-COMMANDS
+  type: design
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/design.md
+  status: passed
+- id: ADR-0062
+  type: adr
+  path: docs/decisions/ADR-0062-remove-routing-commands.md
+  status: passed
+- id: TEST-REMOVE-ROUTING-COMMANDS
+  type: test
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/tests.txt
+  status: passed
+- id: EVIDENCE-RUFF-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/ruff-check.txt
+  status: passed
+- id: EVIDENCE-RUFF-FORMAT
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/ruff-format.txt
+  status: passed
+- id: EVIDENCE-CLI-REFERENCE-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/cli-reference-check.txt
+  status: passed
+- id: EVIDENCE-MAP-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/map-check.txt
+  status: passed
+- id: EVIDENCE-RESOLVE-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/resolve-check.txt
+  status: passed
+- id: EVIDENCE-CLAUDE-CHECK
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/claude-check.txt
+  status: passed
+- id: EVIDENCE-REMOVED-COMMANDS
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/removed-commands.txt
+  status: passed
+- id: EVIDENCE-ACCEPTANCE-GREP
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/acceptance-grep.txt
+  status: passed
+
+- id: EVIDENCE-SCENARIO-TESTS
+  type: evidence
+  path: .aifw/changes/archive/2026-12-10-remove-routing-commands/evidence/scenario-tests.txt
+  status: passed
+links:
+- from: SCN-AUTONOMY-ROUTING
+  relation: verifiedBy
+  to: TEST-REMOVE-ROUTING-COMMANDS
+- from: SCN-AUTONOMY-ROUTING
+  relation: verifiedBy
+  to: EVIDENCE-SCENARIO-TESTS
+- from: REQ-AUTONOMY-ROUTING
+  relation: designedBy
+  to: DESIGN-REMOVE-ROUTING-COMMANDS
+- from: REQ-AUTONOMY-ROUTING
+  relation: governedBy
+  to: ADR-0062
+- from: REQ-AUTONOMY-ROUTING
+  relation: provedBy
+  to: TASK-CLI-ROUTING
