@@ -26,7 +26,6 @@ Humano + Project Charter + ADRs + contratos
 | Config | versão, projeto, ambientes, profiles, dados, allowlist | `aifw.yaml` |
 | Intake | decisões humanas e unknowns | `.aifw/charter.yaml` |
 | Resolution | autoridade, conflitos, lock e effective policy | `policies/`, `profiles/`, project rules |
-| Decision Engine | comparação contextual, incerteza, aprovação e ADR | `decision-catalogs/`, profiles, `.aifw/decisions/` |
 | Lifecycle | L0–L3, artefatos e aprovação | Change Case |
 | Spec Lifecycle | current specs, deltas, tarefas, trace e archive atômico | `.aifw/specs/`, `.aifw/changes/` |
 | Traceability | grafo requisito–tarefa–cenário–teste/evidência | `traceability.yaml` |
@@ -56,4 +55,4 @@ No ciclo de specs, `sync` calcula a próxima verdade sem escrever. `archive` val
 
 ## Extensibilidade
 
-Um novo stack profile declara capabilities, requisitos, conflitos, regras e catálogos próprios. O motor de decisões continua global: profiles só acrescentam alternativas específicas da stack. Um novo agent adapter implementa `AgentAdapter`. Nenhum deles modifica a Constitution silenciosamente.
+Um novo stack profile declara capabilities, requisitos, conflitos e regras próprias. Um novo agent adapter implementa `AgentAdapter`. Nenhum deles modifica a Constitution silenciosamente.

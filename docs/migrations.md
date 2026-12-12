@@ -102,6 +102,19 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
 8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
 9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.
 
+## v0.5.0 → próxima versão
+
+Esta versão remove os catálogos de decisão e de princípios (ADR-0061). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Pare de usar `aifw decision list`, `aifw decision recommend`, `aifw decision approve` e `aifw principle list`. O argparse recusa os comandos. Uma decisão nova vira uma ADR em `docs/decisions/`.
+2. `.aifw/decisions/` e `.aifw/decision-cases/` continuam no lugar. O hook segue protegendo os registros já aprovados em `.aifw/decisions/`.
+3. A chave `decisions` em `spec.assessment.features` do `aifw.yaml` é ignorada e pode ser apagada. O arquivo `.aifw/assessments/decisions.jsonl`, se existir, fica sem leitor.
+4. `aifw assess verdict --feature decisions` passa a recusar o valor.
+5. As pastas `decision-catalogs/` e `principle-catalogs/` e os schemas `decision-catalog`, `principle-catalog`, `decision-record` e `decision-case` saem do pacote. Um profile com `decisions/` próprio fica sem leitor.
+6. Rode `aifw claude enable` para atualizar a skill e o subagente `aifw-qa`: o eixo Standards usa os padrões documentados do repositório e a lista de smells da skill `code-review`.
+
+Nenhum arquivo é reescrito automaticamente.
+
 ## Perfis flutter-mobile e web-ts removidos
 
 Perfis `flutter-mobile` e `web-ts` removidos (ADR-0060): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.

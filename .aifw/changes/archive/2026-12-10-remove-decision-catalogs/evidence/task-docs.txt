@@ -1,0 +1,47 @@
+.aifw/catalog.yaml:14:  source: principle-catalogs/
+.aifw/catalog.yaml:16:  source: decision-catalogs/
+.aifw/catalog.yaml:39:- topic: Decision docs/decisions/ADR-0005-global-decision-catalogs.md
+.aifw/catalog.yaml:40:  source: docs/decisions/ADR-0005-global-decision-catalogs.md
+.aifw/catalog.yaml:168:  source: python/aifw/catalogs.py
+.aifw/catalog.yaml:174:    target: resource:decision-catalogs
+.aifw/catalog.yaml:180:  source: python/aifw/catalogs.py
+.aifw/catalog.yaml:186:    target: resource:principle-catalogs
+.aifw/catalog.yaml:297:- id: decision:docs-decisions-adr-0005-global-decision-catalogs-md
+.aifw/catalog.yaml:299:  name: docs/decisions/ADR-0005-global-decision-catalogs.md
+.aifw/catalog.yaml:300:  description: Discovered architecture decision reference at docs/decisions/ADR-0005-global-decision-catalogs.md.
+.aifw/catalog.yaml:302:  source: docs/decisions/ADR-0005-global-decision-catalogs.md
+.aifw/catalog.yaml:497:- id: resource:decision-catalogs
+.aifw/catalog.yaml:502:  source: decision-catalogs/
+.aifw/catalog.yaml:560:- id: resource:principle-catalogs
+.aifw/catalog.yaml:565:  source: principle-catalogs/
+MANIFEST.in:5:recursive-include decision-catalogs *
+MANIFEST.in:6:recursive-include principle-catalogs *
+PROJECT_MAP.md:25:| Catálogo de princípios de engenharia | principle-catalogs/ |
+PROJECT_MAP.md:26:| Catálogos de decisão | decision-catalogs/ |
+PROJECT_MAP.md:38:| Decision docs/decisions/ADR-0005-global-decision-catalogs.md | docs/decisions/ADR-0005-global-decision-catalogs.md |
+PROJECT_MAP.md:65:| component:decision-engine | Component | Architecture decision engine | framework:core | public | manual | confirmed | not-recorded | python/aifw/catalogs.py | Classifica alternativas, expõe incerteza e exige aprovação humana com ADR antes de registrar uma escolha. |
+PROJECT_MAP.md:66:| component:principle-review | Component | Engineering principle catalog | framework:quality | public | manual | confirmed | not-recorded | python/aifw/catalogs.py | Publica os princípios versionados; a revisão do diff é feita pela skill code-review (ADR-0013). |
+PROJECT_MAP.md:76:| decision:docs-decisions-adr-0005-global-decision-catalogs-md | Decision | docs/decisions/ADR-0005-global-decision-catalogs.md | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | docs/decisions/ADR-0005-global-decision-catalogs.md | Discovered architecture decision reference at docs/decisions/ADR-0005-global-decision-catalogs.md. |
+PROJECT_MAP.md:92:| resource:decision-catalogs | Resource | Global decision catalogs | framework:architecture | public | manual | confirmed | not-recorded | decision-catalogs/ | Alternativas arquiteturais comparáveis por sinais explícitos, com conflitos, trade-offs e fontes. |
+PROJECT_MAP.md:98:| resource:principle-catalogs | Resource | Engineering principle catalogs | framework:quality | public | manual | confirmed | not-recorded | principle-catalogs/ | Clean Code, SOLID e princípios fundamentais aplicados por sinais, perguntas, evidências, exceções e riscos de mau uso. |
+PROJECT_MAP.md:121:| component:decision-engine | consumes | resource:decision-catalogs |
+PROJECT_MAP.md:123:| component:principle-review | consumes | resource:principle-catalogs |
+PROJECT_MAP.md:135:| decision:docs-decisions-adr-0005-global-decision-catalogs-md | partOf | system:aifw |
+PROJECT_MAP.md:154:| resource:decision-catalogs | partOf | system:aifw |
+PROJECT_MAP.md:160:| resource:principle-catalogs | partOf | system:aifw |
+docs/cli-reference.generated.md:358:## `aifw decision list`
+docs/cli-reference.generated.md:361:usage: aifw decision list [-h] [--json] [--category CATEGORY]
+docs/cli-reference.generated.md:371:## `aifw decision recommend`
+docs/cli-reference.generated.md:374:usage: aifw decision recommend [-h] [--json] --category CATEGORY
+docs/cli-reference.generated.md:376:                               [--write] [--suggest-signals]
+docs/cli-reference.generated.md:388:  --suggest-signals    suggest signals
+docs/cli-reference.generated.md:392:## `aifw decision approve`
+docs/cli-reference.generated.md:395:usage: aifw decision approve [-h] [--json] --by BY [--at AT]
+docs/cli-reference.generated.md:410:## `aifw principle list`
+docs/cli-reference.generated.md:413:usage: aifw principle list [-h] [--json]
+docs/cli-reference.generated.md:800:persist the human decision approving the proposed change
+evals/assessment/context-cases.yaml:36:    expected: [docs/decision-catalogs.md, docs/decisions/ADR-0005-global-decision-catalogs.md]
+python/aifw/cli.py:248:    leaf = command("impasse decide", "persist the human decision approving the proposed change")
+setup.py:13:    "decision-catalogs",
+setup.py:14:    "principle-catalogs",
+tests_python/test_assessment_decisions.py:63:    suggested, _ = execute(create_parser().parse_args([*args, "--suggest-signals"]), project)

@@ -42,8 +42,6 @@ def verify():
         run("map", "check", "--json")
         run("resolve", "build", "--json")
         run("resolve", "check", "--json")
-        run("principle", "list", "--json")
-        run("decision", "list", "--json")
         run("intake", "status", "--json", expected=2)
         assert json.loads(run("route", "eval", "--json"))["passed"] == 32
         project = Path(directory)

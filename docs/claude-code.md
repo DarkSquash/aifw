@@ -113,7 +113,7 @@ Mudanças L2 e L3 são aprovadas no chat (ADR-0037, ADR-0044). O agente apresent
 
 O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que já pedem confirmação por conta própria.
 
-Os outros comandos de aprovação (`intake approve`, `adopt approve`, `decision approve`, `spec approve`, `impasse decide`) só funcionam no terminal da pessoa que aprova:
+Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`) só funcionam no terminal da pessoa que aprova:
 
 - o CLI recusa quando roda no shell do agente: sem janela de console no Windows, sem `/dev/tty` nos outros sistemas, ou com `CLAUDECODE=1`;
 - antes de gravar, pede que a pessoa digite o id do projeto.
@@ -135,7 +135,7 @@ Se o `aifw-hook` não estiver instalado, o hook de antes de cada ação bloqueia
 A skill `aifw-workflow` delega duas etapas a skills do host ([ADR-0013](decisions/ADR-0013-skill-delegation.md)):
 
 - `grilling` (ou `grill-me`) conduz a entrevista do intake;
-- `code-review` revisa o diff, usando `principle-catalogs/` como fonte de padrões.
+- `code-review` revisa o diff, contra os padrões documentados do repositório e a lista de smells da skill.
 
 Sem essas skills instaladas, o agente segue o mesmo método manualmente.
 

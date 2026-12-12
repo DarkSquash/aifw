@@ -16,6 +16,12 @@
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
 - `aifw audit` (ADR-0058): `aifw map check` e `aifw adopt analyze --json` entregam o mesmo, e nenhum hook, skill, template ou CI o chamava. A nota de migração em `docs/migrations.md` indica os substitutos.
 - `aifw instructions build/check`, o gate embutido `instructions-integrity`, o módulo `instructions.py`, o template de instruções do projeto, o requisito `REQ-CONTEXT-INSTRUCTIONS`, a entidade `component:agent-instructions` do catálogo e o parágrafo da skill (ADR-0058): nenhum projeto usava. Um `.aifw/gates.yaml` com `instructions-integrity` deve remover o gate; os blocos `<!-- aifw:instructions -->` já gerados viram texto comum e podem ser apagados à mão. `doctor`, `validate` e `claude projects` ficam.
+- Remoção dos catálogos de decisão e de princípios (ADR-0061; substitui ADR-0005, ADR-0007 e ADR-0029 e altera ADR-0013):
+  - CLI: `aifw decision list`, `aifw decision recommend`, `aifw decision approve` e `aifw principle list`, sem substituto; o argparse recusa o comando. Uma decisão nova vira uma ADR.
+  - Módulo `catalogs.py`, pastas `decision-catalogs/` e `principle-catalogs/`, schemas `decision-catalog`, `principle-catalog`, `decision-record` e `decision-case`, `docs/decision-catalogs.md` e `docs/engineering-principles.md`.
+  - Avaliação `decisions` do modo sombra: `assess verdict` recusa `--feature decisions`; a chave `decisions` em `spec.assessment.features` é ignorada e pode ser removida.
+  - `.aifw/decisions/` e `.aifw/decision-cases/` não são apagados, e o hook continua protegendo os registros já aprovados.
+  - A skill `aifw-workflow` e o `aifw-qa` deixam de citar os catálogos; o eixo Standards usa os padrões documentados do repositório e a lista de smells da skill `code-review`.
 
 ### Alterado
 

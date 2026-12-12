@@ -16,10 +16,6 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `intake approve` | persiste aprovação e atualiza propósito/mapa |
 | `resolve build/check` | compila/verifica effective policy e profile lock |
 | `map build/check` | compila/verifica PROJECT_MAP |
-| `decision list` | mostra categorias, perguntas e alternativas globais + profiles ativos |
-| `decision recommend` | pontua alternativas, expõe conflitos/dúvidas e opcionalmente persiste o caso |
-| `decision approve` | exige humano + ADR e registra a escolha arquitetural aceita |
-| `principle list` | mostra Clean Code, SOLID e princípios fundamentais com contexto e salvaguardas |
 | `change classify` | explica L0–L3, artefatos e rota sugerida |
 | `validate` | roda gates do nível informado |
 | `route explain/status/eval` | indica a rota, avalia casos e mostra o estado; o roteamento fica sempre ligado |
@@ -55,7 +51,6 @@ aifw init --id api --name "API" --python
 - gate commands são arrays executados sem shell;
 - working directory não pode escapar da raiz;
 - routing activation exige relatório e registro humano;
-- decisões arquiteturais exigem caso íntegro, identidade `human:*` e ADR dentro do projeto;
 - caminhos e políticas permanecem explícitos;
 - a CLI não envia dados a serviços externos por conta própria.
 

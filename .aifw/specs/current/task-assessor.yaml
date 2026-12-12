@@ -57,6 +57,19 @@ requirements:
     - aifw claude enable roda de novo.
     then:
     - O hook de pedidos deixa de ser async, o hook do juiz sai, e aifw claude check só acusa diferença antes disso.
+- id: REQ-ASSESSOR-LEGACY-DECISIONS
+  strength: MUST
+  statement: Um aifw.yaml que ainda lista decisions em spec.assessment.features deve continuar válido e carregando sem erro, e a entrada não deve ligar nenhuma avaliação nem lembrete; os comandos assess que recebem uma feature devem recusar decisions.
+  scenarios:
+  - id: SCN-ASSESSOR-LEGACY-DECISIONS
+    given:
+    - Um projeto com AIFW cujo aifw.yaml lista tasks e decisions em spec.assessment.features.
+    when:
+    - O manifesto é validado, a configuração do avaliador é carregada e os lembretes de início de sessão são montados.
+    - A pessoa roda assess verdict com --feature decisions.
+    then:
+    - A validação e o carregamento passam sem erro, e nenhum lembrete cita decisions.
+    - Os dois comandos recusam o valor decisions.
 - id: REQ-ASSESSOR-PATH
   strength: MUST
   statement: Com o recurso tasks ligado, cada pedido da pessoa deve chegar ao agente com o caminho de execução, sem ativação, e uma falha do serviço não deve bloquear o pedido.
