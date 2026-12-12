@@ -17,3 +17,6 @@ build/
 
 # AIFW local files (not versioned)
 graphify-out/
+# Geradas por `aifw claude enable` (PRA-14); versionar faz o rodapé aifw-sha256 conflitar em todo PR.
+.claude/agents/aifw-*.md
+.claude/skills/aifw-workflow/
