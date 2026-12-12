@@ -42,7 +42,7 @@ A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). A
 
 ## Avaliações técnicas do agente
 
-O intake também acompanha tarefas que pertencem ao agente, sem transformá-las em perguntas para o usuário. Em `projectType: existing`, `brownfield-mapping` é obrigatório: discovery factual, aplicação como candidatos e confirmação humana entram no mesmo `intake status`. A revisão de princípios não faz parte do intake; ela acontece sobre o código, pela skill `code-review` (consulte [Princípios de engenharia](engineering-principles.md)).
+O intake também acompanha tarefas que pertencem ao agente, sem transformá-las em perguntas para o usuário. Em `projectType: existing`, `brownfield-mapping` é obrigatório: discovery factual, aplicação como candidatos e confirmação humana entram no mesmo `intake status`. A revisão de princípios não faz parte do intake; ela acontece sobre o código, pela skill `code-review`, contra os padrões documentados do repositório.
 
 `aifw intake status` separa dois conceitos:
 

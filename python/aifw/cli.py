@@ -11,26 +11,14 @@ from .assessment import PATHS
 from .common import (
     FEATURES,
     AifwError,
-    assets,
     json_text,
     now,
     parse_yaml,
     project_path,
     require,
-    write_json,
 )
 
 LEVELS = ["L0", "L1", "L2", "L3"]
-OPERATIONS = [
-    "single-read",
-    "discovery",
-    "documentation",
-    "implementation",
-    "review",
-    "research",
-    "architecture-decision",
-    "incident-response",
-]
 SIGNALS = [
     "read-only",
     "docs-only",
@@ -147,21 +135,6 @@ def create_parser():
             option(leaf, "--record", required=True)
         if name == "archive":
             dated(leaf)
-    leaf = command("decision list", "list decision categories and alternatives")
-    option(leaf, "--category")
-    leaf = command("decision recommend", "rank alternatives from explicit signals")
-    option(leaf, "--category", required=True)
-    option(leaf, "--signals", default="")
-    option(leaf, "--selected", default="")
-    option(leaf, "--write", action="store_true")
-    option(leaf, "--suggest-signals", action="store_true")
-    option(leaf, "--context", default="")
-    leaf = command("decision approve", "approve an eligible decision with an ADR")
-    approval(leaf)
-    for flag in ("--category", "--option", "--adr"):
-        option(leaf, flag, required=True)
-    leaf = command("principle list", "list engineering principles")
-    option(leaf, "--family", choices=["clean-code", "solid", "foundational"])
     for name in ("build", "check"):
         option(
             command("resolve " + name, "resolve authority layers and verify the pinned policy"), "--personal"
@@ -210,16 +183,6 @@ def create_parser():
     option(leaf, "--path", choices=PATHS)
     option(leaf, "--note")
     option(leaf, "--by", required=True)
-    leaf = command("route explain", "explain deterministic cognitive routing")
-    option(leaf, "--impact", required=True, choices=LEVELS)
-    option(leaf, "--operation", required=True, choices=OPERATIONS)
-    option(leaf, "--uncertainty", required=True, choices=["low", "medium", "high"])
-    option(leaf, "--failed-attempts", default="0")
-    option(leaf, "--cross-domain", action="store_true")
-    command("route status", "show persisted routing state")
-    leaf = command("route eval", "evaluate routing against reviewable cases")
-    option(leaf, "--cases")
-    option(leaf, "--output")
     leaf = command("secrets scan", "find secrets in project files; reports locations, never values")
     option(leaf, "--history", action="store_true")
     command("template list", "list document templates")
@@ -283,7 +246,6 @@ def comma_list(value):
 APPROVALS = {
     "intake approve",
     "adopt approve",
-    "decision approve",
     "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
     "impasse decide",
     "assess verdict",
@@ -317,7 +279,7 @@ def confirm_human(by, project):
 
 
 def execute(args, root):
-    from . import brownfield, catalogs, gates, intake, policy, routing, specs, workspace
+    from . import brownfield, gates, intake, policy, routing, specs, workspace
 
     action = args.action
     at = getattr(args, "at", None) or now()
@@ -452,45 +414,6 @@ def execute(args, root):
         return specs.request_approval(root, args.id, at), 0
     if action == "spec archive":
         return dict(status="archived", **specs.archive_change(root, args.id, at)), 0
-    if action == "decision list":
-        values = []
-        for catalog in catalogs.load_decision_catalogs(root):
-            if args.category and catalog["metadata"]["category"] != args.category:
-                continue
-            values.append(
-                dict(
-                    **{k: catalog["metadata"][k] for k in ("id", "category", "scope", "impact")},
-                    title=catalog["spec"]["title"],
-                    drivers=catalog["spec"]["drivers"],
-                    options=[
-                        {k: option[k] for k in ("id", "name", "status", "maturity", "summary")}
-                        for option in catalog["spec"]["options"]
-                    ],
-                )
-            )
-        return values, 0
-    if action == "decision recommend":
-        value = catalogs.recommend_workspace(
-            root, args.category, comma_list(args.signals), comma_list(args.selected), args.write
-        )
-        if args.suggest_signals:
-            from .assessment import suggest_signals
-
-            try:  # suggestions only: the ranking above uses the signals the person passed
-                value = dict(value, assessment=suggest_signals(root, args.category, args.context))
-            except AifwError as error:
-                value = dict(value, assessment=dict(status="unavailable", reason=str(error), recorded=False))
-        return value, 0
-    if action == "decision approve":
-        value = catalogs.approve_decision(root, args.category, args.option, args.by, at, args.adr)
-        return dict(status=value["status"], record=value), 0
-    if action == "principle list":
-        return [
-            p
-            for c in catalogs.load_principles()
-            for p in c["spec"]["principles"]
-            if not args.family or p["family"] == args.family
-        ], 0
     if action in {"resolve build", "resolve check"}:
         value = policy.resolve_workspace(root, action.endswith("build"), args.personal)
         result = dict(
@@ -532,31 +455,6 @@ def execute(args, root):
         derived = routing.derive_signals(root, args.base)
         signals.update({k: True for k in derived["signals"]})
         return dict(routing.classify_change(signals), derived=derived), 0
-    if action == "route explain":
-        try:
-            failures = int(args.failed_attempts)
-        except ValueError as error:
-            raise AifwError("MANIFEST_INVALID", "failed-attempts must be an integer.") from error
-        require(failures >= 0, "failed-attempts must not be negative.")
-        aliases, enabled = routing.routing_state(root)
-        return routing.route_task(
-            dict(
-                impact=args.impact,
-                operation=args.operation,
-                uncertainty=args.uncertainty,
-                failedAttempts=failures,
-                crossDomain=args.cross_domain,
-            ),
-            aliases,
-            enabled,
-        ), 0
-    if action == "route status":
-        return routing.load_routing(root), 0
-    if action == "route eval":
-        value = routing.evaluate_routing_cases(args.cases or assets() / "evals/routing/cases.yaml")
-        if args.output:
-            write_json(args.output, value)
-        return value, 2 if value["failures"] else 0  # a check of the rules; routing is always on (ADR-0037)
     if action == "secrets scan":
         from .secrets import scan
 

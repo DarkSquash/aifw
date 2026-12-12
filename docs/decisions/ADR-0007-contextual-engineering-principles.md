@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito em 2026-08-23 por `human:owner`. Itens 3 e 4 da decisão substituídos pelo [ADR-0013](ADR-0013-skill-delegation.md).
+Aceito em 2026-08-23 por `human:owner`. Itens 3 e 4 da decisão substituídos pelo [ADR-0013](ADR-0013-skill-delegation.md). Substituído pelo [ADR-0061](ADR-0061-remove-decision-catalogs.md).
 
 ## Contexto
 

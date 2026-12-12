@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-from aifw import brownfield, catalogs, gates, intake, policy, routing, workspace
-from aifw.common import AifwError, API, assets, digest, parse_yaml, read_yaml, write_yaml
+from aifw import brownfield, gates, intake, policy, workspace
+from aifw.common import AifwError, API, digest, parse_yaml, read_yaml, write_yaml
 
 AT = "2026-09-06T03:00:00.000Z"
 
@@ -54,21 +54,6 @@ def test_existing_project_adoption_and_drift(tmp_path):
     assert brownfield.assess_adoption(tmp_path)["status"] != "current"
 
 
-def test_decision_approval(tmp_path):
-    init(tmp_path)
-    decision = catalogs.recommend_workspace(
-        tmp_path, "application-architecture", ["domain:complex", "integrations:many"], write=True
-    )
-    option = next(r["optionId"] for r in decision["rankings"] if r["eligible"])
-    (tmp_path / "adr.md").write_text("# Fixture architecture approval")
-    with pytest.raises(AifwError):
-        catalogs.approve_decision(tmp_path, "application-architecture", option, "agent:test", AT, "adr.md")
-    accepted = catalogs.approve_decision(
-        tmp_path, "application-architecture", option, "human:test", AT, "adr.md"
-    )
-    assert accepted["status"] == "accepted"
-
-
 def test_complete_charter_approval(tmp_path):
     init(tmp_path)
     with pytest.raises(AifwError):
@@ -96,12 +81,9 @@ def test_complete_charter_approval(tmp_path):
     assert intake.assess_intake(tmp_path)["complete"]
 
 
-def test_new_projects_route_automatically_and_the_eval_stays_a_check(tmp_path):
+def test_init_does_not_create_the_removed_routing_table(tmp_path):
     init(tmp_path)
-    policy = routing.load_routing(tmp_path)
-    assert policy["enabled"] and policy["mode"] == "automatic" and "activation" not in policy  # ADR-0037
-    report = routing.evaluate_routing_cases(assets() / "evals/routing/cases.yaml")
-    assert report["passRate"] == 1 and report["criticalFailures"] == 0
+    assert not (tmp_path / ".aifw/routing.yaml").exists()
 
 
 def test_context_redacts_secrets():

@@ -25,22 +25,20 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - manifesto com versão do framework fixada por projeto;
 - hierarquia executável de Constitution/core, preferências pessoais, capability profiles, stack profiles e regras do projeto;
 - lock determinístico de perfis e effective policy compilada;
-- classificação de impacto L0–L3 separada da complexidade FAST/WORK/BRAIN;
+- classificação de impacto L0–L3 separada da complexidade da tarefa;
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
 - contexto por tarefa com dependências, checagem de referências e snapshots documentais;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
 - ciclo executável de capability specs, deltas, tarefas, evidências e archive atômico;
 - analisador de rastreabilidade requisito → cenário → tarefa → teste/gate;
 - adoção brownfield em duas fases, com discovery factual, candidatos revisáveis e confirmação humana;
-- catálogos globais de decisões que comparam padrões por necessidades, conflitos e trade-offs, com aprovação humana e ADR;
-- catálogo global contextual de Clean Code, SOLID, KISS, YAGNI, DRY e separação de responsabilidades, incluindo riscos de uso dogmático;
 - quality gates progressivos, distinguindo hard gate, auditoria e aprovação humana;
 - máquina de estados para prevenção de impasse e loops de correção;
 - política de permissões para Git local/remoto (branches de trabalho livres, branch padrão protegida), deploy, serviços externos com allowlist, publicação e delegação;
 - integração com o Claude Code ativada por projeto (`/aifw new|adopt`), com skill de fluxo e tabela de modelos por complexidade (L1–L3) e nível (FAST/SAFE/CRITICAL) sempre ligada, e subagentes por papel com modelo e esforço fixos: o agente principal (Opus) orquestra e planeja, o rápido (Haiku, em L1 FAST e SAFE) e o executor (Sonnet, no resto) trabalham, e a revisão tem o QA e, em L2 CRITICAL, L3 SAFE e L3 CRITICAL, antes dele o adversário, mais o explorador (cinco papéis; ADR-0048);
 - hooks que aplicam permissões, impasses e arquivos de controle a cada ação, leem os comandos de shell como um shell (inclusive scripts, `package.json` e `Makefile` que o comando executa), gravam a aprovação do plano a partir da sua resposta no chat e impedem concluir com código não verificado;
 - avaliador de tarefas que classifica cada pedido (risco, importância, complexidade) e entrega ao agente o caminho (complexidade L1, L2 ou L3 e nível FAST, SAFE ou CRITICAL), com piso de risco vindo do diff;
-- avaliações em modo sombra por modelo de decisão para impasse, contexto, intake, rastreabilidade e sinais de decisão, com relatório e vereditos humanos;
+- avaliações em modo sombra por modelo de decisão para impasse, contexto, intake e rastreabilidade, com relatório e vereditos humanos;
 - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
 - testes de conformidade comportamental do agente;
 - seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;
@@ -109,9 +107,6 @@ aifw adopt analyze --write
 aifw adopt apply
 aifw map check
 aifw resolve build
-aifw decision list
-aifw decision recommend --category application-architecture --signals domain:complex,integrations:many,testability:high --write
-aifw principle list
 aifw change classify --behavior-change --local-only --reversible
 aifw validate --level L1
 aifw doctor
@@ -119,7 +114,7 @@ aifw doctor
 
 A CLI não é uma interface que o usuário final precisa operar diariamente. Ela é o **plano de controle** usado pelo agente, pela CI e por automações para produzir resultados determinísticos. Humanos definem intenção e limites, respondem ao plano e aprovam decisões; o agente executa os comandos por trás do fluxo.
 
-No status do intake, `ready` significa que o Charter está pronto para aprovação humana e `complete` significa que o intake inteiro está concluído. Em projetos existentes, o baseline `brownfield-mapping` aparece em `agentAssessments`; o agente produz as evidências e o humano confirma apenas o que exige julgamento. A entrevista do intake usa a skill `grilling` e a revisão de princípios usa a skill `code-review` sobre o diff ([ADR-0013](docs/decisions/ADR-0013-skill-delegation.md)).
+No status do intake, `ready` significa que o Charter está pronto para aprovação humana e `complete` significa que o intake inteiro está concluído. Em projetos existentes, o baseline `brownfield-mapping` aparece em `agentAssessments`; o agente produz as evidências e o humano confirma apenas o que exige julgamento. A entrevista do intake usa a skill `grilling` e a revisão do diff usa a skill `code-review` contra os padrões documentados do repositório ([ADR-0013](docs/decisions/ADR-0013-skill-delegation.md)).
 
 ## Estrutura
 
@@ -128,8 +123,6 @@ python/aifw/       regras independentes de fornecedor
 schemas/           contratos JSON Schema 2020-12
 policies/          invariantes do framework
 profiles/          capacidades e stacks opcionais
-decision-catalogs/ padrões globais comparáveis por contexto do projeto
-principle-catalogs/ princípios globais para revisão contextual
 templates/         ADR, spec, plano, contratos e operações
 evals/             casos de roteamento e do avaliador de tarefas
 docs/              arquitetura, políticas e decisões
@@ -146,13 +139,11 @@ aifw.yaml                       versão, ambiente, perfis e allowlist
 .aifw/framework.lock.yaml       versão e digests fixados
 .aifw/gates.yaml                quality gates progressivos
 .aifw/permissions.yaml          limites de efeitos colaterais
-.aifw/routing.yaml              aliases e modelos da tabela de roteamento
 .aifw/specs/current/             comportamento atualmente aceito
 .aifw/changes/active/            propostas, deltas, tarefas e evidências
 .aifw/changes/archive/           contexto completo de mudanças concluídas
 .aifw/adoption/                  discovery e aprovação brownfield
-.aifw/decision-cases/           análises e recomendações reproduzíveis
-.aifw/decisions/                escolhas aprovadas por humano e ligadas a ADR
+.aifw/decisions/                registros de decisão já aprovados (legado, protegidos pelo hook)
 .aifw/project-rules.yaml        exceções/regras específicas, opcional
 PROJECT_MAP.md                  entrada compilada para humano ou IA
 docs/adr/                       decisões arquiteturais
@@ -170,7 +161,7 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 
 1. Uma conversa com IA nunca é fonte de verdade arquitetural.
 2. Descoberta precede recomendação; spec precede implementação quando o risco exige.
-3. Impacto L0–L3 e potência cognitiva FAST/WORK/BRAIN são eixos diferentes.
+3. Impacto L0–L3 e complexidade da tarefa são eixos diferentes.
 4. Toda permissão delegada a um subagente é limitada pelo teto do agente pai.
 5. Um gate obrigatório ausente é bloqueio, não aprovação implícita.
 6. Não há exceção temporária: gate que não passa se corrige, ou muda por confirmação humana ou ADR.
@@ -190,11 +181,9 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 - [PROJECT_MAP](docs/project-map.md)
 - [Quality gates](docs/quality-gates.md)
 - [Conformidade do agente](docs/agent-conformance.md)
-- [Roteamento FAST/WORK/BRAIN](docs/routing.md)
+- [Roteamento por complexidade e risco](docs/routing.md)
 - [MCPs, skills e extensões](docs/tooling-and-mcps.md)
 - [CLI](docs/cli.md)
-- [Catálogos de decisões arquiteturais](docs/decision-catalogs.md)
-- [Princípios de engenharia](docs/engineering-principles.md)
 - [Adoção de projeto existente](docs/existing-project-adoption.md)
 - [Ciclo executável de specs](docs/spec-lifecycle.md)
 - [Rastreabilidade](docs/traceability.md)

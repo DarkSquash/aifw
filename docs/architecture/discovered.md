@@ -57,7 +57,6 @@ _None discovered._
 - `docs/cli-reference.generated.md`
 - `docs/cli.md`
 - `docs/context-intelligence.md`
-- `docs/decision-catalogs.md`
 - `docs/decisions/ADR-0001-typescript-cli.md`
 - `docs/decisions/ADR-0002-agent-independent-core.md`
 - `docs/decisions/ADR-0003-routing-disabled-default.md`
@@ -72,7 +71,6 @@ _None discovered._
 - `docs/decisions/ADR-0012-context-intelligence.md`
 - `docs/decisions/ADR-0013-skill-delegation.md`
 - `docs/decisions/ADR-0014-claude-code-host.md`
-- `docs/engineering-principles.md`
 - `docs/existing-project-adoption.md`
 - `docs/impasse-prevention.md`
 - `docs/migrations.md`
@@ -81,7 +79,6 @@ _None discovered._
 - `docs/project-map.md`
 - `docs/quality-gates.md`
 - `docs/routing.md`
-- `docs/runbooks/routing-regression.md`
 - `docs/security.md`
 - `docs/spec-lifecycle.md`
 - `docs/tooling-and-mcps.md`

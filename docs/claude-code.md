@@ -113,7 +113,7 @@ Mudanças L2 e L3 são aprovadas no chat (ADR-0037, ADR-0044). O agente apresent
 
 O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que já pedem confirmação por conta própria.
 
-Os outros comandos de aprovação (`intake approve`, `adopt approve`, `decision approve`, `spec approve`, `impasse decide`) só funcionam no terminal da pessoa que aprova:
+Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`) só funcionam no terminal da pessoa que aprova:
 
 - o CLI recusa quando roda no shell do agente: sem janela de console no Windows, sem `/dev/tty` nos outros sistemas, ou com `CLAUDECODE=1`;
 - antes de gravar, pede que a pessoa digite o id do projeto.
@@ -135,13 +135,13 @@ Se o `aifw-hook` não estiver instalado, o hook de antes de cada ação bloqueia
 A skill `aifw-workflow` delega duas etapas a skills do host ([ADR-0013](decisions/ADR-0013-skill-delegation.md)):
 
 - `grilling` (ou `grill-me`) conduz a entrevista do intake;
-- `code-review` revisa o diff, usando `principle-catalogs/` como fonte de padrões.
+- `code-review` revisa o diff, contra os padrões documentados do repositório e a lista de smells da skill.
 
 Sem essas skills instaladas, o agente segue o mesmo método manualmente.
 
 ## Modelos
 
-O Claude Code não troca o modelo da sessão por comando do AIFW. `aifw route explain` recomenda FAST/WORK/BRAIN (haiku/sonnet/opus), e a skill usa essa recomendação ao delegar trabalho a subagentes. Consulte [Roteamento](routing.md).
+O Claude Code não troca o modelo da sessão por comando do AIFW. O avaliador de tarefas escolhe o caminho (complexidade e nível), e a skill delega a subagentes por papel, cujo modelo e esforço ficam na definição. Consulte [Roteamento](routing.md).
 
 O `aifw claude enable` instala cinco subagentes por papel (ADR-0038, ADR-0048). O modelo e o esforço ficam na definição, então o agente delega pelo nome sem precisar lembrar de passá-los:
 

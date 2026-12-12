@@ -1,0 +1,24 @@
+{
+  "change": {
+    "apiVersion": "aifw.dev/v1alpha1",
+    "kind": "SpecChange",
+    "metadata": {
+      "id": "remove-routing-commands",
+      "title": "Remover os comandos de roteamento FAST/WORK/BRAIN",
+      "level": "L2",
+      "createdAt": "2026-12-10T14:42:46.436Z"
+    },
+    "summary": "Remove aifw route explain, status e eval, a tabela .aifw/routing.yaml, o schema e a suite evals/routing, mantendo classify_change e derive_signals, que o avaliador de tarefas usa.",
+    "status": "draft",
+    "approval": {
+      "approvedBy": "human:DarkSquash",
+      "approvedAt": "2026-12-10T14:45:51.556Z",
+      "record": ".aifw/changes/active/remove-routing-commands/approval.md"
+    }
+  },
+  "pass": true,
+  "findings": [],
+  "capabilities": [
+    "agent-autonomy"
+  ]
+}
