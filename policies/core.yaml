@@ -64,16 +64,16 @@ rules:
       evidence: [attempt-ledger, impasse-record]
     source: policies/core.yaml
     overridable: false
-  - id: routing.eval-before-automation
-    version: 2.0.0
+  - id: delegation.capability-ceiling
+    version: 1.0.0
     keyword: MUST
-    statement: Route models automatically only through a routing table whose routing evaluation (`aifw route eval`) passes; delegated agents never exceed the parent's capabilities.
+    statement: Delegated agents never exceed the parent's capabilities.
     scope: [framework, adapter]
-    rationale: Routing is always on (ADR-0037), so the eval, not a one-time human activation, keeps cost and capability routing honest.
+    rationale: Kept from the routing rule removed by ADR-0062; the ceiling is `childAgents.capabilityCeiling` in the permissions.
     owner: framework:governance
     enforcement:
       mode: hard
-      evidence: [routing-eval]
+      evidence: [delegation-record]
     source: policies/core.yaml
     overridable: false
   - id: quality.evidence-before-completion

@@ -1,0 +1,111 @@
+{
+  "status": "pass",
+  "blockers": [],
+  "warnings": [],
+  "passed": [
+    {
+      "gateId": "build",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:running egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning sdist\nrunning egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning check\ncreating aifw_cli-0.5.0\ncreating aifw_cli-0.5.0\\decision-catalogs\ncreating aifw_cli-0.5.0\\evals\\reports\ncreating aifw_cli-0.5.0\\policies\ncreating aifw_cli-0.5.0\\principle-catalogs\ncreating aifw_cli-0.5.0\\profiles\\flutter-mobile\ncreating aifw_cli-0.5.0\\profiles\\flutter-mobile\\decisions\ncreating aifw_cli-0.5.0\\profiles\\python\ncreating aifw_cli-0.5.0\\profiles\\web-ts\ncreating aifw_cli-0.5.0\\python\\aifw\ncreating aifw_cli-0.5.0\\python\\aifw_cli.egg-info\ncreating aifw_cli-0.5.0\\schemas\ncreating aifw_cli-0.5.0\\templates\ncreating aifw_cli-0.5.0\\templates\\claude\ncreating aifw_cli-0.5.0\\templates\\claude\\agents\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\ncreating aifw_cli-0.5.0\\templates\\context\ncreating aifw_cli-0.5.0\\tests_python\ncreating aifw_cli-0.5.0\\tests_python\\fixtures\ncopying files to aifw_cli-0.5.0...\ncopying CHANGELOG.md -> aifw_cli-0.5.0\ncopying CONSTI",
+        "stderr:* Getting build dependencies for sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel from sdist\n* Getting build dependencies for wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\nwarning: BuildWithAssets: byte-compiling is disabled, skipping.\n\nwarning: install_lib: byte-compiling is disabled, skipping."
+      ]
+    },
+    {
+      "gateId": "cli-docs",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": []
+    },
+    {
+      "gateId": "context-integrity",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Local documentation/instructions checked; semantic correctness is not certified.",
+      "evidence": [
+        ".aifw/context-index.json"
+      ]
+    },
+    {
+      "gateId": "independent-review",
+      "status": "pass",
+      "summary": "Independent review: aprovado com ressalvas.",
+      "evidence": [
+        ".aifw/changes/active/remove-routing-commands/independent-review.md"
+      ],
+      "enforcement": "hard"
+    },
+    {
+      "gateId": "lint",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:All checks passed!"
+      ]
+    },
+    {
+      "gateId": "manifest",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Manifest aifw is valid and pinned.",
+      "evidence": [
+        "aifw.yaml"
+      ]
+    },
+    {
+      "gateId": "project-map",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "PROJECT_MAP is current.",
+      "evidence": [
+        "PROJECT_MAP.md",
+        "sha256:d183e158af9f9706316105ad749221cdd9833a39f08de15f229f9a8a65b3ccd6"
+      ]
+    },
+    {
+      "gateId": "secret-scan",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:{\n  \"status\": \"pass\",\n  \"findings\": []\n}"
+      ]
+    },
+    {
+      "gateId": "session-conformance",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:[\n  {\n    \"session\": \"33dd1cb4-8da6-4bc9-b725-b2e7e109426d\",\n    \"calls\": 213,\n    \"edits\": 3,\n    \"verifications\": 12,\n    \"failedVerifications\": 0,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+      ]
+    },
+    {
+      "gateId": "tests",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:........................................................................ [  5%]\n........................................................................ [ 11%]\n........................................................................ [ 16%]\n........................................................................ [ 22%]\n........................................................................ [ 27%]\n........................................................................ [ 33%]\n........................................................................ [ 39%]\n........................................................................ [ 44%]\n........................................................................ [ 50%]\n........................................................................ [ 55%]\n........................................................................ [ 61%]\n........................................................................ [ 66%]\n........................................................................ [ 72%]\n........................................................................ [ 78%]\n........................................................................ [ 83%]\n........................................................................ [ 89%]\n........................................................................ [ 94%]\n..................................................................       [100%]\n1290 passed in 96.90s (0:01:36)"
+      ]
+    },
+    {
+      "gateId": "typecheck",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": []
+    }
+  ],
+  "changeId": "remove-routing-commands",
+  "missingArtifacts": [],
+  "validatedAt": "2026-12-10T16:08:30.764Z",
+  "inputs": {
+    "change": "a1e63621d43599e19f1a0a52a59e38cf6fbad9630f968a5c1080196cc8941227",
+    "workspace": "f328ffcb2be33cd5e481e6e132504692f01f6a73ac3cc885dd4bb0a17e6b235b"
+  }
+}

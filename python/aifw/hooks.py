@@ -45,7 +45,6 @@ CONTROL = (
     ".aifw/charter.yaml",
     ".aifw/runs/",
     ".aifw/permissions.yaml",
-    ".aifw/routing.yaml",
     ".aifw/gates.yaml",
     ".aifw/project-rules.yaml",
     ".aifw/framework.lock.yaml",

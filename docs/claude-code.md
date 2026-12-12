@@ -141,7 +141,7 @@ Sem essas skills instaladas, o agente segue o mesmo método manualmente.
 
 ## Modelos
 
-O Claude Code não troca o modelo da sessão por comando do AIFW. `aifw route explain` recomenda FAST/WORK/BRAIN (haiku/sonnet/opus), e a skill usa essa recomendação ao delegar trabalho a subagentes. Consulte [Roteamento](routing.md).
+O Claude Code não troca o modelo da sessão por comando do AIFW. O avaliador de tarefas escolhe o caminho (complexidade e nível), e a skill delega a subagentes por papel, cujo modelo e esforço ficam na definição. Consulte [Roteamento](routing.md).
 
 O `aifw claude enable` instala cinco subagentes por papel (ADR-0038, ADR-0048). O modelo e o esforço ficam na definição, então o agente delega pelo nome sem precisar lembrar de passá-los:
 

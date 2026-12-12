@@ -1,12 +1,9 @@
-"""Impact classification and deterministic cognitive routing."""
+"""Impact classification and risk signals derived from the diff."""
 
-from pathlib import Path
 import re
 import subprocess
 
-from .common import AifwError, read_yaml, require
-
-ALIASES = {"FAST": "haiku", "WORK": "sonnet", "BRAIN": "opus"}
+from .common import AifwError
 
 
 def classify_change(signals):
@@ -67,45 +64,6 @@ def classify_change(signals):
         requiredArtifacts=artifacts,
         suggestedRoute=route,
     )
-
-
-def route_task(task, aliases=None, enabled=False):
-    if task["impact"] == "L3":
-        route, reasons = "BRAIN", ["impact:L3"]
-    elif task["operation"] == "architecture-decision":
-        route, reasons = "BRAIN", ["operation:architecture-decision"]
-    elif task["uncertainty"] == "high" or task.get("failedAttempts", 0) >= 2:
-        route, reasons = "BRAIN", ["uncertainty:high" if task["uncertainty"] == "high" else "failed-attempts"]
-    elif task.get("requestedRoute") == "BRAIN":
-        route, reasons = "BRAIN", ["requested:BRAIN"]
-    elif (
-        task["impact"] in {"L0", "L1"}
-        and task["uncertainty"] == "low"
-        and not task.get("crossDomain")
-        and task["operation"] in {"single-read", "discovery", "documentation"}
-        and task.get("requestedRoute") != "WORK"
-    ):
-        route, reasons = "FAST", ["bounded-low-risk"]
-    else:
-        route, reasons = "WORK", [f"impact:{task['impact']}", f"operation:{task['operation']}"]
-    return dict(
-        route=route,
-        suggestedModel=(aliases or ALIASES)[route],
-        executionMode="automatic" if enabled else "recommendation-only",
-        reasons=reasons,
-    )
-
-
-def load_routing(root):
-    from .common import validate
-
-    return validate(read_yaml(Path(root) / ".aifw/routing.yaml"), "routing.schema.json")
-
-
-def routing_state(root):
-    """Persisted aliases, and routing is always on (ADR-0037): no activation step."""
-    file = Path(root) / ".aifw/routing.yaml"
-    return (load_routing(root)["aliases"] if file.is_file() else ALIASES), True
 
 
 AUTH_PATH = re.compile(
@@ -177,41 +135,3 @@ def derive_signals(root, base=None):
     elif files:
         mark("behaviorChange", f"{len(files) - len(docs)} non-documentation files changed")
     return dict(files=files, signals=signals, reasons=sorted(set(reasons)))
-
-
-def evaluate_routing_cases(file):
-    value = read_yaml(file)
-    require(
-        isinstance(value, dict) and isinstance(value.get("cases"), list),
-        "Routing evaluation requires a cases array.",
-    )
-    cases = value["cases"]
-    for case in cases:
-        require(
-            isinstance(case.get("id"), str)
-            and isinstance(case.get("critical"), bool)
-            and case.get("expectedRoute") in {"FAST", "WORK", "BRAIN"}
-            and isinstance(case.get("input"), dict),
-            "Malformed routing case.",
-        )
-    require(len({c["id"] for c in cases}) == len(cases), "Routing case IDs must be unique.")
-    failures = []
-    for case in cases:
-        actual = route_task(case["input"])["route"]
-        if actual != case["expectedRoute"]:
-            failures.append(
-                dict(
-                    id=case["id"],
-                    expectedRoute=case["expectedRoute"],
-                    actualRoute=actual,
-                    critical=case["critical"],
-                )
-            )
-    passed = len(cases) - len(failures)
-    return dict(
-        cases=len(cases),
-        passed=passed,
-        passRate=passed / len(cases) if cases else 0,
-        criticalFailures=sum(f["critical"] for f in failures),
-        failures=failures,
-    )

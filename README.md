@@ -25,7 +25,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - manifesto com versão do framework fixada por projeto;
 - hierarquia executável de Constitution/core, preferências pessoais, capability profiles, stack profiles e regras do projeto;
 - lock determinístico de perfis e effective policy compilada;
-- classificação de impacto L0–L3 separada da complexidade FAST/WORK/BRAIN;
+- classificação de impacto L0–L3 separada da complexidade da tarefa;
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
 - contexto por tarefa com dependências, checagem de referências e snapshots documentais;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
@@ -139,7 +139,6 @@ aifw.yaml                       versão, ambiente, perfis e allowlist
 .aifw/framework.lock.yaml       versão e digests fixados
 .aifw/gates.yaml                quality gates progressivos
 .aifw/permissions.yaml          limites de efeitos colaterais
-.aifw/routing.yaml              aliases e modelos da tabela de roteamento
 .aifw/specs/current/             comportamento atualmente aceito
 .aifw/changes/active/            propostas, deltas, tarefas e evidências
 .aifw/changes/archive/           contexto completo de mudanças concluídas
@@ -162,7 +161,7 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 
 1. Uma conversa com IA nunca é fonte de verdade arquitetural.
 2. Descoberta precede recomendação; spec precede implementação quando o risco exige.
-3. Impacto L0–L3 e potência cognitiva FAST/WORK/BRAIN são eixos diferentes.
+3. Impacto L0–L3 e complexidade da tarefa são eixos diferentes.
 4. Toda permissão delegada a um subagente é limitada pelo teto do agente pai.
 5. Um gate obrigatório ausente é bloqueio, não aprovação implícita.
 6. Não há exceção temporária: gate que não passa se corrige, ou muda por confirmação humana ou ADR.
@@ -182,7 +181,7 @@ O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-001
 - [PROJECT_MAP](docs/project-map.md)
 - [Quality gates](docs/quality-gates.md)
 - [Conformidade do agente](docs/agent-conformance.md)
-- [Roteamento FAST/WORK/BRAIN](docs/routing.md)
+- [Roteamento por complexidade e risco](docs/routing.md)
 - [MCPs, skills e extensões](docs/tooling-and-mcps.md)
 - [CLI](docs/cli.md)
 - [Adoção de projeto existente](docs/existing-project-adoption.md)

@@ -1,6 +1,6 @@
 # Lifecycle de mudanças L0–L3
 
-Impacto e complexidade são eixos independentes. L0–L3 mede risco/raio de impacto; FAST/WORK/BRAIN mede raciocínio necessário. Uma descoberta somente leitura pode ser BRAIN, e uma edição simples em produção pode ser L3.
+Impacto e complexidade são eixos independentes. L0–L3 mede risco/raio de impacto; a complexidade da tarefa mede o raciocínio necessário. Uma descoberta somente leitura pode ser complexa, e uma edição simples em produção pode ser L3.
 
 | Nível | Exemplos | Artefatos mínimos | Aprovação |
 | --- | --- | --- | --- |

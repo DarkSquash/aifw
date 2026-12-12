@@ -65,6 +65,6 @@ O agente deve preservar checkpoint, attempt ledger, testes, screenshots/logs san
 5. escopo e riscos da mudança proposta;
 6. alternativas, rollback e validação.
 
-Ele não muda o framework antes da aprovação. Se aprovada, a mudança é L3 e segue para BRAIN/opus ou modelo equivalente competente. A implementação atualiza ADR, policies/profiles, schemas, Constitution/docs quando aplicável, testes de conformidade, migração e `PROJECT_MAP`; em seguida revalida o cenário original e a suíte integral.
+Ele não muda o framework antes da aprovação. Se aprovada, a mudança é L3 e segue para o caminho L3, com opus ou modelo equivalente competente. A implementação atualiza ADR, policies/profiles, schemas, Constitution/docs quando aplicável, testes de conformidade, migração e `PROJECT_MAP`; em seguida revalida o cenário original e a suíte integral.
 
 Rejeição humana mantém o impasse aberto ou encerra a feature sem fingir correção. Urgência não transforma repetição em estratégia.

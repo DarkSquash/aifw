@@ -170,31 +170,6 @@
       "writes": "allowlist"
     }
   },
-  ".aifw/routing.yaml": {
-    "apiVersion": "aifw.dev/v1alpha1",
-    "kind": "RoutingPolicy",
-    "enabled": true,
-    "mode": "automatic",
-    "aliases": {
-      "FAST": "haiku",
-      "WORK": "sonnet",
-      "BRAIN": "opus"
-    },
-    "targets": {
-      "FAST": {
-        "provider": "anthropic",
-        "model": "claude-haiku-5-5"
-      },
-      "WORK": {
-        "provider": "anthropic",
-        "model": "claude-sonnet-5-5"
-      },
-      "BRAIN": {
-        "provider": "anthropic",
-        "model": "claude-opus-5-5"
-      }
-    }
-  },
   ".aifw/specs/current/README.md": "# Current capability specs\n\nAccepted, executable capability specifications are the current product truth. Active proposals never modify this directory directly.\n",
   "aifw.yaml": {
     "apiVersion": "aifw.dev/v1alpha1",

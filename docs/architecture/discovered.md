@@ -79,7 +79,6 @@ _None discovered._
 - `docs/project-map.md`
 - `docs/quality-gates.md`
 - `docs/routing.md`
-- `docs/runbooks/routing-regression.md`
 - `docs/security.md`
 - `docs/spec-lifecycle.md`
 - `docs/tooling-and-mcps.md`
