@@ -1,0 +1,16 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: claude-print-chrome
+artifacts:
+- id: ADR-0063
+  type: adr
+  status: passed
+  path: docs/decisions/ADR-0063-claude-print-chrome.md
+- id: CHECKS-CLAUDE-PRINT-CHROME
+  type: test
+  status: passed
+  path: .aifw/changes/archive/2026-12-13-claude-print-chrome/evidence/checks.txt
+links:
+- from: SCN-AUTONOMY-CHAT-APPROVAL
+  relation: verifiedBy
+  to: CHECKS-CLAUDE-PRINT-CHROME

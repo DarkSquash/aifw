@@ -6,6 +6,10 @@
 
 - Workflow `.github/workflows/resolve-conflicts.yml` que, em cada PR e a cada push na `main`, resolve conflitos de merge com a `anthropics/claude-code-action@v1` e envia o commit do merge, só quando há conflito e fora de forks (ADR-0059).
 
+### Alterado
+
+- O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
+
 ### Corrigido
 
 - `resolve-conflicts.yml` falhava no push da `main` com "Unsupported event type: push"; agora o push redespacha o workflow como `workflow_dispatch` (PRA-12).

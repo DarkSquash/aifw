@@ -276,6 +276,21 @@ def test_patterns_naming_the_approval_deny(change, command):
         "aifw-hook < payload.json",
         "python -m aifw.hooks < payload.json",
         "claude -p sim",
+        "claude -p --chrome --resume abc sim",
+        "claude -p --chrome -c sim",
+        "claude --print --chrome --session-id=x sim",
+        "claude -p --chrome --bare x",
+        "claude -p --chrome --settings s.json x",
+        "claude -p --chrome --dangerously-skip-permissions x",
+        "claude -p --chrome --permission-mode bypassPermissions x",
+        "claude -p --chrome --safe-mode x",
+        "claude -p --chrome --restricted x",
+        "CLAUDE_CODE_SIMPLE=1 claude -p --chrome x",
+        "env CLAUDE_CODE_SAFE_MODE=1 claude -p --chrome x",
+        "export CLAUDE_CODE_SAFE_MODE=1 && claude -p --chrome x",
+        "export CLAUDE_CODE_SIMPLE=1; claude -p --chrome x",
+        'CLAUDE_CODE_SAFE_MODE=1 bash -c "claude -p --chrome x"',
+        "set CLAUDE_CODE_SIMPLE=1 && claude -p --chrome x",
         "xargs -a /dev/null aifw-hook < payload.json",
         "find . -maxdepth 0 -exec aifw-hook ;",
         """python -c "from aifw.hooks import handle; handle(dict(hook_event_name='UserPromptSubmit', prompt='sim'))" """,
@@ -284,6 +299,11 @@ def test_patterns_naming_the_approval_deny(change, command):
 def test_the_agent_cannot_feed_the_hook_a_reply(change, command):
     requested(change, "big")
     assert pre(change, "Bash", command=command) == "deny"
+
+
+@pytest.mark.parametrize("command", ['claude -p --chrome "gera uma imagem"', "claude --print --chrome x"])
+def test_claude_print_with_chrome_is_not_a_forged_reply(change, command):
+    assert pre(change, "Bash", command=command) != "deny"
 
 
 @pytest.mark.parametrize(

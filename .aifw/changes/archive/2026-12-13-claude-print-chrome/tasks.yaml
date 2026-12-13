@@ -1,0 +1,23 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: claude-print-chrome
+tasks:
+- id: TASK-HOOK
+  title: 'forges_prompt libera claude -p --chrome sem flags de sessão ou governança, com testes. Verif: pytest tests_python'
+  status: done
+  dependsOn: []
+  requirementIds: [REQ-AUTONOMY-CHAT-APPROVAL]
+  paths:
+  - python/aifw/shell.py
+  - tests_python/test_agent_autonomy.py
+- id: TASK-DOCS
+  title: 'ADR-0063, CHANGELOG e docs que citam claude -p'
+  status: done
+  dependsOn: [TASK-HOOK]
+  requirementIds: []
+  paths:
+  - CHANGELOG.md
+  - docs/
+  - docs/decisions/ADR-0063-claude-print-chrome.md
+  - docs/claude-code.md
+  - .aifw/changes/active/claude-print-chrome
