@@ -792,7 +792,7 @@ CLAUDE_PRINT_BLOCKERS = {
     "--settings", "--setting-sources", "--permission-mode", "--dangerously-skip-permissions",
     "--allow-dangerously-skip-permissions", "--safe-mode", "--restricted",
 }  # fmt: skip
-CLAUDE_SKIP_ENV = re.compile(r"CLAUDE_CODE_(SIMPLE|SAFE_MODE)", re.I)  # environment that skips hooks and settings
+CLAUDE_SKIP_ENV = re.compile(r"CLAUDE_CODE_(SIMPLE|SAFE_MODE)", re.I)  # env that skips hooks and settings
 
 
 def forges_prompt(name, args, text):
@@ -930,7 +930,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     ):
         found = [dict(r, approval=True) for r in found]
     if name == "claude" and "--chrome" in lowered and {"-p", "--print"} & set(lowered):
-        found = [dict(r, chrome_print=True) for r in found]  # analyze() checks the skip env on the whole command
+        found = [dict(r, chrome_print=True) for r in found]  # analyze() looks for the skip env everywhere
     return found
 
 
