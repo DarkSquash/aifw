@@ -1,4 +1,4 @@
-# ADR-0063: Remover o resolvedor de conflitos do GitHub Actions
+# ADR-0064: Remover o resolvedor de conflitos do GitHub Actions
 
 - Status: accepted
 - Date: 2026-12-13

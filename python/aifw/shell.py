@@ -786,6 +786,15 @@ def inline_script(name, code):
 FORGES = re.compile(r"UserPromptSubmit|aifw[.-]hooks?\b|from\s+aifw\s+import[^\n;]*\bhooks\b")
 
 
+# Reusing the session that asked can forge its approval; the rest drop the hook or widen permissions (ADR-0063).
+CLAUDE_PRINT_BLOCKERS = {
+    "-c", "--continue", "-r", "--resume", "--session-id", "--fork-session", "--from-pr", "--bare",
+    "--settings", "--setting-sources", "--permission-mode", "--dangerously-skip-permissions",
+    "--allow-dangerously-skip-permissions", "--safe-mode", "--restricted",
+}  # fmt: skip
+CLAUDE_SKIP_ENV = re.compile(r"CLAUDE_CODE_(SIMPLE|SAFE_MODE)", re.I)  # env that skips hooks and settings
+
+
 def forges_prompt(name, args, text):
     """Running the hook, or a new Claude session, with a message of the agent's choosing."""
     lowered = [a.lower() for a in args]
@@ -795,6 +804,8 @@ def forges_prompt(name, args, text):
         name in INTERPRETERS and any(a.startswith("aifw.hooks") for a in lowered)
     )
     claude = name == "claude" and bool({"-p", "--print"} & set(lowered))  # a session with a prompt
+    if claude and "--chrome" in lowered:  # delegating browser work; a new session cannot approve (ADR-0063)
+        claude = any(a.split("=")[0] in CLAUDE_PRINT_BLOCKERS for a in lowered if a.startswith("-"))
     return name == "aifw-hook" or runs_hook or module or claude
 
 
@@ -918,6 +929,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         or forges_prompt(name, args, text)
     ):
         found = [dict(r, approval=True) for r in found]
+    if name == "claude" and "--chrome" in lowered and {"-p", "--print"} & set(lowered):
+        found = [dict(r, chrome_print=True) for r in found]  # analyze() looks for the skip env everywhere
     return found
 
 
@@ -946,6 +959,7 @@ def rank(item):
 
 def analyze(command, allowlist=(), depth=0, cwd=None):
     """The most severe request in the command, with every request under "requests"."""
+    whole = command
     command, heredocs = split_heredocs(command)
     try:
         command, bodies = split_embedded(command)
@@ -979,6 +993,8 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
             previous = operator
         found += indirect.rewritten(per_segment, operators, bodies, cwd)
     found = found or [request("read-only")]
+    if CLAUDE_SKIP_ENV.search(whole):  # the env may be set in another segment or outside a nested shell
+        found = [dict(r, approval=True) if r.get("chrome_print") else r for r in found]
     dominant = min(found, key=rank)
     return dict(
         dominant,

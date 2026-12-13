@@ -3,7 +3,7 @@ kind: ChangeTasks
 changeId: remove-resolve-conflicts
 tasks:
 - id: TASK-RMCONFLICTS-REMOVE
-  title: Apagar o workflow, registrar o ADR-0063 e atualizar CHANGELOG e ADR-0059
+  title: Apagar o workflow, registrar o ADR-0064 e atualizar CHANGELOG e ADR-0059
   status: done
   dependsOn: []
   requirementIds:
@@ -12,6 +12,6 @@ tasks:
   paths:
   - .github/workflows/resolve-conflicts.yml
   - docs/decisions/ADR-0059-claude-mention-action.md
-  - docs/decisions/ADR-0063-remove-resolve-conflicts.md
+  - docs/decisions/ADR-0064-remove-resolve-conflicts.md
   - CHANGELOG.md
   - .aifw/specs/current/github-claude-action.yaml

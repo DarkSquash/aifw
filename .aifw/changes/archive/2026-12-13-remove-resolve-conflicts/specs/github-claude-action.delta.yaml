@@ -8,6 +8,6 @@ operations:
   modified: []
   removed:
   - id: REQ-GHCLAUDE-CONFLICT
-    reason: A resolução de conflitos de PR passou para um agente externo na Multica; o workflow resolve-conflicts.yml foi apagado (ADR-0063).
+    reason: A resolução de conflitos de PR passou para um agente externo na Multica; o workflow resolve-conflicts.yml foi apagado (ADR-0064).
   - id: REQ-GHCLAUDE-SAFE
-    reason: Existia só para limitar o workflow removido (ADR-0063).
+    reason: Existia só para limitar o workflow removido (ADR-0064).

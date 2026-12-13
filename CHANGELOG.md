@@ -2,9 +2,13 @@
 
 ## Não lançado
 
+### Alterado
+
+- O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
+
 ### Removido
 
-- Workflow `.github/workflows/resolve-conflicts.yml` e a capability `github-claude-action` (ADR-0063; substitui o ADR-0059): a resolução de conflitos passou para um agente externo. O secret `ANTHROPIC_API_KEY` e o app do Claude no GitHub deixam de ser usados e podem ser revogados.
+- Workflow `.github/workflows/resolve-conflicts.yml` e a capability `github-claude-action` (ADR-0064; substitui o ADR-0059): a resolução de conflitos passou para um agente externo. O secret `ANTHROPIC_API_KEY` e o app do Claude no GitHub deixam de ser usados e podem ser revogados.
 - Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0060; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
 - `aifw audit` (ADR-0058): `aifw map check` e `aifw adopt analyze --json` entregam o mesmo, e nenhum hook, skill, template ou CI o chamava. A nota de migração em `docs/migrations.md` indica os substitutos.

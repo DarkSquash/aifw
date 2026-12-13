@@ -2,11 +2,11 @@
 
 ## Intent
 
-Remove o workflow resolve-conflicts.yml e a capability github-claude-action; a resolução de conflitos passou para um agente externo na Multica (ADR-0063).
+Remove o workflow resolve-conflicts.yml e a capability github-claude-action; a resolução de conflitos passou para um agente externo na Multica (ADR-0064).
 
 ## Scope
 
-Apagar `.github/workflows/resolve-conflicts.yml`, aposentar a capability `github-claude-action` e registrar o ADR-0063.
+Apagar `.github/workflows/resolve-conflicts.yml`, aposentar a capability `github-claude-action` e registrar o ADR-0064.
 
 ## Non-goals
 
