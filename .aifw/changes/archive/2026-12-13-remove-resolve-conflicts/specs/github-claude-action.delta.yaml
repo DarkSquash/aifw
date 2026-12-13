@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-resolve-conflicts
+capability: github-claude-action
+title: Claude no GitHub Actions
+operations:
+  added: []
+  modified: []
+  removed:
+  - id: REQ-GHCLAUDE-CONFLICT
+    reason: A resolução de conflitos de PR passou para um agente externo na Multica; o workflow resolve-conflicts.yml foi apagado (ADR-0063).
+  - id: REQ-GHCLAUDE-SAFE
+    reason: Existia só para limitar o workflow removido (ADR-0063).
