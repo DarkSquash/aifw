@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: claude-print-chrome
+  title: Liberar claude -p --chrome no hook
+  level: L2
+  createdAt: '2026-12-13T15:28:53.336Z'
+summary: O hook deixa a sessão rodar claude -p --chrome, sem reabrir a autoaprovação
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-13T15:32:05.340Z'
+  record: .aifw/changes/active/claude-print-chrome/approval.md
+archivedAt: '2026-12-13T16:00:50.743Z'
