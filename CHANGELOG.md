@@ -2,20 +2,13 @@
 
 ## Não lançado
 
-### Adicionado
-
-- Workflow `.github/workflows/resolve-conflicts.yml` que, em cada PR e a cada push na `main`, resolve conflitos de merge com a `anthropics/claude-code-action@v1` e envia o commit do merge, só quando há conflito e fora de forks (ADR-0059).
-
 ### Alterado
 
 - O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
 
-### Corrigido
-
-- `resolve-conflicts.yml` falhava no push da `main` com "Unsupported event type: push"; agora o push redespacha o workflow como `workflow_dispatch` (PRA-12).
-
 ### Removido
 
+- Workflow `.github/workflows/resolve-conflicts.yml` e a capability `github-claude-action` (ADR-0064; substitui o ADR-0059): a resolução de conflitos passou para um agente externo. O secret `ANTHROPIC_API_KEY` e o app do Claude no GitHub deixam de ser usados e podem ser revogados.
 - Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0060; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.
 - `aifw audit` (ADR-0058): `aifw map check` e `aifw adopt analyze --json` entregam o mesmo, e nenhum hook, skill, template ou CI o chamava. A nota de migração em `docs/migrations.md` indica os substitutos.

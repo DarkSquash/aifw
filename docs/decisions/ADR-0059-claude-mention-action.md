@@ -1,6 +1,6 @@
 # ADR-0059: Resolver conflitos de PR com claude-code-action
 
-- Status: accepted
+- Status: superseded por [ADR-0064](ADR-0064-remove-resolve-conflicts.md)
 - Date: 2026-12-11
 - Impact: L2
 - Change: `claude-mention-action`
