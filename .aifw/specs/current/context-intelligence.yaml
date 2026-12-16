@@ -37,14 +37,3 @@ requirements:
     - Context is indexed or checked.
     then:
     - Findings distinguish broken references and drift; secret files are not read as context.
-- id: REQ-CONTEXT-SELECTION
-  strength: MUST
-  statement: Select task-relevant documents with dependency closure and explicit budget overflow.
-  scenarios:
-  - id: SCN-CONTEXT-SELECTION
-    given:
-    - Documents declare scope, sources and dependencies.
-    when:
-    - A task requests context with a small budget.
-    then:
-    - Required dependencies remain present, reasons are explicit and overflow is reported.

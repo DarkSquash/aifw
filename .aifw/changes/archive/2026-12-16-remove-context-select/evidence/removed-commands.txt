@@ -1,0 +1,2 @@
+MANIFEST_INVALID: argument subcommand: invalid choice: 'select' (choose from 'index', 'check')
+rc=1

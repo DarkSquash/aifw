@@ -1,6 +1,6 @@
 # Como usar o AIFW
 
-Documentação existente e instruções para agentes: [contexto por tarefa](docs/context-intelligence.md).
+Documentação existente e instruções para agentes: [inventário e consistência](docs/context-intelligence.md).
 
 Guia do AIFW v0.5.0. O núcleo e a CLI usam Python 3.11+, sem Node.js. O agente executa os comandos; o humano fornece contexto, revisa propostas e aprova decisões.
 
@@ -427,7 +427,6 @@ aifw assess verdict --feature impasse --id 2 --value distinct --by "human:propri
 `spec.assessment.features` escolhe o que é avaliado:
 - `tasks` (padrão);
 - `impasse`, que compara cada tentativa nova com as anteriores (veja [Prevenção de impasse](docs/impasse-prevention.md));
-- `context`, que aponta documentos relevantes que o `context select` não achou (veja [Contexto por tarefa](docs/context-intelligence.md));
 - `intake`, que aponta respostas vagas ou parciais do Charter (veja [Project Intake](docs/project-intake.md));
 - `traceability`, que aponta cenários que provavelmente não verificam o requisito ligado (veja [Rastreabilidade](docs/traceability.md)).
 

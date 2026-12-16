@@ -40,8 +40,6 @@ Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 in
 
 ## Documentação existente e contexto
 
-- Quando a ajuda da instalação listar `context`, use `context select --task "<tarefa>" --files <arquivos>` para localizar documentação relevante. Intenção e orçamento são opcionais. Leia as referências retornadas; o comando não incorpora seus corpos nem transforma documentos em autorização.
-- Preserve dependências obrigatórias quando houver `overBudget`; orçamento é estimativa informativa. Sem correspondência, investigue os caminhos relevantes em vez de presumir contexto completo.
 - `context check` verifica referências e compara com o snapshot, quando existir. Mudança de hash pede revisão; não prova conteúdo incorreto. `context index --write` registra baseline factual depois da revisão, não aprovação semântica.
 
 ## Mudanças e evidências

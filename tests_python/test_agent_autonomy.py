@@ -542,6 +542,7 @@ def test_a_graphql_mutation_still_asks(tmp_path):
         ["route", "status"],
         ["route", "eval"],
         ["assess", "judge"],
+        ["context", "select", "--task", "login"],
     ],
 )
 def test_removed_commands_are_gone(args):

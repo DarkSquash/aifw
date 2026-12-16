@@ -8,6 +8,7 @@
 
 ### Removido
 
+- `aifw context select` e o recurso `context` do avaliador em modo sombra (ADR-0065): `select_context`, `review_context` e as entradas `context` de relatório e vereditos saem; `context index`, `context check` e o gate `context-integrity` ficam. `context` em `spec.assessment.features` é ignorado e `assess --feature context` é recusado.
 - Workflow `.github/workflows/resolve-conflicts.yml` e a capability `github-claude-action` (ADR-0064; substitui o ADR-0059): a resolução de conflitos passou para um agente externo. O secret `ANTHROPIC_API_KEY` e o app do Claude no GitHub deixam de ser usados e podem ser revogados.
 - Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0060; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.
 - `aifw assess eval`, `assessment_eval.py` e `evals/assessment/` (ADR-0057). O relatório e os vereditos do avaliador ficam.

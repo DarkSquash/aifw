@@ -48,8 +48,6 @@ def verify():
         (project / "docs/login.md").write_text("---\nscope: login\n---\n# Login\n", encoding="utf-8")
         run("context", "index", "--write", "--json")
         run("context", "check", "--json")
-        selected = json.loads(run("context", "select", "--task", "login", "--json"))
-        assert any(doc["path"] == "docs/login.md" for doc in selected["selected"])
         import aifw
         from aifw.common import assets
 

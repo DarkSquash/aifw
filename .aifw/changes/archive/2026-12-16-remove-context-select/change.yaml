@@ -1,0 +1,10 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: remove-context-select
+  title: Remover aifw context select e o avaliador de contexto
+  level: L2
+  createdAt: '2026-12-16T14:44:12.316Z'
+summary: Remove aifw context select, select_context, review_context e o recurso context do modo sombra, mantendo context index/check e redact.
+status: archived
+archivedAt: '2026-12-16T15:09:01.610Z'

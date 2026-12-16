@@ -35,3 +35,16 @@ def test_assess_verdict_refuses_the_decisions_feature(project):  # noqa: F811
         create_parser().parse_args(
             ["assess", "verdict", "--id", "1", "--agree", "--by", "human:me", "--feature", "decisions"]
         )
+
+
+def test_manifest_listing_context_validates_and_the_feature_is_gone(project):  # noqa: F811
+    set_spec(project, assessment=dict(mode="shadow", features=["tasks", "context"]))
+    validate(read_yaml(project / "aifw.yaml"), "project-manifest.schema.json")
+    assert "context" not in FEATURES and "context" not in assessment.LOGS
+    with pytest.raises(AifwError):
+        record_verdicts(project, [1], "human:me", feature="context")
+    with pytest.raises(AifwError):
+        create_parser().parse_args(
+            ["assess", "verdict", "--id", "1", "--agree", "--by", "human:me", "--feature", "context"]
+        )
+    assert not any("context" in notice for notice in pending_notices(project))

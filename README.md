@@ -27,7 +27,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - lock determinístico de perfis e effective policy compilada;
 - classificação de impacto L0–L3 separada da complexidade da tarefa;
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
-- contexto por tarefa com dependências, checagem de referências e snapshots documentais;
+- inventário de documentação, checagem de referências e snapshots documentais;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
 - ciclo executável de capability specs, deltas, tarefas, evidências e archive atômico;
 - analisador de rastreabilidade requisito → cenário → tarefa → teste/gate;
@@ -38,7 +38,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - integração com o Claude Code ativada por projeto (`/aifw new|adopt`), com skill de fluxo e tabela de modelos por complexidade (L1–L3) e nível (FAST/SAFE/CRITICAL) sempre ligada, e subagentes por papel com modelo e esforço fixos: o agente principal (Opus) orquestra e planeja, o rápido (Haiku, em L1 FAST e SAFE) e o executor (Sonnet, no resto) trabalham, e a revisão tem o QA e, em L2 CRITICAL, L3 SAFE e L3 CRITICAL, antes dele o adversário, mais o explorador (cinco papéis; ADR-0048);
 - hooks que aplicam permissões, impasses e arquivos de controle a cada ação, leem os comandos de shell como um shell (inclusive scripts, `package.json` e `Makefile` que o comando executa), gravam a aprovação do plano a partir da sua resposta no chat e impedem concluir com código não verificado;
 - avaliador de tarefas que classifica cada pedido (risco, importância, complexidade) e entrega ao agente o caminho (complexidade L1, L2 ou L3 e nível FAST, SAFE ou CRITICAL), com piso de risco vindo do diff;
-- avaliações em modo sombra por modelo de decisão para impasse, contexto, intake e rastreabilidade, com relatório e vereditos humanos;
+- avaliações em modo sombra por modelo de decisão para impasse, intake e rastreabilidade, com relatório e vereditos humanos;
 - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
 - testes de conformidade comportamental do agente;
 - seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;
@@ -69,7 +69,7 @@ O agente pode descobrir tecnologia e recomendar a stack. O usuário não precisa
 ## Início rápido
 
 Para aproveitar documentação existente, consulte
-[Contexto por tarefa e consistência das instruções](docs/context-intelligence.md).
+[Inventário de documentação e consistência das instruções](docs/context-intelligence.md).
 
 Requisitos: Python 3.11 ou superior. Com uv instalado, prepare o ambiente local:
 

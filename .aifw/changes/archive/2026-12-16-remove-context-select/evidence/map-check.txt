@@ -1,0 +1,5 @@
+{
+  "current": true,
+  "digest": "d4e11dd7927d068b3ba54b07166ad70108cae8328ff91d9d77f8d0246c6c8f8f",
+  "path": "PROJECT_MAP.md"
+}
