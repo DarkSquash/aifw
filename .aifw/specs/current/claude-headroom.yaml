@@ -1,0 +1,47 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilitySpec
+capability: claude-headroom
+title: Headroom opcional no enable
+purpose: Deixar a pessoa ligar e desligar, por projeto e de forma reversível, o proxy local de compressão do headroom no Claude Code, sem nunca deixar o projeto apontado para um proxy que não responde no momento em que liga.
+requirements:
+- id: REQ-HEADROOM-CHECK
+  strength: MUST
+  statement: aifw claude check deve relatar uma finding quando o env de .claude/settings.local.json tem o ANTHROPIC_BASE_URL do AIFW e o proxy não responde em /health, com o comando para subir o proxy ou desligar o headroom; sem o headroom ligado, não deve fazer requisição nem relatar nada sobre ele.
+  scenarios:
+  - id: SCN-HEADROOM-CHECK
+    given:
+    - Um projeto com o headroom ligado e /health falhando, e outro sem o headroom ligado.
+    when:
+    - O aifw claude check roda.
+    then:
+    - O primeiro traz a finding do proxy parado; o segundo não traz finding do headroom nem chama /health.
+- id: REQ-HEADROOM-OFF
+  strength: MUST
+  statement: aifw claude enable --headroom off deve remover ANTHROPIC_BASE_URL e ENABLE_TOOL_SEARCH do env de .claude/settings.local.json só quando têm os valores que o AIFW grava, remover env vazio e o arquivo se ficar vazio, sem tocar nas demais chaves. Sem a opção --headroom, o enable não deve ler nem gravar o settings.local.json nem chamar o proxy.
+  scenarios:
+  - id: SCN-HEADROOM-OFF
+    given:
+    - Um projeto em que o --headroom on gravou as chaves junto de outra chave.
+    when:
+    - O aifw claude enable --headroom off roda, e depois o enable sem a opção.
+    then:
+    - O arquivo volta ao conteúdo de antes do on; o enable sem a opção não altera o arquivo nem faz requisição.
+- id: REQ-HEADROOM-ON
+  strength: MUST
+  statement: aifw claude enable --headroom on deve gravar ANTHROPIC_BASE_URL igual a http://127.0.0.1:8787 e ENABLE_TOOL_SEARCH igual a true no env de .claude/settings.local.json, preservando as demais chaves, e acrescentar .claude/settings.local.json ao .gitignore, só quando o headroom está no PATH, o proxy responde 200 em /health e o env não tem ANTHROPIC_BASE_URL nem ENABLE_TOOL_SEARCH com outro valor (resposta que não é HTTP em /health conta como proxy fora do ar). Em qualquer outro caso não deve gravar nada no settings e o resultado deve trazer a chave headroom dizendo por quê; o enable termina com sucesso.
+  scenarios:
+  - id: SCN-HEADROOM-ON
+    given:
+    - Um projeto com aifw.yaml e um .claude/settings.local.json com outra chave.
+    - Dublê do headroom no PATH e /health respondendo 200.
+    when:
+    - O aifw claude enable --headroom on roda duas vezes.
+    then:
+    - O arquivo tem as duas chaves e a outra chave intacta, o .gitignore tem a linha do arquivo, e a segunda execução não muda nada.
+  - id: SCN-HEADROOM-ON-REFUSED
+    given:
+    - Projetos, um por vez, sem headroom no PATH, com /health falhando, com ANTHROPIC_BASE_URL ou ENABLE_TOOL_SEARCH de outro valor, com resposta não HTTP em /health ou com settings.local.json malformado.
+    when:
+    - O aifw claude enable --headroom on roda.
+    then:
+    - O settings.local.json fica byte a byte igual, o enable termina com sucesso e a chave headroom diz o motivo.

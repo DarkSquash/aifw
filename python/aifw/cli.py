@@ -192,11 +192,9 @@ def create_parser():
     option(leaf, "--output")
     option(command("runs show", "summarize recorded Claude sessions against the workflow rules"), "--session")
     command("claude install", "install the /aifw command in ~/.claude (it activates nothing by itself)")
-    option(
-        command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder"),
-        "--no-graphify",
-        action="store_true",
-    )
+    leaf = command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder")
+    option(leaf, "--no-graphify", action="store_true")
+    option(leaf, "--headroom", choices=["on", "off"])
     command("claude check", "report what Claude Code still needs to run AIFW in this project")
     command(
         "claude projects", "print the standard instructions to paste into a Claude Project that uses AIFW"
@@ -479,7 +477,7 @@ def execute(args, root):
             return claude.install_command(), 0
         if action == "claude projects":
             return claude.projects_instructions(), 0
-        return claude.enable_project(root, graphify=not args.no_graphify), 0
+        return claude.enable_project(root, graphify=not args.no_graphify, headroom=args.headroom), 0
     if action.startswith("impasse "):
         from . import impasse
 

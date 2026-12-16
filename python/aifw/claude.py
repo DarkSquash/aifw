@@ -3,13 +3,15 @@
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
+import http.client
 import os
 import re
 import shutil
 import subprocess
+import urllib.request
 
 from . import __version__
-from .common import assets, ignore_local_logs, project_path, read_json, require, write_json
+from .common import AifwError, assets, ignore_local_logs, project_path, read_json, require, write_json
 
 TOOLS = "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
 MISSING = (
@@ -172,7 +174,72 @@ def enable_graphify(root):
     return "; ".join(notes)
 
 
-def enable_project(root, graphify=True):
+# shortcut: fixed port 8787, accept --headroom-url when someone runs another port
+HEADROOM_URL = "http://127.0.0.1:8787"
+HEADROOM_ENV = {"ANTHROPIC_BASE_URL": HEADROOM_URL, "ENABLE_TOOL_SEARCH": "true"}
+HEADROOM_FILE = ".claude/settings.local.json"
+
+
+def headroom_up(url):
+    """True when the headroom proxy answers 200 on /health."""
+    try:
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({})
+        )  # loopback never goes through HTTP_PROXY
+        with opener.open(url + "/health", timeout=3) as response:
+            return response.status == 200
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+
+
+def enable_headroom(root, state):
+    """Turn the headroom proxy on or off in .claude/settings.local.json; one line of notes, never raises."""
+    try:
+        file = project_path(root, HEADROOM_FILE)
+        if state == "on" and not shutil.which("headroom"):
+            return "headroom not found on PATH: skipped"
+        if state == "on" and not headroom_up(HEADROOM_URL):
+            return (
+                "headroom proxy not responding at "
+                + HEADROOM_URL
+                + ": start it (headroom proxy --port 8787), nothing written"
+            )
+        settings = read_json(file) if file.is_file() else {}
+        if not isinstance(settings, dict) or not isinstance(settings.get("env", {}), dict):
+            return f"invalid {HEADROOM_FILE}: left untouched"
+        env = settings.get("env", {})
+        if state == "off":
+            ours_ = [k for k, v in HEADROOM_ENV.items() if env.get(k) == v]
+            if not ours_:
+                return "headroom off: nothing to remove"
+            for key in ours_:
+                del env[key]
+            if not env:
+                settings.pop("env", None)
+            if settings:
+                write_json(file, settings)
+            else:
+                file.unlink()
+            return "headroom off: keys removed"
+        for key, value in HEADROOM_ENV.items():
+            if env.get(key, value) != value:
+                return f"{key} already set to another value: left untouched"
+        if all(env.get(k) == v for k, v in HEADROOM_ENV.items()):
+            note = "headroom on: already set"
+        else:
+            settings["env"] = {**env, **HEADROOM_ENV}
+            write_json(file, settings)
+            note = "headroom on: " + HEADROOM_URL
+        try:
+            ignore_local_logs(root, (HEADROOM_FILE,))
+        except OSError:
+            note += f"; could not update .gitignore: add `{HEADROOM_FILE}` yourself"
+        return note
+    except (OSError, AifwError) as error:
+        return f"headroom failed: {error}"
+
+
+def enable_project(root, graphify=True, headroom=None):
     """Add the AIFW hooks, workflow skill and role subagents to this project's .claude folder, idempotently."""
     root = Path(root)
     require((root / "aifw.yaml").is_file(), "Run aifw init before enabling Claude Code.", "NOT_READY")
@@ -215,6 +282,8 @@ def enable_project(root, graphify=True):
         nextAction="Open a new Claude Code session in this project so the hooks and skill load.",
     )
     result["graphify"] = enable_graphify(root) if graphify else "skipped (--no-graphify)"
+    if headroom is not None:
+        result["headroom"] = enable_headroom(root, headroom)
     return result
 
 
@@ -255,4 +324,14 @@ def check_project(root, home=None):
         for name in REQUIRED_SKILLS
         if not (home / ".claude/skills" / name / "SKILL.md").is_file()
     ]
+    try:
+        local = read_json(root / HEADROOM_FILE) if (root / HEADROOM_FILE).is_file() else {}
+        url = local.get("env", {}).get("ANTHROPIC_BASE_URL")
+    except (AifwError, AttributeError):
+        url = None
+    if url == HEADROOM_URL and not headroom_up(HEADROOM_URL):
+        findings.append(
+            f"headroom on but proxy not responding at {HEADROOM_URL}: start it (headroom proxy --port 8787) "
+            "or run `aifw claude enable --headroom off`"
+        )
     return dict(status="pass" if not findings else "warning", findings=findings)
