@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: headroom-proxy
+tasks:
+- id: TASK-HEADROOM
+  title: Opção --headroom on|off no claude enable, aviso no claude check, testes, docs e ADR
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HEADROOM-ON
+  - REQ-HEADROOM-OFF
+  - REQ-HEADROOM-CHECK
+  paths:
+  - python/aifw/claude.py
+  - python/aifw/cli.py
+  - tests_python/test_headroom.py
+  - docs/claude-code.md
+  - docs/cli-reference.generated.md
+  - docs/decisions/ADR-0066-headroom-proxy.md
+  - CHANGELOG.md
+  - .aifw/changes/active/headroom-proxy/

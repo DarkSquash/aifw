@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+### Adicionado
+
+- `aifw claude enable --headroom on|off` (ADR-0066): liga ou desliga, por projeto, o proxy local headroom gravando `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` em `.claude/settings.local.json`, só com o `headroom` no PATH e o proxy respondendo em `/health`; sem a opção nada muda. `aifw claude check` avisa quando o headroom está ligado e o proxy não responde.
+
 ### Alterado
 
 - O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
