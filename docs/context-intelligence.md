@@ -1,7 +1,7 @@
 # Contexto por tarefa e consistência das instruções
 
-O AIFW inventaria documentação existente, seleciona referências por tarefa e detecta
-referências quebradas e alterações desde um snapshot. Não executa comandos encontrados
+O AIFW inventaria documentação existente e detecta referências quebradas e alterações
+desde um snapshot. Não executa comandos encontrados
 nos documentos, não conecta a serviços e não considera texto importado como autorização.
 Esses comandos funcionam também antes de `aifw init`.
 
@@ -16,7 +16,7 @@ aifw context index --write --json
 O índice lê Markdown em `docs/`, além de README.md, AGENTS.md e CLAUDE.md na raiz.
 Dependências, saídas de build e históricos em `archive`/`_archive` ficam fora.
 Diretórios de skills externos não são promovidos a regras. Frontmatter é opcional.
-Na ausência de `scope`, o título principal serve como resumo pesquisável.
+Na ausência de `scope`, o título principal serve como resumo do documento.
 Nenhum texto original é modificado.
 
 `--write` salva `.aifw/context-index.json` se não houver erros. O snapshot registra
@@ -52,28 +52,7 @@ Cada documento/fonte tem limite de 1 MB. A saída contém caminhos, metadados fi
 e hashes, sem corpos de documentos. O filtro não substitui um scanner de segredos;
 revise metadados antes de compartilhar um índice.
 
-## Seleção e orçamento
-
-```powershell
-aifw context select --task "corrigir login" --intent bugfix --files src/auth.ts --budget 2500 --json
-```
-
-A seleção considera palavras da tarefa no caminho/scope, intenção explícita, arquivos
-afetados e `required: true`. Inclui transitivamente `depends-on`, com proteção contra
-ciclos. Informa os motivos de seleção e dependências fora do índice. A seleção em si não
-usa rede, embeddings nem modelo para inferir responsabilidades.
-
-Com `context` em `spec.assessment.features` (modo sombra, ADR-0026), o resultado ganha o
-campo `assessment`. Nele o Decider aponta os documentos relevantes que as palavras não
-acharam e os escolhidos só por uma palavra em comum. A avaliação usa só o caminho e o
-assunto de cada documento, nunca o corpo, e a seleção não muda: o agente pode ler os
-sugeridos. O relatório sai com `aifw assess report --feature context`. Um assunto
-descritivo (`scope` nos metadados) melhora a avaliação.
-
-O orçamento é informativo, estimado por caracteres/4 arredondados para cima. Não
-confia em `tokens:` declarado. Documentos selecionados e dependências não são
-descartados para caber: `overBudget` retorna aviso e código 2. Sem correspondência,
-retorna aviso em vez de carregar tudo.
+## Consistência
 
 `check` detecta documentos adicionados/removidos/alterados e mudanças nas fontes e
 dependências declaradas desde o snapshot. Mudanças pedem revisão, mas não provam erro

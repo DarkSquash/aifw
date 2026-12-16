@@ -174,8 +174,6 @@ def create_parser():
             *PATHS,
             "repeat",
             "distinct",
-            "model",
-            "keyword",
             "right",
             "wrong",
         ],
@@ -225,11 +223,6 @@ def create_parser():
     leaf = command("context index", "inventory local documentation; optionally save a factual baseline")
     option(leaf, "--write", action="store_true")
     command("context check", "check local references and drift against the saved baseline")
-    leaf = command("context select", "select task context without dropping required dependencies")
-    option(leaf, "--task", required=True)
-    option(leaf, "--intent", default="")
-    option(leaf, "--files", default="")
-    option(leaf, "--budget", default="2500")
     command("doctor", "check Python, Git, Windows and WSL")
     leaf = command("validate", "run quality gates selected by impact, or for a spec change")
     option(leaf, "--level", choices=LEVELS)
@@ -290,21 +283,8 @@ def execute(args, root):
 
         if action == "context index":
             value = context.build_index(root, write=args.write)
-        elif action == "context check":
-            value = context.check_context(root)
         else:
-            try:
-                budget = int(args.budget)
-            except ValueError as error:
-                raise AifwError("MANIFEST_INVALID", "Context budget must be a positive integer.") from error
-            value = context.select_context(root, args.task, args.intent, comma_list(args.files), budget)
-            from .assessment import enabled, review_context
-
-            if enabled(root, "context"):
-                try:
-                    value["assessment"] = review_context(root, args.task, value)
-                except AifwError as error:  # shadow only: the selection stands either way
-                    value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
+            value = context.check_context(root)
         return value, 0 if value["status"] == "pass" else 2
     if action == "init":
         value = workspace.initialize_project(

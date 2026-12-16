@@ -28,7 +28,6 @@ DEFAULT_MODEL = "perplexity/pplx-decider-v1.2"
 LOGS = {
     "tasks": (".aifw/assessments/shadow.jsonl", ".aifw/assessments/verdicts.jsonl"),
     "impasse": (".aifw/assessments/impasse.jsonl", ".aifw/assessments/impasse-verdicts.jsonl"),
-    "context": (".aifw/assessments/context.jsonl", ".aifw/assessments/context-verdicts.jsonl"),
     "intake": (".aifw/assessments/intake.jsonl", ".aifw/assessments/intake-verdicts.jsonl"),
     "traceability": (".aifw/assessments/traceability.jsonl", ".aifw/assessments/traceability-verdicts.jsonl"),
 }
@@ -49,8 +48,6 @@ def is_request(prompt):
 
 
 REPEAT_THRESHOLD = 0.7
-SUGGEST_THRESHOLD = 0.5  # add a document the keywords missed
-DOUBT_THRESHOLD = 0.1  # question a document chosen only by a shared word
 LEVELS = ["L0", "L1", "L2", "L3"]
 IMPORTANCE = ["baixa", "média", "alta", "crítica"]
 COMPLEXITY = ["trivial", "simples", "moderada", "alta"]
@@ -61,7 +58,6 @@ PATHS = [f"{c}-{r}" for c in COMPLEXITY_LEVELS for r in RISK_LEVELS]
 VALUES = {
     "tasks": PATHS,
     "impasse": ["repeat", "distinct"],
-    "context": ["model", "keyword"],
     "intake": ["right", "wrong"],
     "traceability": ["right", "wrong"],
 }
@@ -106,14 +102,6 @@ SAME_ATTEMPT = dict(
     criteria={
         "true": "mesma hipótese e mesma intervenção, ainda que escritas com outras palavras",
         "false": "a hipótese ou a intervenção é realmente diferente",
-    },
-)
-RELEVANT_DOC = dict(
-    type="noul",
-    instructions="Este documento é relevante para executar a tarefa?",
-    criteria={
-        "true": "o documento traz regras, contexto ou decisões que a tarefa precisa seguir",
-        "false": "o documento trata de outro assunto",
     },
 )
 SPECIFIC_ANSWER = dict(
@@ -351,10 +339,6 @@ def pair_state(earlier, attempt):
     return f"Tentativa anterior:\n{attempt_text(earlier)}\n\nNova tentativa:\n{attempt_text(attempt)}"
 
 
-def doc_state(task, doc):
-    return f"Tarefa: {task}\n\nDocumento: {doc['path']}\nAssunto: {doc['scope']}"
-
-
 def answer_state(field, answer):
     from .intake import PROMPTS
 
@@ -392,42 +376,6 @@ def compare_attempt(root, case, attempt, call=None):
         cost=round(sum(cost for _, cost in results), 8),
     )
     return dict(status="recorded", mode="shadow", recorded=True, **store(root, "impasse", record))
-
-
-def review_context(root, task, selection, call=None):
-    """Shadow check of `context select`: documents the keywords missed and ones chosen by a word only."""
-    from .context import check_context
-
-    call = call or decide
-    if not (Path(root) / "aifw.yaml").is_file():  # context select also works outside AIFW projects
-        return dict(status="unavailable", reason="not an AIFW project", recorded=False)
-    config = settings(root)
-    reason = blocker(config, "context")
-    if reason:
-        return dict(status="unavailable", reason=reason, recorded=False)
-    docs = check_context(root)["documents"]
-
-    def relevant(doc):
-        answers, cost = call(config["model"], doc_state(task, doc), {"relevant": RELEVANT_DOC})
-        return answers["relevant"]["noul"], cost
-
-    with ThreadPoolExecutor(16) as pool:
-        results = list(pool.map(relevant, docs))
-    probability = {doc["path"]: round(p, 3) for doc, (p, _) in zip(docs, results)}
-    chosen = {s["path"]: s["reasons"] for s in selection["selected"]}
-    record = dict(
-        at=now(),
-        model=config["model"],
-        task=task,
-        keywordSelection=sorted(chosen),
-        suggested=sorted(p for p, v in probability.items() if v >= SUGGEST_THRESHOLD and p not in chosen),
-        doubtful=sorted(
-            p for p, why in chosen.items() if why == ["task"] and probability.get(p, 1) < DOUBT_THRESHOLD
-        ),
-        probabilities=probability,
-        cost=round(sum(cost for _, cost in results), 8),
-    )
-    return dict(status="recorded", mode="shadow", recorded=True, **store(root, "context", record))
 
 
 def charter_answer(charter, field):
@@ -560,8 +508,6 @@ def suggestion(feature, entry):
     """What the model suggested for this entry, in the vocabulary of its verdicts."""
     if feature == "tasks":
         return entry["path"]
-    if feature == "context":
-        return "model"
     if feature in {"intake", "traceability"}:
         return "right"
     return "repeat" if entry["wouldRepeat"] else "distinct"
@@ -686,10 +632,6 @@ def render_report(value):
     return "\n".join(lines) + "\n"
 
 
-def short(paths):
-    return ", ".join(p.removeprefix("docs/") for p in paths) or "—"
-
-
 # How each feature appears in the report: questions, rule, table columns and one row per assessment.
 SHAPES = {
     "tasks": dict(
@@ -733,32 +675,6 @@ SHAPES = {
             "sim" if r["exactRepeat"] else "não",
         ],
         example="--value distinct",
-    ),
-    "context": dict(
-        title="Seleção de contexto",
-        questions={"relevant": RELEVANT_DOC},
-        rule={
-            "sugeridos": f"fora da seleção, com probabilidade de {SUGGEST_THRESHOLD} ou mais",
-            "duvidosos": f"escolhidos só por palavra em comum, com probabilidade abaixo de {DOUBT_THRESHOLD}",
-            "model": "seu veredito quando a seleção ajustada pelo modelo é pelo menos tão boa quanto a atual",
-            "keyword": "seu veredito quando a seleção atual, por palavras, é melhor",
-        },
-        columns=[
-            "#",
-            "Tarefa",
-            "Selecionados por palavra",
-            "Sugeridos pelo modelo",
-            "Duvidosos",
-            "Seu veredito",
-        ],
-        row=lambda r: [
-            str(r["id"]),
-            cell(r["task"]),
-            short(r["keywordSelection"]),
-            short(r["suggested"]),
-            short(r["doubtful"]),
-        ],
-        example="--value keyword",
     ),
     "intake": dict(
         title="Intake: respostas do Charter",

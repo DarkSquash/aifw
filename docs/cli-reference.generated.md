@@ -2,7 +2,7 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 45 comandos finais e suas opções.
+Esta referência contém 44 comandos finais e suas opções.
 
 ## `aifw --help`
 
@@ -427,14 +427,14 @@ options:
 
 ```text
 usage: aifw assess report [-h] [--json]
-                          [--feature {tasks,impasse,context,intake,traceability}]
+                          [--feature {tasks,impasse,intake,traceability}]
 
 report shadow assessments and your verdicts against the activation criteria
 
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,context,intake,traceability}
+  --feature {tasks,impasse,intake,traceability}
                         feature
 ```
 
@@ -442,9 +442,9 @@ options:
 
 ```text
 usage: aifw assess verdict [-h] [--json]
-                           [--feature {tasks,impasse,context,intake,traceability}]
+                           [--feature {tasks,impasse,intake,traceability}]
                            --id ID [--agree]
-                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,model,keyword,right,wrong}]
+                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}]
                            [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
                            [--note NOTE] --by BY
 
@@ -453,11 +453,11 @@ record whether you agree with shadow assessments
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,context,intake,traceability}
+  --feature {tasks,impasse,intake,traceability}
                         feature
   --id ID               id
   --agree               agree
-  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,model,keyword,right,wrong}
+  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}
                         value
   --path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         path
@@ -696,23 +696,6 @@ check local references and drift against the saved baseline
 options:
   -h, --help  show this help message and exit
   --json      emit stable machine-readable JSON
-```
-
-## `aifw context select`
-
-```text
-usage: aifw context select [-h] [--json] --task TASK [--intent INTENT]
-                           [--files FILES] [--budget BUDGET]
-
-select task context without dropping required dependencies
-
-options:
-  -h, --help       show this help message and exit
-  --json           emit stable machine-readable JSON
-  --task TASK      task
-  --intent INTENT  intent
-  --files FILES    files
-  --budget BUDGET  budget
 ```
 
 ## `aifw doctor`

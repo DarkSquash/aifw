@@ -128,3 +128,13 @@ Nenhum arquivo é reescrito automaticamente.
 ## Perfis flutter-mobile e web-ts removidos
 
 Perfis `flutter-mobile` e `web-ts` removidos (ADR-0060): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.
+
+## Não lançado: remoção de `context select`
+
+Esta versão tira `aifw context select` e a avaliação `context` do modo sombra (ADR-0065). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. `aifw context select` sai, sem substituto; o argparse recusa o comando. Tire as chamadas de scripts e de CI. Para achar documentação relevante, use o graphify ou leia `docs/` e `PROJECT_MAP.md`.
+2. `aifw context index` e `aifw context check` seguem iguais, e o gate `context-integrity` também.
+3. A chave `context` em `spec.assessment.features` do `aifw.yaml` é ignorada e pode ser apagada. `.aifw/assessments/context.jsonl` e `context-verdicts.jsonl`, se existirem, ficam sem leitor.
+4. `aifw assess report|verdict --feature context` passa a ser recusado.
+5. Rode `aifw claude enable` para atualizar a skill.

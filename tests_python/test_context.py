@@ -5,7 +5,6 @@ import json
 from aifw.cli import create_parser, execute
 from aifw.discovery import discover_project
 from aifw.gates import evaluate_quality_gates
-from aifw.common import AifwError
 import pytest
 
 
@@ -34,42 +33,6 @@ def test_conventional_adrs_and_templates(tmp_path):
         "docs/adr/002-api.md",
         "docs/decisions/001-auth.md",
     ]
-
-
-def test_context_selection_keeps_dependency_closure_over_budget(tmp_path):
-    put(
-        tmp_path,
-        "docs/features/login.md",
-        "---\nscope: login authentication\ndepends-on: schemas/auth.md\nintents: [bugfix]\nsources: [src/auth.ts]\ntokens: 1\n---\n"
-        + "details " * 100,
-    )
-    put(tmp_path, "docs/schemas/auth.md", "---\ndepends-on: ../decisions/001-auth.md\n---\n# Schema")
-    put(tmp_path, "docs/decisions/001-auth.md", "# ADR")
-    put(tmp_path, "docs/features/billing.md", "# Billing")
-    put(tmp_path, "src/auth.ts", "export const auth = true")
-    before = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file())
-    value, code = run(
-        tmp_path,
-        "context",
-        "select",
-        "--task",
-        "login",
-        "--intent",
-        "bugfix",
-        "--files",
-        "src/auth.ts",
-        "--budget",
-        "10",
-    )
-    assert code == 2 and value["overBudget"]
-    assert {d["path"] for d in value["selected"]} == {
-        "docs/features/login.md",
-        "docs/schemas/auth.md",
-        "docs/decisions/001-auth.md",
-    }
-    assert value["estimatedTokens"] > 100
-    assert value["tokenEstimateMethod"] == "characters/4-ceiling"
-    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()) == before
 
 
 def test_context_freshness_and_broken_references(tmp_path):
@@ -103,16 +66,6 @@ def test_private_files_traversal_and_malformed_metadata_do_not_leak(tmp_path):
     assert code == 2
     assert secret not in json.dumps(value)
     assert {f["code"] for f in value["findings"]} >= {"RESTRICTED_REFERENCE", "INVALID_METADATA"}
-    with pytest.raises(AifwError):
-        run(tmp_path, "context", "select", "--task", "login", "--budget", "0")
-
-
-def test_dependency_cycle_terminates_and_missing_dependency_blocks(tmp_path):
-    put(tmp_path, "docs/a.md", "---\nscope: login\ndepends-on: b.md\n---\nA")
-    put(tmp_path, "docs/b.md", "---\ndepends-on: [a.md, missing.md]\n---\nB")
-    value, code = run(tmp_path, "context", "select", "--task", "login")
-    assert code == 2 and value["status"] == "blocked"
-    assert len(value["selected"]) == 2
 
 
 def test_missing_hard_gate_never_passes():
@@ -123,14 +76,14 @@ def test_missing_hard_gate_never_passes():
     assert value["blockers"][0]["status"] == "not-run"
 
 
-def test_directory_links_external_metadata_and_invalid_selection(tmp_path):
+def test_directory_links_external_metadata_and_invalid_metadata(tmp_path):
     put(tmp_path, "docs/login.md", "[Directory](../src/)\n")
     put(tmp_path, "src/auth.ts", "ok")
     assert run(tmp_path, "context", "check")[1] == 0
     put(tmp_path, "docs/login.md", "---\nsources: [https://example.com/private]\n---\n")
     assert run(tmp_path, "context", "check")[1] == 2
     put(tmp_path, "docs/login.md", "---\nrequired: yes-not-a-boolean\n---\n")
-    value, code = run(tmp_path, "context", "select", "--task", "login")
+    value, code = run(tmp_path, "context", "check")
     assert code == 2 and value["status"] == "blocked"
 
 
@@ -190,10 +143,3 @@ def test_builtin_context_gate_reports_real_broken_links(tmp_path):
     value = gates.validate_workspace(tmp_path, "L1")
     assert value["status"] == "blocked"
     assert value["blockers"][0]["gateId"] == "context-integrity"
-
-
-def test_existing_document_title_is_searchable_without_metadata(tmp_path):
-    put(tmp_path, "docs/authentication.md", "# Autenticação e sessão\n\nExisting documentation.")
-    value, code = run(tmp_path, "context", "select", "--task", "corrigir sessão")
-    assert code == 0
-    assert value["selected"][0]["path"] == "docs/authentication.md"

@@ -1,0 +1,32 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: remove-context-select
+tasks:
+- id: TASK-CODE
+  title: 'Executor: remover context select, select_context, review_context e o recurso context (LOGS/VALUES/SHAPES/FEATURES, aifw.yaml); schema aceita context como legado; testes, fixtures e verify_wheel. Verif: pytest completo e ruff'
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-CONTEXT-SELECTION
+  paths:
+  - python/aifw/cli.py
+  - python/aifw/context.py
+  - python/aifw/assessment.py
+  - python/aifw/common.py
+  - aifw.yaml
+  - schemas/project-manifest.schema.json
+  - scripts/verify_wheel.py
+  - tests_python/
+- id: TASK-DOCS
+  title: 'Executor: docs, skill (template), migração, CHANGELOG, ADR-0065 e cli-reference. Verif: generate_cli_reference --check, aifw map check, aifw resolve check, grep de aceitação'
+  status: done
+  dependsOn:
+  - TASK-CODE
+  requirementIds: []
+  paths:
+  - docs/
+  - README.md
+  - HOW_TO_USE.md
+  - CHANGELOG.md
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - .aifw/changes/active/remove-context-select/
