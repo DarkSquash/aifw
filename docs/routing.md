@@ -22,7 +22,7 @@ Em L2 CRITICAL, L3 SAFE e L3 CRITICAL a revisão independente tem duas etapas: o
 
 ## Avaliador de tarefas
 
-Com `spec.assessment.mode: shadow` em `aifw.yaml` e o recurso `tasks` ligado, cada pedido da pessoa com 5 palavras ou mais é avaliado automaticamente pelo hook `UserPromptSubmit` (ADR-0031), antes de o agente ler a mensagem; segredos reconhecidos são mascarados antes do envio. `aifw change assess --task "<pedido>"` faz o mesmo à mão. A avaliação manda três perguntas independentes ao `perplexity/pplx-decider-v1.2`, pelo OpenRouter: risco (baixo, médio, alto ou crítico; L0–L3 nos comandos do framework), importância e complexidade. A complexidade e o risco escolhem o caminho (ADR-0048); a importância só é registrada:
+Com `spec.assessment.mode: shadow` em `aifw.yaml` e o recurso `tasks` ligado, cada pedido da pessoa com 5 palavras ou mais é avaliado automaticamente pelo hook `UserPromptSubmit` (ADR-0031), antes de o agente ler a mensagem; segredos reconhecidos são mascarados antes do envio. `aifw change assess --task "<pedido>"` faz o mesmo à mão. A avaliação manda três perguntas independentes ao `perplexity/pplx-decider-v1.3:free`, pelo OpenRouter: risco (baixo, médio, alto ou crítico; L0–L3 nos comandos do framework), importância e complexidade. A complexidade e o risco escolhem o caminho (ADR-0048); a importância só é registrada:
 
 O caminho é a complexidade e o nível juntos (`L2-SAFE`, `L3-CRITICAL` etc.). A complexidade vira L1 (trivial ou simples), L2 (moderada) ou L3 (alta); o nível vem do risco final: baixo (L0) é FAST, médio (L1) é SAFE, alto ou crítico (L2 e L3) é CRITICAL. A cascata de cada caminho é a tabela de [No Claude Code](#no-claude-code).
 

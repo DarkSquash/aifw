@@ -15,7 +15,7 @@ Os testes de 2026-10-17 com o `perplexity/pplx-decider-v1.2`, pelo OpenRouter, m
 - desempenho razoável em importância e complexidade, com erros quase sempre conservadores;
 - a decisão final do caminho não precisa de modelo: uma regra fixa sobre as avaliações dá o mesmo resultado.
 
-O plano está em `docs/plans/2026-10-17-avaliador-de-tarefas.md`.
+O plano está em docs/plans/2026-10-17-avaliador-de-tarefas.md (removido no PRAC-9; está no histórico do git).
 
 ## Decisão
 

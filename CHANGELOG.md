@@ -9,6 +9,8 @@
 ### Alterado
 
 - `aifw spec archive` grava no arquivo só o `change.yaml` da mudança; as changes já arquivadas foram podadas para o `change.yaml` (~34 mil linhas a menos); o contexto completo fica no git (ADR-0067).
+- O modelo padrão do avaliador (`aifw change assess`) passa de `perplexity/pplx-decider-v1.2` para `perplexity/pplx-decider-v1.3:free`, gratuito e mais rápido, com o mesmo contrato (ADR-0068). `spec.assessment.model` continua permitindo fixar outro.
+
 - O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
 
 ### Removido

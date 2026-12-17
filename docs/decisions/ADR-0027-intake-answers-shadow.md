@@ -7,7 +7,7 @@
 
 ## Contexto
 
-`intake.assess_charter` só verifica se cada campo do Charter está preenchido. Respostas como "a definir", "todos" ou "melhorar o sistema" passam, e o Charter pode ser aprovado sem guiar decisão nenhuma. O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 5) propõe usar o Decider.
+`intake.assess_charter` só verifica se cada campo do Charter está preenchido. Respostas como "a definir", "todos" ou "melhorar o sistema" passam, e o Charter pode ser aprovado sem guiar decisão nenhuma. O plano docs/plans/2026-10-17-decider-outros-pontos.md (seção 5; removido no PRAC-9, está no histórico do git) propõe usar o Decider.
 
 ## Decisão
 

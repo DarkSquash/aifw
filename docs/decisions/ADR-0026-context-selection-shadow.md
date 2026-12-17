@@ -7,7 +7,7 @@
 
 ## Contexto
 
-`context select` escolhe documentos por palavras em comum entre a tarefa e o caminho ou o assunto de cada documento, além dos obrigatórios e dos ligados a arquivos alterados. Ele perde sinônimos ("segredos" e "senhas") e traz documentos que só compartilham uma palavra. O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 4) propõe usar o Decider.
+`context select` escolhe documentos por palavras em comum entre a tarefa e o caminho ou o assunto de cada documento, além dos obrigatórios e dos ligados a arquivos alterados. Ele perde sinônimos ("segredos" e "senhas") e traz documentos que só compartilham uma palavra. O plano docs/plans/2026-10-17-decider-outros-pontos.md (seção 4; removido no PRAC-9, está no histórico do git) propõe usar o Decider.
 
 ## Decisão
 
