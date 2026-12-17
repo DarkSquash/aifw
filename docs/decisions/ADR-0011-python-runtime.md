@@ -20,7 +20,7 @@ Preservar nomes e estrutura dos contratos. Mudanças inevitáveis do runtime, co
 
 ## Migração e rollback
 
-Criar checkpoint antes de substituir fontes, instalar o wheel em ambiente isolado e verificar execução fora do repositório sem Node no PATH. Atualizar documentação, mapa, CI e manifesto do próprio projeto apenas após validar os fluxos. Para rollback restaurar o checkpoint registrado na mudança `python-cli-core`, preservar dados/specs novos e reinstalar o runtime antigo separadamente.
+Criar checkpoint antes de substituir fontes, instalar o wheel em ambiente isolado e verificar execução fora do repositório sem Node no PATH. Atualizar documentação, mapa, CI e manifesto do próprio projeto apenas após validar os fluxos. Para rollback restaurar o checkpoint registrado na mudança `python-cli-core` (`evidence/checkpoint.json`, podado pela ADR-0067; veja `git show f780ace:.aifw/changes/archive/2026-09-06-python-cli-core/evidence/checkpoint.json`), preservar dados/specs novos e reinstalar o runtime antigo separadamente.
 
 ## Riscos
 

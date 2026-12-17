@@ -141,7 +141,7 @@ aifw.yaml                       versão, ambiente, perfis e allowlist
 .aifw/permissions.yaml          limites de efeitos colaterais
 .aifw/specs/current/             comportamento atualmente aceito
 .aifw/changes/active/            propostas, deltas, tarefas e evidências
-.aifw/changes/archive/           contexto completo de mudanças concluídas
+.aifw/changes/archive/           só o change.yaml das mudanças concluídas (o contexto completo fica no git)
 .aifw/adoption/                  discovery e aprovação brownfield
 .aifw/decisions/                registros de decisão já aprovados (legado, protegidos pelo hook)
 .aifw/project-rules.yaml        exceções/regras específicas, opcional

@@ -586,15 +586,8 @@ def archive_change(root, change_id, archived_at):
             write_yaml(target, output["spec"])
         else:
             target.unlink(missing_ok=True)
-    shutil.copytree(active, next_archive, symlinks=True)
+    next_archive.mkdir()
     write_yaml(next_archive / "change.yaml", dict(change, status="archived", archivedAt=archived_at))
-    trace_file = next_archive / "traceability.yaml"
-    trace_file.write_text(
-        trace_file.read_text(encoding="utf-8").replace(
-            f".aifw/changes/active/{change_id}/", archived_relative + "/"
-        ),
-        encoding="utf-8",
-    )
     try:
         current.parent.mkdir(parents=True, exist_ok=True)
         archived.parent.mkdir(parents=True, exist_ok=True)
