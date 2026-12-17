@@ -126,15 +126,17 @@ def meta(root, name):
     return yaml.safe_load(text.split("---")[1])
 
 
-def test_enable_installs_the_five_roles(tmp_path):
+def test_enable_installs_the_seven_roles(tmp_path):
     init(tmp_path)
     enable_project(tmp_path)
-    assert len(AGENTS) == 5
+    assert len(AGENTS) == 7
     for name, model, effort in [
         ("aifw-explorer", "haiku", "low"),
         ("aifw-quick", "haiku", "low"),
         ("aifw-executor", "sonnet", "medium"),
-        ("aifw-adversary", "opus", "high"),
+        ("aifw-security", "sonnet", "high"),
+        ("aifw-adversary", "sonnet", "high"),
+        ("aifw-tester", "sonnet", "high"),
         ("aifw-qa", "sonnet", "high"),
     ]:
         data = meta(tmp_path, name)

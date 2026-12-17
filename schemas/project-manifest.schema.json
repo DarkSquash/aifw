@@ -57,6 +57,17 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "externalModel": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Model id the aifw-adversary and aifw-security wrappers pass to `agy --model` (ADR-0069)."
+            }
+          }
+        },
         "assessment": {
           "type": "object",
           "additionalProperties": false,

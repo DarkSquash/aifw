@@ -8,6 +8,8 @@
 
 ### Alterado
 
+- Novos papéis da cascata (ADR-0069): `aifw-security` (novo, revisão de segurança do código, back e front) e `aifw-adversary` viram invólucros em Sonnet que chamam o Gemini 4 Neon pelo Antigravity CLI (`agy --mode plan`), com o id em `spec.review.externalModel` do `aifw.yaml` e reserva no Claude Opus quando o Neon está indisponível; `aifw-tester` (novo) faz QA visual com prints em `evidence/screens/`. O avaliador pede o security no nível CRITICAL ou com diff sensível e o tester com UI no diff; o hook os trata como revisores e classifica `agy -p --mode plan` como leitura. `docs/merger.md` traz as instruções do agente Merger da Multica, que mergeia por squash exceto L3 CRITICAL, e a skill manda atribuir a issue a ele depois do PR.
+- Os testes desligam `commit.gpgsign` e `tag.gpgsign` (`tests_python/conftest.py`), para a frase-secreta do GPG global não ser pedida a cada commit em repositório temporário.
 - O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
 
 ### Removido

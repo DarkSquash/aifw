@@ -9,6 +9,19 @@ def no_real_graphify(monkeypatch):
     monkeypatch.setattr("aifw.claude.GRAPHIFY", "graphify-absent-in-tests")
 
 
+@pytest.fixture(autouse=True)
+def no_commit_signing(monkeypatch):
+    """A global commit.gpgsign=true would ask for the GPG passphrase on every test commit."""
+    for key, value in {
+        "GIT_CONFIG_COUNT": "2",
+        "GIT_CONFIG_KEY_0": "commit.gpgsign",
+        "GIT_CONFIG_VALUE_0": "false",
+        "GIT_CONFIG_KEY_1": "tag.gpgsign",
+        "GIT_CONFIG_VALUE_1": "false",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+
 if sys.platform == "win32":
     import ctypes
     import msvcrt

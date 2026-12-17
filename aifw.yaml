@@ -18,6 +18,9 @@ spec:
   - context7
   - github
   - openrouter
+  # Modelo externo dos revisores aifw-adversary e aifw-security (ADR-0069); confira o id com `agy models`.
+  review:
+    externalModel: gemini-4-neon
   assessment:
     mode: shadow
     features:
