@@ -4,7 +4,7 @@
 - Date: 2026-09-06
 - Impact: L3
 - Authorization: human:DarkSquash, nesta tarefa, após apresentação da auditoria: "pode corrigir meu bom".
-- Scope: correções F1-F5 de `docs/audits/2026-09-05-v02-review.md`. A autorização não se estende a publicação, roteamento ou alterações da Constitution.
+- Scope: correções F1-F5 de docs/audits/2026-09-05-v02-review.md (removido no PRAC-9; está no histórico do git). A autorização não se estende a publicação, roteamento ou alterações da Constitution.
 
 ## Contexto
 
