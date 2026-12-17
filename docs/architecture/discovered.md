@@ -50,7 +50,6 @@ _None discovered._
 - `docs/agent-conformance.md`
 - `docs/architecture.md`
 - `docs/architecture/discovered.md`
-- `docs/audits/2026-09-05-v02-review.md`
 - `docs/authority.md`
 - `docs/change-lifecycle.md`
 - `docs/claude-code.md`

@@ -25,7 +25,7 @@ import urllib.request
 from .common import FEATURES, AifwError, digest, now, read_yaml, require
 
 URL = "https://openrouter.ai/api/alpha/decisions"
-DEFAULT_MODEL = "perplexity/pplx-decider-v1.2"
+DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
 LOGS = {
     "tasks": (".aifw/assessments/shadow.jsonl", ".aifw/assessments/verdicts.jsonl"),
     "impasse": (".aifw/assessments/impasse.jsonl", ".aifw/assessments/impasse-verdicts.jsonl"),

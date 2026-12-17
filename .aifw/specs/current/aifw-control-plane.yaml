@@ -136,7 +136,7 @@ requirements:
     when:
     - o archive é executado
     then:
-    - as specs atuais são trocadas atomicamente e o contexto completo é arquivado
+    - as specs atuais são trocadas atomicamente e o arquivo guarda só o change.yaml da mudança; o contexto completo fica no histórico do git
   - id: SCN-AIFW-SPEC-PREVIEW
     given:
     - uma mudança ativa com deltas válidos

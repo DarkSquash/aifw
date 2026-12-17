@@ -7,7 +7,7 @@
 
 ## Contexto
 
-`specs.analyze_change` confere se cada requisito tem cenário, tarefa e teste ligados, e se os arquivos de evidência existem. Não confere se o cenário realmente verifica o requisito: um cenário copiado de outro requisito passa. O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 6) propõe usar o Decider.
+`specs.analyze_change` confere se cada requisito tem cenário, tarefa e teste ligados, e se os arquivos de evidência existem. Não confere se o cenário realmente verifica o requisito: um cenário copiado de outro requisito passa. O plano docs/plans/2026-10-17-decider-outros-pontos.md (seção 6; removido no PRAC-9, está no histórico do git) propõe usar o Decider.
 
 ## Decisão
 

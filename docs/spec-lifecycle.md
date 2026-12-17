@@ -15,7 +15,7 @@ AIFW v0.2 separa a verdade aceita do produto das mudanças ainda em análise. O 
   specs/*.delta.yaml
   evidence/*
               ↓
-.aifw/changes/archive/<data>-<change-id>/
+.aifw/changes/archive/<data>-<change-id>/   (só o change.yaml)
 ```
 
 ## Documentos
@@ -59,6 +59,8 @@ aifw spec archive add-search
 ```
 
 `archive` revalida tudo, constrói a próxima árvore de specs em staging e só então troca os diretórios. Se a pré-condição falhar, a verdade atual e a mudança ativa são preservadas.
+
+O arquivo guarda só o `change.yaml` da mudança. O contexto completo (proposta, design, evidências) fica no histórico do git e no PR (ADR-0067).
 
 Após instalar as specs e o arquivo da mudança, a transação está concluída. Se a limpeza dos backups falhar, o resultado preserva o commit e inclui `cleanupPending` com `path` e `reason`. O comando não tenta desfazer o commit com backups parcialmente removidos. Confira current e archive antes de remover o resíduo indicado; não execute novamente o archive da mesma mudança. Isso não promete recuperação automática após interrupção do processo ou coordenação entre archives concorrentes.
 

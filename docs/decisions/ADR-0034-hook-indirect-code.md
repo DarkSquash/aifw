@@ -14,9 +14,9 @@ O hook `PreToolUse` lê o texto do comando, e desde o ADR-0022 também o arquivo
 
 Também passavam a edição de `.git/hooks/*` e configurações como `alias.p=push`. Como `commits: allow` (ADR-0030) libera commits, um hook do git rodava código não lido a cada commit.
 
-A primeira revisão independente reprovou a primeira versão desta mudança (`evidence/independent-review-1.md`). Ela achou outras formas que continuavam passando: variáveis e `include` no Makefile, scripts sem extensão escritos no mesmo comando, `diff.external`, opções do `git config`, wrappers como `timeout` e falha aberta quando o `package.json` não era lido.
+A primeira revisão independente reprovou a primeira versão desta mudança (`evidence/independent-review-1.md`, podado pela ADR-0067; veja `git show f780ace:.aifw/changes/archive/2026-10-21-hook-indirect-code/evidence/independent-review-1.md`). Ela achou outras formas que continuavam passando: variáveis e `include` no Makefile, scripts sem extensão escritos no mesmo comando, `diff.external`, opções do `git config`, wrappers como `timeout` e falha aberta quando o `package.json` não era lido.
 
-A segunda revisão (`evidence/independent-review-2.md`) também reprovou: achou novas formas (`node -r`, `make SHELL=`, variáveis como `GIT_SSH_COMMAND` e `NODE_OPTIONS`, `script-shell` do npm) e duas regressões da correção. Com duas tentativas falhas numa mudança L3, abriu-se o impasse `hook-indirect-code`.
+A segunda revisão (`evidence/independent-review-2.md`, também podado e no git) também reprovou: achou novas formas (`node -r`, `make SHELL=`, variáveis como `GIT_SSH_COMMAND` e `NODE_OPTIONS`, `script-shell` do npm) e duas regressões da correção. Com duas tentativas falhas numa mudança L3, abriu-se o impasse `hook-indirect-code`.
 
 ## Modelo de ameaças (decisão do impasse, 2026-10-20)
 

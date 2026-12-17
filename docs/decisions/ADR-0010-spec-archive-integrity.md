@@ -4,7 +4,7 @@
 - Date: 2026-09-06
 - Impact: L3
 - Authorization: human:DarkSquash, nesta tarefa, após apresentação da auditoria: "pode corrigir meu bom".
-- Scope: correções F1-F5 de `docs/audits/2026-09-05-v02-review.md`. A autorização não se estende a publicação, roteamento ou alterações da Constitution.
+- Scope: correções F1-F5 de docs/audits/2026-09-05-v02-review.md (removido no PRAC-9; está no histórico do git). A autorização não se estende a publicação, roteamento ou alterações da Constitution.
 
 ## Contexto
 
@@ -28,7 +28,7 @@ A auditoria reproduziu perda de estado durante limpeza de backups, aprovação L
 
 ## Migração e rollback
 
-Sem migração destrutiva. Revisar deltas duplicados, títulos vazios e artefatos passed sem path nas mudanças ativas. A cópia anterior à implementação está registrada em `evidence/checkpoint.json` da mudança. Para rollback de implementação, restaurar fontes, schemas e documentos do checkpoint e recompilar; preservar specs e evidências aceitas posteriormente.
+Sem migração destrutiva. Revisar deltas duplicados, títulos vazios e artefatos passed sem path nas mudanças ativas. A cópia anterior à implementação está registrada em `evidence/checkpoint.json` da mudança (podado pela ADR-0067; veja `git show f780ace:.aifw/changes/archive/2026-09-06-harden-spec-archive/evidence/checkpoint.json`). Para rollback de implementação, restaurar fontes, schemas e documentos do checkpoint e recompilar; preservar specs e evidências aceitas posteriormente.
 
 ## Verificação
 

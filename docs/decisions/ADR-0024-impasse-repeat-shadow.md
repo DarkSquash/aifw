@@ -9,7 +9,7 @@
 
 `impasse.record_attempt` só reconhece uma tentativa repetida quando hipótese e intervenção são idênticas depois de normalizar maiúsculas e espaços. Reescrever a mesma estratégia com outras palavras conta como tentativa nova e adia o congelamento.
 
-O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 3, aprovado em 2026-10-18) propõe usar o Decider para esse julgamento.
+O plano docs/plans/2026-10-17-decider-outros-pontos.md (seção 3, aprovado em 2026-10-18; removido no PRAC-9, está no histórico do git) propõe usar o Decider para esse julgamento.
 
 ## Decisão
 

@@ -325,7 +325,7 @@ options:
 ```text
 usage: aifw spec archive [-h] [--json] [--at AT] id
 
-commit validated specs and archive context
+commit validated specs and archive the change record
 
 positional arguments:
   id
