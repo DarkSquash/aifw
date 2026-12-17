@@ -122,7 +122,7 @@ def create_parser():
         ("sync", "preview the capability merge without writing"),
         ("approve", "persist human approval for a change, from the approver's terminal"),
         ("request-approval", "mark a change as awaiting the person's reply to the plan in the chat"),
-        ("archive", "commit validated specs and archive context"),
+        ("archive", "commit validated specs and archive the change record"),
     ]:
         leaf = command("spec " + name, description)
         leaf.add_argument("id")

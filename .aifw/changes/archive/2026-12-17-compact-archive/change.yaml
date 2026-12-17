@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: compact-archive
+  title: Compactar as changes arquivadas
+  level: L2
+  createdAt: '2026-12-17T03:47:59.694Z'
+summary: spec archive grava só o change.yaml no arquivo e as changes já arquivadas são podadas para o change.yaml; o histórico completo fica no git.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-17T03:55:26.374Z'
+  record: .aifw/changes/active/compact-archive/approval.md
+archivedAt: '2026-12-17T04:31:34.107Z'

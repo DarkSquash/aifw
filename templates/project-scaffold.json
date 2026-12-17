@@ -47,7 +47,7 @@
     ]
   },
   ".aifw/changes/active/README.md": "# Active changes\n\nEach non-trivial change owns a directory with proposal, design, tasks, capability deltas, traceability and evidence.\n",
-  ".aifw/changes/archive/README.md": "# Archived changes\n\nCompleted change context is retained here after validated, atomic synchronization with current capability specs.\n",
+  ".aifw/changes/archive/README.md": "# Archived changes\n\nOnly the change.yaml of completed changes is kept here after validated, atomic synchronization with current capability specs; the full context stays in git.\n",
   ".aifw/charter.yaml": {
     "id": "aifw-template",
     "version": "0.1.0",

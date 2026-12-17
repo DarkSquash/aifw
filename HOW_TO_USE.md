@@ -293,7 +293,7 @@ aifw spec status add-search --set ready
 aifw spec archive add-search
 ```
 
-Edite os arquivos criados em `.aifw/changes/active/add-search/`. `validate` confere deltas contra `.aifw/specs/current/`; `analyze` confere a cadeia requisito–tarefa–cenário–teste/evidência; `sync` sempre é preview; `archive` revalida, atualiza current specs de forma atômica e preserva todo o contexto.
+Edite os arquivos criados em `.aifw/changes/active/add-search/`. `validate` confere deltas contra `.aifw/specs/current/`; `analyze` confere a cadeia requisito–tarefa–cenário–teste/evidência; `sync` sempre é preview; `archive` revalida, atualiza current specs de forma atômica e guarda só o `change.yaml` da mudança em `archive/` (o contexto completo fica no git).
 
 Use somente um delta por capability e títulos não vazios. Artefatos `passed` precisam apontar para arquivos existentes dentro do projeto; gates vinculados por `checkedBy` devem estar `passed`. A aprovação L3 e seu registro são conferidos novamente no archive. Se o resultado incluir `cleanupPending`, o commit foi preservado, mas restam arquivos de transação para limpeza após conferência; não repita o archive. Consulte [o lifecycle](docs/spec-lifecycle.md) para limites e recuperação.
 

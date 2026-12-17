@@ -231,6 +231,7 @@ def test_approved_l3_archives(fixture):
     validated(root)
     result = specs.archive_change(root, ID, AT)
     assert read_yaml(root / result["archivePath"] / "change.yaml")["status"] == "archived"
+    assert sorted(p.name for p in (root / result["archivePath"]).iterdir()) == ["change.yaml"]
 
 
 def test_directory_link_cannot_supply_outside_evidence(fixture):

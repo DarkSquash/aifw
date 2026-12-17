@@ -28,7 +28,7 @@ A auditoria reproduziu perda de estado durante limpeza de backups, aprovação L
 
 ## Migração e rollback
 
-Sem migração destrutiva. Revisar deltas duplicados, títulos vazios e artefatos passed sem path nas mudanças ativas. A cópia anterior à implementação está registrada em `evidence/checkpoint.json` da mudança. Para rollback de implementação, restaurar fontes, schemas e documentos do checkpoint e recompilar; preservar specs e evidências aceitas posteriormente.
+Sem migração destrutiva. Revisar deltas duplicados, títulos vazios e artefatos passed sem path nas mudanças ativas. A cópia anterior à implementação está registrada em `evidence/checkpoint.json` da mudança (podado pela ADR-0067; veja `git show f780ace:.aifw/changes/archive/2026-09-06-harden-spec-archive/evidence/checkpoint.json`). Para rollback de implementação, restaurar fontes, schemas e documentos do checkpoint e recompilar; preservar specs e evidências aceitas posteriormente.
 
 ## Verificação
 
