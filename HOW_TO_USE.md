@@ -115,7 +115,7 @@ O navegador e o controle do computador já vêm no app desktop do Claude. Contex
 
 | Serviço | Para quê | Configuração |
 | --- | --- | --- |
-| OpenRouter | avaliador de tarefas em modo sombra (`aifw change assess`), com o modelo `perplexity/pplx-decider-v1.2`; custa cerca de US$ 0,00001 por pedido | crie uma chave de API comum (não de gerenciamento) e grave-a na variável de usuário `OPENROUTER_API_KEY`; inclua `openrouter` em `spec.externalAllowlist` e `assessment: {mode: shadow}` em `spec` no `aifw.yaml` |
+| OpenRouter | avaliador de tarefas em modo sombra (`aifw change assess`), com o modelo `perplexity/pplx-decider-v1.3:free`; gratuito (endpoint `:free`) | crie uma chave de API comum (não de gerenciamento) e grave-a na variável de usuário `OPENROUTER_API_KEY`; inclua `openrouter` em `spec.externalAllowlist` e `assessment: {mode: shadow}` em `spec` no `aifw.yaml` |
 
 ## Atualizar o ambiente local
 
