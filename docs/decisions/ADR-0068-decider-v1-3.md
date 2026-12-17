@@ -1,4 +1,4 @@
-# ADR-0067: Avaliador passa para o Decider V1.3
+# ADR-0068: Avaliador passa para o Decider V1.3
 
 - Status: accepted
 - Date: 2026-12-17
