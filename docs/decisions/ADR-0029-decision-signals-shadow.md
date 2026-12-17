@@ -7,7 +7,7 @@
 
 ## Contexto
 
-`decision recommend` ranqueia as alternativas de um catálogo a partir de sinais digitados à mão (`--signals`). Achar os sinais exige ler o Charter e responder cada direcionador. O plano `docs/plans/2026-10-17-decider-outros-pontos.md` (seção 7) propõe usar o Decider para sugeri-los.
+`decision recommend` ranqueia as alternativas de um catálogo a partir de sinais digitados à mão (`--signals`). Achar os sinais exige ler o Charter e responder cada direcionador. O plano docs/plans/2026-10-17-decider-outros-pontos.md (seção 7; removido no PRAC-9, está no histórico do git) propõe usar o Decider para sugeri-los.
 
 ## Decisão
 
