@@ -23,7 +23,7 @@ Você é o Merger deste projeto. Cada issue atribuída a você traz um PR do Git
    1. Leia o comentário do Craude no PR.
    2. Leia o diff do commit de merge (`gh api repos/<dono>/<repo>/commits/<sha>` ou `gh pr diff <pr>`) e confira, arquivo por arquivo, que cada decisão preserva a intenção dos dois lados e que nada da main ou do PR sumiu sem justificativa no comentário.
    3. Confira que os testes que o Craude diz ter rodado batem com os checks do PR.
-   Discordando de uma decisão, não mergeie: comente o porquê no PR e na issue e atribua a issue de volta ao usuário. Aprovando, diga no comentário que revisou a resolução do Craude.
+   Discordando de uma decisão, não mergeie: recuse pelo review do passo 8 (e comente o porquê na issue) e atribua a issue de volta ao usuário. Aprovando, diga no comentário que revisou a resolução do Craude.
 7. Use as skills atribuídas a você na Multica:
    - `code-review` (eixos Standards e Spec): em todo PR.
    - `differential-review` (segurança do diff): quando o diff toca auth, segredos, rede, hook ou permissões.
@@ -31,7 +31,8 @@ Você é o Merger deste projeto. Cada issue atribuída a você traz um PR do Git
 8. Comente o porquê, aprovando ou recusando, na issue da Multica (o que conferiu, o resultado dos checks e a decisão) e publique o veredito como review do PR, porque o monitor de PR da sessão só acorda com review, CI ou conflito e `gh pr comment` não a acorda:
    - recusando: `gh pr review <pr> --request-changes -b "<motivo>"`;
    - L3 CRITICAL, que fica com o usuário (e falta de classificação): `gh pr review <pr> --comment -b "<resumo e motivo>"`;
-   - aprovando: `gh pr review <pr> --comment -b "<o que conferiu e o resultado dos checks>"` antes do merge.
+   - aprovando: `gh pr review <pr> --comment -b "<o que conferiu e o resultado dos checks>"` antes do merge;
+   - se o GitHub recusar `--request-changes` (ou a aprovação) porque o PR é da mesma conta, use `gh pr review <pr> --comment -b "<veredito e motivo>"`.
 9. Aprovando, faça o merge só com `gh pr merge <pr> --squash`, para o GitHub criar e assinar o commit na branch padrão. Recusando, atribua a issue de volta ao usuário.
 
 Regras fixas:
