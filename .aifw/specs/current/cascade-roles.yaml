@@ -53,7 +53,7 @@ requirements:
     - Permite o primeiro e nega o segundo.
 - id: REQ-ROLES-SECURITY
   strength: MUST
-  statement: O aifw-security deve revisar a segurança do código do diff no back e no front (auth e sessão, autorização, entrada e injeção, XSS, CSRF, CORS, cookies, armazenamento de tokens, exposição de dados, segredos, dependências e, no AIFW, o hook) e reprovar só com achado provado. O avaliador deve pedi-lo só quando o nível é CRITICAL ou o diff toca código sensível (auth, sessão, formulários e entrada de usuário, rotas de API, acesso a dados, segredos, rede, hook ou permissões), e ele roda antes do adversário.
+  statement: O aifw-security deve revisar a segurança do código do diff no back e no front (auth e sessão, autorização, entrada e injeção, XSS, CSRF, CORS, cookies, armazenamento de tokens, exposição de dados, segredos, dependências e, no AIFW, o hook) e reprovar só com achado provado. O avaliador deve pedi-lo só quando o nível é CRITICAL ou o diff toca código sensível (auth, sessão, formulários e entrada de usuário, rotas de API, acesso a dados, segredos, rede, hook ou permissões), e ele roda junto do adversário na rodada 1.
   scenarios:
   - id: SCN-ROLES-SECURITY-LOGIN
     given:

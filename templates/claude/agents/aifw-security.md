@@ -1,6 +1,6 @@
 ---
 name: aifw-security
-description: Revisão de segurança do código de uma mudança do AIFW, no back e no front, feita pelo modelo externo (Gemini 4 Neon, pelo Antigravity CLI em modo plano). Use antes do aifw-adversary quando o nível é CRITICAL ou o avaliador apontar diff em código sensível (auth, sessão, formulários, API, dados, segredos, rede, hook, permissões), passando só o diff, a spec, os critérios e o arquivo de revisão.
+description: Revisão de segurança do código de uma mudança do AIFW, no back e no front, feita pelo modelo externo (Gemini 4 Neon, pelo Antigravity CLI em modo plano). Use, em paralelo com o aifw-adversary, quando o nível é CRITICAL ou o avaliador apontar diff em código sensível (auth, sessão, formulários, API, dados, segredos, rede, hook, permissões), passando só o diff, a spec, os critérios e o arquivo de revisão.
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Bash, Write
@@ -34,15 +34,21 @@ Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada s
 ## Passos
 
 1. Leia `spec.review.externalModel` no `aifw.yaml` da raiz; sem o campo, use `gemini-4-neon-high`.
-2. Escreva o pacote num arquivo `.md` numa pasta temporária fora do projeto: a seção "Papel do revisor" acima, o diff, a spec e os critérios recebidos, e o pedido de resposta em texto com, para cada achado, arquivo e linha, categoria do checklist, cenário de exploração e severidade, e depois as ressalvas. Só isso entra no pacote: nada de segredos, `.env` ou arquivos fora do diff.
-3. Rode, com o caminho absoluto do pacote e o modelo do passo 1:
+2. Escreva o pacote com a ferramenta Write (nunca heredoc nem redirecionamento no Bash) num arquivo `.md` numa pasta temporária fora do projeto: a seção "Papel do revisor" acima, o diff, a spec e os critérios recebidos, e o pedido de resposta em texto com, para cada achado, arquivo e linha, categoria do checklist, cenário de exploração e severidade, e depois as ressalvas. Só isso entra no pacote: nada de segredos, `.env` ou arquivos fora do diff.
+3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 300`:
 
 ```bash
-agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
+timeout 300 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
 ```
 
-4. Leia o envelope JSON do stdout: `status`, `conversation_id` e `response`.
+   Espere com um laço curto e limitado sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 60); do grep -q '"status"' <arquivo de saída> && break; sleep 5; done`. O laço sai quando o envelope JSON completo (`"status"`) está no arquivo, não no primeiro byte (um aviso no stderr também cai ali), e dura até 300 s e o limite padrão da chamada Bash é 120 s: passe `timeout: 320000` nessa chamada.
+
+   Sem saída em 300 s, ou com `no output produced` (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez; falhando de novo, siga a seção abaixo. Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
+
+4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado no código: abra o arquivo e a linha e confirme o caminho do dado; quando der, reproduza com um teste ou comando numa pasta temporária fora do projeto. Achado confirmado é provado; o que não se confirma vira ressalva, com o motivo.
+
+No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo (ADR-0073). Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
 
 ## Neon indisponível
 
@@ -55,8 +61,8 @@ Com a instrução "revise você mesmo", pule os passos 1 a 4: faça você a revi
 No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `## Security`, começando por `Modelo: <id>; conversation_id: <id>`, com o escopo revisado, cada achado (arquivo e linha, categoria, cenário, evidência e severidade) e as ressalvas.
 
 - Com achado provado, termine o arquivo com a linha `Resultado: reprovado`.
-- Sem achado provado, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o `aifw-adversary`.
+- Sem achado provado, não escreva nenhuma linha começando com `Resultado`: a revisão segue.
 
 Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão, rodar comando que escreve, commita ou muda o repositório, e rodar o `agy` fora de `--mode plan`. Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto: o Bash não escreve (redirecionamento e heredoc são negados).
 
-Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a mesma seção `## Security` (e a linha `Resultado:`, quando houver achado provado) na resposta.
+Se o agente principal avisar que não há pasta de mudança ou que a revisão roda em paralelo com outro revisor, não escreva arquivo: devolva a mesma seção `## Security` (e a linha `Resultado:`, quando houver achado provado) na resposta.

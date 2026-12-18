@@ -1,6 +1,6 @@
 # ADR-0069: Novos papéis da cascata: Security e Adversary no Neon, Tester e Merger
 
-- Status: accepted
+- Status: accepted; a ordem do item 6 foi revista pelo [ADR-0073](ADR-0073-parallel-review-round.md)
 - Date: 2026-12-17
 - Impact: L3
 - Change: `cascade-new-roles`
