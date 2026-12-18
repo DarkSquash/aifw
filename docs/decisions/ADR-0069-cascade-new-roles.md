@@ -7,14 +7,14 @@
 
 ## Contexto
 
-A revisão independente era Claude revisando Claude (`aifw-adversary` em Opus, `aifw-qa` em Sonnet). Ninguém revisava a segurança do código do produto como papel próprio, o `aifw-qa` não tinha navegador, e todo merge era do usuário. O Gemini 4 Neon (`gemini-4-neon`) roda pela conta do usuário no Antigravity, cujo CLI (`agy`) tem modo headless (`agy -p`, `--model`, `--mode plan`, `--output-format json`) com as credenciais em cache.
+A revisão independente era Claude revisando Claude (`aifw-adversary` em Opus, `aifw-qa` em Sonnet). Ninguém revisava a segurança do código do produto como papel próprio, o `aifw-qa` não tinha navegador, e todo merge era do usuário. O Gemini 4 Neon (`gemini-4-neon-high`) roda pela conta do usuário no Antigravity, cujo CLI (`agy`) tem modo headless (`agy -p`, `--model`, `--mode plan`, `--output-format json`) com as credenciais em cache.
 
 ## Decisão
 
 1. `aifw-adversary` vira um invólucro em Sonnet (esforço high): monta o pacote (só diff, spec e critérios) num arquivo temporário fora do projeto, chama `agy -p ... --model <review.externalModel> --mode plan --output-format json`, confere a prova de cada achado e escreve `## Adversário` com modelo e `conversation_id`. As regras de antes valem (ônus da prova, `Resultado: reprovado` só com cenário concreto, sem `Resultado` sem achado).
 2. `aifw-security` (novo, mesma forma) revisa a segurança do código no back e no front com um checklist baseado em OWASP Top 10 e ASVS (auth e sessão, autorização, injeção, XSS, CSRF, CORS, cookies, tokens, exposição de dados, segredos, dependências e, no AIFW, o hook) e escreve `## Security`.
 3. Sem `agy`, sem login ou com `status` diferente de `SUCCESS`, o invólucro devolve `Neon indisponível` sem `Resultado:`; o orquestrador chama o mesmo subagente de novo com `model: opus` e a instrução "revise você mesmo".
-4. `spec.review.externalModel` no `aifw.yaml` (padrão `gemini-4-neon`, validado pelo schema do manifesto) guarda o id do modelo, porque o id no Antigravity pode diferir do da API.
+4. `spec.review.externalModel` no `aifw.yaml` (padrão `gemini-4-neon-high`, o id de "Gemini 4 Neon (High)" listado por `agy models` no Antigravity CLI 1.6.0, validado pelo schema do manifesto) guarda o id do modelo, porque o id no Antigravity pode diferir do da API.
 5. `aifw-tester` (novo, Sonnet, high) sobe o app (skill `run` ou comando do brief), exercita as telas com a skill `playwright-cli`, grava prints em `evidence/screens/` e escreve `## Tester`; reprova só com print e passo que falha.
 6. Gatilhos no `assessment.py`: o `aifw-security` entra no contexto do avaliador no nível CRITICAL ou com diff em código sensível (por caminho ou pelas linhas acrescentadas; docs não contam); o `aifw-tester`, com UI no diff. Ordem: security, adversary, tester, qa.
 7. Hook: `aifw-security` e `aifw-tester` são revisores e ficam fora do guarda de delegação; o tester também escreve em `evidence/screens/` da mudança; `agy -p` com `--mode plan` é leitura externa e o `agy` sem ele é escrita, negada a revisor.

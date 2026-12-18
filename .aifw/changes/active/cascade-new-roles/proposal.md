@@ -26,12 +26,12 @@ Trocar a revisão de "Claude revisando Claude" por um segundo modelo (Gemini 4 N
 - `aifw-security` roda só nos gatilhos; fora deles o avaliador não o pede.
 - `aifw-tester` grava ao menos um print por tela exercitada; sem UI no diff, não é chamado.
 - O hook trata `aifw-security` e `aifw-tester` como revisores (só escrevem o arquivo de revisão e `evidence/screens/`), e o `agy` em `--mode plan` conta como leitura.
+- Com o `agy` real e logado, o comando do `aifw-adversary` com o modelo padrão devolve `status` `SUCCESS` e `conversation_id` e lê o pacote fora do projeto em `--mode plan` (`evidence/neon-live.txt`).
 - Suíte e `aifw validate --change cascade-new-roles` verdes.
 
 ## Verificação após a entrada em vigor
 
 Estes critérios dependem do `agy` instalado e logado e do agente Merger criado na Multica, que não existem antes do merge. Ficam `planned` na rastreabilidade até rodarem de verdade; quem roda e onde está em `migration.md`.
 
-- Com `agy` logado, uma revisão L2 CRITICAL roda o adversário no Neon e o `independent-review.md` registra modelo e `conversation_id`.
 - Num diff de tela de login de teste com uma falha plantada no back (senha sem hash) e outra no front (token em localStorage), o `aifw-security` reprova apontando as duas.
 - O Merger mergeia um PR L2 de teste com comentário de porquê e recusa um L3 CRITICAL; o commit na main fica assinado (squash do GitHub).

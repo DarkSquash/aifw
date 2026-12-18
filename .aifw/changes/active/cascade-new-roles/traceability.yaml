@@ -22,7 +22,8 @@ artifacts:
   status: planned
 - id: TEST-NEON-LIVE
   type: evidence
-  status: planned
+  path: .aifw/changes/active/cascade-new-roles/evidence/neon-live.txt
+  status: passed
 links:
 - from: SCN-ROLES-NEON-OK
   relation: verifiedBy

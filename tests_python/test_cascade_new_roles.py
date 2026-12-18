@@ -204,7 +204,7 @@ def test_tester_creates_screens_and_runs_playwright(project, command, agent, den
     assert bool(out and out["permissionDecision"] == "deny") == denied
 
 
-PLAN = 'agy -p "Leia /tmp/pacote.md" --model gemini-4-neon --mode plan --output-format json'
+PLAN = 'agy -p "Leia /tmp/pacote.md" --model gemini-4-neon-high --mode plan --output-format json'
 
 
 @pytest.mark.parametrize(
@@ -212,7 +212,7 @@ PLAN = 'agy -p "Leia /tmp/pacote.md" --model gemini-4-neon --mode plan --output-
     [
         (PLAN, "external-read"),
         ('agy -p "x" --mode=plan --output-format json', "external-read"),
-        ('agy -p "x" --model gemini-4-neon --output-format json', "filesystem-write"),
+        ('agy -p "x" --model gemini-4-neon-high --output-format json', "filesystem-write"),
         ('agy -p "x" --mode agent', "filesystem-write"),
         ('agy -p "x" --mode plan --mode agent', "filesystem-write"),
         ("agy", "filesystem-write"),
@@ -234,7 +234,7 @@ def test_agy_is_a_read_only_in_plan_mode(command, kind):
 def test_reviewer_runs_agy_only_in_plan_mode(project, agent):
     ok = decide(project, "Bash", dict(command=PLAN), agent)
     assert ok is None or ok["permissionDecision"] != "deny"
-    out = decide(project, "Bash", dict(command='agy -p "x" --model gemini-4-neon'), agent)
+    out = decide(project, "Bash", dict(command='agy -p "x" --model gemini-4-neon-high'), agent)
     assert out["permissionDecision"] == "deny"
     assert "reviewer subagent" in out["permissionDecisionReason"]
 
@@ -251,7 +251,7 @@ def run_wrapper(command, path):
     bash = shutil.which("bash")
     if not bash:
         pytest.skip("bash not available")
-    filled = command.replace("<pacote>", "pacote.md").replace("<modelo>", "gemini-4-neon")
+    filled = command.replace("<pacote>", "pacote.md").replace("<modelo>", "gemini-4-neon-high")
     env = dict(os.environ, PATH=path)
     return subprocess.run(
         [bash, "-c", filled], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL
@@ -327,7 +327,7 @@ def test_new_role_templates(name, model, effort, section):
 @pytest.mark.parametrize("name", ["aifw-adversary", "aifw-security"])
 def test_neon_wrappers_keep_the_rules(name):
     text = template(name)
-    for item in ("--mode plan", "review.externalModel", "gemini-4-neon", "conversation_id",
+    for item in ("--mode plan", "review.externalModel", "gemini-4-neon-high", "conversation_id",
                  "Ônus da prova", "Resultado: reprovado", "model: opus", "revise você mesmo"):  # fmt: skip
         assert item in text, item
 
@@ -365,7 +365,7 @@ def test_external_model_is_a_valid_manifest_field(tmp_path):
 
     shutil.copy(ROOT / "aifw.yaml", tmp_path / "aifw.yaml")
     data = yaml.safe_load((tmp_path / "aifw.yaml").read_text(encoding="utf-8"))
-    assert data["spec"]["review"]["externalModel"] == "gemini-4-neon"
+    assert data["spec"]["review"]["externalModel"] == "gemini-4-neon-high"
     load_manifest(tmp_path)
     data["spec"]["review"]["externalModel"] = ""
     (tmp_path / "aifw.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")

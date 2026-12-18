@@ -9,5 +9,5 @@
 
 Os três critérios da seção de mesmo nome do `proposal.md` não rodam antes do merge. Ninguém os marca como `passed` sem execução.
 
-- Neon real e login (SCN-ROLES-NEON-OK com `agy` de verdade, SCN-ROLES-SECURITY-LOGIN): a pessoa instala e loga o `agy` na máquina dela; depois, uma sessão do Claude Code neste repositório roda uma revisão L2 CRITICAL e o `aifw-security` sobre um diff de login de teste (senha sem hash no back, token em localStorage no front) num repositório descartável. Registro na issue PRAC-13 da Multica.
+- Security no login (SCN-ROLES-SECURITY-LOGIN; o Neon real de SCN-ROLES-NEON-OK já rodou, ver `evidence/neon-live.txt`): com o `agy` logado, uma sessão do Claude Code neste repositório roda o `aifw-security` sobre um diff de login de teste (senha sem hash no back, token em localStorage no front) num repositório descartável. Registro na issue PRAC-13 da Multica.
 - Merger (SCN-ROLES-MERGER-L2, SCN-ROLES-MERGER-L3C): a pessoa cria o agente Merger na Multica com o texto de `docs/merger.md`; depois, a sessão abre um PR L2 de teste e um L3 CRITICAL de teste neste repositório e atribui as issues ao Merger. Registro na issue PRAC-15.
