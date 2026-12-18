@@ -16,10 +16,15 @@ artifacts:
   status: passed
 - id: TEST-SECURITY-LOGIN
   type: test
-  status: planned
+  path: .aifw/changes/active/cascade-new-roles/evidence/security-login.md
+  status: passed
 - id: TEST-MERGER
   type: evidence
   status: planned
+- id: TEST-MERGER-L3C
+  type: evidence
+  path: .aifw/changes/active/cascade-new-roles/evidence/merger-l3c.md
+  status: passed
 - id: TEST-NEON-LIVE
   type: evidence
   path: .aifw/changes/active/cascade-new-roles/evidence/neon-live.txt
@@ -51,7 +56,7 @@ links:
   to: TEST-MERGER
 - from: SCN-ROLES-MERGER-L3C
   relation: verifiedBy
-  to: TEST-MERGER
+  to: TEST-MERGER-L3C
 - from: REQ-ROLES-NEON-ADVERSARY
   relation: governedBy
   to: ADR-0069
