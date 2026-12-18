@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: project-work-rules
+tasks:
+- id: TASK-WORK-RULES
+  title: spec.multica no schema e no aifw.yaml, regras na skill e nas instruções do Projects, ADR, docs e testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-WORK-MULTICA-CONFIG
+  - REQ-WORK-SKILL-RULES
+  - REQ-WORK-PROJECTS-TEXT
+  paths:
+  - schemas/project-manifest.schema.json
+  - aifw.yaml
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - templates/claude/projects-instructions.md
+  - docs/decisions/ADR-0071-project-work-rules.md
+  - docs/claude-code.md
+  - docs/merger.md
+  - CHANGELOG.md
+  - tests_python/

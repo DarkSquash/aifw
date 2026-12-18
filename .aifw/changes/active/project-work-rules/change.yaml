@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: project-work-rules
+  title: Regras de trabalho do projeto no AIFW
+  level: L2
+  createdAt: '2026-12-18T04:01:25.206Z'
+summary: As regras de trabalho (aprovação, Multica, Merger e Craude na revisão, lembrete pós-merge, sem push na branch padrão, idioma) passam a vir do AIFW, com workspace e agentes da Multica em spec.multica no aifw.yaml.
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-18T04:04:33.200Z'
+  record: .aifw/changes/active/project-work-rules/approval.md

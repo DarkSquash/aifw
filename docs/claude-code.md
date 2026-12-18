@@ -47,6 +47,22 @@ O [headroom](https://github.com/chopratejas/headroom) é um proxy local que comp
 
 Risco: com o headroom ligado e o proxy parado, toda chamada do Claude Code no projeto falha. `aifw claude check` avisa nesse caso. Porta fixa 8787. Decisão: [ADR-0066](decisions/ADR-0066-headroom-proxy.md) e [ADR-0070](decisions/ADR-0070-headroom-default-on.md).
 
+## Multica (`spec.multica`)
+
+Bloco opcional do `aifw.yaml` que liga as regras de trabalho com a Multica descritas na skill `aifw-workflow` (ADR-0071). Sem ele, a skill ignora a seção.
+
+```yaml
+spec:
+  multica:
+    workspace: praction
+    project: AIFW
+    mergerAgentId: 7c451b1b-d699-4d96-96aa-acc0a9fd23f4
+    conflictAgentId: d74d17f7-e8f3-4808-94cb-4fa982a9107e
+    cli: ~/.multica/bin/multica.exe   # opcional, padrão `multica`
+```
+
+`workspace`, `project`, `mergerAgentId` e `conflictAgentId` são obrigatórios; o schema só confere o formato, não se o id existe. Decisão: [ADR-0071](decisions/ADR-0071-project-work-rules.md).
+
 ## O que os hooks fazem
 
 | Evento | Ação |

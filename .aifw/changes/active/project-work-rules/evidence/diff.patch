@@ -1,0 +1,463 @@
+diff --git a/.aifw/changes/active/project-work-rules/approval.md b/.aifw/changes/active/project-work-rules/approval.md
+new file mode 100644
+index 0000000..b9970d2
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/approval.md
+@@ -0,0 +1,8 @@
++# Aprovação — project-work-rules
++
++- Aprovado por: human:DarkSquash, no chat do projeto (Claude Projects ou Remote Control), em 2026-12-18T04:04:33.200Z.
++- Gravado pelo hook `UserPromptSubmit` a partir da mensagem da pessoa (ADR-0037).
++
++## Mensagem da pessoa, na íntegra
++
++> sim
+diff --git a/.aifw/changes/active/project-work-rules/change.yaml b/.aifw/changes/active/project-work-rules/change.yaml
+new file mode 100644
+index 0000000..609a592
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/change.yaml
+@@ -0,0 +1,13 @@
++apiVersion: aifw.dev/v1alpha1
++kind: SpecChange
++metadata:
++  id: project-work-rules
++  title: Regras de trabalho do projeto no AIFW
++  level: L2
++  createdAt: '2026-12-18T04:01:25.206Z'
++summary: As regras de trabalho (aprovação, Multica, Merger e Craude na revisão, lembrete pós-merge, sem push na branch padrão, idioma) passam a vir do AIFW, com workspace e agentes da Multica em spec.multica no aifw.yaml.
++status: draft
++approval:
++  approvedBy: human:DarkSquash
++  approvedAt: '2026-12-18T04:04:33.200Z'
++  record: .aifw/changes/active/project-work-rules/approval.md
+diff --git a/.aifw/changes/active/project-work-rules/design.md b/.aifw/changes/active/project-work-rules/design.md
+new file mode 100644
+index 0000000..2988aac
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/design.md
+@@ -0,0 +1,24 @@
++# Design — Regras de trabalho do projeto no AIFW
++
++## Context
++
++As regras vivem hoje nas instruções do projeto no Claude Projects e na memória do Claude da máquina do usuário. Num outro projeto com AIFW elas não existem. A skill `aifw-workflow` já manda atribuir a issue ao Merger, mas não fala de Em andamento, do wakeup do Craude nem traz os ids, e `projects-instructions.md` ainda diz que o merge é sempre do usuário.
++
++## Approach
++
++1. Schema: `spec.multica` opcional, `additionalProperties: false`, obrigatórios `workspace`, `project`, `mergerAgentId`, `conflictAgentId` (strings não vazias), opcional `cli` (string, padrão `multica`).
++2. Skill: seção nova "Trabalho com a Multica" logo depois de "Mudanças e evidências", lendo os valores de `spec.multica`; o item atual sobre o Merger passa a apontar para ela. Linhas gerais (idioma, push, assinatura, lembrete pós-merge) entram na seção "Entrada e escopo" ou numa seção "Regras de trabalho".
++3. `projects-instructions.md`: texto genérico, sem ids.
++4. `aifw.yaml` deste repo com os valores reais.
++5. Testes: schema (aceita, recusa chave desconhecida e id vazio, aceita sem o bloco); a skill e o texto de `aifw claude projects` trazem as frases-chave.
++
++## Decisions
++
++- Config em `aifw.yaml` (versionado), porque ids de agente e workspace não são segredo e valem para o time do projeto. ADR-0071.
++- Sem código que fale com a Multica: o comportamento é do agente, guiado pela skill.
++
++## Risks and rollback
++
++- Risco: o agente seguir a regra num projeto sem Multica. Mitigação: a seção diz explicitamente que só vale com `spec.multica`.
++- Risco: um id errado no `aifw.yaml` atribuir a issue ao agente errado; o schema só confere formato.
++- Rollback: reverter o commit; ou remover `spec.multica` do `aifw.yaml`, o que desliga as regras da Multica no projeto.
+diff --git a/.aifw/changes/active/project-work-rules/proposal.md b/.aifw/changes/active/project-work-rules/proposal.md
+new file mode 100644
+index 0000000..1732e32
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/proposal.md
+@@ -0,0 +1,26 @@
++# Proposal — Regras de trabalho do projeto no AIFW
++
++## Intent
++
++Issue PRAC-18. As regras de trabalho que o usuário definiu no projeto do Claude Projects e na memória passam a vir do próprio AIFW, para valerem em qualquer projeto que use o AIFW, e não só no repositório do aifw.
++
++## Scope
++
++- `spec.multica` opcional no `aifw.yaml` (schema `project-manifest`): `workspace`, `project`, `mergerAgentId`, `conflictAgentId` e `cli` (padrão `multica`).
++- Skill `aifw-workflow` (template): nova seção "Trabalho com a Multica", aplicada só com `spec.multica`: issue em Em andamento ao começar, nunca A fazer com trabalho rodando; ao abrir o PR, Em revisão e, no mesmo passo, atribuir ao Merger (exceto L3 CRITICAL), comentar o link do PR e criar o wakeup de conflito do `conflictAgentId`. Regras gerais: o "sim" ao plano autoriza commit, push da branch e PR; nada de push na branch padrão nem desligar a assinatura de commits; responder no idioma de `spec.locale`; depois de um merge, lembrar `git pull` e `aifw claude enable`, e `uv tool install --force .` só quando o projeto é o próprio aifw.
++- `templates/claude/projects-instructions.md` (`aifw claude projects`): troca "O merge é sempre do usuário" pela regra do Merger quando há `spec.multica` e inclui o acompanhamento na Multica e o lembrete pós-merge genérico.
++- Este repositório: `spec.multica` com workspace `praction`, projeto `AIFW` e os ids do Merger e do Craude.
++- ADR-0071, `docs/claude-code.md`, `docs/merger.md` (rollback), CHANGELOG e testes.
++
++## Non-goals
++
++- Nenhuma chamada à Multica em código Python: as regras são instruções da skill; o agente usa a CLI ou o MCP da Multica.
++- Não muda o hook nem as permissões.
++- Não instala nem configura os agentes Merger e Craude na Multica.
++
++## Acceptance
++
++- `aifw.yaml` com `spec.multica` completo valida; com chave desconhecida ou id vazio é recusado; sem o bloco continua válido.
++- A skill instalada por `aifw claude enable` traz a seção da Multica com as regras acima e diz que, sem `spec.multica`, ela não se aplica.
++- `aifw claude projects` não diz mais que o merge é sempre do usuário e traz o lembrete pós-merge genérico.
++- Testes do repositório passam e `aifw validate --change project-work-rules` passa.
+diff --git a/.aifw/changes/active/project-work-rules/specs/README.md b/.aifw/changes/active/project-work-rules/specs/README.md
+new file mode 100644
+index 0000000..f26d592
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/specs/README.md
+@@ -0,0 +1,3 @@
++# Capability deltas
++
++Add one `<capability>.delta.yaml` file per affected capability.
+diff --git a/.aifw/changes/active/project-work-rules/specs/project-work-rules.delta.yaml b/.aifw/changes/active/project-work-rules/specs/project-work-rules.delta.yaml
+new file mode 100644
+index 0000000..6141f47
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/specs/project-work-rules.delta.yaml
+@@ -0,0 +1,43 @@
++apiVersion: aifw.dev/v1alpha1
++kind: CapabilityDelta
++changeId: project-work-rules
++capability: project-work-rules
++title: Regras de trabalho do projeto
++purpose: Fazer as regras de trabalho com a pessoa, a Multica, o Merger e o Craude valerem em qualquer projeto com AIFW, com os ids da Multica configurados por projeto.
++operations:
++  added:
++  - id: REQ-WORK-MULTICA-CONFIG
++    strength: MUST
++    statement: O schema do aifw.yaml deve aceitar spec.multica opcional com workspace, project, mergerAgentId e conflictAgentId (strings não vazias, obrigatórias no bloco) e cli opcional, e recusar chave desconhecida ou valor vazio no bloco.
++    scenarios:
++    - id: SCN-WORK-MULTICA-CONFIG
++      given:
++      - Um aifw.yaml sem spec.multica, outro com o bloco completo, outro com chave desconhecida e outro com mergerAgentId vazio.
++      when:
++      - O manifesto é validado.
++      then:
++      - Os dois primeiros passam; os outros dois são recusados.
++  - id: REQ-WORK-SKILL-RULES
++    strength: MUST
++    statement: A skill aifw-workflow instalada pelo aifw claude enable deve trazer, aplicáveis só com spec.multica, a issue em Em andamento ao começar e, ao abrir o PR, Em revisão com atribuição ao mergerAgentId (exceto L3 CRITICAL), comentário com o link do PR e wakeup de conflito do conflictAgentId; e, em qualquer projeto, que o sim ao plano autoriza commit, push da branch e PR, que não há push na branch padrão nem desligamento da assinatura de commits, que a resposta segue spec.locale e o lembrete pós-merge (git pull e aifw claude enable; uv tool install --force . só no próprio aifw).
++    scenarios:
++    - id: SCN-WORK-SKILL-RULES
++      given:
++      - Um projeto com aifw.yaml.
++      when:
++      - O aifw claude enable roda.
++      then:
++      - A skill instalada traz a seção da Multica com spec.multica, Em andamento, Em revisão, mergerAgentId, conflictAgentId e wakeup, e as regras gerais acima.
++  - id: REQ-WORK-PROJECTS-TEXT
++    strength: MUST
++    statement: O aifw claude projects não deve dizer que o merge é sempre do usuário; deve dizer que, com spec.multica, o Merger mergeia exceto L3 CRITICAL, e trazer o acompanhamento na Multica e o lembrete pós-merge genérico.
++    scenarios:
++    - id: SCN-WORK-PROJECTS-TEXT
++      given:
++      - A instalação do aifw.
++      when:
++      - O aifw claude projects roda.
++      then:
++      - O texto não traz "O merge é sempre do usuário" e traz Merger, L3 CRITICAL, Multica e o lembrete pós-merge.
++  modified: []
++  removed: []
+diff --git a/.aifw/changes/active/project-work-rules/tasks.yaml b/.aifw/changes/active/project-work-rules/tasks.yaml
+new file mode 100644
+index 0000000..760edd2
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/tasks.yaml
+@@ -0,0 +1,22 @@
++apiVersion: aifw.dev/v1alpha1
++kind: ChangeTasks
++changeId: project-work-rules
++tasks:
++- id: TASK-WORK-RULES
++  title: spec.multica no schema e no aifw.yaml, regras na skill e nas instruções do Projects, ADR, docs e testes
++  status: done
++  dependsOn: []
++  requirementIds:
++  - REQ-WORK-MULTICA-CONFIG
++  - REQ-WORK-SKILL-RULES
++  - REQ-WORK-PROJECTS-TEXT
++  paths:
++  - schemas/project-manifest.schema.json
++  - aifw.yaml
++  - templates/claude/skills/aifw-workflow/SKILL.md
++  - templates/claude/projects-instructions.md
++  - docs/decisions/ADR-0071-project-work-rules.md
++  - docs/claude-code.md
++  - docs/merger.md
++  - CHANGELOG.md
++  - tests_python/
+diff --git a/.aifw/changes/active/project-work-rules/traceability.yaml b/.aifw/changes/active/project-work-rules/traceability.yaml
+new file mode 100644
+index 0000000..32a8795
+--- /dev/null
++++ b/.aifw/changes/active/project-work-rules/traceability.yaml
+@@ -0,0 +1,26 @@
++apiVersion: aifw.dev/v1alpha1
++kind: ChangeTraceability
++changeId: project-work-rules
++artifacts:
++- id: DESIGN-WORK-RULES
++  type: design
++  path: .aifw/changes/active/project-work-rules/design.md
++  status: passed
++- id: ADR-0071
++  type: adr
++  path: docs/decisions/ADR-0071-project-work-rules.md
++  status: passed
++- id: TEST-WORK-RULES
++  type: test
++  path: .aifw/changes/active/project-work-rules/evidence/tests.txt
++  status: passed
++links:
++- from: SCN-WORK-MULTICA-CONFIG
++  relation: verifiedBy
++  to: TEST-WORK-RULES
++- from: SCN-WORK-SKILL-RULES
++  relation: verifiedBy
++  to: TEST-WORK-RULES
++- from: SCN-WORK-PROJECTS-TEXT
++  relation: verifiedBy
++  to: TEST-WORK-RULES
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f581894..97b33d3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,7 @@
+ 
+ ### Adicionado
+ 
++- `spec.multica` no `aifw.yaml` (ADR-0071): a skill `aifw-workflow` e as instruções do Claude Projects trazem as regras de trabalho do projeto (issue em Em andamento e Em revisão, Merger, wakeup de conflito, idioma, push só por PR, lembrete pós-merge).
+ - `aifw claude enable --headroom on|off` (ADR-0066): liga ou desliga, por projeto, o proxy local headroom gravando `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` em `.claude/settings.local.json`, só com o `headroom` no PATH e o proxy respondendo em `/health`; sem a opção nada muda. `aifw claude check` avisa quando o headroom está ligado e o proxy não responde.
+ 
+ ### Alterado
+diff --git a/aifw.yaml b/aifw.yaml
+index dbd01cc..8ae11f5 100644
+--- a/aifw.yaml
++++ b/aifw.yaml
+@@ -21,6 +21,13 @@ spec:
+   # Modelo externo dos revisores aifw-adversary e aifw-security (ADR-0069); id listado por `agy models` (Antigravity CLI 1.6.0).
+   review:
+     externalModel: gemini-4-neon-high
++  # Fluxo da Multica deste repo (ADR-0071).
++  multica:
++    workspace: praction
++    project: AIFW
++    mergerAgentId: 7c451b1b-d699-4d96-96aa-acc0a9fd23f4
++    conflictAgentId: d74d17f7-e8f3-4808-94cb-4fa982a9107e
++    cli: ~/.multica/bin/multica.exe
+   assessment:
+     mode: shadow
+     features:
+diff --git a/docs/claude-code.md b/docs/claude-code.md
+index c9c3513..cc09086 100644
+--- a/docs/claude-code.md
++++ b/docs/claude-code.md
+@@ -47,6 +47,22 @@ O [headroom](https://github.com/chopratejas/headroom) é um proxy local que comp
+ 
+ Risco: com o headroom ligado e o proxy parado, toda chamada do Claude Code no projeto falha. `aifw claude check` avisa nesse caso. Porta fixa 8787. Decisão: [ADR-0066](decisions/ADR-0066-headroom-proxy.md) e [ADR-0070](decisions/ADR-0070-headroom-default-on.md).
+ 
++## Multica (`spec.multica`)
++
++Bloco opcional do `aifw.yaml` que liga as regras de trabalho com a Multica descritas na skill `aifw-workflow` (ADR-0071). Sem ele, a skill ignora a seção.
++
++```yaml
++spec:
++  multica:
++    workspace: praction
++    project: AIFW
++    mergerAgentId: 7c451b1b-d699-4d96-96aa-acc0a9fd23f4
++    conflictAgentId: d74d17f7-e8f3-4808-94cb-4fa982a9107e
++    cli: ~/.multica/bin/multica.exe   # opcional, padrão `multica`
++```
++
++`workspace`, `project`, `mergerAgentId` e `conflictAgentId` são obrigatórios; o schema só confere o formato, não se o id existe. Decisão: [ADR-0071](decisions/ADR-0071-project-work-rules.md).
++
+ ## O que os hooks fazem
+ 
+ | Evento | Ação |
+diff --git a/docs/decisions/ADR-0071-project-work-rules.md b/docs/decisions/ADR-0071-project-work-rules.md
+new file mode 100644
+index 0000000..6f1ee70
+--- /dev/null
++++ b/docs/decisions/ADR-0071-project-work-rules.md
+@@ -0,0 +1,25 @@
++# ADR-0071: Regras de trabalho do projeto no AIFW
++
++- Status: accepted
++- Date: 2026-12-18
++- Impact: L2
++- Change: `project-work-rules`
++
++## Contexto
++
++PRAC-18. As regras de trabalho (issue da Multica em Em andamento e Em revisão, Merger, wakeup de conflito, idioma, push só por PR, lembrete pós-merge) viviam só nas instruções do projeto no Claude Projects e na memória local do Claude. Num outro projeto com AIFW elas não existem.
++
++## Decisão
++
++1. `aifw.yaml` ganha `spec.multica` (opcional): `workspace`, `project`, `mergerAgentId`, `conflictAgentId` e `cli`. Fica no `aifw.yaml`, versionado, porque ids de agente e workspace não são segredo e valem para o time.
++2. A skill `aifw-workflow` ganha a seção "Trabalho com a Multica", que só vale com `spec.multica`, e a seção "Regras de trabalho" (idioma, "sim" ao plano, push só por PR, lembrete pós-merge).
++3. `projects-instructions.md` deixa de dizer que o merge é sempre do usuário: com `spec.multica`, o Merger mergeia, exceto L3 CRITICAL.
++
++## Consequências
++
++- Não há código que chame a Multica: o comportamento é do agente, guiado pela skill.
++- Um id errado no `aifw.yaml` atribui a issue ao agente errado; o schema só confere o formato.
++
++## Reversão
++
++Reverter o commit, ou remover `spec.multica` do `aifw.yaml`, o que desliga as regras da Multica no projeto.
+diff --git a/docs/merger.md b/docs/merger.md
+index 580f4ae..21f9169 100644
+--- a/docs/merger.md
++++ b/docs/merger.md
+@@ -40,4 +40,4 @@ Regras fixas:
+ 
+ ## Rollback
+ 
+-Desatribua o agente na Multica e volte a regra do projeto para "merge é sempre do usuário".
++Desatribua o agente na Multica e remova `spec.multica` do `aifw.yaml` (o merge volta ao usuário).
+diff --git a/schemas/project-manifest.schema.json b/schemas/project-manifest.schema.json
+index 571062a..3ebd232 100644
+--- a/schemas/project-manifest.schema.json
++++ b/schemas/project-manifest.schema.json
+@@ -68,6 +68,18 @@
+             }
+           }
+         },
++        "multica": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["workspace", "project", "mergerAgentId", "conflictAgentId"],
++          "properties": {
++            "workspace": { "type": "string", "minLength": 1, "description": "Multica workspace where the project's issues are created (ADR-0071)." },
++            "project": { "type": "string", "minLength": 1, "description": "Multica project the issues belong to." },
++            "mergerAgentId": { "type": "string", "minLength": 1, "description": "Id of the Merger agent that receives the issue when the PR opens." },
++            "conflictAgentId": { "type": "string", "minLength": 1, "description": "Id of the agent woken when the PR conflicts with the default branch." },
++            "cli": { "type": "string", "minLength": 1, "description": "Multica CLI command or path; default `multica`." }
++          }
++        },
+         "assessment": {
+           "type": "object",
+           "additionalProperties": false,
+diff --git a/templates/claude/projects-instructions.md b/templates/claude/projects-instructions.md
+index 6097277..23e07c4 100644
+--- a/templates/claude/projects-instructions.md
++++ b/templates/claude/projects-instructions.md
+@@ -10,7 +10,12 @@ Aprovações
+ - O usuário responde "sim" dentro da thread ou no chat principal. No chat principal, o coordenador repassa à thread a mensagem do usuário citada: o hook aceita o "sim" citado pelo servidor no relay do coordenador, não o texto do próprio coordenador.
+ - O toque num card do coordenador não aprova: peça que o usuário digite "sim".
+ - O "sim" ao plano já autoriza commit, push da branch e abertura do PR.
+-- O merge é sempre do usuário.
++- Com `spec.multica` no `aifw.yaml`, o agente Merger mergeia os PRs, exceto os L3 CRITICAL, que ficam com o usuário; sem ele, o merge é do usuário.
++- Idioma: o de `spec.locale`.
++
++Multica (só com `spec.multica`)
++- Cada tarefa vira uma issue, em Em andamento ao começar.
++- Ao abrir o PR: issue em Em revisão, atribuída ao Merger, e wakeup de conflito para o agente de conflitos.
+ 
+ Depois do merge
+-- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull`, `uv tool install --force .` e `aifw claude enable`.
++- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`; `uv tool install --force .` antes do `enable` só no próprio aifw.
+diff --git a/templates/claude/skills/aifw-workflow/SKILL.md b/templates/claude/skills/aifw-workflow/SKILL.md
+index 79e2d6a..5412920 100644
+--- a/templates/claude/skills/aifw-workflow/SKILL.md
++++ b/templates/claude/skills/aifw-workflow/SKILL.md
+@@ -29,6 +29,13 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
+ 
+ Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência. Inspecione o resultado antes de agir. Um comando que falhou não é evidência de aprovação.
+ 
++## Regras de trabalho
++
++- Responda à pessoa no idioma de `spec.locale`.
++- O "sim" ao plano autoriza commit, push da branch de trabalho e abertura do PR, sem novo pedido.
++- Nunca faça push na branch padrão (todo trabalho entra por PR) nem desligue a assinatura de commits.
++- Depois de cada merge, lembre a pessoa de atualizar a cópia local: `git pull` e `aifw claude enable`; quando o projeto é o próprio aifw, também `uv tool install --force .` antes do `enable`.
++
+ ## Intake e adoção
+ 
+ - Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa Charter pronto para aprovação; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
+@@ -65,10 +72,18 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
+    - L3 exige, além disso: `proposal.md` com critérios de aceitação, `threat-model.md`, `migration.md` (pode dizer por que não se aplica) e um artefato `adr` com caminho em `traceability.yaml`.
+ 8. Quando entradas do catálogo ou da resolução mudarem, use `map build` ou `resolve build` e confira novamente. Não edite manualmente suas projeções para esconder drift.
+ 
+-- Depois de abrir o PR de uma mudança, atribua a issue da Multica ao agente Merger, que mergeia por squash e comenta o porquê (instruções em `docs/merger.md`); o PR de uma mudança L3 CRITICAL fica com a pessoa, que faz o merge. Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`), que o Merger lê quando o PR não tem `change.yaml`; sem ela nem `change.yaml`, o Merger não mergeia.
++- Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`), que o Merger lê quando o PR não tem `change.yaml`; sem ela nem `change.yaml`, o Merger não mergeia. Os passos da Multica depois de abrir o PR estão em "Trabalho com a Multica".
+ - Use `aifw template copy --name <template> --change <id>` para criar threat model, plano técnico, runbook e outros documentos a partir dos templates (`aifw template list`).
+ - O hook Stop impede concluir com código alterado depois da última verificação bem-sucedida: rode os testes ou `aifw validate`, ou diga explicitamente por que não se aplicam. `aifw runs show --session latest` resume a sessão contra essas regras.
+ 
++## Trabalho com a Multica
++
++Só vale quando o `aifw.yaml` tem `spec.multica`; sem ele, ignore esta seção.
++
++- Crie a issue no workspace `spec.multica.workspace`, projeto `spec.multica.project` (CLI em `spec.multica.cli`, padrão `multica`, ou o MCP da Multica) e ponha em Em andamento ao começar. Nunca deixe issue em A fazer com trabalho rodando.
++- Ao abrir o PR, no mesmo passo: ponha a issue em Em revisão; atribua-a ao agente `spec.multica.mergerAgentId` (exceto L3 CRITICAL, que fica com a pessoa); comente o link do PR na issue; crie o wakeup de conflito (vale também para L3 CRITICAL): `<cli> issue wakeup create <ISSUE> --agent-id <conflictAgentId> --until-pr conflicts --mode continuous --expires-in 720h --instruction "O PR vinculado entrou em conflito com a main. Resolva seguindo suas instruções."`.
++- O Merger mergeia por squash e comenta o porquê; as instruções dele estão em `docs/merger.md`.
++
+ ## Fechamento de uma mudança com specs
+ 
+ - Execute `aifw spec validate <id>`, `aifw spec analyze <id>` e `aifw spec sync <id> --dry-run`. O preview não altera specs aceitas. Se o `spec analyze` trouxer `assessment.weakTraces`, revise esses cenários e cite-os no `independent-review.md`; são avisos, não bloqueios.
+diff --git a/tests_python/test_graphify_default.py b/tests_python/test_graphify_default.py
+index 430ff48..a908f46 100644
+--- a/tests_python/test_graphify_default.py
++++ b/tests_python/test_graphify_default.py
+@@ -246,4 +246,4 @@ def test_claude_projects_prints_standard_instructions(capsys):
+     assert cli.main(["claude", "projects"]) == 0
+     out = capsys.readouterr().out
+     assert "Este projeto usa o AIFW" in out
+-    assert "O merge é sempre do usuário" in out
++    assert "o merge é do usuário" in out
+diff --git a/tests_python/test_project_work_rules.py b/tests_python/test_project_work_rules.py
+new file mode 100644
+index 0000000..688cbab
+--- /dev/null
++++ b/tests_python/test_project_work_rules.py
+@@ -0,0 +1,56 @@
++"""Project work rules: spec.multica in the manifest, skill and Projects text (ADR-0071)."""
++
++from pathlib import Path
++import shutil
++
++import pytest
++import yaml
++
++from aifw.claude import enable_project, projects_instructions
++from aifw.common import AifwError
++from aifw.workspace import load_manifest
++
++ROOT = Path(__file__).resolve().parent.parent
++MULTICA = dict(workspace="w", project="p", mergerAgentId="m", conflictAgentId="c")
++
++
++def manifest(tmp_path, multica=None):
++    shutil.copy(ROOT / "aifw.yaml", tmp_path / "aifw.yaml")
++    data = yaml.safe_load((tmp_path / "aifw.yaml").read_text(encoding="utf-8"))
++    data["spec"].pop("multica")
++    if multica is not None:
++        data["spec"]["multica"] = multica
++    (tmp_path / "aifw.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
++    return tmp_path
++
++
++def test_repo_manifest_validates():
++    assert "multica" in load_manifest(ROOT)["spec"]
++
++
++def test_multica_config(tmp_path):
++    load_manifest(manifest(tmp_path))
++    load_manifest(manifest(tmp_path, MULTICA))
++    load_manifest(manifest(tmp_path, {**MULTICA, "cli": "multica"}))
++
++
++@pytest.mark.parametrize("bad", [{**MULTICA, "extra": "x"}, {**MULTICA, "mergerAgentId": ""}])
++def test_multica_config_rejects(tmp_path, bad):
++    with pytest.raises(AifwError):
++        load_manifest(manifest(tmp_path, bad))
++
++
++def test_skill_rules(tmp_path):
++    (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
++    enable_project(tmp_path, graphify=False)
++    text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
++    for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
++                 "spec.locale", "uv tool install --force ."):  # fmt: skip
++        assert item in text, item
++
++
++def test_projects_text():
++    text = projects_instructions()
++    assert "O merge é sempre do usuário" not in text
++    for item in ("Merger", "L3 CRITICAL", "Multica", "git pull"):
++        assert item in text, item

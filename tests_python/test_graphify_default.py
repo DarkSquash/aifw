@@ -246,4 +246,4 @@ def test_claude_projects_prints_standard_instructions(capsys):
     assert cli.main(["claude", "projects"]) == 0
     out = capsys.readouterr().out
     assert "Este projeto usa o AIFW" in out
-    assert "O merge é sempre do usuário" in out
+    assert "o merge é do usuário" in out

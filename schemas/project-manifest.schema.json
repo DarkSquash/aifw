@@ -68,6 +68,18 @@
             }
           }
         },
+        "multica": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["workspace", "project", "mergerAgentId", "conflictAgentId"],
+          "properties": {
+            "workspace": { "type": "string", "minLength": 1, "description": "Multica workspace where the project's issues are created (ADR-0071)." },
+            "project": { "type": "string", "minLength": 1, "description": "Multica project the issues belong to." },
+            "mergerAgentId": { "type": "string", "minLength": 1, "description": "Id of the Merger agent that receives the issue when the PR opens." },
+            "conflictAgentId": { "type": "string", "minLength": 1, "description": "Id of the agent woken when the PR conflicts with the default branch." },
+            "cli": { "type": "string", "minLength": 1, "description": "Multica CLI command or path; default `multica`." }
+          }
+        },
         "assessment": {
           "type": "object",
           "additionalProperties": false,

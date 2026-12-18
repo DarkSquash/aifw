@@ -10,7 +10,12 @@ Aprovações
 - O usuário responde "sim" dentro da thread ou no chat principal. No chat principal, o coordenador repassa à thread a mensagem do usuário citada: o hook aceita o "sim" citado pelo servidor no relay do coordenador, não o texto do próprio coordenador.
 - O toque num card do coordenador não aprova: peça que o usuário digite "sim".
 - O "sim" ao plano já autoriza commit, push da branch e abertura do PR.
-- O merge é sempre do usuário.
+- Com `spec.multica` no `aifw.yaml`, o agente Merger mergeia os PRs, exceto os L3 CRITICAL, que ficam com o usuário; sem ele, o merge é do usuário.
+- Idioma: o de `spec.locale`.
+
+Multica (só com `spec.multica`)
+- Cada tarefa vira uma issue, em Em andamento ao começar.
+- Ao abrir o PR: issue em Em revisão, atribuída ao Merger, e wakeup de conflito para o agente de conflitos.
 
 Depois do merge
-- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull`, `uv tool install --force .` e `aifw claude enable`.
+- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`; `uv tool install --force .` antes do `enable` só no próprio aifw.

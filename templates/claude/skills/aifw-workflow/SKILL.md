@@ -29,6 +29,13 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 
 Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência. Inspecione o resultado antes de agir. Um comando que falhou não é evidência de aprovação.
 
+## Regras de trabalho
+
+- Responda à pessoa no idioma de `spec.locale`.
+- O "sim" ao plano autoriza commit, push da branch de trabalho e abertura do PR, sem novo pedido.
+- Nunca faça push na branch padrão (todo trabalho entra por PR) nem desligue a assinatura de commits.
+- Depois de cada merge, lembre a pessoa de atualizar a cópia local: `git pull` e `aifw claude enable`; quando o projeto é o próprio aifw, também `uv tool install --force .` antes do `enable`.
+
 ## Intake e adoção
 
 - Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa Charter pronto para aprovação; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
@@ -65,9 +72,17 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
    - L3 exige, além disso: `proposal.md` com critérios de aceitação, `threat-model.md`, `migration.md` (pode dizer por que não se aplica) e um artefato `adr` com caminho em `traceability.yaml`.
 8. Quando entradas do catálogo ou da resolução mudarem, use `map build` ou `resolve build` e confira novamente. Não edite manualmente suas projeções para esconder drift.
 
-- Depois de abrir o PR de uma mudança, atribua a issue da Multica ao agente Merger, que mergeia por squash e comenta o porquê (instruções em `docs/merger.md`); o PR de uma mudança L3 CRITICAL fica com a pessoa, que faz o merge. Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`), que o Merger lê quando o PR não tem `change.yaml`; sem ela nem `change.yaml`, o Merger não mergeia.
+- Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`), que o Merger lê quando o PR não tem `change.yaml`; sem ela nem `change.yaml`, o Merger não mergeia. Os passos da Multica depois de abrir o PR estão em "Trabalho com a Multica".
 - Use `aifw template copy --name <template> --change <id>` para criar threat model, plano técnico, runbook e outros documentos a partir dos templates (`aifw template list`).
 - O hook Stop impede concluir com código alterado depois da última verificação bem-sucedida: rode os testes ou `aifw validate`, ou diga explicitamente por que não se aplicam. `aifw runs show --session latest` resume a sessão contra essas regras.
+
+## Trabalho com a Multica
+
+Só vale quando o `aifw.yaml` tem `spec.multica`; sem ele, ignore esta seção.
+
+- Crie a issue no workspace `spec.multica.workspace`, projeto `spec.multica.project` (CLI em `spec.multica.cli`, padrão `multica`, ou o MCP da Multica) e ponha em Em andamento ao começar. Nunca deixe issue em A fazer com trabalho rodando.
+- Ao abrir o PR, no mesmo passo: ponha a issue em Em revisão; atribua-a ao agente `spec.multica.mergerAgentId` (exceto L3 CRITICAL, que fica com a pessoa); comente o link do PR na issue; crie o wakeup de conflito (vale também para L3 CRITICAL): `<cli> issue wakeup create <ISSUE> --agent-id <conflictAgentId> --until-pr conflicts --mode continuous --expires-in 720h --instruction "O PR vinculado entrou em conflito com a main. Resolva seguindo suas instruções."`.
+- O Merger mergeia por squash e comenta o porquê; as instruções dele estão em `docs/merger.md`.
 
 ## Fechamento de uma mudança com specs
 
