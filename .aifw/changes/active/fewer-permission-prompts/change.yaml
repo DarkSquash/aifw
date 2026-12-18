@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-18T16:00:50.935Z'
 summary: Commit ao lado de gh/ruff check não pede, ssh para host da allowlist não pede, revisor é orientado a gravar temporários pela ferramenta Write
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-18T16:11:54.167Z'
