@@ -19,6 +19,7 @@ A revisão independente era Claude revisando Claude (`aifw-adversary` em Opus, `
 6. Gatilhos no `assessment.py`: o `aifw-security` entra no contexto do avaliador no nível CRITICAL ou com diff em código sensível (por caminho ou pelas linhas acrescentadas; docs não contam); o `aifw-tester`, com UI no diff. Ordem: security, adversary, tester, qa.
 7. Hook: `aifw-security` e `aifw-tester` são revisores e ficam fora do guarda de delegação; o tester também escreve em `evidence/screens/` da mudança; `agy -p` com `--mode plan` é leitura externa e o `agy` sem ele é escrita, negada a revisor.
 8. Merger: agente da Multica em Opus no plano do usuário, com instruções em `docs/merger.md`. Trabalha só com `gh` no remoto, lê o nível no `change.yaml` que o PR toca (em `active/` ou `archive/`) ou, sem ele, na linha `AIFW: <complexidade> <nível>` do corpo do PR, e sem nenhum dos dois não mergeia; exige checks verdes, comenta o porquê no PR e na issue e mergeia só com `gh pr merge --squash` (commit assinado pelo GitHub). L3 CRITICAL volta ao usuário. A skill manda atribuir a issue ao Merger depois de abrir o PR.
+9. Merger revisa a resolução de conflitos do Craude (comentário dele, diff do commit de merge, testes contra os checks) antes de mergear e, discordando, devolve ao usuário; usa as skills `code-review` em todo PR, `differential-review` com diff de auth, segredos, rede, hook ou permissões, e `sharp-edges` com API, configuração ou default novos ou mudados.
 
 ## Alternativas descartadas
 
