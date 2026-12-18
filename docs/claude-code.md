@@ -36,16 +36,16 @@ Para desabilitar, remova a entrada `aifw-hook` de `.claude/settings.json`, a pas
 
 Para não usar o graphify, rode `aifw claude enable --no-graphify`: vale só para aquela execução, e rodar o `enable` de novo sem a opção liga o graphify. Para desfazer o que já foi instalado, rode `graphify hook uninstall` (remove os hooks, o merge driver e a linha do `.gitattributes`) e apague `graphify-out/` e a linha do `.gitignore`. Com `core.hooksPath` definido, o `enable` não instala os hooks do graphify.
 
-## Headroom (opcional)
+## Headroom (ligado por padrão)
 
 O [headroom](https://github.com/chopratejas/headroom) é um proxy local que comprime o contexto das chamadas à API. `headroom wrap claude` só vale para o `claude` aberto no terminal, não para o app desktop; `aifw claude enable --headroom on` grava no projeto o que o app lê.
 
 1. Instale o headroom: `uv tool install --python 3.13 "headroom-ai[all]"`.
 2. Deixe o proxy rodando: `headroom proxy --port 8787` (ou o `headroom install apply` da ferramenta).
-3. `aifw claude enable --headroom on` grava `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` e `ENABLE_TOOL_SEARCH=true` no `env` de `.claude/settings.local.json` (local, no `.gitignore`), só com o `headroom` no PATH, o proxy respondendo em `/health` e sem outro valor de `ANTHROPIC_BASE_URL` ou `ENABLE_TOOL_SEARCH` no arquivo; caso contrário nada é gravado e o resultado (`headroom`) diz o motivo. Abra uma nova sessão depois.
-4. `aifw claude enable --headroom off` remove as duas chaves (só com os valores do AIFW). Sem a opção, o `enable` não toca no headroom.
+3. `aifw claude enable` (ou `--headroom on`) grava `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` e `ENABLE_TOOL_SEARCH=true` no `env` de `.claude/settings.local.json` (local, no `.gitignore`), só com o `headroom` no PATH, o proxy respondendo em `/health` e sem outro valor de `ANTHROPIC_BASE_URL` ou `ENABLE_TOOL_SEARCH` no arquivo; caso contrário nada é gravado e o resultado (`headroom`) diz o motivo. Abra uma nova sessão depois.
+4. `aifw claude enable --headroom off` remove as duas chaves (só com os valores do AIFW). O próximo `aifw claude enable` sem a opção liga de novo, então passe `--headroom off` sempre que quiser mantê-lo desligado.
 
-Risco: com o headroom ligado e o proxy parado, toda chamada do Claude Code no projeto falha. `aifw claude check` avisa nesse caso. Porta fixa 8787. Decisão: [ADR-0066](decisions/ADR-0066-headroom-proxy.md).
+Risco: com o headroom ligado e o proxy parado, toda chamada do Claude Code no projeto falha. `aifw claude check` avisa nesse caso. Porta fixa 8787. Decisão: [ADR-0066](decisions/ADR-0066-headroom-proxy.md) e [ADR-0070](decisions/ADR-0070-headroom-default-on.md).
 
 ## O que os hooks fazem
 
