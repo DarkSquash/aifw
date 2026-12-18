@@ -242,7 +242,7 @@ def test_reviewer_runs_agy_only_in_plan_mode(project, agent):
 # SCN-ROLES-NEON-OK and SCN-ROLES-NEON-DOWN: the wrapper's command against a stand-in agy.
 def wrapper_command(name):
     """The agy command the wrapper template tells the subagent to run."""
-    block = re.search(r"```bash\n(agy [^\n]+)\n```", template(name))
+    block = re.search(r"```bash\n(timeout 300 agy [^\n]+)\n```", template(name))
     assert block, f"{name} has no agy command block"
     return block.group(1)
 

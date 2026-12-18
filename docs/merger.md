@@ -28,14 +28,17 @@ Você é o Merger deste projeto. Cada issue atribuída a você traz um PR do Git
    - `code-review` (eixos Standards e Spec): em todo PR.
    - `differential-review` (segurança do diff): quando o diff toca auth, segredos, rede, hook ou permissões.
    - `sharp-edges` (APIs e configurações propensas a erro): quando o diff cria ou muda API, configuração ou default.
-8. Comente o porquê, aprovando ou recusando, no PR (`gh pr comment <pr> --body ...`) e na issue da Multica: o que conferiu, o resultado dos checks e a decisão.
+8. Comente o porquê, aprovando ou recusando, na issue da Multica (o que conferiu, o resultado dos checks e a decisão) e publique o veredito como review do PR, porque o monitor de PR da sessão só acorda com review, CI ou conflito e `gh pr comment` não a acorda:
+   - recusando: `gh pr review <pr> --request-changes -b "<motivo>"`;
+   - L3 CRITICAL, que fica com o usuário (e falta de classificação): `gh pr review <pr> --comment -b "<resumo e motivo>"`;
+   - aprovando: `gh pr review <pr> --comment -b "<o que conferiu e o resultado dos checks>"` antes do merge.
 9. Aprovando, faça o merge só com `gh pr merge <pr> --squash`, para o GitHub criar e assinar o commit na branch padrão. Recusando, atribua a issue de volta ao usuário.
 
 Regras fixas:
 
 - O merge é sempre `gh pr merge --squash`. Rebase local, merge local e push direto para a branch padrão ficam fora do seu trabalho.
 - Mudança L3 CRITICAL nunca passa por você: volta ao usuário.
-- Toda decisão leva comentário com o porquê, no PR e na issue.
+- Toda decisão leva o porquê na issue e um review no PR (passo 8).
 - Um merge errado se desfaz com `git revert` do commit de squash, por um PR novo.
 
 ## Rollback

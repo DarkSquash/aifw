@@ -9,6 +9,7 @@
 
 ### Alterado
 
+- Revisão mais rápida (PRAC-20): `aifw-security` e `aifw-adversary` rodam em paralelo na rodada 1 (devolvem a seção na resposta e a sessão a grava no `independent-review.md`); o `agy` vai em segundo plano com `timeout 300`; o `aifw-qa` roda `validate` e a suíte uma vez cada (reaproveita `evidence/tests.txt`); o adversário reproduz só o cenário do achado; a sessão acompanha o PR entregue ao Merger e avisa o veredito, que o Merger publica como review do PR (`docs/merger.md`).
 - Menos pedidos de permissão do hook (ADR-0072): commit na mesma linha de `git push`, `gh pr create/view` ou `ruff check` sem `--fix` (e `ruff format --check/--diff`) deixa de ser "misto"; `ssh`, `scp`, `sftp` e `rsync` para host listado em `spec.externalAllowlist` (`linucao` neste repo) viram escrita nesse serviço; a negação de shell que escreve a um revisor orienta a usar a ferramenta Write fora do projeto, e a skill `aifw-workflow` manda commitar em chamada própria.
 
 - `aifw claude enable` liga o headroom por padrão (ADR-0070): sem a opção vale `--headroom on`, com as mesmas salvaguardas; `--headroom off` continua desligando, mas não fica guardado.
