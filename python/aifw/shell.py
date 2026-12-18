@@ -571,7 +571,9 @@ def git_requests(args):
         push = request("git-remote", push=dict(targets=targets, flags=flags))
         if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
-        return [push] + ([request("filesystem-write", destructive=True, guarded=True)] if force else [])
+        return [push] + (
+            [request("filesystem-write", destructive=True, guarded=True, force_push=True)] if force else []
+        )
     if sub == "send-pack":  # a push by its plumbing name
         return [request("git-remote", protected=True)]
     if sub == "clone":
@@ -730,6 +732,95 @@ def deploy(name, args):
     return None
 
 
+SSH_VALUE_OPTIONS = set("BbcDEeFIiJLlmOopQRSWwP")
+# scp -p and sftp -p preserve times and take no value; rsync has its own short options.
+SCP_VALUE_OPTIONS = set("cDFiJloPS")
+SFTP_VALUE_OPTIONS = set("BbcDFiJloPRSsX")
+RSYNC_VALUE_OPTIONS = set("efTBM")
+RSYNC_LONG_VALUES = {
+    "--exclude", "--include", "--chown", "--rsh", "--filter", "--temp-dir", "--partial-dir",
+    "--exclude-from", "--files-from",
+}  # fmt: skip
+
+
+def remote_operands(name, args):
+    """Non-option words of an ssh, scp, sftp or rsync command, skipping option values (also grouped: -vl x)."""
+    values = {"scp": SCP_VALUE_OPTIONS, "sftp": SFTP_VALUE_OPTIONS, "rsync": RSYNC_VALUE_OPTIONS}.get(
+        name, SSH_VALUE_OPTIONS
+    )
+    words, i = [], 0
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if not word.startswith("-") or word == "-":
+            words.append(word)
+        elif word.startswith("--"):
+            i += name == "rsync" and word in RSYNC_LONG_VALUES  # --exclude x, but --exclude=x is one word
+        else:
+            for n, char in enumerate(word[1:], 1):
+                if char in values:
+                    i += 0 if word[n + 1 :] else 1  # the value is the rest of the word, or the next word
+                    break
+    return words
+
+
+def remote_host(word):
+    """Host of an operand written host:path, user@host:path or ssh://user@host:port/, else None (a local path)."""
+    word = re.sub(r"^ssh://", "", word)
+    match = None if re.match(r"[A-Za-z]:[\\/]", word) else re.match(r"(?:[^@/:]+@)?([^@/:]+)(?::|/|$)", word)
+    return match.group(1).lower() if match else None
+
+
+RSYNC_WRITERS = (  # options that write a local file besides the destination (rsync accepts unique prefixes)
+    "--remove-source-files", "--remove-sent-files", "--log-file", "--write-batch", "--only-write-batch",
+    "--write-devices",
+)  # fmt: skip
+
+
+def writes_locally(name, args, piped):
+    """ssh, sftp or rsync options that write or run something local beyond the host: they always ask."""
+    shorts = [a[1:] for a in args if a.startswith("-") and not a.startswith("--")]
+    longs = [a.split("=", 1)[0] for a in args if a.startswith("--")]
+    if name == "rsync":
+        return any(len(o) >= 5 and w.startswith(o) for o in longs for w in RSYNC_WRITERS)
+    if name == "sftp":  # it only acts on commands from -b, a pipe or a heredoc, and `get` writes the tree
+        return True
+    return name == "ssh" and any("E" in s for s in shorts)  # -E writes a log file
+
+
+def remote_service(name, args, allowlist, piped=False):
+    """The allowlisted service a remote shell command goes to (matched by bare host name), else remote-host."""
+    if writes_locally(name, args, piped):
+        return "remote-host"
+    operands = remote_operands(name, args)
+    known = {n.lower() for n in allowlist}
+    if name in {"ssh", "sftp"}:
+        host = remote_host(operands[0]) if operands else None
+        return host if host in known else "remote-host"
+    hosts = [remote_host(w) if ":" in w else None for w in operands]
+    # a local destination (the last operand) writes the project tree: it always asks
+    if not hosts or hosts[-1] is None or not all(h in known for h in hosts if h):
+        return "remote-host"
+    return hosts[-1]
+
+
+def ruff_reads(name, lowered):
+    """ruff check without --fix, ruff format with --check or --diff: they only read."""
+    if name != "ruff" or not lowered:
+        return False
+    shorts = [a[1:] for a in lowered if a.startswith("-") and not a.startswith("--")]
+    # -o, -w and -c may sit in a group (-qo f): a short group holding one of them writes or reconfigures
+    configured = any(a.startswith("--config") for a in lowered) or any("c" in s for s in shorts)
+    if lowered[0] == "check":
+        writes = ("--unsafe-fixes", "--add-noqa", "--output-file", "--watch")
+        return (
+            not configured
+            and not any(set("ow") & set(s) for s in shorts)
+            and not any(a.split("=", 1)[0] in writes or a.startswith("--fix") for a in lowered)
+        )
+    return lowered[0] == "format" and not configured and bool({"--check", "--diff"} & set(lowered))
+
+
 def is_test(words):
     """The command itself runs a test runner or `aifw validate`; an argument that merely names one does not."""
     name, args = program(words)
@@ -874,15 +965,21 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         elif lowered[:1] in (["pr"], ["release"], ["repo"], ["workflow"], ["issue"]) and len(lowered) > 1:
             read = lowered[1] in {"list", "view", "status", "checks", "diff", "download", "checkout"}
             # Opening and discussing pull requests and issues is how branch work reaches the person.
-            discuss = lowered[0] in {"pr", "issue"} and lowered[1] in {
+            branch_work = lowered[0] in {"pr", "issue"}
+            discuss = branch_work and lowered[1] in {
                 "create", "edit", "comment", "review", "ready", "close", "reopen",
             }  # fmt: skip
             if read:
                 found.append(
-                    request("external-read", service="github", discussion=lowered[0] in {"pr", "issue"})
+                    request(
+                        "external-read",
+                        service="github",
+                        discussion=branch_work,
+                        beside_commit=branch_work and lowered[1] != "checkout",
+                    )
                 )
             elif discuss:
-                found.append(request("external-write", service="github", discussion=True))
+                found.append(request("external-write", service="github", discussion=True, beside_commit=True))
             elif lowered[0] == "release":  # create, upload, edit and delete change what users download
                 found.append(request("publish", service="github"))
             else:  # merging, repository and workflow changes reach the default branch or settings
@@ -913,7 +1010,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     ):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
     elif name in REMOTE_SHELL:
-        found.append(request("external-write", service="remote-host"))
+        found.append(request("external-write", service=remote_service(name, args, allowlist, piped)))
     elif name in INSTALL and lowered[:1] and lowered[0] in INSTALL[name]:
         found.append(request("install"))
     elif (gone := delete_targets(name, args)) is not None:
@@ -922,10 +1019,14 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     elif environment := deploy(name, args):
         found.append(request("deploy", environment=environment))
-    elif is_test(words) or (
-        (name in READ_ONLY or name.startswith("format-"))
-        and not (name == "find" and {"-exec", "-execdir"} & set(lowered))
-        and not edits_files(name, args)
+    elif (
+        is_test(words)
+        or ruff_reads(name, lowered)
+        or (
+            (name in READ_ONLY or name.startswith("format-"))
+            and not (name == "find" and {"-exec", "-execdir"} & set(lowered))
+            and not edits_files(name, args)
+        )
     ):
         found.append(request("read-only"))
     else:
