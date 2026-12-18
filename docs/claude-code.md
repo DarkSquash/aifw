@@ -54,10 +54,10 @@ Bloco opcional do `aifw.yaml` que liga as regras de trabalho com a Multica descr
 ```yaml
 spec:
   multica:
-    workspace: praction
-    project: AIFW
-    mergerAgentId: 7c451b1b-d699-4d96-96aa-acc0a9fd23f4
-    conflictAgentId: d74d17f7-e8f3-4808-94cb-4fa982a9107e
+    workspace: meu-workspace
+    project: MEU-PROJETO
+    mergerAgentId: 00000000-0000-0000-0000-000000000001
+    conflictAgentId: 00000000-0000-0000-0000-000000000002
     cli: ~/.multica/bin/multica.exe   # opcional, padrão `multica`
 ```
 

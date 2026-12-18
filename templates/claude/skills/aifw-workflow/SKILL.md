@@ -81,7 +81,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 Só vale quando o `aifw.yaml` tem `spec.multica`; sem ele, ignore esta seção.
 
 - Crie a issue no workspace `spec.multica.workspace`, projeto `spec.multica.project` (CLI em `spec.multica.cli`, padrão `multica`, ou o MCP da Multica) e ponha em Em andamento ao começar. Nunca deixe issue em A fazer com trabalho rodando.
-- Ao abrir o PR, no mesmo passo: ponha a issue em Em revisão; atribua-a ao agente `spec.multica.mergerAgentId` (exceto L3 CRITICAL, que fica com a pessoa); comente o link do PR na issue; crie o wakeup de conflito (vale também para L3 CRITICAL): `<cli> issue wakeup create <ISSUE> --agent-id <conflictAgentId> --until-pr conflicts --mode continuous --expires-in 720h --instruction "O PR vinculado entrou em conflito com a main. Resolva seguindo suas instruções."`.
+- Ao abrir o PR, no mesmo passo: ponha a issue em Em revisão; atribua-a ao agente `spec.multica.mergerAgentId` (exceto L3 CRITICAL, que fica com a pessoa; também não atribua ao Merger quando o `change.yaml` da mudança tem `metadata.level: L3` ou há dúvida sobre o nível: fica com a pessoa); comente o link do PR na issue; crie o wakeup de conflito (vale também para L3 CRITICAL): `<cli> issue wakeup create <ISSUE> --agent-id <conflictAgentId> --until-pr conflicts --mode continuous --expires-in 720h --instruction "O PR vinculado entrou em conflito com a branch padrão. Resolva seguindo suas instruções."`.
 - O Merger mergeia por squash e comenta o porquê; as instruções dele estão em `docs/merger.md`.
 
 ## Fechamento de uma mudança com specs

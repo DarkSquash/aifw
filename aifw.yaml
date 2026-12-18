@@ -27,7 +27,6 @@ spec:
     project: AIFW
     mergerAgentId: 7c451b1b-d699-4d96-96aa-acc0a9fd23f4
     conflictAgentId: d74d17f7-e8f3-4808-94cb-4fa982a9107e
-    cli: ~/.multica/bin/multica.exe
   assessment:
     mode: shadow
     features:

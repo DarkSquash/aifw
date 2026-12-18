@@ -11,7 +11,9 @@ from aifw.common import AifwError
 from aifw.workspace import load_manifest
 
 ROOT = Path(__file__).resolve().parent.parent
-MULTICA = dict(workspace="w", project="p", mergerAgentId="m", conflictAgentId="c")
+U1 = "00000000-0000-0000-0000-000000000001"
+U2 = "00000000-0000-0000-0000-000000000002"
+MULTICA = dict(workspace="w", project="p", mergerAgentId=U1, conflictAgentId=U2)
 
 
 def manifest(tmp_path, multica=None):
@@ -31,11 +33,20 @@ def test_repo_manifest_validates():
 def test_multica_config(tmp_path):
     load_manifest(manifest(tmp_path))
     load_manifest(manifest(tmp_path, MULTICA))
-    load_manifest(manifest(tmp_path, {**MULTICA, "cli": "multica"}))
+    for cli in ("multica", "~/.multica/bin/multica.exe"):
+        load_manifest(manifest(tmp_path, {**MULTICA, "cli": cli}))
 
 
 @pytest.mark.parametrize(
-    "bad", [{**MULTICA, "extra": "x"}, {**MULTICA, "mergerAgentId": ""}, {**MULTICA, "mergerAgentId": " "}]
+    "bad",
+    [
+        {**MULTICA, "extra": "x"},
+        {**MULTICA, "mergerAgentId": ""},
+        {**MULTICA, "mergerAgentId": " "},
+        {k: v for k, v in MULTICA.items() if k != "conflictAgentId"},
+        {**MULTICA, "mergerAgentId": "m"},
+        {**MULTICA, "cli": "multica; rm"},
+    ],
 )
 def test_multica_config_rejects(tmp_path, bad):
     with pytest.raises(AifwError):
@@ -47,7 +58,8 @@ def test_skill_rules(tmp_path):
     enable_project(tmp_path, graphify=False)
     text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
     for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
-                 "spec.locale", "uv tool install --force ."):  # fmt: skip
+                 "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
+                 "aifw claude enable", "metadata.level: L3"):  # fmt: skip
         assert item in text, item
 
 

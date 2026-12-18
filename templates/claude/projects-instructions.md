@@ -15,7 +15,7 @@ Aprovações
 
 Multica (só com `spec.multica`)
 - Cada tarefa vira uma issue, em Em andamento ao começar.
-- Ao abrir o PR: issue em Em revisão, atribuída ao Merger, e wakeup de conflito para o agente de conflitos.
+- Ao abrir o PR: issue em Em revisão, atribuída ao Merger (exceto L3 CRITICAL), e wakeup de conflito para o agente de conflitos.
 
 Depois do merge
 - Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`; `uv tool install --force .` antes do `enable` só no próprio aifw.
