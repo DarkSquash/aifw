@@ -1,0 +1,86 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: cascade-new-roles
+capability: cascade-roles
+title: Papéis externos e novos da cascata
+purpose: Revisar mudanças com um segundo modelo (Gemini 4 Neon) nos papéis de ataque, testar UI de verdade e delegar o merge rotineiro a um agente, mantendo com a pessoa só o L3 CRITICAL.
+operations:
+  added:
+  - id: REQ-ROLES-NEON-ADVERSARY
+    strength: MUST
+    statement: O aifw-adversary deve obter a revisão do modelo configurado em review.externalModel pelo agy em modo plano e registrar modelo e conversation_id no independent-review.md; sem agy ou sem login, deve devolver "Neon indisponível" sem linha Resultado, e o orquestrador repete o papel com model opus.
+    scenarios:
+    - id: SCN-ROLES-NEON-OK
+      given:
+      - Um dublê de agy no PATH que devolve JSON com status SUCCESS.
+      when:
+      - O invólucro do adversário roda.
+      then:
+      - A seção Adversário traz o modelo e o conversation_id.
+    - id: SCN-ROLES-NEON-DOWN
+      given:
+      - Sem agy no PATH.
+      when:
+      - O invólucro do adversário roda.
+      then:
+      - A resposta diz Neon indisponível e não há linha Resultado.
+  - id: REQ-ROLES-SECURITY
+    strength: MUST
+    statement: O aifw-security deve revisar a segurança do código do diff no back e no front (auth e sessão, autorização, entrada e injeção, XSS, CSRF, CORS, cookies, armazenamento de tokens, exposição de dados, segredos, dependências e, no AIFW, o hook) e reprovar só com achado provado. O avaliador deve pedi-lo só quando o nível é CRITICAL ou o diff toca código sensível (auth, sessão, formulários e entrada de usuário, rotas de API, acesso a dados, segredos, rede, hook ou permissões), e ele roda antes do adversário.
+    scenarios:
+    - id: SCN-ROLES-SECURITY-TRIGGER
+      given:
+      - Um diff L2 SAFE que toca python/aifw/hooks.py e outro que só toca docs.
+      when:
+      - O avaliador monta a cascata.
+      then:
+      - O primeiro inclui aifw-security; o segundo não.
+    - id: SCN-ROLES-SECURITY-LOGIN
+      given:
+      - Um diff de tela de login de teste com senha gravada sem hash no back e token salvo em localStorage no front.
+      when:
+      - O aifw-security revisa.
+      then:
+      - A seção Security traz os dois achados com arquivo e linha e termina em Resultado reprovado.
+  - id: REQ-ROLES-TESTER
+    strength: MUST
+    statement: Quando o diff toca UI, o aifw-tester deve subir o app, exercitar telas e botões e gravar prints em evidence/screens/ antes do aifw-qa; o hook deve permitir a ele escrever só o arquivo de revisão e evidence/screens/.
+    scenarios:
+    - id: SCN-ROLES-TESTER-GUARD
+      given:
+      - O aifw-tester tenta escrever em python/ e em evidence/screens/.
+      when:
+      - O hook avalia as escritas.
+      then:
+      - Nega python/ e permite evidence/screens/.
+  - id: REQ-ROLES-REVIEWER-READ
+    strength: MUST
+    statement: O hook deve tratar aifw-security e aifw-tester como revisores e classificar agy -p com --mode plan como leitura externa, negando agy sem --mode plan a um revisor.
+    scenarios:
+    - id: SCN-ROLES-AGY-PLAN
+      given:
+      - Um revisor roda agy -p com --mode plan e outro sem.
+      when:
+      - O hook avalia.
+      then:
+      - Permite o primeiro e nega o segundo.
+  - id: REQ-ROLES-MERGER
+    strength: MUST
+    statement: O Merger deve mergear com gh pr merge --squash todo PR cuja change não seja L3 CRITICAL, comentando o porquê no PR e na issue ao aprovar ou recusar, e deve devolver ao usuário todo PR L3 CRITICAL sem mergear.
+    scenarios:
+    - id: SCN-ROLES-MERGER-L2
+      given:
+      - Um PR de teste com change L2 e testes verdes.
+      when:
+      - A issue é atribuída ao Merger.
+      then:
+      - O PR é mergeado por squash, o commit na main é assinado e há comentário com o porquê.
+    - id: SCN-ROLES-MERGER-L3C
+      given:
+      - Um PR com change L3 CRITICAL.
+      when:
+      - A issue é atribuída ao Merger.
+      then:
+      - O PR não é mergeado e a issue volta ao usuário com o porquê.
+  modified: []
+  removed: []

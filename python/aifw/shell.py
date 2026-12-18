@@ -792,6 +792,10 @@ CLAUDE_PRINT_BLOCKERS = {
     "--settings", "--setting-sources", "--permission-mode", "--dangerously-skip-permissions",
     "--allow-dangerously-skip-permissions", "--safe-mode", "--restricted",
 }  # fmt: skip
+# agy flags that may let plan mode edit; unverified against the agy docs, so any of them counts as a write.
+AGY_WRITE_FLAGS = {
+    "--dangerously-skip-permissions", "--yolo", "--approval-mode", "--accept-edits", "--auto", "--auto-edit",
+}  # fmt: skip
 CLAUDE_SKIP_ENV = re.compile(r"CLAUDE_CODE_(SIMPLE|SAFE_MODE)", re.I)  # env that skips hooks and settings
 
 
@@ -885,6 +889,19 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
                 found.append(request("git-remote", service="github", protected=True))
         else:
             found.append(request("read-only"))
+    elif name == "agy":
+        # Antigravity CLI: headless in plan mode only reads and answers; any other mode may edit (ADR-0069).
+        # every --mode/-m must say plan (a later one would win), and no flag may grant writes on top of it
+        modes = [a.split("=", 1)[1] for a in lowered if a.startswith(("--mode=", "-m="))]
+        modes += [lowered[i + 1] for i, a in enumerate(lowered[:-1]) if a in {"--mode", "-m"}]
+        grants = any(a.split("=", 1)[0] in AGY_WRITE_FLAGS for a in lowered)
+        mode = "plan" if modes and set(modes) == {"plan"} and not grants else None
+        headless = "-p" in lowered
+        found.append(
+            request("external-read", service="antigravity")
+            if headless and mode == "plan"
+            else request("filesystem-write", destructive=False)
+        )
     elif name in {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
         found += http_request(name, args, allowlist)
     elif prints_environment(words, name, args):

@@ -55,7 +55,9 @@ AGENTS = (
     "aifw-explorer",
     "aifw-quick",
     "aifw-executor",
+    "aifw-security",
     "aifw-adversary",
+    "aifw-tester",
     "aifw-qa",
 )
 # Roles of the cascade before ADR-0048; `enable` removes them, keeping an edited copy as .bak.

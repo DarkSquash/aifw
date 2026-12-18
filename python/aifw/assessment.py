@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -175,6 +176,112 @@ LIGHT_REVIEW = (
 )
 
 
+# Conditional reviewers (ADR-0069): aifw-security for sensitive code, aifw-tester for UI in the diff.
+DOC_FILE = re.compile(r"(^|/)docs/|\.(md|txt|rst)$", re.I)
+SENSITIVE_FILES = {"python/aifw/hooks.py", "python/aifw/shell.py", ".aifw/permissions.yaml"}
+SENSITIVE_WORDS = {
+    "oauth", "login", "logout", "signin", "signup", "session", "sessions", "token", "tokens", "jwt",
+    "permission", "permissions",
+    "password", "passwords", "passwd", "cookie", "cookies", "form", "forms", "input", "inputs", "api", "apis",
+    "route", "routes", "router", "controller", "controllers", "sql", "query", "queries", "crypto", "secret",
+    "secrets", "http", "https", "fetch",
+}  # fmt: skip
+SENSITIVE_CODE = re.compile(
+    r"\b(passwords?|passwd|tokens?|jwt|cookies?|set-cookie|httponly|samesite|localstorage|sessionstorage"
+    r"|innerhtml|dangerouslysetinnerhtml|csrf|cors|bcrypt|argon2|hashlib|crypto|secrets?|api[_-]?key"
+    r"|subprocess|os\.system|eval\(|exec\(|select\s.+\sfrom|insert\s+into|delete\s+from|fetch\(|axios"
+    r"|xmlhttprequest|urllib|requests\.(get|post|put|patch|delete))",
+    re.I,
+)
+UI_FILE = re.compile(
+    r"\.(tsx|jsx|vue|svelte|astro|html?|css|scss|sass|less)$|(^|/)(components|pages|views|screens|layouts)/",
+    re.I,
+)
+
+
+def path_words(path):
+    """The words of a path, camelCase split: app/LoginForm.tsx is app, login, form, tsx."""
+    return {w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", path)}
+
+
+def review_triggers(files, added):
+    """Which conditional reviewers a diff calls: files that touch sensitive code and UI (docs never count)."""
+    code = [f for f in files if not DOC_FILE.search(f)]
+    # auth is a prefix: authentication, authorization, authz
+    security = [
+        f
+        for f in code
+        if f in SENSITIVE_FILES
+        or path_words(f) & SENSITIVE_WORDS
+        or any(w.startswith("auth") for w in path_words(f))
+    ]
+    if not security and SENSITIVE_CODE.search(added):
+        security = ["conteúdo do diff"]
+    return dict(security=security[:3], ui=[f for f in code if UI_FILE.search(f)][:3])
+
+
+def added_text(root, base, files):
+    """Added lines of the code files in the diff, plus the content of new untracked ones."""
+    try:
+        diff = subprocess.run(
+            ["git", "diff", base or "HEAD"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, encoding="utf-8", errors="replace",
+        ).stdout  # fmt: skip
+    except OSError:
+        diff = ""
+    lines, keep, seen = [], False, set()
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            name = line[6:] if line.startswith("+++ b/") else ""
+            seen.add(name)
+            keep = name in files
+        elif keep and line.startswith("+"):
+            lines.append(line[1:])
+    for name in set(files) - seen:
+        try:
+            lines.append((Path(root) / name).read_text(encoding="utf-8", errors="replace")[:100_000])
+        except OSError:
+            pass  # deleted, or not a file
+    return "\n".join(lines)
+
+
+def diff_triggers(root, base=None):
+    """The conditional reviewers the current diff calls; None without git."""
+    from .routing import changed_files
+
+    try:
+        files = changed_files(root, base)
+    except AifwError:
+        return None
+    code = [f for f in files if not DOC_FILE.search(f)]
+    return review_triggers(code, added_text(root, base, code) if code else "")
+
+
+def review_extras(level, triggers):
+    """Context for the conditional reviewers; order security, adversary, tester, qa (ADR-0069)."""
+    sensitive, ui = (triggers or {}).get("security") or [], (triggers or {}).get("ui") or []
+    notes, order = [], ["aifw-adversary", "aifw-qa"]
+    if level == "CRITICAL" or sensitive:
+        why = "nível CRITICAL" if level == "CRITICAL" else "diff em código sensível: " + ", ".join(sensitive)
+        notes.append(f"`aifw-security` revisa a segurança do código, back e front, antes de tudo ({why})")
+        order.insert(0, "aifw-security")
+    if ui:
+        notes.append(
+            "`aifw-tester` sobe o app e testa as telas, depois do adversário e antes do `aifw-qa` "
+            f"(UI no diff: {', '.join(ui)})"
+        )
+        order.insert(-1, "aifw-tester")
+    if not notes:
+        return ""
+    return (
+        "Revisores por gatilho: "
+        + "; ".join(notes)
+        + ". Ordem da revisão: "
+        + ", ".join(order)
+        + " (só os que a cascata e os gatilhos pedem)."
+    )
+
+
 def settings(root):
     spec = read_yaml(Path(root) / "aifw.yaml")["spec"]
     config = spec.get("assessment") or {}
@@ -286,6 +393,8 @@ def assess(root, task, use_diff=False, base=None, call=ask, source="manual"):
         cost=round(sum(cost for _, cost in results.values()), 8),
         mode="active",
     )
+    if use_diff and (triggers := diff_triggers(root, base)) is not None:
+        record["triggers"] = triggers
     record["path"] = path_for(final_risk, record["importance"]["value"], record["complexity"]["value"])
     return dict(status="recorded", recorded=True, **store(root, "tasks", record))
 
@@ -311,6 +420,8 @@ def path_context(result):
         f"nível {level} (risco {RISK_WORD[final]}, {final}{raised}), importância {result['importance']['value']}. "
         f"{PATH_RULE[path]}."
     ]
+    if extras := review_extras(level, result.get("triggers")):
+        parts.append(extras)
     if complexity == "L3" and level == "SAFE":
         parts.append(LIGHT_REVIEW)
     if level == "CRITICAL":

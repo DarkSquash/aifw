@@ -1,0 +1,60 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: cascade-new-roles
+tasks:
+- id: TASK-NEON
+  title: Adversary e Security no Neon via agy (invólucros, review.externalModel, fallback)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ROLES-NEON-ADVERSARY
+  - REQ-ROLES-SECURITY
+  - REQ-ROLES-REVIEWER-READ
+  - REQ-SUBAGENTS-INSTALL
+  - REQ-SUBAGENTS-REVIEWER-GUARD
+  paths:
+  - templates/claude/agents/
+  - python/aifw/hooks.py
+  - python/aifw/claude.py
+  - python/aifw/assessment.py
+  - python/aifw/
+  - schemas/
+  - aifw.yaml
+  - tests_python/
+  - tests_python/conftest.py
+  - python/aifw/shell.py
+- id: TASK-TESTER
+  title: Subagente aifw-tester de QA visual (skills run e playwright-cli, prints)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ROLES-TESTER
+  paths:
+  - templates/claude/agents/
+  - python/aifw/hooks.py
+  - python/aifw/claude.py
+  - python/aifw/assessment.py
+  - tests_python/
+- id: TASK-MERGER
+  title: Merger na Multica (docs/merger.md, agente, regra de atribuição na skill)
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ROLES-MERGER
+  paths:
+  - docs/merger.md
+  - templates/claude/skills/aifw-workflow/SKILL.md
+- id: TASK-DOCS
+  title: Skill, docs, CHANGELOG, ADR-0069 e spec de subagentes
+  status: done
+  dependsOn:
+  - TASK-NEON
+  - TASK-TESTER
+  - TASK-MERGER
+  requirementIds: []
+  paths:
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - docs/
+  - CHANGELOG.md
+  - README.md
+  - .aifw/changes/active/cascade-new-roles/

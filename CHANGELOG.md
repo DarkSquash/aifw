@@ -8,9 +8,10 @@
 
 ### Alterado
 
+- Novos papéis da cascata (ADR-0069): `aifw-security` (novo, revisão de segurança do código, back e front) e `aifw-adversary` viram invólucros em Sonnet que chamam o Gemini 4 Neon pelo Antigravity CLI (`agy --mode plan`), com o id em `spec.review.externalModel` do `aifw.yaml` e reserva no Claude Opus quando o Neon está indisponível; `aifw-tester` (novo) faz QA visual com prints em `evidence/screens/`. O avaliador pede o security no nível CRITICAL ou com diff sensível e o tester com UI no diff; o hook os trata como revisores e classifica `agy -p --mode plan` como leitura. `docs/merger.md` traz as instruções do agente Merger da Multica, que mergeia por squash exceto L3 CRITICAL, revisa a resolução de conflitos do Craude e usa as skills `code-review`, `differential-review` e `sharp-edges`, e a skill manda atribuir a issue a ele depois do PR.
+- Os testes desligam `commit.gpgsign` e `tag.gpgsign` (`tests_python/conftest.py`), para a frase-secreta do GPG global não ser pedida a cada commit em repositório temporário.
 - `aifw spec archive` grava no arquivo só o `change.yaml` da mudança; as changes já arquivadas foram podadas para o `change.yaml` (~34 mil linhas a menos); o contexto completo fica no git (ADR-0067).
 - O modelo padrão do avaliador (`aifw change assess`) passa de `perplexity/pplx-decider-v1.2` para `perplexity/pplx-decider-v1.3:free`, gratuito e mais rápido, com o mesmo contrato (ADR-0068). `spec.assessment.model` continua permitindo fixar outro.
-
 - O hook deixa de negar `claude -p --chrome` (delegar tarefas de navegador), salvo com flags que reusam a sessão ou desligam a governança (`-c`, `--resume`, `--session-id`, `--bare`, `--settings`, `--permission-mode` etc.); `claude -p` sem `--chrome` segue negado (ADR-0063).
 
 ### Removido

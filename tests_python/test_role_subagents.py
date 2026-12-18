@@ -15,7 +15,9 @@ EXPECTED = {
     "aifw-explorer": ("haiku", "low"),
     "aifw-quick": ("haiku", "low"),
     "aifw-executor": ("sonnet", "medium"),
-    "aifw-adversary": ("opus", "high"),
+    "aifw-security": ("sonnet", "high"),
+    "aifw-adversary": ("sonnet", "high"),
+    "aifw-tester": ("sonnet", "high"),
     "aifw-qa": ("sonnet", "high"),
 }
 
@@ -38,7 +40,7 @@ def project(tmp_path):
     return tmp_path
 
 
-def test_enable_installs_the_five_subagents(project):
+def test_enable_installs_the_seven_subagents(project):
     result = enable_project(project)
     assert result["agents"] == [f".claude/agents/{n}.md" for n in AGENTS]
     for name, (model, effort) in EXPECTED.items():
@@ -51,7 +53,7 @@ def test_enable_installs_the_five_subagents(project):
         digest = sha256(body.encode()).hexdigest()
         assert text.endswith(f"{STAMP.format(__version__)}\n{HASH.format(digest)}\n")
     assert tools(frontmatter(agent_file(project, "aifw-explorer"))) == ["Read", "Grep", "Glob"]
-    for name in ("aifw-adversary", "aifw-qa"):
+    for name in ("aifw-security", "aifw-adversary", "aifw-tester", "aifw-qa"):
         assert "Edit" not in tools(frontmatter(agent_file(project, name)))
 
 

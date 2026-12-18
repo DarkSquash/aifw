@@ -371,8 +371,29 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
 
 
 # Role subagents that review a change: they read and test, and write only the review (ADR-0038).
-REVIEWERS = {"aifw-adversary", "aifw-qa"}
+REVIEWERS = {"aifw-security", "aifw-adversary", "aifw-tester", "aifw-qa"}
 REVIEW_FILE = re.compile(r"\.aifw/changes/active/[^/]+/independent-review\.md")
+# The tester also keeps the screenshots of the screens it exercised (ADR-0069).
+SCREENS = re.compile(r"\.aifw/changes/active/[^/]+/evidence/screens/.+")
+SCREENS_DIR = re.compile(r"\.aifw/changes/active/[^/]+/evidence/screens(/.+)?")
+SCREENS_MKDIR = re.compile(r"\s*mkdir\s+(?:(?:-p|--parents)\s+)?(['\"]?)([^\s'\";&|<>`$()]+)\1\s*")
+# What the tester runs through npx: the playwright-cli skill (ADR-0069).
+TESTER_PACKAGES = {"playwright-cli", "@playwright/cli", "playwright"}
+
+
+def screens_mkdir(root, command, cwd=None):
+    """True when the command only creates the change's evidence/screens/ folder."""
+    match = SCREENS_MKDIR.fullmatch(command)
+    if not match:
+        return False
+    base = Path(root).resolve()
+    target = Path(match[2])
+    target = (target if target.is_absolute() else Path(cwd or base) / target).resolve()
+    return target.is_relative_to(base) and bool(
+        SCREENS_DIR.fullmatch(target.relative_to(base).as_posix().lower())
+    )
+
+
 # Opaque code still runs, so the adversary can prove a finding with a probe; what it does is not read.
 REVIEWER_KINDS = {"read-only", "external-read", "secret-read", "opaque"}
 
@@ -388,20 +409,33 @@ def reviewer_change(root, payload):
         target = (target if target.is_absolute() else base / target).resolve()
         if not target.is_relative_to(base):
             return None  # probes in a temporary folder
-        if REVIEW_FILE.fullmatch(target.relative_to(base).as_posix().lower()):
+        relative = target.relative_to(base).as_posix().lower()
+        if REVIEW_FILE.fullmatch(relative):
             return None
-        return "a reviewer subagent writes only the change's independent-review.md; put probes in a temporary folder"
+        if payload.get("agent_type") == "aifw-tester" and SCREENS.fullmatch(relative):
+            return None
+        return (
+            "a reviewer subagent writes only the change's independent-review.md (the tester also its "
+            "evidence/screens/); put probes in a temporary folder"
+        )
     if tool_name in SHELL_TOOLS:
-        requests = analyze(tool_input.get("command", ""), cwd=payload.get("cwd"))["requests"]
+        command, tester = tool_input.get("command", ""), payload.get("agent_type") == "aifw-tester"
+        if tester and screens_mkdir(root, command, payload.get("cwd")):
+            return None
+        requests = analyze(command, cwd=payload.get("cwd"))["requests"]
         # An unknown program (python --version, ruff check) runs like opaque code; known writers do not.
         writes = [r for r in requests if not (r["kind"] == "filesystem-write" and r.get("unknown"))]
+        if tester:
+            writes = [
+                r for r in writes if not (r["kind"] == "install" and r.get("package") in TESTER_PACKAGES)
+            ]
         if {r["kind"] for r in writes} - REVIEWER_KINDS:
             return "a reviewer subagent does not write files, commit or change the repository; read, test or probe instead"
     return None
 
 
 # Reviewers and search run free of the cascade; the rest is ranked by what it executes with (ADR-0053).
-FREE_AGENTS = {"aifw-explorer", "aifw-qa", "aifw-adversary", "Explore"}
+FREE_AGENTS = {"aifw-explorer", "Explore", *REVIEWERS}
 AGENT_RANK = {"aifw-quick": 1, "aifw-executor": 2}
 MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3))
 RANK_NAME = {1: "`aifw-quick`", 2: "`aifw-executor`", 3: "`aifw-executor` com `model: opus`"}

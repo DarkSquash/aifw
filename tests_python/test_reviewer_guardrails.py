@@ -8,7 +8,7 @@ import yaml
 from aifw.hooks import handle
 from test_workflows import init
 
-REVIEWERS = ("aifw-adversary", "aifw-qa")
+REVIEWERS = ("aifw-security", "aifw-adversary", "aifw-tester", "aifw-qa")
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates/claude"
 REVIEW = ".aifw/changes/active/x/independent-review.md"
 
