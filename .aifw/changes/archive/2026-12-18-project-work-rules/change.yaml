@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-18T04:01:25.206Z'
 summary: As regras de trabalho (aprovação, Multica, Merger e Craude na revisão, lembrete pós-merge, sem push na branch padrão, idioma) passam a vir do AIFW, com workspace e agentes da Multica em spec.multica no aifw.yaml.
-status: draft
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-18T04:04:33.200Z'
   record: .aifw/changes/active/project-work-rules/approval.md
+archivedAt: '2026-12-18T04:52:02.650Z'

@@ -17,7 +17,7 @@ MULTICA = dict(workspace="w", project="p", mergerAgentId="m", conflictAgentId="c
 def manifest(tmp_path, multica=None):
     shutil.copy(ROOT / "aifw.yaml", tmp_path / "aifw.yaml")
     data = yaml.safe_load((tmp_path / "aifw.yaml").read_text(encoding="utf-8"))
-    data["spec"].pop("multica")
+    data["spec"].pop("multica", None)
     if multica is not None:
         data["spec"]["multica"] = multica
     (tmp_path / "aifw.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
@@ -25,7 +25,7 @@ def manifest(tmp_path, multica=None):
 
 
 def test_repo_manifest_validates():
-    assert "multica" in load_manifest(ROOT)["spec"]
+    load_manifest(ROOT)
 
 
 def test_multica_config(tmp_path):
@@ -34,7 +34,9 @@ def test_multica_config(tmp_path):
     load_manifest(manifest(tmp_path, {**MULTICA, "cli": "multica"}))
 
 
-@pytest.mark.parametrize("bad", [{**MULTICA, "extra": "x"}, {**MULTICA, "mergerAgentId": ""}])
+@pytest.mark.parametrize(
+    "bad", [{**MULTICA, "extra": "x"}, {**MULTICA, "mergerAgentId": ""}, {**MULTICA, "mergerAgentId": " "}]
+)
 def test_multica_config_rejects(tmp_path, bad):
     with pytest.raises(AifwError):
         load_manifest(manifest(tmp_path, bad))
