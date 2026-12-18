@@ -8,6 +8,8 @@
 
 ### Alterado
 
+- `aifw claude enable` liga o headroom por padrão (ADR-0070): sem a opção vale `--headroom on`, com as mesmas salvaguardas; `--headroom off` continua desligando, mas não fica guardado.
+
 - Novos papéis da cascata (ADR-0069): `aifw-security` (novo, revisão de segurança do código, back e front) e `aifw-adversary` viram invólucros em Sonnet que chamam o Gemini 4 Neon pelo Antigravity CLI (`agy --mode plan`), com o id em `spec.review.externalModel` do `aifw.yaml` e reserva no Claude Opus quando o Neon está indisponível; `aifw-tester` (novo) faz QA visual com prints em `evidence/screens/`. O avaliador pede o security no nível CRITICAL ou com diff sensível e o tester com UI no diff; o hook os trata como revisores e classifica `agy -p --mode plan` como leitura. `docs/merger.md` traz as instruções do agente Merger da Multica, que mergeia por squash exceto L3 CRITICAL, revisa a resolução de conflitos do Craude (PR em conflito segue Merger → Craude → Merger: o Merger comenta e aguarda, o Craude resolve e devolve a issue) e usa as skills `code-review`, `differential-review` e `sharp-edges`, e a skill manda atribuir a issue a ele depois do PR.
 - Os testes desligam `commit.gpgsign` e `tag.gpgsign` (`tests_python/conftest.py`), para a frase-secreta do GPG global não ser pedida a cada commit em repositório temporário.
 - `aifw spec archive` grava no arquivo só o `change.yaml` da mudança; as changes já arquivadas foram podadas para o `change.yaml` (~34 mil linhas a menos); o contexto completo fica no git (ADR-0067).

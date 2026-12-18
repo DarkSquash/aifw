@@ -6,7 +6,7 @@ import shutil
 
 import pytest
 
-from aifw import claude
+from aifw import claude, cli
 from aifw.claude import HEADROOM_URL, check_project, enable_project
 from test_workflows import init
 
@@ -149,3 +149,21 @@ def test_check_tolerates_malformed_local_settings(tmp_path, proxy):
     check_project(tmp_path, tmp_path)
     seed(tmp_path, "[]")
     check_project(tmp_path, tmp_path)
+
+
+@pytest.mark.parametrize("up", [True, False])
+def test_scn_headroom_default_enable_without_option(tmp_path, proxy, monkeypatch, capsys, up):
+    """SCN-HEADROOM-DEFAULT: `aifw claude enable` without --headroom behaves like `--headroom on`."""
+    init(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    proxy.up = up
+    assert cli.main(["claude", "enable", "--no-graphify", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    if up:
+        assert json.loads(local(tmp_path).read_text())["env"] == {
+            "ANTHROPIC_BASE_URL": HEADROOM_URL,
+            "ENABLE_TOOL_SEARCH": "true",
+        }
+    else:
+        assert not local(tmp_path).exists()
+        assert "not responding" in result["headroom"]

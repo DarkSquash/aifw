@@ -1,0 +1,10 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: headroom-default-on
+  title: Headroom ligado por padrão no aifw claude enable
+  level: L1
+  createdAt: '2026-12-18T03:35:37.755Z'
+summary: aifw claude enable sem --headroom passa a valer --headroom on, com as salvaguardas atuais; --headroom off continua desligando.
+status: archived
+archivedAt: '2026-12-18T03:46:12.984Z'
