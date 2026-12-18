@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-18
 - Impact: L2
-- Change: `faster-review`
+- Change: sem pasta de change (L2 SAFE), PRAC-20, PR 54
 
 ## Contexto
 
