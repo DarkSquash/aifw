@@ -263,7 +263,9 @@ def review_extras(level, triggers):
     notes, order = [], ["aifw-adversary", "aifw-qa"]
     if level == "CRITICAL" or sensitive:
         why = "nível CRITICAL" if level == "CRITICAL" else "diff em código sensível: " + ", ".join(sensitive)
-        notes.append(f"`aifw-security` revisa a segurança do código, back e front, na rodada 1, em paralelo com o `aifw-adversary` ({why})")
+        notes.append(
+            f"`aifw-security` revisa a segurança do código, back e front, na rodada 1, em paralelo com o `aifw-adversary` ({why})"
+        )
         order.insert(0, "aifw-security")  # same round as the adversary: listed first, runs in parallel
     if ui:
         notes.append(

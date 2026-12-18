@@ -15,7 +15,7 @@ Revê o item 6 do [ADR-0069](ADR-0069-cascade-new-roles.md): na rodada 1, `aifw-
 
 ## Consequências
 
-- No macOS não existe `timeout` (lá é `gtimeout` do coreutils); sem ele o comando `timeout 300 agy` falha e o revisor cai no fallback Opus. Instale o coreutils ou aceite o fallback.
+- No macOS não existe `timeout`; sem ele o comando `timeout 300 agy` falha e o revisor trata como `Neon indisponível` (fallback Opus). O `gtimeout` do coreutils fica de fora porque o hook não o desembrulha e deixaria o `agy` sair do `--mode plan` sem ser visto.
 
 ## Reversão
 

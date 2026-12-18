@@ -36,7 +36,7 @@ timeout 300 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Respond
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado: reproduza só o cenário dele com um teste direcionado (não rode a suíte completa: o `aifw-qa` cobre a suíte), numa pasta temporária fora do projeto quando precisar montar algo. Achado que você reproduziu é provado; o que não deu para reproduzir vira ressalva, com o motivo.
 
-No macOS não há `timeout`: se `command -v timeout` falhar e `command -v gtimeout` existir, use `gtimeout`; sem nenhum dos dois, trate como `Neon indisponível` (ADR-0073).
+No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo (ADR-0073). Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
 
 ## Neon indisponível
 
