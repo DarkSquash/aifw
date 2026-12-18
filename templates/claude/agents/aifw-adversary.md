@@ -31,12 +31,12 @@ timeout 300 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Respond
 
    Espere com um laço curto e limitado sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 60); do grep -q '"status"' <arquivo de saída> && break; sleep 5; done`. O laço sai quando o envelope JSON completo (`"status"`) está no arquivo, não no primeiro byte (um aviso no stderr também cai ali), e dura até 300 s e o limite padrão da chamada Bash é 120 s: passe `timeout: 320000` nessa chamada.
 
-   No macOS não há `timeout`: se `command -v timeout` falhar e `command -v gtimeout` existir, use `gtimeout`; sem nenhum dos dois, trate como `Neon indisponível` (ADR-0073).
-
    Sem saída em 300 s, ou com `no output produced` (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez; falhando de novo, siga a seção abaixo. Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
 
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado: reproduza só o cenário dele com um teste direcionado (não rode a suíte completa: o `aifw-qa` cobre a suíte), numa pasta temporária fora do projeto quando precisar montar algo. Achado que você reproduziu é provado; o que não deu para reproduzir vira ressalva, com o motivo.
+
+No macOS não há `timeout`: se `command -v timeout` falhar e `command -v gtimeout` existir, use `gtimeout`; sem nenhum dos dois, trate como `Neon indisponível` (ADR-0073).
 
 ## Neon indisponível
 
