@@ -126,7 +126,8 @@ def test_tester_runs_only_with_ui_in_the_diff(repo):
     assert ui["ui"] == ["app/LoginForm.tsx"]
     text = context("L2-CRITICAL", ui)
     assert "`aifw-tester`" in text
-    order = text[text.index("Ordem da revisão") :]
+    assert "em paralelo" in text and "antes de tudo" not in text
+    order = text[text.index("Rodada 1 em paralelo") :]
     assert order.index("aifw-security") < order.index("aifw-adversary") < order.index("aifw-tester")
     assert order.index("aifw-tester") < order.index("aifw-qa")
     assert "aifw-tester" not in context("L2-CRITICAL", dict(security=[], ui=[]))

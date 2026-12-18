@@ -258,16 +258,16 @@ def diff_triggers(root, base=None):
 
 
 def review_extras(level, triggers):
-    """Context for the conditional reviewers; order security, adversary, tester, qa (ADR-0069)."""
+    """Context for the conditional reviewers; security and adversary together in round 1, then tester, qa (ADR-0069, ADR-0073)."""
     sensitive, ui = (triggers or {}).get("security") or [], (triggers or {}).get("ui") or []
     notes, order = [], ["aifw-adversary", "aifw-qa"]
     if level == "CRITICAL" or sensitive:
         why = "nível CRITICAL" if level == "CRITICAL" else "diff em código sensível: " + ", ".join(sensitive)
-        notes.append(f"`aifw-security` revisa a segurança do código, back e front, antes de tudo ({why})")
-        order.insert(0, "aifw-security")
+        notes.append(f"`aifw-security` revisa a segurança do código, back e front, na rodada 1, em paralelo com o `aifw-adversary` ({why})")
+        order.insert(0, "aifw-security")  # same round as the adversary: listed first, runs in parallel
     if ui:
         notes.append(
-            "`aifw-tester` sobe o app e testa as telas, depois do adversário e antes do `aifw-qa` "
+            "`aifw-tester` sobe o app e testa as telas, depois do security e do adversário e antes do `aifw-qa` "
             f"(UI no diff: {', '.join(ui)})"
         )
         order.insert(-1, "aifw-tester")
@@ -276,7 +276,7 @@ def review_extras(level, triggers):
     return (
         "Revisores por gatilho: "
         + "; ".join(notes)
-        + ". Ordem da revisão: "
+        + ". Rodada 1 em paralelo: security e adversary; depois: tester, qa. Revisores desta mudança: "
         + ", ".join(order)
         + " (só os que a cascata e os gatilhos pedem)."
     )

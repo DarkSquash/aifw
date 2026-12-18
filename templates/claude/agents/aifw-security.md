@@ -41,7 +41,9 @@ Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada s
 timeout 300 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
 ```
 
-   Espere com um laço curto e limitado sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 60); do [ -s <arquivo de saída> ] && break; sleep 5; done`. O laço dura até 300 s e o limite padrão da chamada Bash é 120 s: passe `timeout: 320000` nessa chamada.
+   Espere com um laço curto e limitado sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 60); do grep -q '"status"' <arquivo de saída> && break; sleep 5; done`. O laço sai quando o envelope JSON completo (`"status"`) está no arquivo, não no primeiro byte (um aviso no stderr também cai ali), e dura até 300 s e o limite padrão da chamada Bash é 120 s: passe `timeout: 320000` nessa chamada.
+
+   No macOS não há `timeout`: se `command -v timeout` falhar e `command -v gtimeout` existir, use `gtimeout`; sem nenhum dos dois, trate como `Neon indisponível` (ADR-0073).
 
    Sem saída em 300 s, ou com `no output produced` (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez; falhando de novo, siga a seção abaixo. Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
 

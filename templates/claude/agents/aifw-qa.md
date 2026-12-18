@@ -11,7 +11,7 @@ Você confere se a mudança está completa e pronta. Quando o adversário roda, 
 ## O que conferir
 
 - Cada critério de aceitação da proposta e cada cenário da spec: existe evidência real que o cobre, como um teste que roda ou uma saída gravada? Aponte o arquivo.
-- A suíte e os gates: rode `aifw validate --change <id>` e a suíte UMA vez cada, com `run_in_background: true` na ferramenta Bash (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e filtrando esse arquivo com `grep` ou `tail`; nunca rode de novo só para mudar o filtro. Se `evidence/tests.txt` já registra a suíte passando para o diff atual (nada mudou depois), reaproveite em vez de rodar. Registre o resultado real.
+- A suíte e os gates: rode `aifw validate --change <id>` UMA vez: ele já roda o gate `tests` (a suíte, ver `.aifw/gates.yaml`), então não rode a suíte avulsa, só se o gate `tests` não existir ou não cobrir o diff (diga qual caso). Rode com `run_in_background: true` na ferramenta Bash (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e filtrando esse arquivo com `grep` ou `tail`; nunca rode de novo só para mudar o filtro. Registre o resultado real.
 - Documentação, ADR, CHANGELOG e artefatos derivados atualizados onde a mudança chega.
 - O eixo Standards da revisão, você mesmo, sem lançar subagentes. Carregue a skill `code-review` só para ler as fontes de padrão e a lista de smells, e aplique ao diff os padrões documentados do repositório e essa lista. Um padrão documentado do repositório prevalece, e smell é sempre questão de juízo, nunca violação dura.
 
