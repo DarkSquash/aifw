@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: fewer-permission-prompts
+tasks:
+- id: TASK-FEWER-PROMPTS
+  title: commit ao lado de gh/push/ruff check sem pedir, ssh para host da allowlist, orientação Write aos revisores, skill com commit separado, linucao na allowlist, ADR, docs e testes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-COMMIT-BESIDE-REMOTE
+  - REQ-HOOK-SSH-ALLOWLIST
+  - REQ-HOOK-REVIEWER-TEMP-GUIDE
+  paths:
+  - python/aifw/hooks.py
+  - python/aifw/shell.py
+  - aifw.yaml
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - templates/claude/agents/
+  - docs/decisions/ADR-0072-fewer-permission-prompts.md
+  - docs/
+  - CHANGELOG.md
+  - tests_python/

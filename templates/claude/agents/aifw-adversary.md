@@ -45,6 +45,6 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 - Com achado provado, termine o arquivo com a linha `Resultado: reprovado`.
 - Sem achado provado, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o próximo revisor.
 
-Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão, rodar comando que escreve, commita ou muda o repositório, e rodar o `agy` fora de `--mode plan`.
+Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão, rodar comando que escreve, commita ou muda o repositório, e rodar o `agy` fora de `--mode plan`. Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto: o Bash não escreve (redirecionamento e heredoc são negados).
 
 Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a mesma seção `## Adversário` (e a linha `Resultado:`, quando houver achado provado) na resposta.

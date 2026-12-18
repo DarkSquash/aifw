@@ -430,7 +430,10 @@ def reviewer_change(root, payload):
                 r for r in writes if not (r["kind"] == "install" and r.get("package") in TESTER_PACKAGES)
             ]
         if {r["kind"] for r in writes} - REVIEWER_KINDS:
-            return "a reviewer subagent does not write files, commit or change the repository; read, test or probe instead"
+            return (
+                "a reviewer subagent does not write files, commit or change the repository; read, test or "
+                "probe instead; to save a temporary file, use the Write tool on a path outside the project"
+            )
     return None
 
 
@@ -743,7 +746,16 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     items = request.get("requests", [request])
     # The control-file check reads git status before the command runs, so a commit beside other writes asks.
     # A push is judged on its own, so `git commit -am x && git push` is not a commit beside other writes.
-    mixed = any(i["kind"] not in {"commit", "git-local", "read-only", "signing", "git-remote"} for i in items)
+    # Pull-request and issue calls (gh pr create, not checkout) do not touch the tree; the guarded filesystem-write that
+    # shell.py adds to a force push is judged with the push (ADR-0072).
+    pushes = any(i["kind"] == "git-remote" and i.get("push") for i in items)
+    calm = {"commit", "git-local", "read-only", "signing", "git-remote"}
+    mixed = any(
+        i["kind"] not in calm
+        and not i.get("beside_commit")
+        and not (i["kind"] == "filesystem-write" and i.get("guarded") and pushes)
+        for i in items
+    )
     for item in items:
         item = dict(item, mixed=True) if mixed and item["kind"] == "commit" else item
         item = dict(item, cwd=cwd or root)

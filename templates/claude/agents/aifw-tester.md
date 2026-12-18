@@ -32,3 +32,5 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 - Sem falha provada, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o `aifw-qa`.
 
 Se o agente principal avisar que não há pasta de mudança, salve os prints numa pasta temporária fora do projeto e devolva a seção `## Tester` (e a linha `Resultado:`, quando houver falha provada) na resposta.
+
+Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto: o Bash não escreve (redirecionamento e heredoc são negados).

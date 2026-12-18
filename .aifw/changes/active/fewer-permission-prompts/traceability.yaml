@@ -1,0 +1,26 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: fewer-permission-prompts
+artifacts:
+- id: DESIGN-FEWER-PROMPTS
+  type: design
+  path: .aifw/changes/active/fewer-permission-prompts/design.md
+  status: passed
+- id: ADR-0072
+  type: adr
+  path: docs/decisions/ADR-0072-fewer-permission-prompts.md
+  status: passed
+- id: TEST-FEWER-PROMPTS
+  type: test
+  path: .aifw/changes/active/fewer-permission-prompts/evidence/tests.txt
+  status: passed
+links:
+- from: SCN-HOOK-COMMIT-BESIDE-REMOTE
+  relation: verifiedBy
+  to: TEST-FEWER-PROMPTS
+- from: SCN-HOOK-SSH-ALLOWLIST
+  relation: verifiedBy
+  to: TEST-FEWER-PROMPTS
+- from: SCN-HOOK-REVIEWER-TEMP-GUIDE
+  relation: verifiedBy
+  to: TEST-FEWER-PROMPTS
