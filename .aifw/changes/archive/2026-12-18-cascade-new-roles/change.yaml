@@ -6,8 +6,9 @@ metadata:
   level: L3
   createdAt: '2026-12-17T04:50:51.061Z'
 summary: Adversary e Security passam a rodar no Gemini 4 Neon via Antigravity CLI; novo Tester de QA visual; novo Merger na Multica que mergeia PRs exceto L3 CRITICAL.
-status: draft
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-17T14:28:05.574Z'
   record: .aifw/changes/active/cascade-new-roles/approval.md
+archivedAt: '2026-12-18T04:08:59.532Z'

@@ -54,7 +54,7 @@ requirements:
     - A cópia intacta é trocada sem .bak; a editada e a sem hash diferente do template vão para .bak; aifw claude check passa depois.
 - id: REQ-SUBAGENTS-INSTALL
   strength: MUST
-  statement: O aifw claude enable deve instalar em .claude/agents os cinco subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-adversary (opus, high) e aifw-qa (sonnet, high), os revisores sem editar código, guardando antes a cópia editada, remover as cópias dos papéis aposentados aifw-planner, aifw-lead, aifw-worker e aifw-senior (guardando uma editada como .bak), e o aifw claude check deve acusar subagente ausente ou desatualizado e papel aposentado que reste.
+  statement: O aifw claude enable deve instalar em .claude/agents os sete subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-security (sonnet, high), aifw-adversary (sonnet, high), aifw-tester (sonnet, high) e aifw-qa (sonnet, high), os revisores sem editar código, guardando antes a cópia editada, remover as cópias dos papéis aposentados aifw-planner, aifw-lead, aifw-worker e aifw-senior (guardando uma editada como .bak), e o aifw claude check deve acusar subagente ausente ou desatualizado e papel aposentado que reste. O aifw-security e o aifw-adversary são invólucros do modelo externo (ADR-0069) e sobem para opus quando ele está indisponível.
   scenarios:
   - id: SCN-SUBAGENTS-INSTALL
     given:
@@ -62,7 +62,7 @@ requirements:
     when:
     - aifw claude enable roda, e roda de novo.
     then:
-    - Os cinco arquivos ficam com o modelo, o esforço do papel e as ferramentas do template e o carimbo da versão; a cópia editada vai para aifw-executor.md.bak; o aifw-planner.md sai; a segunda execução não muda nada.
+    - Os sete arquivos ficam com o modelo, o esforço do papel e as ferramentas do template e o carimbo da versão; a cópia editada vai para aifw-executor.md.bak; o aifw-planner.md sai; a segunda execução não muda nada.
     - aifw claude check acusa cada subagente ausente antes e nenhum depois, e acusa um papel aposentado que reste.
 - id: REQ-SUBAGENTS-MANDATORY-ORCHESTRATION
   strength: MUST
@@ -123,13 +123,14 @@ requirements:
     - 'As ferramentas do aifw-qa não mudam: sem Agent, com Skill.'
 - id: REQ-SUBAGENTS-REVIEWER-GUARD
   strength: MUST
-  statement: O hook deve negar a um subagente revisor (aifw-adversary, aifw-qa) a edição de arquivos do projeto além do independent-review.md da mudança e o comando de shell que escreve arquivos de forma explícita, faz commit ou altera o repositório, mesmo quando a avaliação da política falha, deixando seguir leitura, testes, aifw, código opaco, programas desconhecidos e arquivos fora do projeto.
+  statement: O hook deve negar a um subagente revisor (aifw-security, aifw-adversary, aifw-tester, aifw-qa) a edição de arquivos do projeto além do independent-review.md da mudança e o comando de shell que escreve arquivos de forma explícita, faz commit ou altera o repositório, mesmo quando a avaliação da política falha, deixando seguir leitura, testes, aifw, código opaco, programas desconhecidos, o agy em modo plano e arquivos fora do projeto. Só o aifw-tester grava também em evidence/screens/ da mudança, cria essa pasta com mkdir e roda o playwright-cli por npx.
   scenarios:
   - id: SCN-SUBAGENTS-REVIEWER-GUARD
     given:
-    - Uma chamada de ferramenta com agent_type aifw-adversary ou aifw-qa.
+    - Uma chamada de ferramenta com agent_type aifw-security, aifw-adversary, aifw-tester ou aifw-qa.
     when:
     - O revisor edita python/aifw/claude.py, roda sed -i, cp, touch, mkdir, tee, echo x > f, git commit, git stash, git branch -r -d ou git tag -l -d, ou escreve o independent-review.md da mudança, um arquivo numa pasta temporária, ou roda pytest, git diff, aifw spec analyze, python --version, python -m ruff check, cmp, git config get ou git remote get-url.
     then:
     - A edição do código e os comandos que escrevem, commitam ou mudam o repositório são negados com o motivo, também quando a avaliação da política lança exceção; o arquivo de revisão, o arquivo temporário e os comandos de leitura, teste e programas desconhecidos seguem.
     - As mesmas chamadas sem agent_type, ou do aifw-executor, seguem as regras de antes.
+    - O aifw-tester grava um print em evidence/screens/ da mudança, roda mkdir só dessa pasta e npx playwright-cli; os outros revisores têm essas chamadas negadas.
