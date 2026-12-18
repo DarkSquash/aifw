@@ -40,4 +40,4 @@ Regras fixas:
 
 ## Rollback
 
-Desatribua o agente na Multica e volte a regra do projeto para "merge é sempre do usuário".
+Desatribua o agente na Multica e remova `spec.multica` do `aifw.yaml` (o merge volta ao usuário).

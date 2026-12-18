@@ -1,0 +1,70 @@
+"""Project work rules: spec.multica in the manifest, skill and Projects text (ADR-0071)."""
+
+from pathlib import Path
+import shutil
+
+import pytest
+import yaml
+
+from aifw.claude import enable_project, projects_instructions
+from aifw.common import AifwError
+from aifw.workspace import load_manifest
+
+ROOT = Path(__file__).resolve().parent.parent
+U1 = "00000000-0000-0000-0000-000000000001"
+U2 = "00000000-0000-0000-0000-000000000002"
+MULTICA = dict(workspace="w", project="p", mergerAgentId=U1, conflictAgentId=U2)
+
+
+def manifest(tmp_path, multica=None):
+    shutil.copy(ROOT / "aifw.yaml", tmp_path / "aifw.yaml")
+    data = yaml.safe_load((tmp_path / "aifw.yaml").read_text(encoding="utf-8"))
+    data["spec"].pop("multica", None)
+    if multica is not None:
+        data["spec"]["multica"] = multica
+    (tmp_path / "aifw.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    return tmp_path
+
+
+def test_repo_manifest_validates():
+    load_manifest(ROOT)
+
+
+def test_multica_config(tmp_path):
+    load_manifest(manifest(tmp_path))
+    load_manifest(manifest(tmp_path, MULTICA))
+    for cli in ("multica", "~/.multica/bin/multica.exe"):
+        load_manifest(manifest(tmp_path, {**MULTICA, "cli": cli}))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {**MULTICA, "extra": "x"},
+        {**MULTICA, "mergerAgentId": ""},
+        {**MULTICA, "mergerAgentId": " "},
+        {k: v for k, v in MULTICA.items() if k != "conflictAgentId"},
+        {**MULTICA, "mergerAgentId": "m"},
+        {**MULTICA, "cli": "multica; rm"},
+    ],
+)
+def test_multica_config_rejects(tmp_path, bad):
+    with pytest.raises(AifwError):
+        load_manifest(manifest(tmp_path, bad))
+
+
+def test_skill_rules(tmp_path):
+    (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
+    enable_project(tmp_path, graphify=False)
+    text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
+                 "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
+                 "aifw claude enable", "metadata.level: L3"):  # fmt: skip
+        assert item in text, item
+
+
+def test_projects_text():
+    text = projects_instructions()
+    assert "O merge é sempre do usuário" not in text
+    for item in ("Merger", "L3 CRITICAL", "Multica", "git pull"):
+        assert item in text, item

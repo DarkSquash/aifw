@@ -1,0 +1,39 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilitySpec
+capability: project-work-rules
+title: Regras de trabalho do projeto
+purpose: Fazer as regras de trabalho com a pessoa, a Multica, o Merger e o Craude valerem em qualquer projeto com AIFW, com os ids da Multica configurados por projeto.
+requirements:
+- id: REQ-WORK-MULTICA-CONFIG
+  strength: MUST
+  statement: O schema do aifw.yaml deve aceitar spec.multica opcional com workspace, project, mergerAgentId e conflictAgentId (strings não vazias, obrigatórias no bloco) e cli opcional, e recusar chave desconhecida ou valor vazio no bloco.
+  scenarios:
+  - id: SCN-WORK-MULTICA-CONFIG
+    given:
+    - Um aifw.yaml sem spec.multica, outro com o bloco completo, outro com chave desconhecida e outro com mergerAgentId vazio.
+    when:
+    - O manifesto é validado.
+    then:
+    - Os dois primeiros passam; os outros dois são recusados.
+- id: REQ-WORK-PROJECTS-TEXT
+  strength: MUST
+  statement: O aifw claude projects não deve dizer que o merge é sempre do usuário; deve dizer que, com spec.multica, o Merger mergeia exceto L3 CRITICAL, e trazer o acompanhamento na Multica e o lembrete pós-merge genérico.
+  scenarios:
+  - id: SCN-WORK-PROJECTS-TEXT
+    given:
+    - A instalação do aifw.
+    when:
+    - O aifw claude projects roda.
+    then:
+    - O texto não traz "O merge é sempre do usuário" e traz Merger, L3 CRITICAL, Multica e o lembrete pós-merge.
+- id: REQ-WORK-SKILL-RULES
+  strength: MUST
+  statement: A skill aifw-workflow instalada pelo aifw claude enable deve trazer, aplicáveis só com spec.multica, a issue em Em andamento ao começar e, ao abrir o PR, Em revisão com atribuição ao mergerAgentId (exceto L3 CRITICAL), comentário com o link do PR e wakeup de conflito do conflictAgentId; e, em qualquer projeto, que o sim ao plano autoriza commit, push da branch e PR, que não há push na branch padrão nem desligamento da assinatura de commits, que a resposta segue spec.locale e o lembrete pós-merge (git pull e aifw claude enable; uv tool install --force . só no próprio aifw).
+  scenarios:
+  - id: SCN-WORK-SKILL-RULES
+    given:
+    - Um projeto com aifw.yaml.
+    when:
+    - O aifw claude enable roda.
+    then:
+    - A skill instalada traz a seção da Multica com spec.multica, Em andamento, Em revisão, mergerAgentId, conflictAgentId e wakeup, e as regras gerais acima.
