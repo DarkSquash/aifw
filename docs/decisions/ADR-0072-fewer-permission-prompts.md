@@ -13,12 +13,12 @@ Em 18/12 o hook gerou 11 pedidos de permissão evitáveis (7 de commit "misto", 
 
 1. O commit deixa de ser "misto" por itens com a marca `beside_commit` (só `gh pr` e `gh issue`, exceto `checkout`) e pelo `filesystem-write` com `guarded` que o shell acrescenta ao force push, quando o mesmo comando tem o `git push` (julgado à parte). `curl -o`, `wget`, `gh release download`, `gh pr checkout`, redirecionamento, `rm` e programa desconhecido continuam tornando o commit misto.
 2. `ruff check` sem `--fix`/`--unsafe-fixes` e `ruff format --check|--diff` são leitura.
-3. `ssh`, `scp`, `sftp` e `rsync` cujo host (sem usuário, porta ou caminho) é um nome da `spec.externalAllowlist` viram escrita externa nesse serviço; outro host continua `remote-host`. `linucao` entra na allowlist deste repo.
+3. `ssh`, `scp` e `rsync` cujo host (sem usuário, porta ou caminho) é um nome da `spec.externalAllowlist` viram escrita externa nesse serviço; outro host continua `remote-host`. `linucao` entra na allowlist deste repo.
 4. A negação de shell que escreve a um revisor orienta usar a ferramenta Write fora do projeto; os quatro revisores trazem a mesma orientação. A skill `aifw-workflow` traz só "commit em chamada própria".
 
 ## Consequências
 
-- rsync com `--remove-source-files`, `--log-file`, `--write-batch` ou `--only-write-batch` (e prefixos), sftp com `-b` ou com stdin de pipe, `ssh -E` e `ruff check` com `-o`/`-w` em grupo (`-qo f`) continuam pedindo.
+- rsync com `--remove-source-files`, `--log-file`, `--write-batch` ou `--only-write-batch` (e prefixos), todo `sftp` (sem terminal, ele só age por `-b`, pipe ou heredoc, e o `get` grava na árvore), `ssh -E` e `ruff check` com `-o`/`-w` em grupo (`-qo f`) continuam pedindo.
 - `spec.externalAllowlist` também vale como nome de host SSH: um alias `github` no `~/.ssh/config` seria liberado.
 
 - Um ssh para host da allowlist roda qualquer comando remoto (inclusive sudo) sem perguntar; risco aceito pela pessoa para o linucao.

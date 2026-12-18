@@ -783,8 +783,8 @@ def writes_locally(name, args, piped):
     longs = [a.split("=", 1)[0] for a in args if a.startswith("--")]
     if name == "rsync":
         return any(len(o) >= 5 and w.startswith(o) for o in longs for w in RSYNC_WRITERS)
-    if name == "sftp":  # -b runs a batch file; a pipe feeds it commands
-        return piped or any("b" in s for s in shorts)
+    if name == "sftp":  # it only acts on commands from -b, a pipe or a heredoc, and `get` writes the tree
+        return True
     return name == "ssh" and any("E" in s for s in shorts)  # -E writes a log file
 
 

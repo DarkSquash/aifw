@@ -55,7 +55,6 @@ def test_ruff_check_without_fix_is_read_only():
         "ssh ssh://me@linucao:22/",
         "scp f user@linucao:/tmp/",
         "rsync -az ./d linucao:/srv/d",
-        "sftp linucao",
     ],
 )
 def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa: F811
@@ -157,7 +156,6 @@ def test_rsync_and_sftp_option_values_do_not_hide_the_destination(repo):  # noqa
     assert pre(repo, "Bash", command="rsync -a linucao:/tmp/p.yaml -P .aifw/permissions.yaml") == "ask"
     assert pre(repo, "Bash", command="rsync -az ./d linucao:/srv/d --exclude node_modules") is None
     assert pre(repo, "Bash", command="rsync -az -P ./d linucao:/srv/d") is None
-    assert pre(repo, "Bash", command="sftp -p linucao") is None
 
 
 def test_mixed_commit_message_names_the_commit(repo):  # noqa: F811
@@ -187,6 +185,10 @@ def test_reviewer_templates_carry_the_write_tool_guide(agent):
         "sftp -b batch linucao",
         "sftp -pb batch linucao",
         'echo "get x" | sftp linucao',
+        "sftp linucao",
+        "sftp -p linucao",
+        "sftp linucao < batch.txt",
+        "sftp linucao <<'EOF'\nget x .aifw/permissions.yaml\nEOF",
         "ssh -E log linucao uptime",
         "ssh -vE log linucao uptime",
     ],
