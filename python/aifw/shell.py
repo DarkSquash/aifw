@@ -571,7 +571,9 @@ def git_requests(args):
         push = request("git-remote", push=dict(targets=targets, flags=flags))
         if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
-        return [push] + ([request("filesystem-write", destructive=True, guarded=True)] if force else [])
+        return [push] + (
+            [request("filesystem-write", destructive=True, guarded=True, force_push=True)] if force else []
+        )
     if sub == "send-pack":  # a push by its plumbing name
         return [request("git-remote", protected=True)]
     if sub == "clone":
@@ -769,8 +771,27 @@ def remote_host(word):
     return match.group(1).lower() if match else None
 
 
-def remote_service(name, args, allowlist):
+RSYNC_WRITERS = (  # options that write a local file besides the destination (rsync accepts unique prefixes)
+    "--remove-source-files", "--remove-sent-files", "--log-file", "--write-batch", "--only-write-batch",
+    "--write-devices",
+)  # fmt: skip
+
+
+def writes_locally(name, args, piped):
+    """ssh, sftp or rsync options that write or run something local beyond the host: they always ask."""
+    shorts = [a[1:] for a in args if a.startswith("-") and not a.startswith("--")]
+    longs = [a.split("=", 1)[0] for a in args if a.startswith("--")]
+    if name == "rsync":
+        return any(len(o) >= 5 and w.startswith(o) for o in longs for w in RSYNC_WRITERS)
+    if name == "sftp":  # -b runs a batch file; a pipe feeds it commands
+        return piped or any("b" in s for s in shorts)
+    return name == "ssh" and any("E" in s for s in shorts)  # -E writes a log file
+
+
+def remote_service(name, args, allowlist, piped=False):
     """The allowlisted service a remote shell command goes to (matched by bare host name), else remote-host."""
+    if writes_locally(name, args, piped):
+        return "remote-host"
     operands = remote_operands(name, args)
     known = {n.lower() for n in allowlist}
     if name in {"ssh", "sftp"}:
@@ -787,11 +808,15 @@ def ruff_reads(name, lowered):
     """ruff check without --fix, ruff format with --check or --diff: they only read."""
     if name != "ruff" or not lowered:
         return False
-    configured = any(a.startswith("--config") or a == "-c" for a in lowered)
+    shorts = [a[1:] for a in lowered if a.startswith("-") and not a.startswith("--")]
+    # -o, -w and -c may sit in a group (-qo f): a short group holding one of them writes or reconfigures
+    configured = any(a.startswith("--config") for a in lowered) or any("c" in s for s in shorts)
     if lowered[0] == "check":
-        writes = ("--unsafe-fixes", "--add-noqa", "--output-file", "-o", "--watch", "-w")
-        return not configured and not any(
-            a.split("=", 1)[0] in writes or a.startswith(("-o", "--fix")) for a in lowered
+        writes = ("--unsafe-fixes", "--add-noqa", "--output-file", "--watch")
+        return (
+            not configured
+            and not any(set("ow") & set(s) for s in shorts)
+            and not any(a.split("=", 1)[0] in writes or a.startswith("--fix") for a in lowered)
         )
     return lowered[0] == "format" and not configured and bool({"--check", "--diff"} & set(lowered))
 
@@ -940,7 +965,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         elif lowered[:1] in (["pr"], ["release"], ["repo"], ["workflow"], ["issue"]) and len(lowered) > 1:
             read = lowered[1] in {"list", "view", "status", "checks", "diff", "download", "checkout"}
             # Opening and discussing pull requests and issues is how branch work reaches the person.
-            discuss = lowered[0] in {"pr", "issue"} and lowered[1] in {
+            branch_work = lowered[0] in {"pr", "issue"}
+            discuss = branch_work and lowered[1] in {
                 "create", "edit", "comment", "review", "ready", "close", "reopen",
             }  # fmt: skip
             if read:
@@ -948,8 +974,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
                     request(
                         "external-read",
                         service="github",
-                        discussion=lowered[0] in {"pr", "issue"},
-                        beside_commit=lowered[0] in {"pr", "issue"} and lowered[1] != "checkout",
+                        discussion=branch_work,
+                        beside_commit=branch_work and lowered[1] != "checkout",
                     )
                 )
             elif discuss:
@@ -984,7 +1010,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     ):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
     elif name in REMOTE_SHELL:
-        found.append(request("external-write", service=remote_service(name, args, allowlist)))
+        found.append(request("external-write", service=remote_service(name, args, allowlist, piped)))
     elif name in INSTALL and lowered[:1] and lowered[0] in INSTALL[name]:
         found.append(request("install"))
     elif (gone := delete_targets(name, args)) is not None:

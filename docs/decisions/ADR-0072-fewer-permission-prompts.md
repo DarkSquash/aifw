@@ -18,6 +18,9 @@ Em 18/12 o hook gerou 11 pedidos de permissão evitáveis (7 de commit "misto", 
 
 ## Consequências
 
+- rsync com `--remove-source-files`, `--log-file`, `--write-batch` ou `--only-write-batch` (e prefixos), sftp com `-b` ou com stdin de pipe, `ssh -E` e `ruff check` com `-o`/`-w` em grupo (`-qo f`) continuam pedindo.
+- `spec.externalAllowlist` também vale como nome de host SSH: um alias `github` no `~/.ssh/config` seria liberado.
+
 - Um ssh para host da allowlist roda qualquer comando remoto (inclusive sudo) sem perguntar; risco aceito pela pessoa para o linucao.
 - Com host da allowlist, `-o Hostname=`, `-o ProxyCommand`, `-F`, `-J` e `-W` (e `-e`/`--rsh` no rsync) mudam o destino real e rodam sem perguntar; aceito, porque o hook guarda contra erro, não contra forja.
 - scp e rsync com destino local (que escrevem na árvore do projeto) continuam pedindo, mesmo com o host na allowlist; `ruff check` com `--add-noqa`, `--output-file`, `--config` ou `--watch` não é leitura.

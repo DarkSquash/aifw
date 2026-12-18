@@ -173,3 +173,33 @@ def test_reviewer_templates_carry_the_write_tool_guide(agent):
         encoding="utf-8"
     )
     assert "ferramenta Write num caminho fora do projeto" in text
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rsync --remove-source-files -a .aifw linucao:/bak",
+        "rsync --remove-source -a .aifw linucao:/bak",
+        "rsync -a --log-file=out ./d linucao:/d",
+        "rsync -a --log-f out ./d linucao:/d",
+        "rsync -a --write-batch=b ./d linucao:/d",
+        "rsync -a --only-write-batch=b ./d linucao:/d",
+        "sftp -b batch linucao",
+        "sftp -pb batch linucao",
+        'echo "get x" | sftp linucao',
+        "ssh -E log linucao uptime",
+        "ssh -vE log linucao uptime",
+    ],
+)
+def test_remote_commands_that_write_locally_ask_even_for_an_allowlisted_host(repo, command):  # noqa: F811
+    set_allowlist(repo, ["linucao"])
+    assert pre(repo, "Bash", command=command) == "ask"
+
+
+@pytest.mark.parametrize("command", ["ruff check -qo f .", "ruff check -no x .", "ruff check -eo x ."])
+def test_ruff_grouped_short_options_with_output_are_writes(command):
+    assert analyze(command)["requests"][0]["kind"] == "filesystem-write"
+
+
+def test_commit_and_push_beside_a_dd_still_asks(repo):  # noqa: F811
+    assert pre(repo, "Bash", command="dd if=a of=b && git commit -m x && git push origin feat/x") == "ask"
