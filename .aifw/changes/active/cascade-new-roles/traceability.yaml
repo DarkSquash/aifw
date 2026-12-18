@@ -16,7 +16,8 @@ artifacts:
   status: passed
 - id: TEST-SECURITY-LOGIN
   type: test
-  status: planned
+  path: .aifw/changes/active/cascade-new-roles/evidence/security-login.md
+  status: passed
 - id: TEST-MERGER
   type: evidence
   status: planned
