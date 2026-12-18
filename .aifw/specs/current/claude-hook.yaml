@@ -36,6 +36,17 @@ requirements:
     - O hook avalia cada ação.
     then:
     - Nenhuma pede confirmação.
+- id: REQ-HOOK-COMMIT-BESIDE-REMOTE
+  strength: MUST
+  statement: Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos (redirecionamento, rm, programa desconhecido) continua pedindo.
+  scenarios:
+  - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
+    given:
+    - Um projeto com commits allow.
+    when:
+    - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x" e "echo x > f && git commit -m x".
+    then:
+    - Os dois primeiros não pedem; o terceiro pede ("creates or rewrites a commit").
 - id: REQ-HOOK-CONTROL-WRITES
   strength: MUST
   statement: Num comando de shell, o hook deve procurar o núcleo fixo do AIFW só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
@@ -87,6 +98,17 @@ requirements:
     - O agente chama mcp__hearthbot__post_message e depois Bash.
     then:
     - A primeira passa; o Bash é negado.
+- id: REQ-HOOK-REVIEWER-TEMP-GUIDE
+  strength: MUST
+  statement: Quando o hook nega a um revisor um comando de shell que escreve, a mensagem deve orientar a gravar arquivos temporários fora do projeto pela ferramenta Write; as definições dos revisores (aifw-security, aifw-adversary, aifw-qa, aifw-tester) devem trazer a mesma orientação.
+  scenarios:
+  - id: SCN-HOOK-REVIEWER-TEMP-GUIDE
+    given:
+    - Um subagente aifw-adversary.
+    when:
+    - Ele roda "cat > /tmp/pkg.md <<EOF" e depois usa Write num arquivo da pasta temporária.
+    then:
+    - O Bash é negado com a orientação de usar Write; o Write passa.
 - id: REQ-HOOK-SCRIPT-FILES
   strength: MUST
   statement: O hook deve ler o arquivo de código que um shell, um interpretador ou a linha de comando executa e decidir pelo que ele faz.
@@ -98,6 +120,17 @@ requirements:
     - O agente o executa por bash, pwsh -File, ./script, uv run, python sem extensão ou python -m.
     then:
     - O hook pede confirmação; o mesmo script sem efeito externo roda sem pergunta.
+- id: REQ-HOOK-SSH-ALLOWLIST
+  strength: MUST
+  statement: ssh, scp, sftp e rsync para um host cujo nome (sem usuário, porta ou caminho) está em spec.externalAllowlist devem ser escrita externa nesse serviço da allowlist e não pedir confirmação; para outro host continuam pedindo.
+  scenarios:
+  - id: SCN-HOOK-SSH-ALLOWLIST
+    given:
+    - Um aifw.yaml com linucao em spec.externalAllowlist.
+    when:
+    - O hook avalia "ssh -o BatchMode=yes linucao uptime", "scp f user@linucao:/tmp/" e "ssh outro uptime".
+    then:
+    - Os dois primeiros não pedem; o terceiro pede.
 - id: REQ-HOOK-TASK-RUNNERS
   strength: MUST
   statement: O hook deve ler os scripts do package.json e as receitas do Makefile que um comando executa.
