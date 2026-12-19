@@ -2,7 +2,7 @@
 
 ## No Claude Code
 
-O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-workflow` distribui planejamento, execução e revisão entre os subagentes por papel que o `aifw claude enable` instala (ADR-0038), delegando pelo nome, sem passar `model` (só para subir), para valer o modelo e o esforço da definição. A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). O agente principal (Opus) orquestra e planeja, nunca implementa:
+O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-workflow` distribui planejamento, execução e revisão entre os subagentes por papel que o `aifw claude enable` instala (ADR-0038), delegando pelo nome, sem passar `model` (só para subir), para valer o modelo e o esforço da definição. A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). O agente principal orquestra e planeja, nunca implementa:
 
 | Classe | Planeja | Executa | Revisa |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ O Claude Code não troca o modelo da sessão a pedido do AIFW. A skill `aifw-wor
 | L2 CRITICAL | agente principal | `aifw-executor` | `aifw-adversary` (Neon), depois `aifw-qa` (sonnet) |
 | L3 FAST | agente principal | `aifw-executor` | `aifw-qa`, sem adversário |
 | L3 SAFE | agente principal | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
-| L3 CRITICAL | agente principal | `aifw-executor`, chamado com `model: opus` | `aifw-adversary`, depois `aifw-qa` |
+| L3 CRITICAL | agente principal | `aifw-executor`, chamado com o modelo do topo (`model: opus` ou superior) | `aifw-adversary`, depois `aifw-qa` |
 
 O `aifw-explorer` (haiku) faz buscas só de leitura, e o `aifw-quick` também pega tarefas simples que não exigem muita inteligência. O `aifw-planner`, o `aifw-lead`, o `aifw-worker` e o `aifw-senior` deixaram de existir (ADR-0048). Governança: o nível CRITICAL pede o plano aprovado no chat, spec e ADR, qualquer que seja a complexidade; em L1 CRITICAL não há etapa de planejamento, e o agente principal só escreve um plano curto para a aprovação; L1 e L2 FAST e SAFE também não têm planejamento, e o `aifw-executor` planeja a própria execução em L2 (ADR-0055). Subir de modelo é permitido; descer, nunca. Perfil de revisão (ADR-0046): em L3 SAFE, a única combinação com adversário e nível abaixo de CRITICAL, uma mudança só de interface ou só de texto passa só pelo `aifw-qa`.
 

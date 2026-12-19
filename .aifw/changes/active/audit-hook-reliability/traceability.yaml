@@ -5,43 +5,43 @@ artifacts:
 - id: TEST-GIT
   type: test
   path: tests_python/test_git_helper.py
-  status: planned
+  status: passed
 - id: TEST-HOOK-OUTPUT
   type: test
   path: tests_python/test_hook_output.py
-  status: planned
+  status: passed
 - id: TEST-JSONL
   type: test
   path: tests_python/test_jsonl.py
-  status: planned
+  status: passed
 - id: TEST-STOP
   type: test
   path: tests_python/test_stop_baseline.py
-  status: planned
+  status: passed
 - id: TEST-APPROVAL
   type: test
   path: tests_python/test_chat_approval.py
-  status: planned
+  status: passed
 - id: TEST-REVIEW-LINE
   type: test
   path: tests_python/test_review_verdict.py
-  status: planned
+  status: passed
 - id: TEST-VERDICT
   type: test
   path: tests_python/test_verdict_keep.py
-  status: planned
+  status: passed
 - id: TEST-FALSE-BLOCKS
   type: test
   path: tests_python/test_false_blocks.py
-  status: planned
+  status: passed
 - id: ADR-0074
   type: adr
   path: docs/decisions/ADR-0074-audit-hook-reliability.md
-  status: planned
+  status: passed
 - id: DESIGN-AUDIT-HOOK
   type: design
   path: .aifw/changes/active/audit-hook-reliability/design.md
-  status: planned
+  status: passed
 links:
 - from: SCN-AIFW-GIT-UTF8
   relation: verifiedBy

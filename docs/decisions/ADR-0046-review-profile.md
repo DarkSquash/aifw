@@ -5,6 +5,7 @@
 - Impact: L2
 - Change: `review-profile`
 - Amends: ADR-0038 (revisão em duas etapas) e ADR-0042 (revisores nas cascatas L2/L3)
+- Emenda: pela ADR-0074 o gate lê toda linha `Resultado:`, não só a primeira; qualquer `reprovado` reprova.
 
 ## Contexto
 
