@@ -52,7 +52,8 @@ EXCLUDED = {
 def require_relative(name):
     """Absolute, drive and UNC names are refused before any filesystem call (no SMB on Windows)."""
     name = name.replace("\\", "/")
-    require(not Path(name).is_absolute() and not re.match(r"^[A-Za-z]:", name), "External path rejected.")
+    # A leading `/` is refused on every system: on Windows it would mean the drive root.
+    require(not name.startswith("/") and not re.match(r"^[A-Za-z]:", name), "External path rejected.")
     return name
 
 
@@ -120,6 +121,7 @@ def resolve_reference(root, document, reference, link=False):
         return None
     if link and name.startswith("/"):
         name = name.lstrip("/")  # root-relative, as code hosts render it
+    require_relative(name)  # before any candidate: `\` is a plain character on POSIX
     parent = Path(document).parent
     candidates = (
         [Path(name), parent / name, Path("docs") / name]

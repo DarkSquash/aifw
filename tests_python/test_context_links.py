@@ -5,8 +5,8 @@ import subprocess
 
 import pytest
 
-from aifw import gates, workspace
-from aifw.common import API, write_yaml
+from aifw import context, gates, workspace
+from aifw.common import API, AifwError, write_yaml
 from aifw.context import build_index, check_context
 
 
@@ -42,6 +42,13 @@ def test_link_outside_the_project_is_still_a_finding(tmp_path):
 @pytest.mark.parametrize("link", [r"\\servidor.exemplo\share\x.md", "%5C%5Cservidor.exemplo%5Cshare%5Cx.md"])
 def test_unc_link_is_rejected_before_touching_the_path(tmp_path, monkeypatch, link):  # SCN-CONTEXT-LINKS
     put(tmp_path, "docs/a.md", f"[x]({link})\n")
+    seen = watch_filesystem(monkeypatch)
+    findings = build_index(tmp_path)["findings"]
+    assert findings == [dict(code="RESTRICTED_REFERENCE", path="docs/a.md", severity="error", target=link)]
+    assert not [p for p in seen if "servidor" in p]
+
+
+def watch_filesystem(monkeypatch):
     seen = []
     for name in ("realpath", "exists", "isfile", "isdir"):
         real = getattr(os.path, name)
@@ -50,9 +57,40 @@ def test_unc_link_is_rejected_before_touching_the_path(tmp_path, monkeypatch, li
         )
     real_stat = os.stat
     monkeypatch.setattr(os, "stat", lambda p, *a, **k: seen.append(os.fspath(p)) or real_stat(p, *a, **k))
+    return seen
+
+
+@pytest.mark.parametrize("link", [r"\\servidor.exemplo\share\x.md", "%5C%5Cservidor.exemplo%5Cshare%5Cx.md"])
+def test_unc_link_is_refused_before_any_candidate(tmp_path, monkeypatch, link):
+    def never(*_):
+        raise AssertionError("a candidate was built for an external name")
+
+    monkeypatch.setattr(context, "inside", never)
+    monkeypatch.setattr(context, "safe_path", never)
+    with pytest.raises(AifwError):
+        context.resolve_reference(tmp_path, "docs/a.md", link, link=True)
+
+
+@pytest.mark.parametrize(
+    "text", ["---\nsources: [/pasta/x.md]\n---\n# A\n", "[x](/\\pasta\\x.md)\n"], ids=["source", "link"]
+)
+def test_leading_slash_name_is_refused_without_touching_the_path(tmp_path, monkeypatch, text):
+    put(tmp_path, "docs/a.md", text)
+    seen = watch_filesystem(monkeypatch)
     findings = build_index(tmp_path)["findings"]
-    assert findings == [dict(code="RESTRICTED_REFERENCE", path="docs/a.md", severity="error", target=link)]
-    assert not [p for p in seen if "servidor" in p]
+    assert [(f["code"], "pasta" in f["target"]) for f in findings] == [("RESTRICTED_REFERENCE", True)]
+    assert not [p for p in seen if "pasta" in p]
+
+
+@pytest.mark.parametrize("name", ["//host/share/x.md", r"\\host\share\x.md", "/x.md", "C:/x.md", "C:x.md"])
+def test_require_relative_refuses_external_names(name):
+    with pytest.raises(AifwError):
+        context.require_relative(name)
+
+
+@pytest.mark.parametrize("name", ["docs/x.md", "x.md", "./x.md", "../x.md"])
+def test_require_relative_accepts_relative_names(name):
+    assert context.require_relative(name) == name
 
 
 def test_restricted_source_names_its_target(tmp_path):
