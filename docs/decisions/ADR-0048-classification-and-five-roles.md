@@ -5,6 +5,7 @@
 - Impact: L3
 - Supersedes: ADR-0042 (cascata por complexidade, papéis planner, lead, worker e senior)
 - Amends: ADR-0040 (mensagem de orquestração), ADR-0046 (perfil de revisão), ADR-0037 (aprovação pelo chat)
+- Emenda: pela ADR-0074 o L3 CRITICAL chama o `aifw-executor` com o modelo do topo (`model: opus` ou superior), e o agente principal não tem modelo nomeado.
 
 ## Contexto
 

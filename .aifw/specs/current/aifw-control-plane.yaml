@@ -15,6 +15,17 @@ requirements:
     - discovery e aplicação do baseline são executados
     then:
     - candidatos factuais são persistidos e permanecem pendentes de revisão humana
+- id: REQ-AIFW-GIT-UTF8
+  strength: MUST
+  statement: Toda chamada do git pelo framework deve decodificar a saída em UTF-8 e ler listas de arquivos separadas por NUL, de modo que nomes de arquivo e de pessoa com acento sejam tratados como os demais.
+  scenarios:
+  - id: SCN-AIFW-GIT-UTF8
+    given:
+    - Um repositório com user.name "José Ávila" e um arquivo docs/decisão.md alterado.
+    when:
+    - A pessoa aprova uma mudança pelo chat, e o framework calcula o digest de validação, roda secrets scan e deriva os sinais do diff.
+    then:
+    - A aprovação grava human:José-Ávila e os três enxergam docs/decisão.md.
 - id: REQ-AIFW-INTEGRITY-APPROVAL
   strength: MUST
   statement: O archive L3 deve revalidar aprovação humana e arquivo de registro existente dentro da raiz real do projeto.
@@ -126,6 +137,17 @@ requirements:
     then:
     - A resolução falha com AifwError cuja mensagem cita web-ts.
     - Nenhum effective-policy.json é gravado.
+- id: REQ-AIFW-REVIEW-VERDICT-LINE
+  strength: MUST
+  statement: O gate independent-review deve ler a linha Resultado fora de blocos de código e de citações, exigir que o valor termine a linha, e falhar quando qualquer linha de resultado disser reprovado.
+  scenarios:
+  - id: SCN-AIFW-REVIEW-VERDICT-LINE
+    given:
+    - Um independent-review.md com um exemplo "Resultado aprovado" dentro de bloco de código e a linha real com reprovado, e outro só com "Resultado aprovado com ressalvas".
+    when:
+    - O gate lê cada arquivo.
+    then:
+    - O primeiro falha e o segundo passa.
 - id: REQ-AIFW-SPEC-LIFECYCLE
   strength: MUST
   statement: O framework deve isolar propostas em mudanças ativas e só alterar a verdade aceita após validação e archive controlado.

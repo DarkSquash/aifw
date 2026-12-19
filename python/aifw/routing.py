@@ -1,9 +1,8 @@
 """Impact classification and risk signals derived from the diff."""
 
 import re
-import subprocess
 
-from .common import AifwError
+from .common import AifwError, git_lines
 
 
 def classify_change(signals):
@@ -79,20 +78,12 @@ CONTROL_PATH = re.compile(r"^(aifw\.yaml|\.aifw/(permissions|routing|gates|proje
 
 def changed_files(root, base=None):
     """Files changed against base (default HEAD), plus untracked ones; all files before the first commit."""
-
-    def git(*args):
-        return subprocess.run(
-            ["git", *args], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True
-        ).stdout
-
-    try:
-        untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
-        try:
-            tracked = git("diff", "--name-only", base or "HEAD").splitlines()
-        except subprocess.CalledProcessError:
-            tracked = git("ls-files").splitlines()
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise AifwError("NOT_READY", "Deriving signals from the diff requires a git repository.") from error
+    untracked = git_lines(root, "ls-files", "--others", "--exclude-standard")
+    tracked = git_lines(root, "diff", "--name-only", base or "HEAD")
+    if tracked is None:
+        tracked = git_lines(root, "ls-files")
+    if untracked is None or tracked is None:
+        raise AifwError("NOT_READY", "Deriving signals from the diff requires a git repository.")
     return sorted(set(tracked + untracked))
 
 

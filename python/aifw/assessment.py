@@ -17,12 +17,13 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import time
 import urllib.error
 import urllib.request
 
-from .common import FEATURES, AifwError, digest, now, read_yaml, require
+from .common import FEATURES, AifwError, digest, git, now, read_yaml, require
+from .common import append_jsonl as append
+from .common import read_jsonl as read_lines
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
@@ -139,17 +140,17 @@ def plan_rule(complexity, level):
         return "sem etapa de planejamento: delegue a tarefa inteira direto"
     if complexity == "L2" and level != "CRITICAL":
         return (
-            "sem etapa de planejamento nem plano do Opus: "
+            "sem etapa de planejamento nem plano do agente principal: "
             "delegue a tarefa inteira direto ao `aifw-executor`, que planeja e executa"
         )
-    return "você (Opus) planeja e divide o trabalho em tarefas"
+    return "você (o agente principal) planeja e divide o trabalho em tarefas"
 
 
 def execute_rule(complexity, level):
     if complexity == "L1" and level != "CRITICAL":
         return "`aifw-quick` (Haiku) executa"
     if complexity == "L3" and level == "CRITICAL":
-        return "`aifw-executor` (Sonnet) executa, chamado com `model: opus`"
+        return "`aifw-executor` (Sonnet) executa, chamado com o modelo do topo (`model: opus` ou superior)"
     return "`aifw-executor` (Sonnet) executa"
 
 
@@ -222,13 +223,7 @@ def review_triggers(files, added):
 
 def added_text(root, base, files):
     """Added lines of the code files in the diff, plus the content of new untracked ones."""
-    try:
-        diff = subprocess.run(
-            ["git", "diff", base or "HEAD"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True,
-            text=True, encoding="utf-8", errors="replace",
-        ).stdout  # fmt: skip
-    except OSError:
-        diff = ""
+    diff = git(root, "diff", base or "HEAD").stdout
     lines, keep, seen = [], False, set()
     for line in diff.splitlines():
         if line.startswith("+++ "):
@@ -320,8 +315,14 @@ def blocker(config, feature="tasks"):
 
 
 def decide(model, state, questions):
-    """Questions about one state; returns the answers and the cost. Raises AifwError when the service fails."""
-    body = json.dumps(dict(model=model, state=state, questions=questions)).encode()
+    """Questions about one state; returns the answers and the cost. Raises AifwError when the service fails.
+
+    The one place text leaves the machine: it is redacted here. A permanent error (4xx but 429) is not
+    repeated; a passing one is retried once, so a request waits at most 4 + 1 + 4 = 9 s.
+    """
+    from .context import redact
+
+    body = json.dumps(dict(model=model, state=redact(state), questions=questions)).encode()
     request = urllib.request.Request(
         URL,
         data=body,
@@ -330,15 +331,19 @@ def decide(model, state, questions):
             "Content-Type": "application/json",
         },
     )
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            # shortcut: timeout bounds each socket wait, not a reply that trickles in; enough for a hung service
+            with urllib.request.urlopen(request, timeout=4) as response:
                 data = json.load(response)
             return data["answers"], data.get("usage", {}).get("cost", 0)
         except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
-            if attempt == 2:
+            permanent = (
+                isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500 and error.code != 429
+            )
+            if attempt == 1 or permanent:
                 raise AifwError("NOT_READY", f"Decision model unavailable: {error}") from error
-            time.sleep(1 + attempt)
+            time.sleep(1)
 
 
 def ask(model, state, key):
@@ -432,10 +437,29 @@ def path_context(result):
             "(aifw spec request-approval), com spec e ADR."
         )
     parts.append(
-        "O agente principal (Opus) só orquestra e planeja: delegue pelo nome do subagente. "
+        "O agente principal só orquestra e planeja: delegue pelo nome do subagente. "
         "Subir de modelo é permitido, descer nunca."
     )
     return " ".join(parts)
+
+
+def higher_path(old, new):
+    """Each axis keeps its higher value: complexity L1 < L2 < L3, level FAST < SAFE < CRITICAL (D1)."""
+    (c1, l1), (c2, l2) = split_path(old), split_path(new)
+    return f"{max(c1, c2, key=COMPLEXITY_LEVELS.index)}-{max(l1, l2, key=RISK_LEVELS.index)}"
+
+
+def kept_context(path, new=None):
+    """The session's verdict, kept when a later message comes out lower or the assessor fails (D1)."""
+    complexity, level = split_path(path)
+    got = f"saiu {' '.join(split_path(new))}" if new else "não foi avaliada"
+    text = (
+        f"AIFW: o veredito desta sessão continua {complexity} {level} (esta mensagem {got}): dentro da sessão "
+        f"ele só sobe, e só `aifw change assess` o substitui. {PATH_RULE[path]}."
+    )
+    if level == "CRITICAL":
+        text += " Apresente o plano e peça a aprovação no chat (aifw spec request-approval), com spec e ADR."
+    return text
 
 
 def fingerprint(attempt):
@@ -600,21 +624,10 @@ def review_traces(root, change_id, call=None):
 
 def store(root, feature, record):
     log = Path(root) / LOGS[feature][0]
-    record["id"] = len(read_lines(log)) + 1
+    # The highest id, not the line count: a skipped bad line must not repeat an id.
+    record["id"] = max((e.get("id", 0) for e in read_lines(log)), default=0) + 1
     append(log, record)
     return record
-
-
-def read_lines(file):
-    if not file.is_file():
-        return []
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def append(file, entry):
-    file.parent.mkdir(parents=True, exist_ok=True)
-    with file.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def suggestion(feature, entry):

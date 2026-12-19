@@ -6,7 +6,6 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from uuid import uuid4
 
 from .common import (
@@ -15,6 +14,8 @@ from .common import (
     assets,
     digest,
     file_state,
+    git,
+    git_lines,
     human,
     project_path,
     read_json,
@@ -421,16 +422,31 @@ def approve_change(root, change_id, approval):
     record = (Path(root) / approval["record"]).resolve().relative_to(Path(root).resolve()).as_posix()
     change["approval"] = dict(approval, record=record)
     write_yaml(change_dir(root, change_id) / "change.yaml", change)
+    # approved in the terminal: the chat request is answered, so the session waiting on it unfreezes
+    (change_dir(root, change_id) / APPROVAL_REQUEST).unlink(missing_ok=True)
     return change
 
 
 APPROVAL_REQUEST = "approval-request.yaml"
-# Replies that approve the plan just presented (ADR-0037); "pode" approves alone or with a go-ahead verb,
-# never as the start of a request such as "pode me explicar".
-APPROVING = re.compile(
-    r"^((perfeito|beleza|[óo]timo|show)[\s,.!]+(?=\S))?"  # a courtesy word before the answer
-    r"((sim|aprovo|aprovado|aprovada|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead)\b"
-    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar)\b|[\s.!]*$))",
+# Replies that approve the plan just presented (ADR-0037): the whole reply is made of these phrases (D2).
+# "pode" approves alone or with a go-ahead verb, never as the start of a request such as "pode me explicar".
+APPROVAL_WORD = (
+    r"sim|aprovo|aprovado|aprovada|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead"
+    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar))?"
+)
+ALSO_SAID = (  # courtesy and "no objection" around the approval, never on their own
+    r"perfeito|beleza|[óo]timo|show|valeu|obrigad[oa]|por favor"
+    r"|n[ãa]o\s+(tenho\s+obje[çc](ão|ões|ao|oes)|tem\s+problema|vejo\s+problema)|sem\s+problemas?"
+    r"|not\s+a\s+problem|no\s+problem"
+)
+PHRASE = rf"(?:{APPROVAL_WORD}|{ALSO_SAID})\b"
+APPROVING = re.compile(rf"^{PHRASE}(?:[\s,.!;:]+{PHRASE})*[\s,.!;:]*$", re.IGNORECASE)
+# A decision card's option arrives as its label, "Sim, aprovar ..." (ADR-0049); it approves only when
+# the rest holds nothing back ("sim, aprovar, mas espera" does not, ADR-0074).
+CARD_LABEL = re.compile(r"^sim,?\s+aprovar\b", re.IGNORECASE)
+HOLDING = re.compile(
+    r"\b(mas|por[ée]m|espera|calma|antes|depois\s+que|s[óo]\s+depois|n[ãa]o|cancel\w*"
+    r"|but|wait|hold\s+on|don'?t|not\s+yet)\b",
     re.IGNORECASE,
 )
 
@@ -442,31 +458,23 @@ def request_approval(root, change_id, at):
     return dict(status="awaiting-approval", changeId=change_id)
 
 
-# After the approving word, these turn the reply into a condition or a delay: ambiguous cancels.
-# A plain "não" is no hold ("sim, não tenho objeções"); "não faça", "ainda não" are.
-HOLDING = re.compile(
-    r"\b(mas|por[ée]m|espera|calma|antes|depois\s+que|s[óo]\s+depois|ainda\s+n[ãa]o"
-    r"|n[ãa]o\s+(agora|ainda|fa[çc]a|comece|siga|prossiga|implemente|mexa|execute|rode|mude|altere|continue)"
-    r"|but|wait|hold\s+on|don'?t|not\s+yet)\b",
-    re.IGNORECASE,
-)
-
-
 def approving(prompt):
-    """The person's reply approves when it starts with an approving word, asks nothing back and holds
-    nothing back ("ok, mas não faça nada ainda" cancels)."""
-    text = prompt.strip().lstrip("\"'“").strip()
-    return "?" not in text and bool(APPROVING.match(text)) and not HOLDING.search(text)
+    """The person's reply approves only when all of it is approval: courtesy, an approving word and a known
+    go-ahead or "no objection", with punctuation. Anything else ("ok, cancela isso") does not, and asks nothing
+    back; a missed approval costs one more question (D2)."""
+    text = prompt.strip().strip("\"'“”").strip()
+    if "?" in text:
+        return False
+    if CARD_LABEL.match(text):
+        return not HOLDING.search(text)
+    if not APPROVING.match(text):
+        return False
+    return bool(re.search(rf"\b({APPROVAL_WORD})\b", text, re.IGNORECASE))
 
 
 def person(root):
     """The approving person's identity: git's user.name, as human:<name>."""
-    try:
-        name = subprocess.run(
-            ["git", "config", "user.name"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True
-        ).stdout.strip()
-    except OSError:
-        name = ""
+    name = git(root, "config", "user.name").stdout.strip()
     return "human:" + (re.sub(r"\s+", "-", name) or "owner")
 
 
@@ -493,12 +501,12 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True, whe
     requests = [r for r in requests if requested(r.parent.name)]
     if not requests:
         return None
+    who = person(root)  # before the requests go: a failure here must not lose the approval
     for request in requests:
         request.unlink()
     if len(requests) != 1 or not approving(prompt):
         return dict(dropped=[r.parent.name for r in requests])
     change_id = requests[0].parent.name
-    who = person(root)
     record = change_dir(root, change_id) / "approval.md"
     quoted = "\n".join("> " + line for line in prompt.strip().splitlines())
     record.write_text(
@@ -678,17 +686,8 @@ def missing_artifacts(root, change_id):
 def project_files(root):
     """Files that define the project state: git's view when available, else the inventory."""
     root = Path(root)
-    try:
-        listed = subprocess.run(
-            ["git", "ls-files", "-co", "--exclude-standard"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=True,
-        ).stdout.splitlines()
-    except (OSError, subprocess.CalledProcessError):
+    listed = git_lines(root, "ls-files", "-co", "--exclude-standard")
+    if listed is None:
         from .discovery import inventory
 
         # shortcut: without git, ignored build output outside these folders still counts; use git.

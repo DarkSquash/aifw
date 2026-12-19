@@ -8,6 +8,7 @@ import sys
 from . import __version__
 
 from .assessment import PATHS
+from .shell import APPROVALS
 from .common import (
     FEATURES,
     AifwError,
@@ -234,15 +235,6 @@ def comma_list(value):
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-APPROVALS = {
-    "intake approve",
-    "adopt approve",
-    "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
-    "impasse decide",
-    "assess verdict",
-}
-
-
 def confirm_human(by, project):
     """Approvals need the approving person at their own terminal; an agent shell has no console window."""
     present = os.environ.get("CLAUDECODE") != "1" and sys.stdin.isatty()
@@ -305,7 +297,7 @@ def execute(args, root):
         if enabled(root, "intake"):
             try:
                 value["assessment"] = review_intake(root, intake.load_charter(root))
-            except AifwError as error:  # shadow only: readiness and approval never depend on it
+            except Exception as error:  # noqa: BLE001 - shadow only: readiness and approval never depend on it
                 value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["complete"] else 2
     if action == "intake set":
@@ -378,7 +370,7 @@ def execute(args, root):
             if enabled(root, "traceability"):
                 try:
                     value["assessment"] = review_traces(root, args.id)
-                except AifwError as error:  # shadow only: the analysis stands either way
+                except Exception as error:  # noqa: BLE001 - shadow only: the analysis stands either way
                     value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["pass"] else 2
     if action == "spec approve":
@@ -483,8 +475,8 @@ def execute(args, root):
 
                 try:
                     compare_attempt(root, case, new)
-                except AifwError:
-                    pass  # shadow only: the attempt is recorded either way
+                except Exception:  # noqa: BLE001 - shadow only: the attempt is recorded either way
+                    pass
             case = impasse.record_attempt(case, new)
         elif action == "impasse review":
             case = impasse.request_human_review(

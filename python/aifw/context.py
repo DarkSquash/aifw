@@ -17,10 +17,16 @@ INDEX = ".aifw/context-index.json"
 
 
 def redact(value):
+    """Erase every secret `aifw secrets scan` finds, plus bearer tokens and values named like a secret."""
+    from .secrets import PATTERNS
+
     for pattern in (
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)",  # the body too
+        *(rx.pattern for rx in PATTERNS.values()),
         r"\bsk-[A-Za-z0-9_-]{8,}\b",
         r"\bBearer\s+[A-Za-z0-9._~+/-]+=*\b",
-        r"\b(api[_-]?key|access[_-]?token|password|secret)\s*[:=]\s*[^\s,;]+",
+        # no leading \b: DB_PASSWORD and OPENAI_API_KEY end a longer name
+        r"[\w-]*(api[_-]?key|access[_-]?token|token|password|passwd|secret)[\w-]*\s*[:=]\s*[^\s,;]+",
     ):
         value = re.sub(pattern, "[REDACTED]", value, flags=re.IGNORECASE)
     return value

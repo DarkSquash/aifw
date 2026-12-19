@@ -2,8 +2,8 @@
 
 from pathlib import Path
 import re
-import subprocess
 
+from .common import git
 from .shell import SECRET_FILE
 
 PATTERNS = {
@@ -29,14 +29,9 @@ def matches(path, number, line):
 
 def scan_history(root):
     """Lines added in any commit of any branch; a secret removed later is still in the history."""
-    log = subprocess.run(
-        ["git", "log", "--all", "-p", "-U0", "--no-color", "--no-ext-diff", "--format=commit %H"],
-        cwd=root,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-    )
+    log = git(root, "log", "--all", "-p", "-U0", "--no-color", "--no-ext-diff", "--format=commit %H")
     findings, commit, path = [], None, None
-    for line in log.stdout.decode("utf-8", "replace").splitlines():
+    for line in log.stdout.splitlines():
         if line.startswith("commit "):
             commit = line[7:19]
         elif line.startswith("+++ "):

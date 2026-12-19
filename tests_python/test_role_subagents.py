@@ -178,7 +178,7 @@ def context(path, risk):
         ("L1-SAFE", "L1", ["aifw-quick"]),
         ("L2-FAST", "L0", ["aifw-executor", "testes e gates"]),
         ("L2-SAFE", "L1", ["aifw-executor", "aifw-qa"]),
-        ("L2-CRITICAL", "L2", ["aifw-executor", "aifw-adversary", "aifw-qa", "Opus"]),
+        ("L2-CRITICAL", "L2", ["aifw-executor", "aifw-adversary", "aifw-qa", "agente principal"]),
         ("L3-CRITICAL", "L2", ["aifw-executor", "model: opus", "aifw-adversary", "aifw-qa"]),
     ],
 )

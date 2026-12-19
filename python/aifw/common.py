@@ -5,11 +5,19 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import time
 import unicodedata
 
 import yaml
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 API = "aifw.dev/v1alpha1"
 SLUG = re.compile(r"^[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$")
@@ -25,6 +33,76 @@ class AifwError(Exception):
 def require(condition, message, code="MANIFEST_INVALID", details=()):
     if not condition:
         raise AifwError(code, message, details)
+
+
+def git(root, *args, timeout=None):
+    """The package's one git call: UTF-8 text, paths unquoted; never raises.
+
+    Returns the CompletedProcess; when git cannot run (missing, timeout) a CompletedProcess with
+    returncode -1 and empty stdout.
+    """
+    command = ["git", "-c", "core.quotepath=off", *args]
+    try:
+        return subprocess.run(
+            command, cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return subprocess.CompletedProcess(command, -1, "", str(error))
+
+
+def git_lines(root, *args, timeout=None):
+    """Path list from a git command run with -z; None when git fails."""
+    done = git(root, *args, "-z", timeout=timeout)
+    return [p for p in done.stdout.split("\0") if p] if done.returncode == 0 else None
+
+
+def _lock(stream, wait=1.0):
+    """Exclusive lock on the open log; False after `wait` seconds without it."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            if os.name == "nt":
+                stream.seek(0)  # every writer locks the same byte
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(0.005)
+
+
+def append_jsonl(file, entry):
+    """Append one JSON line under a file lock; without the lock in ~1 s it writes anyway."""
+    file = Path(file)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    with file.open("ab", buffering=0) as stream:
+        locked = _lock(stream)
+        try:
+            stream.write(data)  # unbuffered: one write call per line
+        finally:
+            if locked and os.name == "nt":  # flock is released by close
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def read_jsonl(file):
+    """Objects of a JSON-lines file; splits on \\n only (U+2028 and U+0085 live inside values) and skips bad lines."""
+    file = Path(file)
+    if not file.is_file():
+        return []
+    entries = []
+    for line in file.read_text(encoding="utf-8", errors="replace").split("\n"):
+        try:
+            value = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(value, dict):
+            entries.append(value)
+    return entries
 
 
 class CoreLoader(yaml.SafeLoader):

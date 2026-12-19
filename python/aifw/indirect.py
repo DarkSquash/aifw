@@ -12,9 +12,9 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 
 from . import shell
+from .common import git
 
 SCRIPT_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts")
 SHELL_SUFFIXES = (".sh", ".bash", ".zsh", ".ps1", ".psm1", ".bat", ".cmd")
@@ -126,17 +126,9 @@ def committed(cwd, file):
     if relative is None:
         return False
     path = "/".join(relative)
-
-    def git(*args):
-        return subprocess.run(
-            ["git", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=3
-        )
-
-    try:
-        tracked = git("ls-files", "--error-unmatch", "--", path)
-        status = git("status", "--porcelain", "--", path)
-    except (OSError, subprocess.TimeoutExpired):
-        return False  # unknown is read, never trusted
+    # A git that cannot run returns -1: unknown is read, never trusted.
+    tracked = git(cwd, "ls-files", "--error-unmatch", "--", path, timeout=3)
+    status = git(cwd, "status", "--porcelain", "--", path, timeout=3)
     return tracked.returncode == 0 and status.returncode == 0 and not status.stdout.strip()
 
 

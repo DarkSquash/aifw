@@ -2,6 +2,7 @@
 
 - Status: aceita
 - Complementa: ADR-0037, ADR-0048, ADR-0051
+- Emenda: a ADR-0074 revê o item 2 ("o último vence"): no hook de pedidos o veredito só sobe dentro da sessão; `aifw change assess` continua substituindo.
 
 ## Contexto
 

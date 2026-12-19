@@ -10,14 +10,15 @@ from fnmatch import fnmatch
 from hashlib import sha256
 from itertools import islice
 import json
+import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import time
 
 from . import signing
-from .common import AifwError, now, parse_yaml, read_yaml
+from .common import AifwError, append_jsonl, git, git_lines, now, parse_yaml, read_yaml
+from .common import read_jsonl as read_log
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
 from .shell import (
@@ -36,7 +37,7 @@ from .shell import (
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
-SHELL_TOOLS = {"Bash", "PowerShell"}
+SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}  # Monitor runs a shell command in the background
 NON_WRITING_GIT = {"add", "commit", "push", "fetch"}
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
@@ -312,6 +313,11 @@ def widens_plan(path, tool_name, tool_input):
         return True
 
 
+def names(control, text):
+    """The text names the control path from a path boundary: exchange.yaml is not change.yaml."""
+    return bool(re.search(r"(?<![\w.-])" + re.escape(control.lower()), text))
+
+
 def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None, scope=True):
     """The fixed-core or protected file this call would change, if any; scope keeps the approved tasks.yaml in."""
     if tool_name in EDIT_TOOLS:
@@ -323,9 +329,11 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             return f"{target.parent.name}/{target.name}" if settings else None
         # Lowercase: Windows and macOS file systems ignore case, so .GIT/hooks is .git/hooks.
         text = target.relative_to(Path(root).resolve()).as_posix().lower()
+        # A bare name of the core (change.yaml, approval.md) counts only under .aifw/changes/, below.
+        core = (c for c in HARD_CONTROL if "/" in c)
         matches = [
             c
-            for c in (*HARD_CONTROL, *protected)
+            for c in (*core, *protected)
             if text == c.lower() or text.startswith(c.lower()) or text.endswith("/" + c.lower())
         ]
         if "/.git/" in "/" + text:
@@ -345,17 +353,26 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
     elif tool_name in SHELL_TOOLS and mutation:
         command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
         text = command.lower()
-        controls = (*HARD_CONTROL, *protected)
+        # A bare name of the core (change.yaml, approval.md) after a folder (docs/approval.md) is a doc like
+        # any other, unless the command or its folder reaches .aifw/ (a `cd` there included).
+        whole = tool_input.get("command", "").replace("\\", "/").lower()
+        reach = ".aifw" in whole or ".aifw" in Path(cwd or root).as_posix().lower().split("/")
+        every = (*HARD_CONTROL, *protected)
+        controls = every if reach else (*(c for c in HARD_CONTROL if "/" in c), *protected)
         # A folder named without its trailing slash (`rm -rf .aifw/impasses`) is the folder too.
         matches = [
             c
             for c in controls
-            if c.lower() in text
+            if names(c, text)
             or (
                 c.endswith("/")
                 and re.search(r"(?<![\w.])" + re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text)
             )
         ]
+        # Without a folder before it (find -name change.yaml, > approval.md, ./approval.md) it still counts.
+        if not reach:
+            bare = (c for c in HARD_CONTROL if "/" not in c)
+            matches += [c for c in bare if re.search(r"(?<![\w.-])(?<!\w/)" + re.escape(c), text)]
         if scope and "tasks.yaml" in text:
             matches += [
                 f"tasks.yaml of the approved change {c}"
@@ -364,7 +381,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
         for word in PATTERN_WORD.findall(command):
-            matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
+            for f in pattern_files(root, cwd, word):
+                matches += [c for c in (every if "/.aifw/" in "/" + f else controls) if names(c, "/" + f)]
     else:
         return None
     return matches[0] if matches else None
@@ -440,8 +458,13 @@ def reviewer_change(root, payload):
 # Reviewers and search run free of the cascade; the rest is ranked by what it executes with (ADR-0053).
 FREE_AGENTS = {"aifw-explorer", "Explore", *REVIEWERS}
 AGENT_RANK = {"aifw-quick": 1, "aifw-executor": 2}
-MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3))
-RANK_NAME = {1: "`aifw-quick`", 2: "`aifw-executor`", 3: "`aifw-executor` com `model: opus`"}
+MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3), ("fable", 4))
+TOP_RANK = 4  # a model the table does not know counts as the top: a newer model is never "below" (D4)
+RANK_NAME = {
+    1: "`aifw-quick`",
+    2: "`aifw-executor`",
+    3: "`aifw-executor` com o modelo do topo (`model: opus` ou superior)",
+}
 # The aifw command itself, at the start of a command line, not a grep or a commit message that names it.
 AIFW_COMMAND = (
     r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*(?:\S*[\\/])?"
@@ -454,18 +477,33 @@ def verdict_file(root, payload):
     return Path(root) / ".aifw/runs/verdicts" / f"{session_name(payload)}.json"
 
 
-def save_verdict(root, payload, result):
-    """The session's latest assessor verdict: the last one wins (ADR-0053)."""
+def save_verdict(root, payload, result, replace=False):
+    """The session's verdict only rises (D1, revising ADR-0053 item 2): each axis keeps its higher value and
+    an unavailable assessor erases nothing. `replace` (`aifw change assess`) sets it on purpose.
+    Returns the verdict that holds."""
+    from .assessment import higher_path
+
     file = verdict_file(root, payload)
     file.parent.mkdir(parents=True, exist_ok=True)
     keep = {k: result.get(k) for k in ("status", "path", "id", "reason")}
-    file.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
+    try:
+        old = None if replace else json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = None
+    if isinstance(old, dict) and old.get("status") == "recorded":
+        if result.get("status") != "recorded":
+            return old
+        keep["path"] = higher_path(old["path"], keep["path"])
+    temp = file.with_name(f"{file.name}.{os.getpid()}.tmp")  # a reader never sees a half-written file
+    temp.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, file)
+    return keep
 
 
 def required_rank(path):
     """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it.
 
-    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is model opus (L3 CRITICAL), 2 is aifw-executor.
+    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is the top model, opus or above (L3 CRITICAL), 2 is aifw-executor.
     """
     complexity, _, level = str(path).partition("-")
     if complexity == "L1" and level != "CRITICAL":
@@ -481,7 +519,8 @@ def delegation_gap(root, payload):
     agent, model = tool_input.get("subagent_type"), str(tool_input.get("model") or "").lower()
     if agent in FREE_AGENTS:
         return None
-    chosen = next((rank for name, rank in MODEL_RANK if name in model), None) or AGENT_RANK.get(agent)
+    known = next((rank for name, rank in MODEL_RANK if name in model), None)
+    chosen = (known or TOP_RANK) if model else AGENT_RANK.get(agent)
     if chosen is None:
         return None  # no known level: it inherits the session's model
     from . import assessment
@@ -553,12 +592,7 @@ def service_domains(policy, allowlist):
 
 
 def git_output(root, *args):
-    try:
-        done = subprocess.run(
-            ["git", *args], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+    done = git(root, *args, timeout=5)
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
@@ -775,7 +809,15 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         findings.append(("ask", f"changes the AIFW control file {control}"))
     elif scope := outside_plan(root, policy, tool_name, tool_input):
         findings.append(("ask", scope))
-    if request.get("approval"):
+    if request.get("forges"):
+        findings.append(
+            (
+                "deny",
+                "runs the AIFW hook or a new Claude session with a message the agent wrote, which could pass "
+                "for the person's reply; test the hook through pytest",
+            )
+        )
+    elif request.get("approval"):
         findings.append(
             (
                 "deny",
@@ -789,7 +831,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
 
 
 REQUEST_APPROVAL = re.compile(
-    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*([a-z][a-z0-9-]*)",
+    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)",
     re.IGNORECASE,
 )
 
@@ -809,7 +851,15 @@ def awaiting_reply(root, payload):
 
     pending = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
     asked = requested_here(root, payload) if pending else None  # nothing to read without a request
-    return next((p.parent.name for p in pending if asked(p.parent.name)), None)
+    return next((p.parent.name for p in pending if asked(p.parent.name) and not approved(p.parent)), None)
+
+
+def approved(folder):
+    """A change already approved (in the terminal) waits for no reply; an unreadable one still waits."""
+    try:
+        return bool((read_yaml(folder / "change.yaml") or {}).get("approval"))
+    except Exception:  # noqa: BLE001 - a broken change.yaml keeps the freeze, never lifts it
+        return False
 
 
 def pre_tool_use(root, payload):
@@ -857,8 +907,10 @@ def pre_tool_use(root, payload):
         return None
     level, reasons = result
     try:  # which actions still reach the person, to find prompts worth removing
+        from .context import redact
+
         detail = payload.get("tool_input") or {}
-        target = str(detail.get("command") or detail.get("file_path") or "")
+        target = redact(str(detail.get("command") or detail.get("file_path") or ""))
         append(
             root, payload, dict(at=now(), tool="Ask", decision=level, reasons=reasons, target=target[:2000])
         )
@@ -900,7 +952,7 @@ def record(root, payload):
         if entry["verification"] and entry["ok"] and not verification_visible(raw):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
-            entry["tree"] = tree_state(root)
+            entry.update(baseline(root))
     elif tool in EDIT_TOOLS:
         path = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
         path = (path if path.is_absolute() else Path(root) / path).resolve()
@@ -910,26 +962,28 @@ def record(root, payload):
 
 
 def append(root, payload, entry):
-    log = run_log(root, payload)
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    append_jsonl(run_log(root, payload), entry)
     return entry
 
 
+def baseline(root):
+    """What a verification or the session start saw: the changed files and the commit under them."""
+    head = git(root, "rev-parse", "--verify", "-q", "HEAD").stdout.strip()
+    return dict(tree=tree_state(root), **(dict(head=head) if head else {}))
+
+
 def tree_state(root):
-    """Content hash of every changed or untracked file, from git; None without git."""
-    try:
-        listed = subprocess.run(
-            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            check=True,
-        ).stdout.decode("utf-8", "replace")
-    except (OSError, subprocess.CalledProcessError):
+    """Content hash of every changed or untracked file of the project, from git; None without git."""
+    listed = git_lines(root, "status", "--porcelain=v1", "--untracked-files=all")
+    if listed is None:
         return None
-    paths = {item[3:] for item in listed.split("\0") if len(item) > 3 and item[2] == " "}
+    # git lists paths from the repository top; the project may be a subfolder of it.
+    prefix = git(root, "rev-parse", "--show-prefix").stdout.strip()
+    paths = {
+        item[3 + len(prefix) :]
+        for item in listed
+        if len(item) > 3 and item[2] == " " and item[3:].startswith(prefix)
+    }
     state = {}
     for path in sorted(p for p in paths if not p.startswith(".aifw/")):
         state[path] = file_hash(root, path)
@@ -938,13 +992,10 @@ def tree_state(root):
 
 def file_hash(root, path):
     file = Path(root) / path
-    return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
-
-
-def read_log(file):
-    if not file.is_file():
-        return []
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    try:
+        return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
+    except OSError:  # a file held open by another program (a database in use)
+        return "unreadable"
 
 
 def code_path(file):
@@ -977,7 +1028,8 @@ def streak(entries, command):
 def assessed_here(root, payload):
     """An `aifw change assess` of the main session sets its verdict: a recorded one is saved, a failure
     or another status counts as an unavailable assessor (so the command the denial names always unlocks),
-    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053)."""
+    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053). Only a recorded one
+    replaces a saved verdict (D1)."""
     try:
         command = str((payload.get("tool_input") or {}).get("command") or "")
         if payload.get("tool_name") not in SHELL_TOOLS or payload.get("agent_type"):
@@ -996,7 +1048,8 @@ def assessed_here(root, payload):
             return
         elif result.get("status") != "recorded":
             result = dict(status="unavailable", reason=str(result.get("reason") or result.get("status")))
-        save_verdict(root, payload, result)
+        # a recorded verdict replaces on purpose (D1); a failure only fills a session that has none
+        save_verdict(root, payload, result, replace=result.get("status") == "recorded")
     except Exception:  # noqa: BLE001 - a verdict that cannot be saved only leaves the guard asking for one
         pass
 
@@ -1022,16 +1075,24 @@ def post_tool_use(root, payload):
 
 
 def stop(root, payload):
+    if awaiting_reply(root, payload):
+        return None  # every tool is denied until the person answers the plan: no test can run
     entries = read_log(run_log(root, payload))
-    baseline = next((e["tree"] for e in reversed(entries) if e.get("tree") is not None), None)
-    current = tree_state(root) if baseline is not None else None
+    last = next((e for e in reversed(entries) if e.get("tree") is not None), None)
+    current = tree_state(root) if last is not None else None
     if current is not None:
         # git sees edits made by any route: Edit, scripts, sed -i, generators.
         # Compare content, not membership: a commit cleans files without changing them.
+        tree = last["tree"]
+        committed = (
+            git_lines(root, "diff", "--name-only", "--relative", last["head"], "HEAD")
+            if "head" in last
+            else None
+        )
         pending = sorted(
             p
-            for p in set(baseline) | set(current)
-            if code_path(p) and (p not in baseline or baseline[p] != file_hash(root, p))
+            for p in set(tree) | set(current) | set(committed or ())
+            if code_path(p) and tree.get(p) != file_hash(root, p)
         )
 
     else:
@@ -1065,7 +1126,11 @@ def session_start(root, payload):
     for old in runs.glob("*.jsonl"):
         if time.time() - old.stat().st_mtime > RUN_RETENTION_DAYS * 86400:
             old.unlink()
-    append(root, payload, dict(at=now(), tool="SessionStart", tree=tree_state(root)))
+    entry = dict(at=now(), tool="SessionStart")
+    # resume, clear and compact restart the same session: a new baseline would forgive its unverified edits
+    if not any(e.get("tree") is not None for e in read_log(run_log(root, payload))):
+        entry.update(baseline(root))
+    append(root, payload, entry)
     lines = ["AIFW is enabled in this project; follow the aifw-workflow skill."]
     if not assess_intake(root)["complete"]:
         lines.append("Intake is incomplete: run `aifw intake status`.")
@@ -1074,9 +1139,12 @@ def session_start(root, payload):
 
     lines += pending_notices(root)
     for file in sorted((Path(root) / ".aifw/changes/active").glob("*/change.yaml")):
-        change = read_yaml(file)
-        meta = change.get("metadata", {})
-        lines.append(f"Active change {meta.get('id')} ({meta.get('level')}, {change.get('status')}).")
+        try:
+            change = read_yaml(file)
+            meta = change.get("metadata", {})
+            lines.append(f"Active change {meta.get('id')} ({meta.get('level')}, {change.get('status')}).")
+        except Exception:  # noqa: BLE001 - one broken change.yaml must not hide the rest of the context
+            lines.append(f"Active change {file.parent.name} has an unreadable change.yaml.")
     return dict(hookSpecificOutput=dict(hookEventName="SessionStart", additionalContext="\n".join(lines)))
 
 
@@ -1112,10 +1180,10 @@ def user_prompt(root, payload):
     person's own words. With the task assessment on, it hands the agent the execution path; a
     failure only says so, and the request goes on as usual.
     """
-    from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
+    from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, kept_context, path_context
     from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
-    from .specs import approving, record_chat_approval, requested_at
+    from .specs import APPROVAL_REQUEST, approving, record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
     asked = requested_here(root, payload)
@@ -1138,13 +1206,15 @@ def user_prompt(root, payload):
     # a relayed message that is no approval may be about something else (the server attaches any message of
     # the person), so it leaves the request alone; only a wake or typed chat cancels (ADR-0051)
     unrelated = relayed is not None and not WAKE.match(raw) and not approving(relayed)
+    approved = False
     if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt) or unrelated or late):
         try:
             reply = record_chat_approval(root, prompt, now(), asked, where)
         except AifwError as error:
             context.append(f"AIFW: a aprovação não foi registrada: {error}")
         else:
-            if reply and reply.get("approved"):
+            approved = bool(reply and reply.get("approved"))
+            if approved:
                 context.append(
                     f"AIFW: aprovação da mudança {reply['approved']} registrada a partir da mensagem da pessoa."
                 )
@@ -1153,19 +1223,31 @@ def user_prompt(root, payload):
                     f"AIFW: a resposta não aprovou o plano de {', '.join(reply['dropped'])}; o pedido foi "
                     "cancelado. Ajuste o plano se for o caso e peça de novo com `aifw spec request-approval`."
                 )
+            elif approving(prompt) and any(
+                not approval_owner(root, request.parent.name).exists()
+                for request in (Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}")
+            ):  # the hook never saw the request command, so no session owns it
+                context.append(
+                    "AIFW: há um pedido de aprovação que não é desta sessão; a resposta não aprovou nada. "
+                    "Peça de novo com `aifw spec request-approval <id>`."
+                )
     # Slash commands, short replies and automatic messages (subagent reports, other sessions) are not
     # tasks, and their text must not leave the machine.
     # A relay or wake with no approval pending is still a task: its text is assessed, never approves (ADR-0053).
-    if is_request(task) and enabled(root, "tasks"):
+    # The reply that approves a plan is no new task (D1).
+    if is_request(task) and enabled(root, "tasks") and not approved:
         try:
             result = assess(root, redact(task)[:4000], use_diff=True, source="prompt")
         except Exception as error:  # noqa: BLE001 - the request goes on, with the reason, whatever failed
             result = dict(status="unavailable", reason=str(error) or type(error).__name__)
-        context.append(path_context(result))
         try:
-            save_verdict(root, payload, result)
+            held = save_verdict(root, payload, result)
         except OSError:  # the delegation guard then asks for `aifw change assess`
-            pass
+            held = result
+        if result.get("status") != "recorded" or held.get("path") == result.get("path"):
+            context.append(path_context(result))
+        if held.get("status") == "recorded" and held.get("path") != result.get("path"):
+            context.append(kept_context(held["path"], result.get("path")))
     if not context:
         return None
     return dict(
@@ -1184,24 +1266,41 @@ HANDLERS = {
 
 
 def handle(payload):
-    root = find_root(payload.get("cwd") or Path.cwd())
-    handler = HANDLERS.get(payload.get("hook_event_name") or "PreToolUse")
-    if root is None or handler is None:
-        return None
-    if handler is pre_tool_use:
-        return handler(root, payload)
+    event, root = payload.get("hook_event_name") or "PreToolUse", None
     try:
-        return handler(root, payload)
-    except Exception:  # noqa: BLE001 - logging and hints must never break the session
+        root = find_root(payload.get("cwd") or Path.cwd())
+        handler = HANDLERS.get(event)
+        return handler(root, payload) if root and handler else None
+    except Exception as error:  # noqa: BLE001 - a crash would read as "aifw-hook not installed"
+        from .context import redact
+
+        problem = redact(f"{type(error).__name__}: {error}")
+        if event == "PreToolUse":  # the person sees the error and decides (D3)
+            return dict(
+                hookSpecificOutput=dict(
+                    hookEventName="PreToolUse",
+                    permissionDecision="ask",
+                    permissionDecisionReason=f"AIFW: o hook falhou ({problem}); confirme antes de seguir",
+                )
+            )
+        try:  # the trace `aifw runs show` reads; logging never breaks the session
+            append(root, payload, dict(at=now(), tool="HookError", event=event, error=problem[:2000]))
+        except Exception:  # noqa: BLE001
+            pass
         return None
 
 
 def main():
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):  # Claude Code reads UTF-8 whatever the system code page is
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         payload = json.load(sys.stdin)
     except ValueError:
+        return 0
+    if not isinstance(payload, dict):
         return 0
     output = handle(payload)
     if output:

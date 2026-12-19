@@ -258,15 +258,29 @@ def run_doctor(platform=None, run=run_command):
 
 
 REVIEW_VERDICT = re.compile(
-    r"^[\s>*_-]*resultado[*_]*\s*:[\s*_]*(aprovado com ressalvas|aprovado|reprovado)",
-    re.IGNORECASE | re.MULTILINE,
+    r"^[\s*_-]*resultado[*_]*\s*:[\s*_]*(aprovado com ressalvas|aprovado|reprovado)(.*)$", re.IGNORECASE
 )
+
+
+def review_verdict(text):
+    """Every `Resultado:` line outside code fences and quotes counts: any `reprovado` fails, and an approval
+    must end its line ("aprovado somente depois de ..." is none)."""
+    verdicts, fenced = [], False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        match = not fenced and REVIEW_VERDICT.match(line)
+        if match:
+            value = match.group(1).lower()
+            if value == "reprovado" or re.fullmatch(r"[\s.!*_]*", match.group(2)):
+                verdicts.append(value)
+    return "reprovado" if "reprovado" in verdicts else (verdicts[-1] if verdicts else None)
 
 
 def review_result(root, path):
     """The independent-review gate reads the reviewer's verdict, not only that the file exists."""
-    match = REVIEW_VERDICT.search((Path(root) / path).read_text(encoding="utf-8"))
-    verdict = match and match.group(1).lower()
+    verdict = review_verdict((Path(root) / path).read_text(encoding="utf-8"))
     return dict(
         gateId="independent-review",
         status="pass" if verdict in {"aprovado", "aprovado com ressalvas"} else "fail",
