@@ -4,7 +4,7 @@ changeId: audit-cli-specs-adoption
 tasks:
 - id: TASK-CLI-ROOT
   title: Raiz do projeto pela CLI, saída 2 em bloqueio e mensagem de aprovação no Windows
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-AIFW-CLI-ROOT

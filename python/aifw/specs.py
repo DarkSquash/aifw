@@ -538,7 +538,7 @@ def update_status(root, change_id, status):
         require(
             not blockers,
             "Change cannot become ready while validation or traceability has blockers.",
-            "NOT_READY",
+            "BLOCKED",
             blockers,
         )
         assert_approval(root, change)
@@ -554,7 +554,7 @@ def remove_tree(directory):
 def archive_change(root, change_id, archived_at):
     root = Path(root)
     change = load_change(root, change_id)
-    require(change["status"] == "ready", "Spec change must be ready before archive.", "NOT_READY")
+    require(change["status"] == "ready", "Spec change must be ready before archive.", "BLOCKED")
     timestamp(archived_at)
     assert_approval(root, change)
     validation, analysis, plan = (
@@ -565,11 +565,11 @@ def archive_change(root, change_id, archived_at):
     require(
         validation["pass"] and analysis["pass"] and plan["pass"],
         "Archive has validation or traceability blockers.",
-        "NOT_READY",
+        "BLOCKED",
     )
     _, _, tasks, _ = load_artifacts(root, change_id)
     require(
-        all(t["status"] == "done" for t in tasks["tasks"]), "Change still has incomplete tasks.", "NOT_READY"
+        all(t["status"] == "done" for t in tasks["tasks"]), "Change still has incomplete tasks.", "BLOCKED"
     )
     assert_current_validation(root, change_id)
     archived_relative = f".aifw/changes/archive/{archived_at[:10]}-{change_id}"
@@ -719,15 +719,15 @@ def assert_current_validation(root, change_id):
     require(
         file.is_file(),
         f"Run `aifw validate --change {change_id} --write` before archive.",
-        "NOT_READY",
+        "BLOCKED",
     )
     report = read_json(file)
     # Audit warnings are non-blocking by definition; hard and human blockers are not.
-    require(report.get("status") in {"pass", "warning"}, "The recorded validation has blockers.", "NOT_READY")
+    require(report.get("status") in {"pass", "warning"}, "The recorded validation has blockers.", "BLOCKED")
     require(
         report.get("inputs") == validation_inputs(root, change_id),
         "The change or the project changed after validation; validate again.",
-        "NOT_READY",
+        "BLOCKED",
     )
 
 

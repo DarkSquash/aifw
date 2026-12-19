@@ -35,6 +35,13 @@ def require(condition, message, code="MANIFEST_INVALID", details=()):
         raise AifwError(code, message, details)
 
 
+def find_root(cwd):
+    for folder in [Path(cwd), *Path(cwd).parents]:
+        if (folder / "aifw.yaml").is_file():
+            return folder
+    return None
+
+
 def git(root, *args, timeout=None):
     """The package's one git call: UTF-8 text, paths unquoted; never raises.
 
