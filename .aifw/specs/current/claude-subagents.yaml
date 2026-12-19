@@ -17,6 +17,17 @@ requirements:
     - A skill traz a tabela de modelos por classe com os caminhos L1 FAST, L1 SAFE, L1 CRITICAL, L2 FAST, L2 SAFE, L2 CRITICAL, L3 FAST, L3 SAFE e L3 CRITICAL, cada um com quem planeja, quem executa e quem revisa.
     - L1, L2 FAST e L2 SAFE não têm etapa de planejamento; L1 e L2 FAST são revisados só por testes e gates; L2 CRITICAL e L3 são planejados pelo Opus; L3 CRITICAL manda chamar o aifw-executor com model opus.
     - A skill não cita aifw-planner, aifw-lead, aifw-worker nem aifw-senior.
+- id: REQ-SUBAGENTS-CHECK-CONTENT
+  strength: MUST
+  statement: O aifw claude check deve acusar a skill do projeto ou um subagente cuja cópia instalada difere do template atual, mesmo com o carimbo da mesma versão.
+  scenarios:
+  - id: SCN-SUBAGENTS-CHECK-CONTENT
+    given:
+    - Um projeto habilitado e um template de subagente que mudou sem mudar a versão da ferramenta.
+    when:
+    - aifw claude check roda, e roda de novo depois de aifw claude enable.
+    then:
+    - A primeira vez acusa o subagente desatualizado; a segunda não.
 - id: REQ-SUBAGENTS-DEFINITIONS-CONTROL
   strength: MUST
   statement: Editar as definições .claude/agents/aifw-*.md não deve pedir confirmação, como os demais arquivos de controle fora do núcleo fixo (ADR-0056); excluí-las deve pedir, e o aifw claude enable deve continuar instalando-as sem perguntar.

@@ -35,6 +35,17 @@ requirements:
     - A sessão principal chama Agent com aifw-quick e, depois de rodar aifw change assess, chama de novo.
     then:
     - A primeira chamada é negada citando aifw change assess; a segunda passa.
+- id: REQ-ASSESSOR-DOC-SIGNALS
+  strength: MUST
+  statement: Os sinais de autenticação e de deploy derivados do caminho não devem valer para arquivo de documentação; os sinais de constituição e de núcleo do framework continuam valendo.
+  scenarios:
+  - id: SCN-ASSESSOR-DOC-SIGNALS
+    given:
+    - Um diff só com docs/security.md, e outro só com CONSTITUTION.md.
+    when:
+    - O piso de risco do diff é calculado.
+    then:
+    - O primeiro dá L0 e o segundo continua L3.
 - id: REQ-ASSESSOR-ENVELOPE-TASK
   strength: MUST
   statement: Com o recurso tasks ligado, a tarefa que chega num envelope do Claude Projects ou do Remote Control deve ser avaliada pelo seu texto, a mensagem humana do wake ou, num relay do coordenador, as mensagens citadas da pessoa e a nota do coordenador, sem o session-context, haja ou não pedido de aprovação pendente; esse texto nunca aprova nada.
@@ -103,6 +114,24 @@ requirements:
     - O texto passa por redact e pelo ponto de saída do avaliador nos quatro recursos.
     then:
     - Nenhum dos valores aparece no texto enviado.
+- id: REQ-ASSESSOR-REVIEW-LIST
+  strength: MUST
+  statement: O texto dos revisores por gatilho deve listar só os revisores que a cascata da classe e os gatilhos pedem, e o gatilho de segurança por nome de arquivo não deve casar author.
+  scenarios:
+  - id: SCN-ASSESSOR-AUTHOR
+    given:
+    - Um diff com src/AuthorCard.tsx e outro com src/auth/login.py.
+    when:
+    - Os gatilhos de revisão são calculados.
+    then:
+    - Só o segundo chama o aifw-security.
+  - id: SCN-ASSESSOR-REVIEW-LIST
+    given:
+    - Um veredito L1 CRITICAL e um veredito L3 CRITICAL.
+    when:
+    - O contexto do avaliador é montado.
+    then:
+    - O primeiro lista só o aifw-security; o segundo lista aifw-security, aifw-adversary e aifw-qa.
 - id: REQ-ASSESSOR-SHADOW-METRICS
   strength: MUST
   statement: O relatório da sombra deve medir o caminho pela complexidade e manter o nome criticalDemoted, que lista os pedidos em que a pessoa deu um caminho de complexidade L3 e o modelo sugeriu um caminho de complexidade menor; o texto do relatório chama a métrica de complexidade L3 rebaixada.
