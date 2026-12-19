@@ -5,7 +5,18 @@ from pathlib import Path
 
 from . import signing
 from .brownfield import assess_adoption
-from .common import digest, human, read_yaml, require, timestamp, validate, write_yaml
+from .common import (
+    assets,
+    digest,
+    human,
+    parse_yaml,
+    read_json,
+    read_yaml,
+    require,
+    timestamp,
+    validate,
+    write_yaml,
+)
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
 PROMPTS = {
@@ -106,6 +117,21 @@ EDITABLE_FIELDS = {
     "technicalPreference",
     "unknowns",
 }
+
+
+def parse_charter_value(field, raw):
+    """Text fields keep the person's words; lists and objects are YAML, a lone text becomes a list."""
+    require(field in EDITABLE_FIELDS, f"Editable fields: {', '.join(sorted(EDITABLE_FIELDS))}.")
+    schema = read_json(assets() / "schemas/charter.schema.json")
+    node = schema
+    for key in field.split("."):
+        node = node["properties"][key]
+        if "$ref" in node:
+            node = schema["definitions"][node["$ref"].rsplit("/", 1)[-1]]
+    if node.get("type") == "string":
+        return raw
+    value = parse_yaml(raw, "--value")
+    return [value] if node.get("type") == "array" and isinstance(value, str) else value
 
 
 def set_charter_field(root, field, value):

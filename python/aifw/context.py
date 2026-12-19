@@ -11,7 +11,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from .common import API, AifwError, parse_yaml, read_json, require, validate, write_json
-from .discovery import inventory
+from .discovery import project_files
 
 INDEX = ".aifw/context-index.json"
 
@@ -73,11 +73,20 @@ def safe_path(root, name):
     return target
 
 
+def inside(root, name):
+    """A link is never read, only tested for existence: it just has to stay in the project."""
+    root = Path(root).resolve()
+    target = (root / name).resolve()
+    require(target.is_relative_to(root), "External path rejected.")
+    return target
+
+
 def fingerprint(path):
     require(
         path.is_file() and path.stat().st_size <= MAX_BYTES, "File missing or exceeds context size limit."
     )
-    return sha256(path.read_bytes()).hexdigest()
+    # A CRLF checkout of the same text must not look like drift.
+    return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def clean_metadata(text):
@@ -95,7 +104,7 @@ def values(meta, key):
     return value
 
 
-def resolve_reference(root, document, reference):
+def resolve_reference(root, document, reference, link=False):
     reference = unquote(reference.strip().strip("<>"))
     parsed = urlsplit(reference)
     if parsed.scheme or parsed.netloc or reference.startswith("#"):
@@ -103,6 +112,8 @@ def resolve_reference(root, document, reference):
     name = parsed.path
     if not name:
         return None
+    if link and name.startswith("/"):
+        name = name.lstrip("/")  # root-relative, as code hosts render it
     parent = Path(document).parent
     candidates = (
         [Path(name), parent / name, Path("docs") / name]
@@ -112,15 +123,16 @@ def resolve_reference(root, document, reference):
     # Explicit traversal is interpreted relative to the document, never silently rebased.
     if name.startswith("."):
         candidates = [parent / name]
-    paths = [safe_path(root, p.as_posix()) for p in candidates]
+    paths = [(inside if link else safe_path)(root, p.as_posix()) for p in candidates]
     chosen = next((p for p in paths if p.exists()), paths[0])
     return chosen.resolve().relative_to(Path(root).resolve()).as_posix()
 
 
 def references(body):
     body = re.sub(r"(?ms)^\s*(`{3,}|~{3,})[^\n]*\n.*?^\s*\1\s*$", "", body)
-    links = re.findall(r"\[[^\]\n]*\]\(\s*(<[^>]+>|[^\s)]+)(?:\s+[^)]*)?\)", body)
-    links += re.findall(r"(?m)^\s*\[[^\]]+\]:\s*(\S+)", body)
+    prose = re.sub(r"`[^`\n]+`", "", body)  # a link written inside inline code is an example
+    links = re.findall(r"\[[^\]\n]*\]\(\s*(<[^>]+>|[^\s)]+)(?:\s+[^)]*)?\)", prose)
+    links += re.findall(r"(?m)^\s*\[[^\]]+\]:\s*(\S+)", prose)
     # Literal code paths only: patterns and placeholders are examples, not contracts.
     links += [
         p
@@ -134,7 +146,7 @@ def build_index(root, write=False):
     root = Path(root).resolve()
     names = [
         n
-        for n in inventory(root)
+        for n in project_files(root)
         if n.endswith(".md")
         and (n.startswith("docs/") or n in {"AGENTS.md", "CLAUDE.md", "README.md"})
         and not any(p in EXCLUDED for p in Path(n).parts)
@@ -156,10 +168,10 @@ def build_index(root, write=False):
             issue("UNREADABLE_DOCUMENT")
             continue
         meta, body = {}, text
-        if text.startswith("---\n") or text.startswith("---\r\n"):
-            header = re.match(r"\A---\s*\n(.*?)\n---(?:\s*\n|$)", text, re.S)
+        # Without a closing `---` the opening one is a horizontal rule, not front matter.
+        header = re.match(r"\A---\s*\n(.*?)\n---(?:\s*\n|$)", text, re.S)
+        if header and (text.startswith("---\n") or text.startswith("---\r\n")):
             try:
-                require(header is not None, "Unclosed frontmatter.")
                 meta = parse_yaml(header[1]) or {}
                 require(isinstance(meta, dict), "Metadata must be a mapping.")
                 require(isinstance(meta.get("scope", ""), str), "Scope must be text.")
@@ -176,12 +188,13 @@ def build_index(root, write=False):
         refs += [(r, "link") for r in references(body)]
         for ref, kind in refs:
             try:
-                resolved = resolve_reference(root, name, ref)
+                resolved = resolve_reference(root, name, ref, kind == "link")
                 if resolved is None:
                     if kind != "link":
-                        issue("RESTRICTED_REFERENCE")
+                        issue("RESTRICTED_REFERENCE", target=ref)
                     continue
-                target = safe_path(root, resolved)
+                # safe_path guards reads: dependencies and sources are hashed, links only tested.
+                target = inside(root, resolved) if kind == "link" else safe_path(root, resolved)
                 if not target.is_file() and not (kind == "link" and target.is_dir()):
                     issue("BROKEN_REFERENCE", target=resolved)
                 elif kind != "link":
@@ -191,7 +204,7 @@ def build_index(root, write=False):
                 elif kind == "source":
                     sources.append(resolved)
             except (AifwError, OSError, ValueError):
-                issue("RESTRICTED_REFERENCE")
+                issue("RESTRICTED_REFERENCE", target=ref)
         heading = re.search(r"(?m)^#\s+(.+)$", body)
         scope = meta.get("scope", "") or (heading[1] if heading else "")
         documents.append(

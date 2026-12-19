@@ -15,7 +15,6 @@ from .common import (
     digest,
     file_state,
     git,
-    git_lines,
     human,
     project_path,
     read_json,
@@ -26,6 +25,7 @@ from .common import (
     validate,
     write_yaml,
 )
+from .discovery import project_files
 
 
 def change_dir(root, change_id):
@@ -712,20 +712,6 @@ def missing_artifacts(root, change_id):
     ):
         missing.append(dict(artifact="adr", path="traceability.yaml (artifact of type adr with a path)"))
     return missing
-
-
-def project_files(root):
-    """Files that define the project state: git's view when available, else the inventory."""
-    root = Path(root)
-    listed = git_lines(root, "ls-files", "-co", "--exclude-standard")
-    if listed is None:
-        from .discovery import inventory
-
-        # shortcut: without git, ignored build output outside these folders still counts; use git.
-        listed = [
-            p for p in inventory(root) if not p.startswith(("dist/", "coverage/")) and ".egg-info/" not in p
-        ]
-    return sorted(p for p in listed if not p.startswith(".aifw/") and (root / p).is_file())
 
 
 def validation_inputs(root, change_id):

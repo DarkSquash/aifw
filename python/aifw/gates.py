@@ -1,5 +1,6 @@
 """Risk-selected gates and process execution with explicit platform boundaries."""
 
+from collections import Counter
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -212,11 +213,21 @@ def validate_workspace(root, level, run=run_command, approval=None, evidence=Non
     if "context-integrity" in configured:
         from .context import check_context
 
+        context = check_context(root)
+        summary = "Local documentation checked; semantic correctness is not certified."
+        if context["status"] != "pass":
+            findings = context["findings"]
+            counts = Counter(f["code"] for f in findings)
+            where = [f"{f['path']} -> {f['target']}" if "target" in f else f["path"] for f in findings[:5]]
+            summary = (
+                f"aifw context check: {', '.join(f'{code} x{n}' for code, n in sorted(counts.items()))}"
+                f"; {'; '.join(where)}{' ...' if len(findings) > 5 else ''}"
+            )
         builtins["context-integrity"] = dict(
             gateId="context-integrity",
             enforcement="hard",
-            status="pass" if check_context(root)["status"] == "pass" else "fail",
-            summary="Local documentation checked; semantic correctness is not certified.",
+            status="pass" if context["status"] == "pass" else "fail",
+            summary=summary,
             evidence=[".aifw/context-index.json"],
         )
     builtins.update(evidence or {})

@@ -45,7 +45,7 @@ def scan_history(root):
 
 
 def scan(root, history=False):
-    from .specs import project_files
+    from .discovery import project_files
 
     findings = scan_history(root) if history else []
     # project_files leaves .aifw/ out; change folders (evidence included) must still be scanned.

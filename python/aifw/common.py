@@ -342,7 +342,12 @@ LOCAL_LOGS = (".aifw/runs/", ".aifw/assessments/")
 def ignore_local_logs(root, entries=LOCAL_LOGS):
     """Add AIFW's local files (session commands, shadow assessments, ...) to .gitignore; returns the entries added."""
     file = project_path(root, ".gitignore")
-    text = file.read_text(encoding="utf-8") if file.is_file() else ""
+    try:
+        text = file.read_text(encoding="utf-8") if file.is_file() else ""
+    except UnicodeDecodeError as error:
+        raise AifwError(
+            "POLICY_CONFLICT", f"{file} is not UTF-8: save .gitignore as UTF-8 and run the command again."
+        ) from error
     present = {line.strip().lstrip("/").rstrip("/") for line in text.splitlines()}
     missing = [entry for entry in entries if entry.rstrip("/") not in present]
     if missing:

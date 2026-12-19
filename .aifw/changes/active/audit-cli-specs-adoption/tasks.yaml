@@ -39,7 +39,7 @@ tasks:
   - tests_python/
 - id: TASK-ADOPTION
   title: adopt status e apply, descoberta pelo git, intake set e init em projeto existente
-  status: pending
+  status: done
   dependsOn:
   - TASK-IMPASSE-SECRETS
   requirementIds:
@@ -54,7 +54,7 @@ tasks:
   - tests_python/
 - id: TASK-CONTEXT
   title: context check aceita link legítimo e nomeia o alvo; gate context-integrity diz o motivo; hash sem fim de linha
-  status: pending
+  status: done
   dependsOn:
   - TASK-ADOPTION
   requirementIds:

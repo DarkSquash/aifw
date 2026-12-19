@@ -16,7 +16,6 @@ from .common import (
     find_root,
     json_text,
     now,
-    parse_yaml,
     project_path,
     require,
 )
@@ -309,7 +308,9 @@ def execute(args, root):
                 value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["complete"] else 2
     if action == "intake set":
-        return intake.set_charter_field(root, args.field, parse_yaml(args.value, "--value")), 0
+        return intake.set_charter_field(
+            root, args.field, intake.parse_charter_value(args.field, args.value)
+        ), 0
     if action == "intake approve":
         return dict(status="approved", **intake.approve_workspace(root, args.by, at)), 0
     if action in {"map build", "map check"}:
@@ -334,6 +335,8 @@ def execute(args, root):
         return dict(
             status=value["state"]["status"],
             entities=value["appliedEntityIds"],
+            skipped=value["skippedEntityIds"],
+            missingSources=value["missingSourceEntityIds"],
             architecture=value["architecturePath"],
             projectMap={k: value["projectMap"][k] for k in ("current", "digest")},
         ), 0

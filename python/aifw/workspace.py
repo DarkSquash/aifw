@@ -169,6 +169,9 @@ def adapt_gates(root, gates):
     return gates
 
 
+FOLDER_READMES = {"contracts/README.md", "docs/adr/README.md", "docs/runbooks/README.md"}
+
+
 def initialize_project(root, options):
     root = Path(root)
     template = json.dumps(read_json(assets() / "templates/project-scaffold.json"), ensure_ascii=False)
@@ -203,6 +206,8 @@ def initialize_project(root, options):
         )
     files[".aifw/framework.lock.yaml"].update(frameworkVersion=__version__, generatedBy=f"aifw/{__version__}")
     validate(manifest, "project-manifest.schema.json")
+    # Folder READMEs only decorate the scaffold: an existing project keeps its own.
+    files = {n: v for n, v in files.items() if not (n in FOLDER_READMES and (root / n).exists())}
     conflicts = [name for name in [*files, "PROJECT_MAP.md"] if (root / name).exists()]
     require(
         not conflicts,
@@ -210,6 +215,7 @@ def initialize_project(root, options):
         "POLICY_CONFLICT",
         sorted(conflicts),
     )
+    ignored = ignore_local_logs(root)  # fails on an unreadable .gitignore before anything is written
     for name, value in files.items():
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -219,5 +225,4 @@ def initialize_project(root, options):
         else:
             write_yaml(target, value, exclusive=True)
     build_workspace_map(root, write=True)
-    ignored = ignore_local_logs(root)
     return {"createdFiles": sorted([*files, "PROJECT_MAP.md"]), "gitignored": ignored, "manifest": manifest}

@@ -249,6 +249,8 @@ def enable_project(root, graphify=True, headroom=None):
     # A malformed settings file raises here, so it is never overwritten.
     settings = read_json(settings_file) if settings_file.is_file() else {}
     require(isinstance(settings, dict), "Invalid .claude/settings.json.", "POLICY_CONFLICT")
+    # also for projects initialized before the logs were ignored; an unreadable .gitignore fails before any write
+    gitignored = ignore_local_logs(root)
     hooks, changed = settings.setdefault("hooks", {}), []
     for event in HOOKS:
         entries, wanted = hooks.setdefault(event, []), entries_for(event)
@@ -274,7 +276,7 @@ def enable_project(root, graphify=True, headroom=None):
     result = dict(
         status="enabled",
         hooksChanged=changed,
-        gitignored=ignore_local_logs(root),  # also for projects initialized before the logs were ignored
+        gitignored=gitignored,
         settings=".claude/settings.json",
         skill=".claude/skills/aifw-workflow/SKILL.md",
         skillBackup=skill_backup,
