@@ -52,6 +52,9 @@ def edit(root, file):
         "python - <<'EOF'\n" + SCRIPT + "EOF",
         "python probe.py",
         "grep -rn 'aifw assess verdict' docs",
+        "echo x > docs/approval.md",
+        "cp a.md docs/approval.md",
+        "sed -i s/a/b/ src/billing/change.yaml",
     ],
 )
 def test_harmless_commands_pass(root, command):
@@ -84,6 +87,11 @@ def test_approval_calls_stay_denied(root, command):
     [
         "echo x > .aifw/changes/active/x/approval.md",
         "sed -i s/a/b/ .aifw/changes/active/x/change.yaml",
+        "echo x > .aifw/changes/x/approval.md",
+        "cp a.md .aifw/changes/active/x/change.yaml",
+        "cd .aifw/changes/active/x && echo x > approval.md",
+        "cd .aifw/changes/active/x; sed -i s/a/b/ change.yaml",
+        "cd .aifw && echo x > changes/active/x/approval.md",
         "echo x >> .aifw/runs/s.jsonl",
         "rm -rf .aifw/impasses",
         "cp x .claude/settings.json",
@@ -112,6 +120,14 @@ def test_writes_to_the_fixed_core_stay_denied(root, command):
 )
 def test_edits_to_the_fixed_core_stay_denied(root, file):
     level, reasons = edit(root, file)
+    assert level == "deny" and any("núcleo fixo" in r for r in reasons)
+
+
+def test_a_pattern_reaching_the_approval_stays_denied(root):
+    folder = root / ".aifw/changes/active/x"
+    folder.mkdir(parents=True)
+    (folder / "approval.md").write_text("x", encoding="utf-8")
+    level, reasons = shell(root, "echo x > */*/*/*/approval.md")
     assert level == "deny" and any("núcleo fixo" in r for r in reasons)
 
 

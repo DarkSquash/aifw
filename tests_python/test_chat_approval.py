@@ -17,6 +17,17 @@ APPROVES = [
     "sim, pode seguir",
     "Sim, aprovar o plano",
     "Sim, aprovar a mudança big como está",
+    "Sim, aprovar",
+    "Sim, aprovar a etapa 1 e seguir",
+    "sim, aprovar audit-hook-reliability",
+]
+# the decision card's label followed by a condition holds like any other reply (ADR-0074)
+LABEL_HOLDS = [
+    "Sim, aprovar, mas espera eu revisar o ADR antes",
+    "sim, aprovar só depois que os testes passarem",
+    "sim, aprovar mas espera",
+    "sim aprovar, mas não agora",
+    "Sim, aprovar não, cancela",
 ]
 HOLDS = [
     "ok, cancela isso",
@@ -31,6 +42,7 @@ HOLDS = [
     "ok, desisto dessa mudança",
     "yes and also rewrite the auth module",
     "Aprovo, só adiciona mais uma coisa",
+    *LABEL_HOLDS,
 ]
 
 
@@ -51,7 +63,7 @@ def test_anything_more_than_approval_does_not_approve(reply):
     assert not specs.approving(reply)
 
 
-@pytest.mark.parametrize("reply", HOLDS[:3])
+@pytest.mark.parametrize("reply", [*HOLDS[:3], *LABEL_HOLDS])
 def test_a_reply_that_holds_drops_the_request(change, reply):
     requested(change, "big")
     assert "não aprovou o plano de big" in say(change, reply)

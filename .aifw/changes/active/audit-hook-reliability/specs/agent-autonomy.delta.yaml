@@ -7,15 +7,15 @@ operations:
   added:
   - id: REQ-AUTONOMY-APPROVAL-WHOLE-REPLY
     strength: MUST
-    statement: A resposta da pessoa só deve aprovar o plano quando for inteira de aprovação (cortesia opcional, palavra de aprovação e complemento conhecido); qualquer outro texto não aprova e derruba o pedido. O pedido com id entre aspas deve congelar a sessão como sem aspas, e a aprovação pelo terminal deve apagar o pedido pendente.
+    statement: A resposta da pessoa só deve aprovar o plano quando for inteira de aprovação (cortesia opcional, palavra de aprovação e complemento conhecido); qualquer outro texto não aprova e derruba o pedido. O rótulo do card "Sim, aprovar ..." aprova, salvo quando o resto segura algo ("mas", "espera", "só depois", "não"). O pedido com id entre aspas deve congelar a sessão como sem aspas, e a aprovação pelo terminal deve apagar o pedido pendente.
     scenarios:
     - id: SCN-AUTONOMY-APPROVAL-WHOLE-REPLY
       given:
       - Um plano esperando resposta.
       when:
-      - A pessoa responde "ok, cancela isso", "sim, mas espera", "ok. na verdade não", "sim!", "show, pode fazer" e o rótulo "Sim, aprovar o plano".
+      - A pessoa responde "ok, cancela isso", "sim, mas espera", "ok. na verdade não", "sim, aprovar mas espera", "sim!", "show, pode fazer" e o rótulo "Sim, aprovar o plano".
       then:
-      - As três primeiras não aprovam e derrubam o pedido; as três últimas aprovam.
+      - As quatro primeiras não aprovam e derrubam o pedido; as três últimas aprovam.
     - id: SCN-AUTONOMY-APPROVAL-TERMINAL
       given:
       - Um pedido criado com aifw spec request-approval "mudanca", com o id entre aspas.

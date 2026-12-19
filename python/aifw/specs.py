@@ -440,9 +440,13 @@ ALSO_SAID = (  # courtesy and "no objection" around the approval, never on their
     r"|not\s+a\s+problem|no\s+problem"
 )
 PHRASE = rf"(?:{APPROVAL_WORD}|{ALSO_SAID})\b"
-APPROVING = re.compile(
-    rf"^{PHRASE}(?:[\s,.!;:]+{PHRASE})*[\s,.!;:]*$"
-    r"|^sim,?\s+aprovar\b",  # a decision card's option arrives as its label, "Sim, aprovar ..." (ADR-0049)
+APPROVING = re.compile(rf"^{PHRASE}(?:[\s,.!;:]+{PHRASE})*[\s,.!;:]*$", re.IGNORECASE)
+# A decision card's option arrives as its label, "Sim, aprovar ..." (ADR-0049); it approves only when
+# the rest holds nothing back ("sim, aprovar, mas espera" does not, ADR-0074).
+CARD_LABEL = re.compile(r"^sim,?\s+aprovar\b", re.IGNORECASE)
+HOLDING = re.compile(
+    r"\b(mas|por[ée]m|espera|calma|antes|depois\s+que|s[óo]\s+depois|n[ãa]o|cancel\w*"
+    r"|but|wait|hold\s+on|don'?t|not\s+yet)\b",
     re.IGNORECASE,
 )
 
@@ -459,7 +463,11 @@ def approving(prompt):
     go-ahead or "no objection", with punctuation. Anything else ("ok, cancela isso") does not, and asks nothing
     back; a missed approval costs one more question (D2)."""
     text = prompt.strip().strip("\"'“”").strip()
-    if "?" in text or not APPROVING.match(text):
+    if "?" in text:
+        return False
+    if CARD_LABEL.match(text):
+        return not HOLDING.search(text)
+    if not APPROVING.match(text):
         return False
     return bool(re.search(rf"\b({APPROVAL_WORD})\b", text, re.IGNORECASE))
 

@@ -34,7 +34,7 @@ HOOKS = {
     "PostToolUseFailure": dict(matcher=TOOLS, hooks=[COMMAND]),
     "Stop": dict(hooks=[COMMAND]),
     # Before the agent reads a message, the hook records a plan approval and hands over the task path
-    # (ADR-0037); 60 s covers the three retries of the decision model, so its failure still arrives.
+    # (ADR-0037); 60 s covers the decision model's two tries (one retry), so its failure still arrives.
     "UserPromptSubmit": dict(hooks=[{**COMMAND, "timeout": 60}]),
     # Plain text on stdout becomes session context, so Claude can tell the person what is missing.
     "SessionStart": dict(hooks=[dict(COMMAND, command=f"aifw-hook || echo '{MISSING}'")]),

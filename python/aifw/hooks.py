@@ -353,7 +353,12 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
     elif tool_name in SHELL_TOOLS and mutation:
         command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
         text = command.lower()
-        controls = (*HARD_CONTROL, *protected)
+        # A bare name of the core (change.yaml, approval.md) counts only when the command or its folder
+        # reaches .aifw/ (a `cd` there included): docs/approval.md is a doc like any other.
+        whole = tool_input.get("command", "").replace("\\", "/").lower()
+        reach = ".aifw" in whole or ".aifw" in Path(cwd or root).as_posix().lower().split("/")
+        every = (*HARD_CONTROL, *protected)
+        controls = every if reach else (*(c for c in HARD_CONTROL if "/" in c), *protected)
         # A folder named without its trailing slash (`rm -rf .aifw/impasses`) is the folder too.
         matches = [
             c
@@ -372,7 +377,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
         for word in PATTERN_WORD.findall(command):
-            matches += [c for f in pattern_files(root, cwd, word) for c in controls if names(c, "/" + f)]
+            for f in pattern_files(root, cwd, word):
+                matches += [c for c in (every if "/.aifw/" in "/" + f else controls) if names(c, "/" + f)]
     else:
         return None
     return matches[0] if matches else None
