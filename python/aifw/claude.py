@@ -77,21 +77,59 @@ def projects_instructions():
     return (assets() / "templates/claude/projects-instructions.md").read_text(encoding="utf-8").rstrip("\n")
 
 
+# The removed shadow judge (ADR-0035, ADR-0037) still counts as ours, so `enable` cleans it up.
+OUR_COMMAND = re.compile(r"\s*(aifw-hook|aifw assess judge)(\s|$)")
+
+
+def our_hook(hook):
+    return isinstance(hook, dict) and bool(OUR_COMMAND.match(str(hook.get("command", ""))))
+
+
 def ours(entry):
-    # The removed shadow judge (ADR-0035, ADR-0037) still counts as ours, so `enable` cleans it up.
-    return any(
-        "aifw-hook" in h.get("command", "") or "aifw assess judge" in h.get("command", "")
-        for h in entry.get("hooks", [])
-    )
+    return any(our_hook(h) for h in entry.get("hooks", []))
+
+
+def without_ours(entries):
+    """The entries with the AIFW commands taken out; an entry left with no hook is dropped."""
+    kept = []
+    for entry in entries:
+        if ours(entry):
+            entry = {**entry, "hooks": [h for h in entry["hooks"] if not our_hook(h)]}
+            if not entry["hooks"]:
+                continue
+        kept.append(entry)
+    return kept
+
+
+def hook_events(settings, file):
+    """The hooks object of a settings file, after checking its shape."""
+    shape = f"Unexpected shape in {file}: hooks must be an object of lists of objects."
+    require(isinstance(settings, dict), shape, "POLICY_CONFLICT")
+    hooks = settings.get("hooks", {})
+    require(isinstance(hooks, dict), shape, "POLICY_CONFLICT")
+    for entries in hooks.values():
+        require(isinstance(entries, list), shape, "POLICY_CONFLICT")
+        require(all(isinstance(e, dict) for e in entries), shape, "POLICY_CONFLICT")
+    return hooks
+
+
+def template_digest(template):
+    """The body of a template as installed, and its sha256."""
+    body = (assets() / template).read_text(encoding="utf-8").rstrip("\n")
+    return body, sha256(body.encode("utf-8")).hexdigest()
+
+
+def current_copy(path, template):
+    """True when the installed copy carries the hash of the current template."""
+    found = INSTALLED.fullmatch(path.read_text(encoding="utf-8"))
+    return bool(found) and found["hash"] == template_digest(template)[1]
 
 
 def install_template(root, template, target):
     """Copy a stamped template into the project; returns the backup path if an edited copy was kept."""
     path = project_path(root, target)
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = (assets() / template).read_text(encoding="utf-8")
-    body = text.rstrip("\n")
-    digest = sha256(body.encode("utf-8")).hexdigest()
+    body, digest = template_digest(template)
     content = body + "\n\n" + STAMP.format(__version__) + "\n" + HASH.format(digest) + "\n"
     backup = None
     if path.is_file():
@@ -248,15 +286,15 @@ def enable_project(root, graphify=True, headroom=None):
     settings_file = project_path(root, ".claude/settings.json")
     # A malformed settings file raises here, so it is never overwritten.
     settings = read_json(settings_file) if settings_file.is_file() else {}
-    require(isinstance(settings, dict), "Invalid .claude/settings.json.", "POLICY_CONFLICT")
+    hooks = hook_events(settings, settings_file)
     # also for projects initialized before the logs were ignored; an unreadable .gitignore fails before any write
     gitignored = ignore_local_logs(root)
-    hooks, changed = settings.setdefault("hooks", {}), []
+    settings["hooks"], changed = hooks, []
     for event in HOOKS:
         entries, wanted = hooks.setdefault(event, []), entries_for(event)
         current = [e for e in entries if ours(e)]
         if current != wanted:
-            hooks[event] = [e for e in entries if not ours(e)] + deepcopy(wanted)
+            hooks[event] = without_ours(entries) + deepcopy(wanted)
             changed.append(event)
     if changed:
         write_json(settings_file, settings)
@@ -296,9 +334,9 @@ def check_project(root, home=None):
     root, home = Path(root), Path(home or Path.home())
     findings = []
     settings_file = root / ".claude/settings.json"
-    settings = read_json(settings_file) if settings_file.is_file() else {}
+    hooks = hook_events(read_json(settings_file) if settings_file.is_file() else {}, settings_file)
     for event in HOOKS:
-        if [e for e in settings.get("hooks", {}).get(event, []) if ours(e)] != entries_for(event):
+        if [e for e in hooks.get(event, []) if ours(e)] != entries_for(event):
             findings.append(f"hook {event} missing or outdated: run `aifw claude enable`")
     skill = root / ".claude/skills/aifw-workflow/SKILL.md"
     if not skill.is_file():
@@ -307,12 +345,16 @@ def check_project(root, home=None):
         findings.append(
             f"project skill aifw-workflow is not from aifw {__version__}: run `aifw claude enable`"
         )
+    elif not current_copy(skill, "templates/claude/skills/aifw-workflow/SKILL.md"):
+        findings.append("project skill aifw-workflow differs from its template: run `aifw claude enable`")
     for name in AGENTS:
         agent = root / f".claude/agents/{name}.md"
         if not agent.is_file():
             findings.append(f"subagent {name} missing: run `aifw claude enable`")
         elif STAMP.format(__version__) not in agent.read_text(encoding="utf-8"):
             findings.append(f"subagent {name} is not from aifw {__version__}: run `aifw claude enable`")
+        elif not current_copy(agent, f"templates/claude/agents/{name}.md"):
+            findings.append(f"subagent {name} differs from its template: run `aifw claude enable`")
     for name in OBSOLETE_AGENTS:
         if (root / f".claude/agents/{name}.md").is_file():
             findings.append(f"subagent {name} was retired (ADR-0048): run `aifw claude enable` to remove it")

@@ -64,7 +64,7 @@ tasks:
   - tests_python/
 - id: TASK-CLAUDE
   title: claude check por conteúdo, enable preserva hook do usuário, settings com formato estranho, build limpo e gerador estável
-  status: pending
+  status: done
   dependsOn:
   - TASK-CONTEXT
   requirementIds:
@@ -77,7 +77,7 @@ tasks:
   - tests_python/
 - id: TASK-ASSESSOR
   title: Sinais de caminho ignoram documentação; revisores por gatilho seguem a cascata; author não é auth
-  status: pending
+  status: done
   dependsOn:
   - TASK-CLAUDE
   requirementIds:

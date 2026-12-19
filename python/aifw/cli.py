@@ -516,7 +516,10 @@ def execute(args, root):
             from .claude import check_project
 
             # Informational: CI has no Claude Code, so this never changes the exit code.
-            value["claude"] = check_project(root)
+            try:
+                value["claude"] = check_project(root)
+            except AifwError as error:
+                value["claude"] = dict(status="error", error=f"{error.code}: {error}")
         return value, 0 if value["healthy"] else 2
     if action == "validate":
         require(bool(args.level) != bool(args.change), "Use either --level or --change.")

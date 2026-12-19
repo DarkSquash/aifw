@@ -17,6 +17,8 @@ ASSET_DIRS = (
 
 class BuildWithAssets(build_py):
     def run(self):
+        # build_py never deletes a module that left the tree; a stale build/lib would ship it.
+        shutil.rmtree(Path(self.build_lib) / "aifw", ignore_errors=True)
         super().run()
         root = Path(__file__).parent
         target = Path(self.build_lib) / "aifw/data"
