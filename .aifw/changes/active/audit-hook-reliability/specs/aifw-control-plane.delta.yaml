@@ -1,0 +1,31 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-hook-reliability
+capability: aifw-control-plane
+title: AIFW control plane
+operations:
+  added:
+  - id: REQ-AIFW-REVIEW-VERDICT-LINE
+    strength: MUST
+    statement: O gate independent-review deve ler a linha Resultado fora de blocos de código e de citações, exigir que o valor termine a linha, e falhar quando qualquer linha de resultado disser reprovado.
+    scenarios:
+    - id: SCN-AIFW-REVIEW-VERDICT-LINE
+      given:
+      - Um independent-review.md com um exemplo "Resultado aprovado" dentro de bloco de código e a linha real com reprovado, e outro só com "Resultado aprovado com ressalvas".
+      when:
+      - O gate lê cada arquivo.
+      then:
+      - O primeiro falha e o segundo passa.
+  - id: REQ-AIFW-GIT-UTF8
+    strength: MUST
+    statement: Toda chamada do git pelo framework deve decodificar a saída em UTF-8 e ler listas de arquivos separadas por NUL, de modo que nomes de arquivo e de pessoa com acento sejam tratados como os demais.
+    scenarios:
+    - id: SCN-AIFW-GIT-UTF8
+      given:
+      - Um repositório com user.name "José Ávila" e um arquivo docs/decisão.md alterado.
+      when:
+      - A pessoa aprova uma mudança pelo chat, e o framework calcula o digest de validação, roda secrets scan e deriva os sinais do diff.
+      then:
+      - A aprovação grava human:José-Ávila e os três enxergam docs/decisão.md.
+  modified: []
+  removed: []

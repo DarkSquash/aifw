@@ -1,0 +1,87 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: audit-hook-reliability
+tasks:
+- id: TASK-GIT
+  title: Helper único do git em UTF-8 e com listas por NUL; trocar os nove chamadores
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-AIFW-GIT-UTF8
+  paths:
+  - python/aifw/*.py
+  - tests_python/
+- id: TASK-OUTPUT-LOGS
+  title: Saída do hook em UTF-8, falha de handler visível, JSONL com trava e leitura tolerante
+  status: pending
+  dependsOn:
+  - TASK-GIT
+  requirementIds:
+  - REQ-HOOK-UTF8-OUTPUT
+  - REQ-HOOK-LOG-INTEGRITY
+  paths:
+  - python/aifw/*.py
+  - tests_python/
+- id: TASK-STOP
+  title: Regra do Stop vê commit depois dos testes, compact, subpasta e arquivo ilegível
+  status: pending
+  dependsOn:
+  - TASK-OUTPUT-LOGS
+  requirementIds:
+  - REQ-HOOK-STOP-BASELINE
+  paths:
+  - python/aifw/*.py
+  - tests_python/
+- id: TASK-APPROVAL
+  title: Aprovação pela resposta inteira, id entre aspas, aprovação pelo terminal e linha Resultado do gate
+  status: pending
+  dependsOn:
+  - TASK-STOP
+  requirementIds:
+  - REQ-AUTONOMY-APPROVAL-WHOLE-REPLY
+  - REQ-AIFW-REVIEW-VERDICT-LINE
+  paths:
+  - python/aifw/*.py
+  - tests_python/
+- id: TASK-ASSESSOR
+  title: Veredito que não desce, falha rápida do avaliador e redact único
+  status: pending
+  dependsOn:
+  - TASK-APPROVAL
+  requirementIds:
+  - REQ-ASSESSOR-VERDICT-KEEP
+  - REQ-ASSESSOR-FAIL-FAST
+  - REQ-ASSESSOR-REDACT
+  paths:
+  - python/aifw/*.py
+  - tests_python/
+- id: TASK-FALSE-BLOCKS
+  title: Falsos bloqueios do núcleo fixo e da regra de aprovação, Monitor e modelo desconhecido
+  status: pending
+  dependsOn:
+  - TASK-ASSESSOR
+  requirementIds:
+  - REQ-HOOK-CONTROL-NAMES
+  - REQ-HOOK-APPROVAL-CALLS
+  - REQ-HOOK-MONITOR
+  - REQ-ROLES-TOP-MODEL
+  paths:
+  - python/aifw/*.py
+  - templates/claude/
+  - tests_python/
+- id: TASK-DOCS
+  title: ADR-0074, CHANGELOG, docs e textos de agente alinhados
+  status: pending
+  dependsOn:
+  - TASK-FALSE-BLOCKS
+  requirementIds:
+  - REQ-ROLES-TOP-MODEL
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - HOW_TO_USE.md
+  - README.md
+  - templates/claude/
+  - .aifw/specs/current/
+  - .aifw/catalog.yaml
+  - PROJECT_MAP.md

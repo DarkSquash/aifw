@@ -12,12 +12,11 @@ from itertools import islice
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 import time
 
 from . import signing
-from .common import AifwError, now, parse_yaml, read_yaml
+from .common import AifwError, git, git_lines, now, parse_yaml, read_yaml
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
 from .shell import (
@@ -553,12 +552,7 @@ def service_domains(policy, allowlist):
 
 
 def git_output(root, *args):
-    try:
-        done = subprocess.run(
-            ["git", *args], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+    done = git(root, *args, timeout=5)
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
@@ -919,17 +913,10 @@ def append(root, payload, entry):
 
 def tree_state(root):
     """Content hash of every changed or untracked file, from git; None without git."""
-    try:
-        listed = subprocess.run(
-            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            check=True,
-        ).stdout.decode("utf-8", "replace")
-    except (OSError, subprocess.CalledProcessError):
+    listed = git_lines(root, "status", "--porcelain=v1", "--untracked-files=all")
+    if listed is None:
         return None
-    paths = {item[3:] for item in listed.split("\0") if len(item) > 3 and item[2] == " "}
+    paths = {item[3:] for item in listed if len(item) > 3 and item[2] == " "}
     state = {}
     for path in sorted(p for p in paths if not p.startswith(".aifw/")):
         state[path] = file_hash(root, path)

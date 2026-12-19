@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: audit-hook-reliability
+  title: Confiabilidade do hook e da aprovação (auditoria geral, etapa 1)
+  level: L3
+  createdAt: '2026-12-19T02:30:42.427Z'
+summary: 'Corrige falhas provadas na auditoria geral que desligam a proteção em silêncio, aprovam o que não foi aprovado ou bloqueiam trabalho legítimo: saída do hook, logs, regra do Stop, aprovação pelo chat, veredito do avaliador, gate de revisão e falsos bloqueios'
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-19T07:39:48.669Z'
+  record: .aifw/changes/active/audit-hook-reliability/approval.md

@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
 import unicodedata
 
 import yaml
@@ -25,6 +26,28 @@ class AifwError(Exception):
 def require(condition, message, code="MANIFEST_INVALID", details=()):
     if not condition:
         raise AifwError(code, message, details)
+
+
+def git(root, *args, timeout=None):
+    """The package's one git call: UTF-8 text, paths unquoted; never raises.
+
+    Returns the CompletedProcess; when git cannot run (missing, timeout) a CompletedProcess with
+    returncode -1 and empty stdout.
+    """
+    command = ["git", "-c", "core.quotepath=off", *args]
+    try:
+        return subprocess.run(
+            command, cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return subprocess.CompletedProcess(command, -1, "", str(error))
+
+
+def git_lines(root, *args, timeout=None):
+    """Path list from a git command run with -z; None when git fails."""
+    done = git(root, *args, "-z", timeout=timeout)
+    return [p for p in done.stdout.split("\0") if p] if done.returncode == 0 else None
 
 
 class CoreLoader(yaml.SafeLoader):

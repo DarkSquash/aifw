@@ -5,7 +5,8 @@ passphrase only the person knows. Enable with `approvals.requireSignedCommit` in
 """
 
 from pathlib import Path
-import subprocess
+
+from .common import git
 
 
 def required(root):
@@ -18,19 +19,13 @@ def required(root):
 
 def signed_and_unchanged(root, path):
     """The file's last commit has a good signature and the file has not changed since."""
-
-    def git(*args):
-        return subprocess.run(
-            ["git", *args], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True
-        )
-
     relative = (
         Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
         if Path(path).is_absolute()
         else path
     )
-    clean = git("status", "--porcelain", "--", relative)
-    signature = git("log", "-1", "--format=%G?", "--", relative)
+    clean = git(root, "status", "--porcelain", "--", relative)
+    signature = git(root, "log", "-1", "--format=%G?", "--", relative)
     return clean.returncode == 0 and not clean.stdout.strip() and signature.stdout.strip() in {"G", "U"}
 
 

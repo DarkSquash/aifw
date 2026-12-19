@@ -17,12 +17,11 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import time
 import urllib.error
 import urllib.request
 
-from .common import FEATURES, AifwError, digest, now, read_yaml, require
+from .common import FEATURES, AifwError, digest, git, now, read_yaml, require
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
@@ -222,13 +221,7 @@ def review_triggers(files, added):
 
 def added_text(root, base, files):
     """Added lines of the code files in the diff, plus the content of new untracked ones."""
-    try:
-        diff = subprocess.run(
-            ["git", "diff", base or "HEAD"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True,
-            text=True, encoding="utf-8", errors="replace",
-        ).stdout  # fmt: skip
-    except OSError:
-        diff = ""
+    diff = git(root, "diff", base or "HEAD").stdout
     lines, keep, seen = [], False, set()
     for line in diff.splitlines():
         if line.startswith("+++ "):

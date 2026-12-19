@@ -6,7 +6,6 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from uuid import uuid4
 
 from .common import (
@@ -15,6 +14,8 @@ from .common import (
     assets,
     digest,
     file_state,
+    git,
+    git_lines,
     human,
     project_path,
     read_json,
@@ -461,12 +462,7 @@ def approving(prompt):
 
 def person(root):
     """The approving person's identity: git's user.name, as human:<name>."""
-    try:
-        name = subprocess.run(
-            ["git", "config", "user.name"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True
-        ).stdout.strip()
-    except OSError:
-        name = ""
+    name = git(root, "config", "user.name").stdout.strip()
     return "human:" + (re.sub(r"\s+", "-", name) or "owner")
 
 
@@ -493,12 +489,12 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True, whe
     requests = [r for r in requests if requested(r.parent.name)]
     if not requests:
         return None
+    who = person(root)  # before the requests go: a failure here must not lose the approval
     for request in requests:
         request.unlink()
     if len(requests) != 1 or not approving(prompt):
         return dict(dropped=[r.parent.name for r in requests])
     change_id = requests[0].parent.name
-    who = person(root)
     record = change_dir(root, change_id) / "approval.md"
     quoted = "\n".join("> " + line for line in prompt.strip().splitlines())
     record.write_text(
@@ -678,17 +674,8 @@ def missing_artifacts(root, change_id):
 def project_files(root):
     """Files that define the project state: git's view when available, else the inventory."""
     root = Path(root)
-    try:
-        listed = subprocess.run(
-            ["git", "ls-files", "-co", "--exclude-standard"],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=True,
-        ).stdout.splitlines()
-    except (OSError, subprocess.CalledProcessError):
+    listed = git_lines(root, "ls-files", "-co", "--exclude-standard")
+    if listed is None:
         from .discovery import inventory
 
         # shortcut: without git, ignored build output outside these folders still counts; use git.
