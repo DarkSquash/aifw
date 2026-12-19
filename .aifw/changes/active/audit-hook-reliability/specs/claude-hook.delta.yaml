@@ -68,15 +68,15 @@ operations:
       - O Stop bloqueia.
   - id: REQ-HOOK-CONTROL-NAMES
     strength: MUST
-    statement: O núcleo fixo deve casar pelo caminho inteiro; change.yaml e approval.md só contam sob .aifw/changes/ (no shell, quando o comando ou a pasta dele chega a .aifw/), um nome que apenas contém o de um arquivo do núcleo não conta, e um comando que só lê um caminho do núcleo não deve ser negado, com ou sem redirecionamento de erro.
+    statement: O núcleo fixo deve casar pelo caminho inteiro; change.yaml e approval.md só contam sob .aifw/changes/ (no shell, o nome com uma pasta fora de .aifw antes dele não conta; o nome sem pasta antes conta), um nome que apenas contém o de um arquivo do núcleo não conta, e um comando que só lê um caminho do núcleo não deve ser negado, com ou sem redirecionamento de erro.
     scenarios:
     - id: SCN-HOOK-CONTROL-NAMES
       given:
-      - Os comandos ls .aifw/runs 2>/dev/null | head, cat docs/approval.md e echo x > docs/approval.md, e edições em exchange.yaml e em .aifw/changes/x/approval.md.
+      - Os comandos ls .aifw/runs 2>/dev/null | head, cat docs/approval.md e echo x > docs/approval.md, e edições em exchange.yaml e em .aifw/changes/x/approval.md, e os comandos find . -name approval.md -exec rm {} + e echo x > approval.md na raiz.
       when:
       - O hook avalia cada um.
       then:
-      - Os quatro primeiros passam; a edição em .aifw/changes/x/approval.md é negada.
+      - Os quatro primeiros passam; a edição em .aifw/changes/x/approval.md e os dois últimos comandos são negados.
   - id: REQ-HOOK-APPROVAL-CALLS
     strength: MUST
     statement: A negação de aprovação pelo agente deve valer para a chamada de um subcomando de aprovação do aifw ou das funções de aprovação num script, não para texto que só cite essas palavras; a ajuda de um comando, a consulta ao caminho do executável e git check-ignore são leitura, e a chamada direta do hook tem mensagem própria.

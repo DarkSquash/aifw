@@ -353,8 +353,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
     elif tool_name in SHELL_TOOLS and mutation:
         command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
         text = command.lower()
-        # A bare name of the core (change.yaml, approval.md) counts only when the command or its folder
-        # reaches .aifw/ (a `cd` there included): docs/approval.md is a doc like any other.
+        # A bare name of the core (change.yaml, approval.md) after a folder (docs/approval.md) is a doc like
+        # any other, unless the command or its folder reaches .aifw/ (a `cd` there included).
         whole = tool_input.get("command", "").replace("\\", "/").lower()
         reach = ".aifw" in whole or ".aifw" in Path(cwd or root).as_posix().lower().split("/")
         every = (*HARD_CONTROL, *protected)
@@ -369,6 +369,10 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
                 and re.search(r"(?<![\w.])" + re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text)
             )
         ]
+        # Without a folder before it (find -name change.yaml, > approval.md, ./approval.md) it still counts.
+        if not reach:
+            bare = (c for c in HARD_CONTROL if "/" not in c)
+            matches += [c for c in bare if re.search(r"(?<![\w.-])(?<!\w/)" + re.escape(c), text)]
         if scope and "tasks.yaml" in text:
             matches += [
                 f"tasks.yaml of the approved change {c}"

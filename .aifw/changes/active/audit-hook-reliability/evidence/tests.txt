@@ -1,7 +1,7 @@
-Execução da sessão orquestradora em 2026-12-19, Windows 11, Git Bash, depois da correção da rodada 1 da revisão (commit seguinte a 105f0ac).
+Execução da sessão orquestradora em 2026-12-19, Windows 11, Git Bash, depois da correção da rodada 2 da revisão (commit seguinte a 46d5e63).
 
 $ .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
-1684 passed in 166.61s (0:02:46)
+1689 passed in 159.98s (0:02:39)
 
 $ .venv/Scripts/ruff.exe check python tests_python scripts setup.py
 All checks passed!
@@ -9,6 +9,6 @@ All checks passed!
 $ .venv/Scripts/ruff.exe format --check python tests_python scripts setup.py
 71 files already formatted
 
-Execução anterior, sobre 105f0ac (antes da correção): 1662 passed in 168.31s; ruff limpo.
+Execuções anteriores: sobre 105f0ac, 1662 passed in 168.31s; sobre 46d5e63, 1684 passed in 166.61s; ruff limpo nas duas.
 
 Não coberto: Linux (roda no CI do PR). No PowerShell, 2 casos de test_cascade_new_roles.py falham porque o `bash` do PATH é o do WSL; já falhavam antes da mudança.
