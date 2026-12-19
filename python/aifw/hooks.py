@@ -455,14 +455,27 @@ def verdict_file(root, payload):
     return Path(root) / ".aifw/runs/verdicts" / f"{session_name(payload)}.json"
 
 
-def save_verdict(root, payload, result):
-    """The session's latest assessor verdict: the last one wins (ADR-0053)."""
+def save_verdict(root, payload, result, replace=False):
+    """The session's verdict only rises (D1, revising ADR-0053 item 2): each axis keeps its higher value and
+    an unavailable assessor erases nothing. `replace` (`aifw change assess`) sets it on purpose.
+    Returns the verdict that holds."""
+    from .assessment import higher_path
+
     file = verdict_file(root, payload)
     file.parent.mkdir(parents=True, exist_ok=True)
     keep = {k: result.get(k) for k in ("status", "path", "id", "reason")}
+    try:
+        old = None if replace else json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = None
+    if isinstance(old, dict) and old.get("status") == "recorded":
+        if result.get("status") != "recorded":
+            return old
+        keep["path"] = higher_path(old["path"], keep["path"])
     temp = file.with_name(f"{file.name}.{os.getpid()}.tmp")  # a reader never sees a half-written file
     temp.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
     os.replace(temp, file)
+    return keep
 
 
 def required_rank(path):
@@ -863,8 +876,10 @@ def pre_tool_use(root, payload):
         return None
     level, reasons = result
     try:  # which actions still reach the person, to find prompts worth removing
+        from .context import redact
+
         detail = payload.get("tool_input") or {}
-        target = str(detail.get("command") or detail.get("file_path") or "")
+        target = redact(str(detail.get("command") or detail.get("file_path") or ""))
         append(
             root, payload, dict(at=now(), tool="Ask", decision=level, reasons=reasons, target=target[:2000])
         )
@@ -982,7 +997,8 @@ def streak(entries, command):
 def assessed_here(root, payload):
     """An `aifw change assess` of the main session sets its verdict: a recorded one is saved, a failure
     or another status counts as an unavailable assessor (so the command the denial names always unlocks),
-    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053)."""
+    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053). Only a recorded one
+    replaces a saved verdict (D1)."""
     try:
         command = str((payload.get("tool_input") or {}).get("command") or "")
         if payload.get("tool_name") not in SHELL_TOOLS or payload.get("agent_type"):
@@ -1001,7 +1017,8 @@ def assessed_here(root, payload):
             return
         elif result.get("status") != "recorded":
             result = dict(status="unavailable", reason=str(result.get("reason") or result.get("status")))
-        save_verdict(root, payload, result)
+        # a recorded verdict replaces on purpose (D1); a failure only fills a session that has none
+        save_verdict(root, payload, result, replace=result.get("status") == "recorded")
     except Exception:  # noqa: BLE001 - a verdict that cannot be saved only leaves the guard asking for one
         pass
 
@@ -1132,7 +1149,7 @@ def user_prompt(root, payload):
     person's own words. With the task assessment on, it hands the agent the execution path; a
     failure only says so, and the request goes on as usual.
     """
-    from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
+    from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, kept_context, path_context
     from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
     from .specs import APPROVAL_REQUEST, approving, record_chat_approval, requested_at
@@ -1158,13 +1175,15 @@ def user_prompt(root, payload):
     # a relayed message that is no approval may be about something else (the server attaches any message of
     # the person), so it leaves the request alone; only a wake or typed chat cancels (ADR-0051)
     unrelated = relayed is not None and not WAKE.match(raw) and not approving(relayed)
+    approved = False
     if not (prompt.startswith("/") or AUTOMATIC_PROMPT.match(prompt) or unrelated or late):
         try:
             reply = record_chat_approval(root, prompt, now(), asked, where)
         except AifwError as error:
             context.append(f"AIFW: a aprovação não foi registrada: {error}")
         else:
-            if reply and reply.get("approved"):
+            approved = bool(reply and reply.get("approved"))
+            if approved:
                 context.append(
                     f"AIFW: aprovação da mudança {reply['approved']} registrada a partir da mensagem da pessoa."
                 )
@@ -1184,16 +1203,20 @@ def user_prompt(root, payload):
     # Slash commands, short replies and automatic messages (subagent reports, other sessions) are not
     # tasks, and their text must not leave the machine.
     # A relay or wake with no approval pending is still a task: its text is assessed, never approves (ADR-0053).
-    if is_request(task) and enabled(root, "tasks"):
+    # The reply that approves a plan is no new task (D1).
+    if is_request(task) and enabled(root, "tasks") and not approved:
         try:
             result = assess(root, redact(task)[:4000], use_diff=True, source="prompt")
         except Exception as error:  # noqa: BLE001 - the request goes on, with the reason, whatever failed
             result = dict(status="unavailable", reason=str(error) or type(error).__name__)
-        context.append(path_context(result))
         try:
-            save_verdict(root, payload, result)
+            held = save_verdict(root, payload, result)
         except OSError:  # the delegation guard then asks for `aifw change assess`
-            pass
+            held = result
+        if result.get("status") != "recorded" or held.get("path") == result.get("path"):
+            context.append(path_context(result))
+        if held.get("status") == "recorded" and held.get("path") != result.get("path"):
+            context.append(kept_context(held["path"], result.get("path")))
     if not context:
         return None
     return dict(
@@ -1218,7 +1241,9 @@ def handle(payload):
         handler = HANDLERS.get(event)
         return handler(root, payload) if root and handler else None
     except Exception as error:  # noqa: BLE001 - a crash would read as "aifw-hook not installed"
-        problem = f"{type(error).__name__}: {error}"
+        from .context import redact
+
+        problem = redact(f"{type(error).__name__}: {error}")
         if event == "PreToolUse":  # the person sees the error and decides (D3)
             return dict(
                 hookSpecificOutput=dict(

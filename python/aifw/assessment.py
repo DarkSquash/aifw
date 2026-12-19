@@ -315,8 +315,14 @@ def blocker(config, feature="tasks"):
 
 
 def decide(model, state, questions):
-    """Questions about one state; returns the answers and the cost. Raises AifwError when the service fails."""
-    body = json.dumps(dict(model=model, state=state, questions=questions)).encode()
+    """Questions about one state; returns the answers and the cost. Raises AifwError when the service fails.
+
+    The one place text leaves the machine: it is redacted here. A permanent error (4xx but 429) is not
+    repeated; a passing one is retried once, so a request waits at most 4 + 1 + 4 = 9 s.
+    """
+    from .context import redact
+
+    body = json.dumps(dict(model=model, state=redact(state), questions=questions)).encode()
     request = urllib.request.Request(
         URL,
         data=body,
@@ -325,15 +331,19 @@ def decide(model, state, questions):
             "Content-Type": "application/json",
         },
     )
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            # shortcut: timeout bounds each socket wait, not a reply that trickles in; enough for a hung service
+            with urllib.request.urlopen(request, timeout=4) as response:
                 data = json.load(response)
             return data["answers"], data.get("usage", {}).get("cost", 0)
         except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
-            if attempt == 2:
+            permanent = (
+                isinstance(error, urllib.error.HTTPError) and 400 <= error.code < 500 and error.code != 429
+            )
+            if attempt == 1 or permanent:
                 raise AifwError("NOT_READY", f"Decision model unavailable: {error}") from error
-            time.sleep(1 + attempt)
+            time.sleep(1)
 
 
 def ask(model, state, key):
@@ -431,6 +441,25 @@ def path_context(result):
         "Subir de modelo é permitido, descer nunca."
     )
     return " ".join(parts)
+
+
+def higher_path(old, new):
+    """Each axis keeps its higher value: complexity L1 < L2 < L3, level FAST < SAFE < CRITICAL (D1)."""
+    (c1, l1), (c2, l2) = split_path(old), split_path(new)
+    return f"{max(c1, c2, key=COMPLEXITY_LEVELS.index)}-{max(l1, l2, key=RISK_LEVELS.index)}"
+
+
+def kept_context(path, new=None):
+    """The session's verdict, kept when a later message comes out lower or the assessor fails (D1)."""
+    complexity, level = split_path(path)
+    got = f"saiu {' '.join(split_path(new))}" if new else "não foi avaliada"
+    text = (
+        f"AIFW: o veredito desta sessão continua {complexity} {level} (esta mensagem {got}): dentro da sessão "
+        f"ele só sobe, e só `aifw change assess` o substitui. {PATH_RULE[path]}."
+    )
+    if level == "CRITICAL":
+        text += " Apresente o plano e peça a aprovação no chat (aifw spec request-approval), com spec e ADR."
+    return text
 
 
 def fingerprint(attempt):
