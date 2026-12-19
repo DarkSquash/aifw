@@ -4,6 +4,17 @@ capability: claude-hook
 title: Hook do Claude Code
 purpose: Decidir cada ação do agente pela política do projeto, lendo o código que ela executa, sem liberar o que não conseguir ler.
 requirements:
+- id: REQ-HOOK-APPROVAL-CALLS
+  strength: MUST
+  statement: A negação de aprovação pelo agente deve valer para a chamada de um subcomando de aprovação do aifw ou das funções de aprovação num script, não para texto que só cite essas palavras; a ajuda de um comando, a consulta ao caminho do executável e git check-ignore são leitura, e a chamada direta do hook tem mensagem própria.
+  scenarios:
+  - id: SCN-HOOK-APPROVAL-CALLS
+    given:
+    - Os comandos aifw spec approve --help, command -v aifw-hook, git check-ignore x, um script que cita a palavra verdict, e aifw spec approve mudanca.
+    when:
+    - O hook avalia cada um no shell do agente.
+    then:
+    - Os quatro primeiros passam; aifw spec approve mudanca é negado.
 - id: REQ-HOOK-ASK-DELETE-INSTALL
   strength: MUST
   statement: O hook deve pedir confirmação só para excluir arquivos do AIFW (aifw.yaml, .aifw/, .claude/skills/aifw-*, .claude/agents/aifw-*, ou uma pasta que os contenha; excluir .claude/settings* é negado como o resto do núcleo fixo), instalar algo e as ações remotas irreversíveis (push na branch padrão, force push, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem, assinatura e arquivo de segredos citado). Arquivos de controle, edições fora dos paths do plano, commit com controle alterado e leituras externas não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
@@ -47,6 +58,17 @@ requirements:
     - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x" e "echo x > f && git commit -m x".
     then:
     - Os dois primeiros não pedem; o terceiro pede ("creates or rewrites a commit").
+- id: REQ-HOOK-CONTROL-NAMES
+  strength: MUST
+  statement: O núcleo fixo deve casar pelo caminho inteiro; change.yaml e approval.md só contam sob .aifw/changes/ (no shell, o nome com uma pasta fora de .aifw antes dele não conta; o nome sem pasta antes conta), um nome que apenas contém o de um arquivo do núcleo não conta, e um comando que só lê um caminho do núcleo não deve ser negado, com ou sem redirecionamento de erro.
+  scenarios:
+  - id: SCN-HOOK-CONTROL-NAMES
+    given:
+    - Os comandos ls .aifw/runs 2>/dev/null | head, cat docs/approval.md e echo x > docs/approval.md, e edições em exchange.yaml e em .aifw/changes/x/approval.md, e os comandos find . -name approval.md -exec rm {} + e echo x > approval.md na raiz.
+    when:
+    - O hook avalia cada um.
+    then:
+    - Os quatro primeiros passam; a edição em .aifw/changes/x/approval.md e os dois últimos comandos são negados.
 - id: REQ-HOOK-CONTROL-WRITES
   strength: MUST
   statement: Num comando de shell, o hook deve procurar o núcleo fixo do AIFW só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
@@ -87,6 +109,35 @@ requirements:
     - O hook classifica git stash, git stash -a, git stash list, git tag -a, git tag -l, git tag -v, git tag -l -d, git branch -a, git branch -r -d, git reflog, git reflog expire, git config list, git config get e git remote get-url.
     then:
     - git stash list, git tag -l, git tag -v, git branch -a, git reflog, git config list, git config get e git remote get-url são leitura; git stash, git stash -a, git tag -a, git tag -l -d, git branch -r -d e git reflog expire são alteração local.
+- id: REQ-HOOK-LOG-INTEGRITY
+  strength: MUST
+  statement: Os logs JSONL da sessão e do avaliador devem aceitar gravações simultâneas sem perder nem misturar linhas, e uma linha que não é JSON deve ser pulada na leitura sem desligar o Stop, o avaliador nem aifw runs show.
+  scenarios:
+  - id: SCN-HOOK-LOG-BAD-LINE
+    given:
+    - Um log de sessão com uma linha truncada e uma edição de código não verificada.
+    when:
+    - O hook recebe Stop e a pessoa roda aifw runs show.
+    then:
+    - O Stop bloqueia e o resumo sai sem erro.
+  - id: SCN-HOOK-LOG-CONCURRENT
+    given:
+    - Oito processos gravando 200 entradas cada no mesmo log.
+    when:
+    - O log é lido depois de todos terminarem.
+    then:
+    - As 1600 entradas são lidas e nenhuma linha está corrompida.
+- id: REQ-HOOK-MONITOR
+  strength: MUST
+  statement: O comando da ferramenta Monitor deve passar pelas mesmas regras de shell do Bash, aifw claude enable deve instalar o matcher que a inclui, e aifw claude check deve acusar o matcher antigo.
+  scenarios:
+  - id: SCN-HOOK-MONITOR
+    given:
+    - Um projeto habilitado e um settings.json com o matcher anterior.
+    when:
+    - O hook recebe Monitor com um push para a branch padrão, e a pessoa roda aifw claude check.
+    then:
+    - O push pede confirmação como no Bash e o check acusa o matcher desatualizado.
 - id: REQ-HOOK-REPLY-WHILE-WAITING
   strength: MUST
   statement: Enquanto o plano de uma mudança espera a resposta da pessoa, o hook deve deixar passar as ferramentas que só falam com ela (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message) e continuar negando as demais.
@@ -131,6 +182,31 @@ requirements:
     - O hook avalia "ssh -o BatchMode=yes linucao uptime", "scp f user@linucao:/tmp/" e "ssh outro uptime".
     then:
     - Os dois primeiros não pedem; o terceiro pede.
+- id: REQ-HOOK-STOP-BASELINE
+  strength: MUST
+  statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação.
+  scenarios:
+  - id: SCN-HOOK-STOP-COMMITTED
+    given:
+    - Uma sessão com testes verdes, depois uma edição de código e um commit.
+    when:
+    - O hook recebe Stop.
+    then:
+    - O Stop bloqueia citando o arquivo.
+  - id: SCN-HOOK-STOP-COMPACT
+    given:
+    - Uma edição não verificada e um SessionStart com source compact na mesma sessão.
+    when:
+    - O hook recebe Stop.
+    then:
+    - O Stop bloqueia.
+  - id: SCN-HOOK-STOP-SUBFOLDER
+    given:
+    - Um projeto AIFW numa subpasta do repositório git, com um arquivo de código já modificado antes da verificação.
+    when:
+    - O arquivo é editado de novo e o hook recebe Stop.
+    then:
+    - O Stop bloqueia.
 - id: REQ-HOOK-TASK-RUNNERS
   strength: MUST
   statement: O hook deve ler os scripts do package.json e as receitas do Makefile que um comando executa.
@@ -153,3 +229,21 @@ requirements:
     - O agente o executa.
     then:
     - O hook classifica a ação como opaque e pede confirmação, salvo opaqueCode allow.
+- id: REQ-HOOK-UTF8-OUTPUT
+  strength: MUST
+  statement: O aifw-hook deve escrever a saída em UTF-8 qualquer que seja a codificação do sistema, e a falha de um handler nunca deve aparecer como hook não instalado; no PreToolUse ela vira pedido de confirmação com o erro, e nos outros eventos fica registrada no log da sessão como HookError.
+  scenarios:
+  - id: SCN-HOOK-HANDLER-ERROR
+    given:
+    - Um payload que não é objeto e um handler que levanta exceção.
+    when:
+    - O hook recebe o evento em PreToolUse e em Stop.
+    then:
+    - PreToolUse devolve ask com o erro; Stop não devolve nada e o log da sessão ganha uma entrada HookError.
+  - id: SCN-HOOK-UTF8-OUTPUT
+    given:
+    - Windows com codificação cp1252, sem PYTHONUTF8 nem PYTHONIOENCODING.
+    when:
+    - O hook nega uma edição com motivo acentuado e recebe um comando com o caractere →.
+    then:
+    - A saída decodifica como UTF-8 com o texto esperado e o processo sai com 0.

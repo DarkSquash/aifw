@@ -46,6 +46,17 @@ requirements:
     - O hook de pedidos recebe cada um.
     then:
     - Cada um recebe o contexto do avaliador, e o texto registrado não tem tags nem o session-context.
+- id: REQ-ASSESSOR-FAIL-FAST
+  strength: MUST
+  statement: A chamada ao serviço do avaliador não deve repetir erro permanente (4xx diferente de 429), deve repetir no máximo uma vez e esperar no máximo 10 s no total; a falha de um recurso que só registra (impasse, intake, traceability) nunca deve falhar o comando real.
+  scenarios:
+  - id: SCN-ASSESSOR-FAIL-FAST
+    given:
+    - Um serviço que responde 401, e outro cuja resposta vem fora do formato durante aifw impasse attempt.
+    when:
+    - O hook de pedidos avalia uma mensagem e a pessoa registra a tentativa.
+    then:
+    - Há uma única chamada no 401 e o pedido segue com o aviso de indisponível; a tentativa do impasse é gravada.
 - id: REQ-ASSESSOR-HOOK-INSTALL
   strength: MUST
   statement: O hook de pedidos deve rodar sempre em primeiro plano, porque grava a aprovação do plano e entrega o caminho antes de o agente ler a mensagem.
@@ -81,6 +92,17 @@ requirements:
     - A pessoa envia um pedido, ou o serviço de decisão está fora.
     then:
     - O hook entrega o caminho com risco, importância e complexidade, ou só um aviso de indisponível; uma mensagem automática não é avaliada.
+- id: REQ-ASSESSOR-REDACT
+  strength: MUST
+  statement: Todo texto que sai da máquina para o avaliador, em qualquer recurso, deve passar por redact, e redact deve apagar tudo o que aifw secrets scan detecta.
+  scenarios:
+  - id: SCN-ASSESSOR-REDACT
+    given:
+    - Um texto com cada formato de segredo de secrets.PATTERNS e um nome como api_key=valor.
+    when:
+    - O texto passa por redact e pelo ponto de saída do avaliador nos quatro recursos.
+    then:
+    - Nenhum dos valores aparece no texto enviado.
 - id: REQ-ASSESSOR-SHADOW-METRICS
   strength: MUST
   statement: O relatório da sombra deve medir o caminho pela complexidade e manter o nome criticalDemoted, que lista os pedidos em que a pessoa deu um caminho de complexidade L3 e o modelo sugeriu um caminho de complexidade menor; o texto do relatório chama a métrica de complexidade L3 rebaixada.
@@ -93,3 +115,14 @@ requirements:
     then:
     - O resumo do relatório traz criticalDemoted com o id do pedido.
     - O texto do relatório cita a complexidade L3 rebaixada.
+- id: REQ-ASSESSOR-VERDICT-KEEP
+  strength: MUST
+  statement: Dentro de uma sessão, o veredito gravado pelo hook de pedidos nunca deve descer; cada eixo (complexidade e nível) fica com o maior valor, o avaliador indisponível não apaga um veredito gravado, o contexto avisa quando o anterior foi mantido, e só aifw change assess rodado pela sessão substitui o veredito. A mensagem que aprova um plano pendente não é avaliada.
+  scenarios:
+  - id: SCN-ASSESSOR-VERDICT-KEEP
+    given:
+    - Uma sessão com veredito L3 CRITICAL gravado.
+    when:
+    - Chega uma mensagem avaliada como L1 FAST, depois uma com o avaliador indisponível, depois a sessão roda aifw change assess com resultado L2 SAFE.
+    then:
+    - O veredito continua L3 CRITICAL nas duas primeiras, com o aviso de mantido no contexto, e passa a L2 SAFE depois do comando.
