@@ -95,7 +95,20 @@ INSTALL = {
     "scoop": {"install", "update"}, "apt": {"install"}, "apt-get": {"install"}, "brew": {"install", "upgrade"},
     "snap": {"install"}, "dnf": {"install"}, "yum": {"install"}, "pacman": {"-s", "-sy", "-syu"},
 }  # fmt: skip
+QUERIES = {"list", "show", "dir", "freeze", "tree"}  # `uv tool list`, `uv pip show`: nothing installed
 FETCH_AND_RUN = {"npx", "pnpx", "bunx", "uvx"}  # download a package and run it
+APPROVALS = {
+    "intake approve",
+    "adopt approve",
+    "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
+    "impasse decide",
+    "assess verdict",
+}
+# A script approves by calling an approval function or the approval CLI, not by naming the word.
+APPROVAL_CODE = re.compile(
+    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision|record_verdicts)\s*\("
+    + "".join(r"|\b" + a.replace(" ", r"""['",\s]+""") + r"\b" for a in sorted(APPROVALS))
+)
 # Commands that create or rewrite commits; the person reviews every commit (ADR-0025).
 COMMITS = {"commit", "merge", "rebase", "cherry-pick", "revert", "am"}
 GIT_LOCAL = {
@@ -122,7 +135,7 @@ WRAPPER_POSITIONALS = {"timeout": 1}
 PYTHONS = {"python", "python3", "py"}
 READ_ONLY = {
     "cd", "set-location", "pushd", "popd", "ls", "dir", "cat", "type", "head", "tail", "grep", "rg",
-    "find", "pwd", "echo", "printf", "wc", "which", "where", "get-childitem", "get-content",
+    "find", "pwd", "echo", "printf", "wc", "which", "where", "command", "get-childitem", "get-content",
     "select-string", "get-command", "get-location", "less", "more", "stat", "file", "sort", "uniq",
     "diff", "tree", "test", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
     "cut", "tr", "nl", "basename", "dirname", "realpath", "sed", "awk", "gawk",  # see edits_files
@@ -179,7 +192,7 @@ def secret_use(name, args):
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 GIT_READ = {
     "status", "diff", "log", "show", "rev-parse", "ls-files", "ls-tree", "blame", "grep", "describe",
-    "shortlog", "cat-file", "show-ref", "for-each-ref", "reflog", "help", "version",
+    "shortlog", "cat-file", "show-ref", "for-each-ref", "reflog", "help", "version", "check-ignore",
 }  # fmt: skip
 # The first argument that only lists, per subcommand: `git tag -a` and `git stash -a` create, not list.
 GIT_LISTING = {
@@ -448,6 +461,8 @@ def program_at(words):
         name = name_of(words[i])
         if ASSIGNMENT.match(words[i]):
             i += 1
+        elif name == "command" and {"-v", "-V"} & set(words[i + 1 : i + 2]):
+            return i  # `command -v X` only says where X is
         elif name in WRAPPERS or (name == "uv" and words[i + 1 : i + 2] == ["run"]):
             i += 2 if name == "uv" else 1
             values, positionals = WRAPPER_VALUES.get(name, set()), WRAPPER_POSITIONALS.get(name, 0)
@@ -866,10 +881,10 @@ def inline_script(name, code):
         )
     found = found or [request("read-only")]
     # Approvals belong to the person, so they are flagged even inside code that also runs programs.
-    if re.search(r"\baifw\b", code) and (
-        re.search(r"approve|activate|decide|verdict|record_chat", code) or FORGES.search(code)
-    ):
+    if re.search(r"\baifw\b", code) and APPROVAL_CODE.search(code):
         found = [dict(r, approval=True) for r in found]
+    elif re.search(r"\baifw\b", code) and FORGES.search(code):
+        found = [dict(r, approval=True, forges=True) for r in found]
     return found
 
 
@@ -906,7 +921,7 @@ def forges_prompt(name, args, text):
 
 RUNNERS = {
     "xargs", "find", "busybox", "parallel", "env", "nohup", "timeout", "watch", "nice", "sudo", "doas",
-    "time", "start", "stdbuf", "setsid", "exec", "command", "builtin", "strace", "chroot",
+    "time", "start", "stdbuf", "setsid", "exec", "builtin", "strace", "chroot",
 }  # fmt: skip
 
 
@@ -1011,7 +1026,12 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
     elif name in REMOTE_SHELL:
         found.append(request("external-write", service=remote_service(name, args, allowlist, piped)))
-    elif name in INSTALL and lowered[:1] and lowered[0] in INSTALL[name]:
+    elif (
+        name in INSTALL
+        and lowered[:1]
+        and lowered[0] in INSTALL[name]
+        and not (name == "uv" and lowered[1:2] and lowered[1] in QUERIES)
+    ):
         found.append(request("install"))
     elif (gone := delete_targets(name, args)) is not None:
         found.append(request("filesystem-write", destructive=True, deletes=gone[0], within=gone[1]))
@@ -1041,12 +1061,12 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found.append(request("secret-read", mention=secret == "mention"))
     if name == "gh" and lowered[:2] == ["auth", "token"]:  # prints the GitHub token
         found.append(request("secret-read"))
-    if (
-        name == "aifw"
-        and set(lowered) & {"approve", "activate", "decide", "verdict"}
-        or forges_prompt(name, args, text)
-    ):
+    # The approval subcommand as consecutive arguments; its help approves nothing.
+    approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
+    if name == "aifw" and approves and not {"-h", "--help"} & set(lowered):
         found = [dict(r, approval=True) for r in found]
+    elif forges_prompt(name, args, text):
+        found = [dict(r, approval=True, forges=True) for r in found]
     if name == "claude" and "--chrome" in lowered and {"-p", "--print"} & set(lowered):
         found = [dict(r, chrome_print=True) for r in found]  # analyze() looks for the skip env everywhere
     return found
@@ -1118,6 +1138,7 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
         dominant,
         mutation=any(r["mutation"] for r in found),
         approval=any(r.get("approval") for r in found),
+        forges=any(r.get("forges") for r in found),
         requests=found,
     )
 

@@ -37,7 +37,7 @@ from .shell import (
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 RUN_RETENTION_DAYS = 30
-SHELL_TOOLS = {"Bash", "PowerShell"}
+SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}  # Monitor runs a shell command in the background
 NON_WRITING_GIT = {"add", "commit", "push", "fetch"}
 
 # Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
@@ -313,6 +313,11 @@ def widens_plan(path, tool_name, tool_input):
         return True
 
 
+def names(control, text):
+    """The text names the control path from a path boundary: exchange.yaml is not change.yaml."""
+    return bool(re.search(r"(?<![\w.-])" + re.escape(control.lower()), text))
+
+
 def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None, scope=True):
     """The fixed-core or protected file this call would change, if any; scope keeps the approved tasks.yaml in."""
     if tool_name in EDIT_TOOLS:
@@ -324,9 +329,11 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             return f"{target.parent.name}/{target.name}" if settings else None
         # Lowercase: Windows and macOS file systems ignore case, so .GIT/hooks is .git/hooks.
         text = target.relative_to(Path(root).resolve()).as_posix().lower()
+        # A bare name of the core (change.yaml, approval.md) counts only under .aifw/changes/, below.
+        core = (c for c in HARD_CONTROL if "/" in c)
         matches = [
             c
-            for c in (*HARD_CONTROL, *protected)
+            for c in (*core, *protected)
             if text == c.lower() or text.startswith(c.lower()) or text.endswith("/" + c.lower())
         ]
         if "/.git/" in "/" + text:
@@ -351,7 +358,7 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         matches = [
             c
             for c in controls
-            if c.lower() in text
+            if names(c, text)
             or (
                 c.endswith("/")
                 and re.search(r"(?<![\w.])" + re.escape(c.lower().rstrip("/")) + r"(?![\w./-])", text)
@@ -365,7 +372,7 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
         for word in PATTERN_WORD.findall(command):
-            matches += [c for f in pattern_files(root, cwd, word) for c in controls if c.lower() in "/" + f]
+            matches += [c for f in pattern_files(root, cwd, word) for c in controls if names(c, "/" + f)]
     else:
         return None
     return matches[0] if matches else None
@@ -441,8 +448,13 @@ def reviewer_change(root, payload):
 # Reviewers and search run free of the cascade; the rest is ranked by what it executes with (ADR-0053).
 FREE_AGENTS = {"aifw-explorer", "Explore", *REVIEWERS}
 AGENT_RANK = {"aifw-quick": 1, "aifw-executor": 2}
-MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3))
-RANK_NAME = {1: "`aifw-quick`", 2: "`aifw-executor`", 3: "`aifw-executor` com `model: opus`"}
+MODEL_RANK = (("haiku", 1), ("sonnet", 2), ("opus", 3), ("fable", 4))
+TOP_RANK = 4  # a model the table does not know counts as the top: a newer model is never "below" (D4)
+RANK_NAME = {
+    1: "`aifw-quick`",
+    2: "`aifw-executor`",
+    3: "`aifw-executor` com o modelo do topo (`model: opus` ou superior)",
+}
 # The aifw command itself, at the start of a command line, not a grep or a commit message that names it.
 AIFW_COMMAND = (
     r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*(?:\S*[\\/])?"
@@ -481,7 +493,7 @@ def save_verdict(root, payload, result, replace=False):
 def required_rank(path):
     """The executor the verdict's cascade asks for, as `assessment.execute_rule` words it.
 
-    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is model opus (L3 CRITICAL), 2 is aifw-executor.
+    1 is aifw-quick (L1 FAST and L1 SAFE), 3 is the top model, opus or above (L3 CRITICAL), 2 is aifw-executor.
     """
     complexity, _, level = str(path).partition("-")
     if complexity == "L1" and level != "CRITICAL":
@@ -497,7 +509,8 @@ def delegation_gap(root, payload):
     agent, model = tool_input.get("subagent_type"), str(tool_input.get("model") or "").lower()
     if agent in FREE_AGENTS:
         return None
-    chosen = next((rank for name, rank in MODEL_RANK if name in model), None) or AGENT_RANK.get(agent)
+    known = next((rank for name, rank in MODEL_RANK if name in model), None)
+    chosen = (known or TOP_RANK) if model else AGENT_RANK.get(agent)
     if chosen is None:
         return None  # no known level: it inherits the session's model
     from . import assessment
@@ -786,7 +799,15 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         findings.append(("ask", f"changes the AIFW control file {control}"))
     elif scope := outside_plan(root, policy, tool_name, tool_input):
         findings.append(("ask", scope))
-    if request.get("approval"):
+    if request.get("forges"):
+        findings.append(
+            (
+                "deny",
+                "runs the AIFW hook or a new Claude session with a message the agent wrote, which could pass "
+                "for the person's reply; test the hook through pytest",
+            )
+        )
+    elif request.get("approval"):
         findings.append(
             (
                 "deny",

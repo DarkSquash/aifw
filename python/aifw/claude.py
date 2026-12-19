@@ -26,7 +26,7 @@ COMMAND = dict(type="command", command="aifw-hook || true", shell="bash", timeou
 HOOKS = {
     # A project that opted into AIFW must not fail open: a missing hook blocks with instructions.
     "PreToolUse": dict(
-        matcher=TOOLS + "|Read|Grep|Glob|WebFetch|WebSearch|Agent|Task|mcp__.*",
+        matcher=TOOLS + "|Monitor|Read|Grep|Glob|WebFetch|WebSearch|Agent|Task|mcp__.*",
         hooks=[dict(COMMAND, command=f"aifw-hook || {{ echo '{MISSING}' >&2; exit 2; }}", onFailure="block")],
     ),
     # Logging runs in the background so successful calls pay no hook latency.

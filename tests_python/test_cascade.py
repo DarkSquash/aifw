@@ -24,23 +24,31 @@ MATRIX = {
         "revisão só por testes e gates",
     ),
     "L2-FAST": (
-        "nem plano do Opus",
+        "nem plano do agente principal",
         "`aifw-executor` (Sonnet) executa",
         "revisão só por testes e gates",
     ),
     "L2-SAFE": (
-        "nem plano do Opus",
+        "nem plano do agente principal",
         "`aifw-executor` (Sonnet) executa",
         "`aifw-qa` revisa, sem adversário",
     ),
-    "L2-CRITICAL": ("você (Opus) planeja", "`aifw-executor` (Sonnet) executa", "`aifw-adversary` revisa"),
+    "L2-CRITICAL": (
+        "você (o agente principal) planeja",
+        "`aifw-executor` (Sonnet) executa",
+        "`aifw-adversary` revisa",
+    ),
     "L3-FAST": (
-        "você (Opus) planeja",
+        "você (o agente principal) planeja",
         "`aifw-executor` (Sonnet) executa",
         "`aifw-qa` revisa, sem adversário",
     ),
-    "L3-SAFE": ("você (Opus) planeja", "`aifw-executor` (Sonnet) executa", "`aifw-adversary` revisa"),
-    "L3-CRITICAL": ("você (Opus) planeja", "`model: opus`", "`aifw-adversary` revisa"),
+    "L3-SAFE": (
+        "você (o agente principal) planeja",
+        "`aifw-executor` (Sonnet) executa",
+        "`aifw-adversary` revisa",
+    ),
+    "L3-CRITICAL": ("você (o agente principal) planeja", "`model: opus`", "`aifw-adversary` revisa"),
 }
 RETIRED = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
 
@@ -101,8 +109,8 @@ def test_the_adversary_runs_only_from_l2_critical_up():
     assert only_qa == {"L2-SAFE", "L3-FAST"}
 
 
-def test_the_opus_plans_only_in_l2_critical_and_l3():
-    assert {p for p in PATHS if "você (Opus) planeja" in assessment.PATH_RULE[p]} == {
+def test_the_main_agent_plans_only_in_l2_critical_and_l3():
+    assert {p for p in PATHS if "você (o agente principal) planeja" in assessment.PATH_RULE[p]} == {
         "L2-CRITICAL",
         "L3-FAST",
         "L3-SAFE",

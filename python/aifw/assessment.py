@@ -140,17 +140,17 @@ def plan_rule(complexity, level):
         return "sem etapa de planejamento: delegue a tarefa inteira direto"
     if complexity == "L2" and level != "CRITICAL":
         return (
-            "sem etapa de planejamento nem plano do Opus: "
+            "sem etapa de planejamento nem plano do agente principal: "
             "delegue a tarefa inteira direto ao `aifw-executor`, que planeja e executa"
         )
-    return "você (Opus) planeja e divide o trabalho em tarefas"
+    return "você (o agente principal) planeja e divide o trabalho em tarefas"
 
 
 def execute_rule(complexity, level):
     if complexity == "L1" and level != "CRITICAL":
         return "`aifw-quick` (Haiku) executa"
     if complexity == "L3" and level == "CRITICAL":
-        return "`aifw-executor` (Sonnet) executa, chamado com `model: opus`"
+        return "`aifw-executor` (Sonnet) executa, chamado com o modelo do topo (`model: opus` ou superior)"
     return "`aifw-executor` (Sonnet) executa"
 
 
@@ -437,7 +437,7 @@ def path_context(result):
             "(aifw spec request-approval), com spec e ADR."
         )
     parts.append(
-        "O agente principal (Opus) só orquestra e planeja: delegue pelo nome do subagente. "
+        "O agente principal só orquestra e planeja: delegue pelo nome do subagente. "
         "Subir de modelo é permitido, descer nunca."
     )
     return " ".join(parts)

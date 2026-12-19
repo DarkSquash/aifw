@@ -96,7 +96,7 @@ Só vale quando o `aifw.yaml` tem `spec.multica`; sem ele, ignore esta seção.
 
 A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois juntos escolhem a cascata. Importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`, gates, Constituição) o impacto continua sendo L0–L3 e significa risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify`.
 
-Você (Opus) é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L3, delega todo o trabalho e nunca implementa.
+Você, o agente principal, é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L3, delega todo o trabalho e nunca implementa.
 
 | Classe | Planeja | Executa | Revisa |
 | --- | --- | --- | --- |
@@ -108,7 +108,7 @@ Você (Opus) é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L
 | L2 CRITICAL | você | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
 | L3 FAST | você | `aifw-executor` | `aifw-qa`, sem adversário |
 | L3 SAFE | você | `aifw-executor` | `aifw-adversary`, depois `aifw-qa` |
-| L3 CRITICAL | você | `aifw-executor`, chamado com `model: opus` | `aifw-adversary`, depois `aifw-qa` |
+| L3 CRITICAL | você | `aifw-executor`, chamado com o modelo do topo (`model: opus` ou superior) | `aifw-adversary`, depois `aifw-qa` |
 
 | Subagente | Modelo | Esforço | Papel |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Você (Opus) é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L
 | `aifw-tester` | sonnet | high | QA visual: sobe o app, testa as telas e grava prints |
 | `aifw-qa` | sonnet | high | revisão: confere critérios, evidências e documentação |
 
-- Delegue pelo nome (`subagent_type`). Não passe `model`, para valer o modelo da definição, exceto para subir: em L3 CRITICAL passe `model: opus` ao `aifw-executor`. A escolha não pede confirmação. Para buscar no código ou fazer uma tarefa simples que não exige inteligência, use o `aifw-explorer` ou o `aifw-quick`.
+- Delegue pelo nome (`subagent_type`). Não passe `model`, para valer o modelo da definição, exceto para subir: em L3 CRITICAL passe ao `aifw-executor` o modelo do topo (`model: opus` ou superior). A escolha não pede confirmação. Para buscar no código ou fazer uma tarefa simples que não exige inteligência, use o `aifw-explorer` ou o `aifw-quick`.
 - L1: não há etapa de planejamento. Delegue a tarefa inteira ao `aifw-quick` (FAST e SAFE) ou ao `aifw-executor` (CRITICAL), que planejam a própria execução. A revisão é por testes e gates.
 - L2 FAST e L2 SAFE: também sem planejamento. Delegue a tarefa inteira ao `aifw-executor`, que planeja e executa. L2 FAST é revisado só por testes e gates; L2 SAFE, pelo `aifw-qa`.
 - L2 CRITICAL e L3: você planeja (arquivos, passos, verificações, divisão em tarefas pequenas), delega cada tarefa ao executor da tabela e confere a entrega antes de chamar os revisores. Tarefas independentes podem ir em paralelo.

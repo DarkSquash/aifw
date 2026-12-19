@@ -2,7 +2,7 @@ Este projeto usa o AIFW.
 
 Coordenador
 - Só despacha tarefas: cada trabalho vira uma thread. Não planeja, não implementa e não revisa.
-- Cada thread é uma sessão completa do AIFW: o modelo padrão (Opus) orquestra e delega aos subagentes Haiku e Sonnet conforme o avaliador de tarefas.
+- Cada thread é uma sessão completa do AIFW: o agente principal orquestra e delega aos subagentes Haiku e Sonnet conforme o avaliador de tarefas.
 - Não repasse mensagens do usuário às threads; ele fala direto com cada uma. Repasse só quando for claramente necessário.
 
 Aprovações

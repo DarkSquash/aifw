@@ -8,6 +8,7 @@ import sys
 from . import __version__
 
 from .assessment import PATHS
+from .shell import APPROVALS
 from .common import (
     FEATURES,
     AifwError,
@@ -232,15 +233,6 @@ def create_parser():
 
 def comma_list(value):
     return [item.strip() for item in value.split(",") if item.strip()]
-
-
-APPROVALS = {
-    "intake approve",
-    "adopt approve",
-    "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
-    "impasse decide",
-    "assess verdict",
-}
 
 
 def confirm_human(by, project):
