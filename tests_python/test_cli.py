@@ -13,7 +13,8 @@ COMMANDS = json.loads((REPO / "tests_python/fixtures/commands.json").read_text()
 
 
 def cli(root, *args):
-    env = dict(os.environ, PYTHONPATH=str(REPO / "python"), PYTHONIOENCODING="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in {"PYTHONUTF8", "PYTHONIOENCODING"}}
+    env["PYTHONPATH"] = str(REPO / "python")
     return subprocess.run(
         [sys.executable, "-m", "aifw", *args],
         cwd=root,

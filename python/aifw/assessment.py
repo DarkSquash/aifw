@@ -22,6 +22,8 @@ import urllib.error
 import urllib.request
 
 from .common import FEATURES, AifwError, digest, git, now, read_yaml, require
+from .common import append_jsonl as append
+from .common import read_jsonl as read_lines
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
@@ -593,21 +595,10 @@ def review_traces(root, change_id, call=None):
 
 def store(root, feature, record):
     log = Path(root) / LOGS[feature][0]
-    record["id"] = len(read_lines(log)) + 1
+    # The highest id, not the line count: a skipped bad line must not repeat an id.
+    record["id"] = max((e.get("id", 0) for e in read_lines(log)), default=0) + 1
     append(log, record)
     return record
-
-
-def read_lines(file):
-    if not file.is_file():
-        return []
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def append(file, entry):
-    file.parent.mkdir(parents=True, exist_ok=True)
-    with file.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def suggestion(feature, entry):

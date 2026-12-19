@@ -10,13 +10,15 @@ from fnmatch import fnmatch
 from hashlib import sha256
 from itertools import islice
 import json
+import os
 from pathlib import Path
 import re
 import sys
 import time
 
 from . import signing
-from .common import AifwError, git, git_lines, now, parse_yaml, read_yaml
+from .common import AifwError, append_jsonl, git, git_lines, now, parse_yaml, read_yaml
+from .common import read_jsonl as read_log
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
 from .shell import (
@@ -458,7 +460,9 @@ def save_verdict(root, payload, result):
     file = verdict_file(root, payload)
     file.parent.mkdir(parents=True, exist_ok=True)
     keep = {k: result.get(k) for k in ("status", "path", "id", "reason")}
-    file.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
+    temp = file.with_name(f"{file.name}.{os.getpid()}.tmp")  # a reader never sees a half-written file
+    temp.write_text(json.dumps(dict(at=now(), **keep), ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, file)
 
 
 def required_rank(path):
@@ -904,10 +908,7 @@ def record(root, payload):
 
 
 def append(root, payload, entry):
-    log = run_log(root, payload)
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    append_jsonl(run_log(root, payload), entry)
     return entry
 
 
@@ -926,12 +927,6 @@ def tree_state(root):
 def file_hash(root, path):
     file = Path(root) / path
     return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
-
-
-def read_log(file):
-    if not file.is_file():
-        return []
-    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def code_path(file):
@@ -1171,24 +1166,39 @@ HANDLERS = {
 
 
 def handle(payload):
-    root = find_root(payload.get("cwd") or Path.cwd())
-    handler = HANDLERS.get(payload.get("hook_event_name") or "PreToolUse")
-    if root is None or handler is None:
-        return None
-    if handler is pre_tool_use:
-        return handler(root, payload)
+    event, root = payload.get("hook_event_name") or "PreToolUse", None
     try:
-        return handler(root, payload)
-    except Exception:  # noqa: BLE001 - logging and hints must never break the session
+        root = find_root(payload.get("cwd") or Path.cwd())
+        handler = HANDLERS.get(event)
+        return handler(root, payload) if root and handler else None
+    except Exception as error:  # noqa: BLE001 - a crash would read as "aifw-hook not installed"
+        problem = f"{type(error).__name__}: {error}"
+        if event == "PreToolUse":  # the person sees the error and decides (D3)
+            return dict(
+                hookSpecificOutput=dict(
+                    hookEventName="PreToolUse",
+                    permissionDecision="ask",
+                    permissionDecisionReason=f"AIFW: o hook falhou ({problem}); confirme antes de seguir",
+                )
+            )
+        try:  # the trace `aifw runs show` reads; logging never breaks the session
+            append(root, payload, dict(at=now(), tool="HookError", event=event, error=problem[:2000]))
+        except Exception:  # noqa: BLE001
+            pass
         return None
 
 
 def main():
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):  # Claude Code reads UTF-8 whatever the system code page is
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         payload = json.load(sys.stdin)
     except ValueError:
+        return 0
+    if not isinstance(payload, dict):
         return 0
     output = handle(payload)
     if output:
