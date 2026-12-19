@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 
@@ -54,21 +55,45 @@ def run_command(executable, args, cwd=None, timeout=600):
         command_line = " ".join(f'"{token}"' for token in [resolved, *args])
         command = f'"{os.environ.get("COMSPEC", "cmd.exe")}" /d /s /v:off /c "{command_line}"'
     try:
-        completed = subprocess.run(
+        process = subprocess.Popen(
             command,
             cwd=cwd,
             stdin=subprocess.DEVNULL,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
             shell=False,
+            start_new_session=True,  # POSIX: own process group, so the timeout can kill grandchildren
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
-        return dict(ok=completed.returncode == 0, stdout=completed.stdout, stderr=completed.stderr)
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         return dict(ok=False, stdout="", stderr=str(error))
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as error:
+        # Killing only the child leaves grandchildren (cmd shims, `uv run`) holding the pipes open.
+        kill_tree(process)
+        process.communicate()
+        return dict(ok=False, stdout="", stderr=str(error))
+    return dict(ok=process.returncode == 0, stdout=stdout, stderr=stderr)
+
+
+def kill_tree(process):
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            pass  # the group already exited
+    process.kill()
 
 
 def evaluate_quality_gates(data):
@@ -90,6 +115,8 @@ def evaluate_quality_gates(data):
         r"[a-f0-9]{64}", approval.get("approvalDigest", "")
     )
     if data["change"]["humanApproval"] == "required" and not valid_approval:
+        # One approval result: this one replaces the command-less gate from gates.yaml.
+        results = [r for r in results if r["gateId"] != "human-approval"]
         results.append(
             dict(
                 gateId="human-approval",
@@ -325,9 +352,18 @@ def validate_change_workspace(root, change_id, write=False, run=run_command):
             approval = None
     missing = specs.missing_artifacts(root, change_id)
     review = {}
-    if level in specs.LEVEL_ARTIFACTS and "independent-review" not in [m["artifact"] for m in missing]:
+    if level in specs.LEVEL_ARTIFACTS:
         path = (specs.change_dir(root, change_id) / "independent-review.md").relative_to(root).as_posix()
-        review["independent-review"] = review_result(root, path)
+        review["independent-review"] = (
+            dict(
+                gateId="independent-review",
+                status="not-run",
+                summary="independent-review.md is missing; the independent review has not been recorded.",
+                evidence=[path],
+            )
+            if "independent-review" in [m["artifact"] for m in missing]
+            else review_result(root, path)
+        )
     report = validate_workspace(root, level, run, approval, review)
     report["blockers"] = report["blockers"] + [
         dict(

@@ -173,13 +173,12 @@ def test_store_python_alias_is_not_used_for_gates(monkeypatch):
     monkeypatch.setattr(
         gates.shutil, "which", lambda name: r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\python.exe"
     )
-    monkeypatch.setattr(
-        gates.subprocess,
-        "run",
-        lambda command, **_: (
-            seen.setdefault("cmd", command) and subprocess.CompletedProcess(command, 0, "", "")
-        ),
-    )
+
+    def popen(command, **_):
+        seen["cmd"] = command
+        raise OSError("not started in tests")
+
+    monkeypatch.setattr(gates.subprocess, "Popen", popen)
     gates.run_command("python", ["-V"])
     assert seen["cmd"][0] == sys.executable
 

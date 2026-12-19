@@ -175,8 +175,30 @@ def validate_change(root, change_id):
             )
         )
     requirements, scenarios, capabilities = [], [], []
+    # Ids in accepted specs are taken, except those this change modifies or removes.
+    released = {
+        (d["capability"], r["id"])
+        for d in deltas
+        for r in d["operations"]["modified"] + d["operations"]["removed"]
+    }
+    taken_requirements, taken_scenarios = [], []
+    for file in sorted((Path(root) / ".aifw/specs/current").glob("*.yaml")):
+        accepted = current_spec(root, file.stem)
+        for r in accepted["requirements"]:
+            if (accepted["capability"], r["id"]) not in released:
+                taken_requirements.append(r["id"])
+                taken_scenarios.extend(s["id"] for s in r["scenarios"])
     for delta in deltas:
         capabilities.append(delta["capability"])
+        if not any(delta["operations"].values()):
+            findings.append(
+                finding(
+                    "EMPTY_CAPABILITY_DELTA",
+                    [delta["capability"]],
+                    location,
+                    "A capability delta needs at least one added, modified or removed requirement.",
+                )
+            )
         for requirement in (
             delta["operations"]["added"] + delta["operations"]["modified"] + delta["operations"]["removed"]
         ):
@@ -208,12 +230,13 @@ def validate_change(root, change_id):
                             f"Invalid {operation} precondition for {requirement['id']}.",
                         )
                     )
-    for values, code in (
-        (capabilities, "DUPLICATE_CAPABILITY_DELTA"),
-        (requirements, "DUPLICATE_REQUIREMENT_ID"),
-        (scenarios, "DUPLICATE_SCENARIO_ID"),
+    for values, taken, code in (
+        (capabilities, [], "DUPLICATE_CAPABILITY_DELTA"),
+        (requirements, taken_requirements, "DUPLICATE_REQUIREMENT_ID"),
+        (scenarios, taken_scenarios, "DUPLICATE_SCENARIO_ID"),
     ):
-        for value, count in Counter(values).items():
+        # Accepted specs are not revalidated among themselves: only ids this change uses count.
+        for value, count in Counter(values + [t for t in taken if t in values]).items():
             if count > 1:
                 findings.append(finding(code, [value], location, f"Duplicate identifier: {value}"))
     return dict(
@@ -656,12 +679,20 @@ LEVEL_ARTIFACTS["L3"] = {
 def has_content(text, section=None):
     lines = text.splitlines()
     if section:
+
+        def depth(line):
+            return len(line) - len(line.lstrip("#"))
+
+        # Skip the H1: it holds the change title, which may contain the section's word.
         start = next(
-            (i for i, line in enumerate(lines) if line.startswith("#") and section in line.lower()), None
+            (i for i, line in enumerate(lines) if depth(line) >= 2 and section in line.lower()), None
         )
         if start is None:
             return False
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("#")), len(lines))
+        end = next(
+            (i for i in range(start + 1, len(lines)) if 0 < depth(lines[i]) <= depth(lines[start])),
+            len(lines),
+        )
         lines = lines[start + 1 : end]
     return any(line.strip() and not line.startswith("#") for line in lines)
 

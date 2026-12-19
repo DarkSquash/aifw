@@ -3,7 +3,7 @@
 from pathlib import Path
 import re
 
-from .common import git
+from .common import AifwError, git
 from .shell import SECRET_FILE
 
 PATTERNS = {
@@ -18,7 +18,6 @@ PATTERNS = {
     ),
 }
 ALLOW = "aifw:allow-secret"  # put on a line holding a deliberate fake, such as a test fixture
-MAX_BYTES = 1_000_000
 
 
 def matches(path, number, line):
@@ -30,6 +29,8 @@ def matches(path, number, line):
 def scan_history(root):
     """Lines added in any commit of any branch; a secret removed later is still in the history."""
     log = git(root, "log", "--all", "-p", "-U0", "--no-color", "--no-ext-diff", "--format=commit %H")
+    if log.returncode != 0:
+        raise AifwError("NOT_READY", f"Cannot read the git history: {log.stderr.strip() or 'git log failed'}")
     findings, commit, path = [], None, None
     for line in log.stdout.splitlines():
         if line.startswith("commit "):
@@ -47,14 +48,17 @@ def scan(root, history=False):
     from .specs import project_files
 
     findings = scan_history(root) if history else []
-    for path in project_files(root):
+    # project_files leaves .aifw/ out; change folders (evidence included) must still be scanned.
+    changes = Path(root) / ".aifw/changes"
+    pending = sorted(p.relative_to(root).as_posix() for p in changes.rglob("*") if p.is_file())
+    for path in project_files(root) + pending:
         if SECRET_FILE.search(path) and not path.endswith(".example"):
             findings.append(dict(path=path, line=0, rule="secret-file"))
             continue
-        file = Path(root) / path
-        data = file.read_bytes() if file.stat().st_size <= MAX_BYTES else b""
-        if b"\0" in data:
-            continue
-        for number, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-            findings += matches(path, number, line)
+        with (Path(root) / path).open("rb") as stream:
+            if b"\0" in stream.read(8192):
+                continue  # binary
+            stream.seek(0)
+            for number, line in enumerate(stream, 1):
+                findings += matches(path, number, line.decode("utf-8", "replace"))
     return dict(status="pass" if not findings else "blocked", findings=findings)

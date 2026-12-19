@@ -14,7 +14,7 @@ tasks:
   - tests_python/
 - id: TASK-SPECS-GATES
   title: Validação de delta e de ids, seção do artefato, timeout do gate, relatório do validate e YAML de ida e volta
-  status: pending
+  status: done
   dependsOn:
   - TASK-CLI-ROOT
   requirementIds:
@@ -28,7 +28,7 @@ tasks:
   - tests_python/
 - id: TASK-IMPASSE-SECRETS
   title: Impasse resolve com sucesso repetido; secrets scan lê arquivo grande, pastas de mudança e não dá pass sem histórico
-  status: pending
+  status: done
   dependsOn:
   - TASK-SPECS-GATES
   requirementIds:

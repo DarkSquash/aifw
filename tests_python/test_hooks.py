@@ -279,7 +279,7 @@ def test_every_subprocess_gets_its_own_stdin():
         text = file.read_text(encoding="utf-8")
         # `input=` also gives the child its own stdin, a pipe.
         own = text.count("stdin=subprocess.DEVNULL") + text.count("input=text")
-        assert text.count("subprocess.run(") == own, file.name
+        assert text.count("subprocess.run(") + text.count("subprocess.Popen(") == own, file.name
 
 
 def test_repeated_failures_reset_after_a_pass():
