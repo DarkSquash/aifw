@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-19T16:22:30.791Z'
 summary: 'Corrige os bugs provados na auditoria geral fora do caminho do hook: raiz do projeto e códigos de saída da CLI, claude enable/check, validação de specs e gates, impasse, adoção e intake, verificador de contexto, secrets scan e piso de risco do diff'
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-19T16:42:33.117Z'
