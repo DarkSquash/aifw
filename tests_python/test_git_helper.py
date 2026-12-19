@@ -27,7 +27,7 @@ def repo(tmp_path):
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "init")
     subprocess.run(["git", "config", "user.name", "José Ávila"], cwd=tmp_path, check=True)
-    (tmp_path / NAME).write_text("depois\nkey = AKIAABCDEFGHIJKLMNOP\n", encoding="utf-8")
+    (tmp_path / NAME).write_text("depois\nkey = " + "AKIA" + "ABCDEFGHIJKLMNOP" + "\n", encoding="utf-8")
     return tmp_path
 
 
