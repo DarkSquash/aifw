@@ -1,6 +1,9 @@
 """Context links: existence inside the project only, named targets, and line-ending neutral hashes."""
 
+import os
 import subprocess
+
+import pytest
 
 from aifw import gates, workspace
 from aifw.common import API, write_yaml
@@ -34,6 +37,22 @@ def test_link_outside_the_project_is_still_a_finding(tmp_path):
     findings = build_index(tmp_path)["findings"]
     assert [f["code"] for f in findings] == ["RESTRICTED_REFERENCE"]
     assert findings[0]["target"] == "../../outside.md"
+
+
+@pytest.mark.parametrize("link", [r"\\servidor.exemplo\share\x.md", "%5C%5Cservidor.exemplo%5Cshare%5Cx.md"])
+def test_unc_link_is_rejected_before_touching_the_path(tmp_path, monkeypatch, link):  # SCN-CONTEXT-LINKS
+    put(tmp_path, "docs/a.md", f"[x]({link})\n")
+    seen = []
+    for name in ("realpath", "exists", "isfile", "isdir"):
+        real = getattr(os.path, name)
+        monkeypatch.setattr(
+            os.path, name, lambda p, *a, _r=real, **k: seen.append(os.fspath(p)) or _r(p, *a, **k)
+        )
+    real_stat = os.stat
+    monkeypatch.setattr(os, "stat", lambda p, *a, **k: seen.append(os.fspath(p)) or real_stat(p, *a, **k))
+    findings = build_index(tmp_path)["findings"]
+    assert findings == [dict(code="RESTRICTED_REFERENCE", path="docs/a.md", severity="error", target=link)]
+    assert not [p for p in seen if "servidor" in p]
 
 
 def test_restricted_source_names_its_target(tmp_path):

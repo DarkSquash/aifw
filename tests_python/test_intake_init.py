@@ -39,6 +39,13 @@ def test_list_field_keeps_yaml_and_wraps_a_single_text(tmp_path):
     assert read_yaml(tmp_path / ".aifw/charter.yaml")["scope"]["in"] == ["Pedidos online"]
 
 
+@pytest.mark.parametrize("text", ["Fechar a issue #123 em 1 hora", "Objetivo: reduzir o tempo"])
+def test_list_field_wraps_the_raw_text(tmp_path, text):  # SCN-AIFW-INTAKE-TEXT
+    init(tmp_path)
+    run(tmp_path, "intake", "set", "--field", "outcomes", "--value", text)
+    assert read_yaml(tmp_path / ".aifw/charter.yaml")["outcomes"] == [text]
+
+
 @pytest.mark.parametrize("readme", ["docs/adr/README.md", "contracts/README.md", "docs/runbooks/README.md"])
 def test_init_existing_keeps_folder_readmes(tmp_path, readme):  # SCN-AIFW-INIT-EXISTING
     (tmp_path / readme).parent.mkdir(parents=True)

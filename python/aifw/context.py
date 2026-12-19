@@ -49,13 +49,19 @@ EXCLUDED = {
 }
 
 
+def require_relative(name):
+    """Absolute, drive and UNC names are refused before any filesystem call (no SMB on Windows)."""
+    name = name.replace("\\", "/")
+    require(not Path(name).is_absolute() and not re.match(r"^[A-Za-z]:", name), "External path rejected.")
+    return name
+
+
 def safe_path(root, name):
     """Reject secrets, external paths and symlink/junction escapes before any read."""
     root = Path(root).resolve()
     require(isinstance(name, str) and name.strip(), "A local file reference is required.")
-    name = name.replace("\\", "/")
+    name = require_relative(name)
     parts = Path(name).parts
-    require(not Path(name).is_absolute() and not re.match(r"^[A-Za-z]:", name), "External path rejected.")
     require(
         not any(c in name for c in ("\x00", "\n", "\r", "`", "*", "?", "<", ">")), "Invalid local reference."
     )
@@ -76,7 +82,7 @@ def safe_path(root, name):
 def inside(root, name):
     """A link is never read, only tested for existence: it just has to stay in the project."""
     root = Path(root).resolve()
-    target = (root / name).resolve()
+    target = (root / require_relative(name)).resolve()
     require(target.is_relative_to(root), "External path rejected.")
     return target
 

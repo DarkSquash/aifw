@@ -94,7 +94,13 @@ def test_old_aifw_hooks_are_still_ours(project):
 # SCN-HOOK-SETTINGS-SHAPE
 @pytest.mark.parametrize(
     "value",
-    [dict(hooks=None), dict(hooks=dict(Stop=dict(hooks=[]))), dict(hooks=dict(Stop=["aifw-hook"])), []],
+    [
+        dict(hooks=None),
+        dict(hooks=dict(Stop=dict(hooks=[]))),
+        dict(hooks=dict(Stop=["aifw-hook"])),
+        dict(hooks=dict(Stop=[dict(hooks=None)])),
+        [],
+    ],
 )
 def test_unexpected_settings_shape_is_a_policy_conflict(project, value):
     write_settings(project, value)
@@ -106,8 +112,9 @@ def test_unexpected_settings_shape_is_a_policy_conflict(project, value):
     assert settings_file(project).read_text(encoding="utf-8") == before
 
 
-def test_doctor_reports_the_claude_error_without_failing(project):
-    write_settings(project, dict(hooks=None))
+@pytest.mark.parametrize("value", [dict(hooks=None), dict(hooks=dict(Stop=[dict(hooks=None)]))])
+def test_doctor_reports_the_claude_error_without_failing(project, value):
+    write_settings(project, value)
     value, _ = execute(create_parser().parse_args(["doctor"]), project)
     assert "POLICY_CONFLICT" in str(value["claude"]) and "settings.json" in str(value["claude"])
 

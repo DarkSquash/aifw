@@ -110,6 +110,11 @@ def hook_events(settings, file):
     for entries in hooks.values():
         require(isinstance(entries, list), shape, "POLICY_CONFLICT")
         require(all(isinstance(e, dict) for e in entries), shape, "POLICY_CONFLICT")
+        for entry in entries:
+            inner = entry.get("hooks", [])
+            require(
+                isinstance(inner, list) and all(isinstance(h, dict) for h in inner), shape, "POLICY_CONFLICT"
+            )
     return hooks
 
 

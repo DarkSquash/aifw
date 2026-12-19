@@ -78,6 +78,9 @@ def run_command(executable, args, cwd=None, timeout=600):
         kill_tree(process)
         process.communicate()
         return dict(ok=False, stdout="", stderr=str(error))
+    except BaseException:
+        kill_tree(process)  # Ctrl+C or any other error must not leave the gate running
+        raise
     return dict(ok=process.returncode == 0, stdout=stdout, stderr=stderr)
 
 

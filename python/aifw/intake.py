@@ -131,7 +131,8 @@ def parse_charter_value(field, raw):
     if node.get("type") == "string":
         return raw
     value = parse_yaml(raw, "--value")
-    return [value] if node.get("type") == "array" and isinstance(value, str) else value
+    # A text that YAML does not read as a list goes in as written: YAML would cut `#...` or map `a: b`.
+    return [raw] if node.get("type") == "array" and not isinstance(value, list) else value
 
 
 def set_charter_field(root, field, value):
