@@ -422,16 +422,27 @@ def approve_change(root, change_id, approval):
     record = (Path(root) / approval["record"]).resolve().relative_to(Path(root).resolve()).as_posix()
     change["approval"] = dict(approval, record=record)
     write_yaml(change_dir(root, change_id) / "change.yaml", change)
+    # approved in the terminal: the chat request is answered, so the session waiting on it unfreezes
+    (change_dir(root, change_id) / APPROVAL_REQUEST).unlink(missing_ok=True)
     return change
 
 
 APPROVAL_REQUEST = "approval-request.yaml"
-# Replies that approve the plan just presented (ADR-0037); "pode" approves alone or with a go-ahead verb,
-# never as the start of a request such as "pode me explicar".
+# Replies that approve the plan just presented (ADR-0037): the whole reply is made of these phrases (D2).
+# "pode" approves alone or with a go-ahead verb, never as the start of a request such as "pode me explicar".
+APPROVAL_WORD = (
+    r"sim|aprovo|aprovado|aprovada|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead"
+    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar))?"
+)
+ALSO_SAID = (  # courtesy and "no objection" around the approval, never on their own
+    r"perfeito|beleza|[óo]timo|show|valeu|obrigad[oa]|por favor"
+    r"|n[ãa]o\s+(tenho\s+obje[çc](ão|ões|ao|oes)|tem\s+problema|vejo\s+problema)|sem\s+problemas?"
+    r"|not\s+a\s+problem|no\s+problem"
+)
+PHRASE = rf"(?:{APPROVAL_WORD}|{ALSO_SAID})\b"
 APPROVING = re.compile(
-    r"^((perfeito|beleza|[óo]timo|show)[\s,.!]+(?=\S))?"  # a courtesy word before the answer
-    r"((sim|aprovo|aprovado|aprovada|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead)\b"
-    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar)\b|[\s.!]*$))",
+    rf"^{PHRASE}(?:[\s,.!;:]+{PHRASE})*[\s,.!;:]*$"
+    r"|^sim,?\s+aprovar\b",  # a decision card's option arrives as its label, "Sim, aprovar ..." (ADR-0049)
     re.IGNORECASE,
 )
 
@@ -443,21 +454,14 @@ def request_approval(root, change_id, at):
     return dict(status="awaiting-approval", changeId=change_id)
 
 
-# After the approving word, these turn the reply into a condition or a delay: ambiguous cancels.
-# A plain "não" is no hold ("sim, não tenho objeções"); "não faça", "ainda não" are.
-HOLDING = re.compile(
-    r"\b(mas|por[ée]m|espera|calma|antes|depois\s+que|s[óo]\s+depois|ainda\s+n[ãa]o"
-    r"|n[ãa]o\s+(agora|ainda|fa[çc]a|comece|siga|prossiga|implemente|mexa|execute|rode|mude|altere|continue)"
-    r"|but|wait|hold\s+on|don'?t|not\s+yet)\b",
-    re.IGNORECASE,
-)
-
-
 def approving(prompt):
-    """The person's reply approves when it starts with an approving word, asks nothing back and holds
-    nothing back ("ok, mas não faça nada ainda" cancels)."""
-    text = prompt.strip().lstrip("\"'“").strip()
-    return "?" not in text and bool(APPROVING.match(text)) and not HOLDING.search(text)
+    """The person's reply approves only when all of it is approval: courtesy, an approving word and a known
+    go-ahead or "no objection", with punctuation. Anything else ("ok, cancela isso") does not, and asks nothing
+    back; a missed approval costs one more question (D2)."""
+    text = prompt.strip().strip("\"'“”").strip()
+    if "?" in text or not APPROVING.match(text):
+        return False
+    return bool(re.search(rf"\b({APPROVAL_WORD})\b", text, re.IGNORECASE))
 
 
 def person(root):

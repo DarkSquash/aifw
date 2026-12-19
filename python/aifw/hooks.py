@@ -787,7 +787,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
 
 
 REQUEST_APPROVAL = re.compile(
-    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*([a-z][a-z0-9-]*)",
+    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)",
     re.IGNORECASE,
 )
 
@@ -807,7 +807,15 @@ def awaiting_reply(root, payload):
 
     pending = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
     asked = requested_here(root, payload) if pending else None  # nothing to read without a request
-    return next((p.parent.name for p in pending if asked(p.parent.name)), None)
+    return next((p.parent.name for p in pending if asked(p.parent.name) and not approved(p.parent)), None)
+
+
+def approved(folder):
+    """A change already approved (in the terminal) waits for no reply; an unreadable one still waits."""
+    try:
+        return bool((read_yaml(folder / "change.yaml") or {}).get("approval"))
+    except Exception:  # noqa: BLE001 - a broken change.yaml keeps the freeze, never lifts it
+        return False
 
 
 def pre_tool_use(root, payload):
@@ -1127,7 +1135,7 @@ def user_prompt(root, payload):
     from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, path_context
     from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
-    from .specs import approving, record_chat_approval, requested_at
+    from .specs import APPROVAL_REQUEST, approving, record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
     asked = requested_here(root, payload)
@@ -1164,6 +1172,14 @@ def user_prompt(root, payload):
                 context.append(
                     f"AIFW: a resposta não aprovou o plano de {', '.join(reply['dropped'])}; o pedido foi "
                     "cancelado. Ajuste o plano se for o caso e peça de novo com `aifw spec request-approval`."
+                )
+            elif approving(prompt) and any(
+                not approval_owner(root, request.parent.name).exists()
+                for request in (Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}")
+            ):  # the hook never saw the request command, so no session owns it
+                context.append(
+                    "AIFW: há um pedido de aprovação que não é desta sessão; a resposta não aprovou nada. "
+                    "Peça de novo com `aifw spec request-approval <id>`."
                 )
     # Slash commands, short replies and automatic messages (subagent reports, other sessions) are not
     # tasks, and their text must not leave the machine.

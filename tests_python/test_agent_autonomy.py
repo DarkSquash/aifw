@@ -54,13 +54,11 @@ def approval(root):
     "reply",
     [
         "sim",
-        "Aprovo, só adiciona mais uma coisa",
         "pode seguir",
         "OK",
         "sim, não tenho objeções",
         "ok, não tem problema",
         "Pode seguir, não vejo problema",
-        "Aprovado, não esqueça de rodar os testes",
         "yes, not a problem",
         "Pode sim",
         "Perfeito, pode seguir",
@@ -85,6 +83,8 @@ def test_the_persons_reply_approves_the_plan_awaiting_it(change, reply):
         "sim, mas e o item 2?",
         "simples assim",
         "talvez",
+        "Aprovo, só adiciona mais uma coisa",  # an adjustment after the yes (D2)
+        "Aprovado, não esqueça de rodar os testes",
     ],
 )
 def test_any_other_reply_drops_the_request(change, reply):
