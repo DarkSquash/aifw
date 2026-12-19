@@ -898,7 +898,7 @@ def record(root, payload):
         if entry["verification"] and entry["ok"] and not verification_visible(raw):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
-            entry["tree"] = tree_state(root)
+            entry.update(baseline(root))
     elif tool in EDIT_TOOLS:
         path = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
         path = (path if path.is_absolute() else Path(root) / path).resolve()
@@ -912,12 +912,24 @@ def append(root, payload, entry):
     return entry
 
 
+def baseline(root):
+    """What a verification or the session start saw: the changed files and the commit under them."""
+    head = git(root, "rev-parse", "--verify", "-q", "HEAD").stdout.strip()
+    return dict(tree=tree_state(root), **(dict(head=head) if head else {}))
+
+
 def tree_state(root):
-    """Content hash of every changed or untracked file, from git; None without git."""
+    """Content hash of every changed or untracked file of the project, from git; None without git."""
     listed = git_lines(root, "status", "--porcelain=v1", "--untracked-files=all")
     if listed is None:
         return None
-    paths = {item[3:] for item in listed if len(item) > 3 and item[2] == " "}
+    # git lists paths from the repository top; the project may be a subfolder of it.
+    prefix = git(root, "rev-parse", "--show-prefix").stdout.strip()
+    paths = {
+        item[3 + len(prefix) :]
+        for item in listed
+        if len(item) > 3 and item[2] == " " and item[3:].startswith(prefix)
+    }
     state = {}
     for path in sorted(p for p in paths if not p.startswith(".aifw/")):
         state[path] = file_hash(root, path)
@@ -926,7 +938,10 @@ def tree_state(root):
 
 def file_hash(root, path):
     file = Path(root) / path
-    return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
+    try:
+        return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
+    except OSError:  # a file held open by another program (a database in use)
+        return "unreadable"
 
 
 def code_path(file):
@@ -1004,16 +1019,24 @@ def post_tool_use(root, payload):
 
 
 def stop(root, payload):
+    if awaiting_reply(root, payload):
+        return None  # every tool is denied until the person answers the plan: no test can run
     entries = read_log(run_log(root, payload))
-    baseline = next((e["tree"] for e in reversed(entries) if e.get("tree") is not None), None)
-    current = tree_state(root) if baseline is not None else None
+    last = next((e for e in reversed(entries) if e.get("tree") is not None), None)
+    current = tree_state(root) if last is not None else None
     if current is not None:
         # git sees edits made by any route: Edit, scripts, sed -i, generators.
         # Compare content, not membership: a commit cleans files without changing them.
+        tree = last["tree"]
+        committed = (
+            git_lines(root, "diff", "--name-only", "--relative", last["head"], "HEAD")
+            if "head" in last
+            else None
+        )
         pending = sorted(
             p
-            for p in set(baseline) | set(current)
-            if code_path(p) and (p not in baseline or baseline[p] != file_hash(root, p))
+            for p in set(tree) | set(current) | set(committed or ())
+            if code_path(p) and tree.get(p) != file_hash(root, p)
         )
 
     else:
@@ -1047,7 +1070,11 @@ def session_start(root, payload):
     for old in runs.glob("*.jsonl"):
         if time.time() - old.stat().st_mtime > RUN_RETENTION_DAYS * 86400:
             old.unlink()
-    append(root, payload, dict(at=now(), tool="SessionStart", tree=tree_state(root)))
+    entry = dict(at=now(), tool="SessionStart")
+    # resume, clear and compact restart the same session: a new baseline would forgive its unverified edits
+    if not any(e.get("tree") is not None for e in read_log(run_log(root, payload))):
+        entry.update(baseline(root))
+    append(root, payload, entry)
     lines = ["AIFW is enabled in this project; follow the aifw-workflow skill."]
     if not assess_intake(root)["complete"]:
         lines.append("Intake is incomplete: run `aifw intake status`.")
@@ -1056,9 +1083,12 @@ def session_start(root, payload):
 
     lines += pending_notices(root)
     for file in sorted((Path(root) / ".aifw/changes/active").glob("*/change.yaml")):
-        change = read_yaml(file)
-        meta = change.get("metadata", {})
-        lines.append(f"Active change {meta.get('id')} ({meta.get('level')}, {change.get('status')}).")
+        try:
+            change = read_yaml(file)
+            meta = change.get("metadata", {})
+            lines.append(f"Active change {meta.get('id')} ({meta.get('level')}, {change.get('status')}).")
+        except Exception:  # noqa: BLE001 - one broken change.yaml must not hide the rest of the context
+            lines.append(f"Active change {file.parent.name} has an unreadable change.yaml.")
     return dict(hookSpecificOutput=dict(hookEventName="SessionStart", additionalContext="\n".join(lines)))
 
 
