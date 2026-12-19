@@ -1,0 +1,20 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-cli-specs-adoption
+capability: claude-subagents
+title: Subagentes por papel
+operations:
+  added:
+  - id: REQ-SUBAGENTS-CHECK-CONTENT
+    strength: MUST
+    statement: O aifw claude check deve acusar a skill do projeto ou um subagente cuja cópia instalada difere do template atual, mesmo com o carimbo da mesma versão.
+    scenarios:
+    - id: SCN-SUBAGENTS-CHECK-CONTENT
+      given:
+      - Um projeto habilitado e um template de subagente que mudou sem mudar a versão da ferramenta.
+      when:
+      - aifw claude check roda, e roda de novo depois de aifw claude enable.
+      then:
+      - A primeira vez acusa o subagente desatualizado; a segunda não.
+  modified: []
+  removed: []
