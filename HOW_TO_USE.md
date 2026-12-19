@@ -233,14 +233,16 @@ Quase todos os comandos aceitam `--json`. Use essa opção para agentes, scripts
 | Código | Significado |
 | --- | --- |
 | `0` | comando concluído ou verificação aprovada |
-| `2` | comando válido, mas estado ainda incompleto, desatualizado ou bloqueado |
+| `2` | comando válido, mas estado ainda incompleto, desatualizado ou bloqueado, inclusive os erros `BLOCKED`, `APPROVAL_REQUIRED` e `IMPASSE_OPEN` |
 | `1` | erro de entrada, contrato, configuração ou execução |
+
+Todo comando procura o `aifw.yaml` subindo a partir da pasta atual e age na raiz do projeto ([CLI](docs/cli.md#raiz-do-projeto)).
 
 ## Referência completa dos comandos
 
 ### `aifw init`
 
-Inicializa o AIFW na pasta atual. Cria `aifw.yaml`, `.aifw/`, `PROJECT_MAP.md`, diretórios de documentação e contratos. Recusa sobrescrever um projeto já inicializado.
+Inicializa o AIFW na pasta atual. Cria `aifw.yaml`, `.aifw/`, `PROJECT_MAP.md`, diretórios de documentação e contratos. Recusa sobrescrever um projeto já inicializado e criar um projeto dentro de outro.
 
 ```powershell
 aifw init --id app --name "Projeto" --existing `
@@ -268,7 +270,7 @@ aifw adopt analyze --write
 
 ### `aifw adopt apply`, `status` e `approve`
 
-`apply` mescla candidatos factuais no catálogo, escreve `docs/architecture/discovered.md` e recompila o mapa. Eles permanecem `confidence: candidate` até revisão humana.
+`apply` acrescenta ao catálogo os candidatos factuais novos, sem reescrever entidade existente, escreve `docs/architecture/discovered.md` e recompila o mapa. Eles permanecem `confidence: candidate` até revisão humana. `status` fica `stale` quando o repositório mudou depois da análise salva ([detalhes](docs/existing-project-adoption.md)).
 
 ```powershell
 aifw adopt apply
@@ -396,7 +398,7 @@ aifw change classify --diff --base main --behavior-change
 
 ### `aifw secrets scan`
 
-Procura segredos nos arquivos do projeto: chaves privadas, tokens da AWS, do GitHub e do Slack, chaves de API e senhas atribuídas em código, além de arquivos como `.env` versionados. Mostra arquivo, linha e tipo, nunca o valor. Uma linha com o comentário `aifw:allow-secret` é ignorada (use em fixtures de teste). É o gate `secret-scan`, obrigatório a partir de L1. Com `--history`, também lê as linhas adicionadas em todos os commits de todas as branches, porque um segredo apagado depois continua no histórico; cada achado traz o commit.
+Procura segredos nos arquivos do projeto: chaves privadas, tokens da AWS, do GitHub e do Slack, chaves de API e senhas atribuídas em código, além de arquivos como `.env` versionados. Mostra arquivo, linha e tipo, nunca o valor. Uma linha com o comentário `aifw:allow-secret` é ignorada (use em fixtures de teste). É o gate `secret-scan`, obrigatório a partir de L1. Com `--history`, também lê as linhas adicionadas em todos os commits de todas as branches, porque um segredo apagado depois continua no histórico; cada achado traz o commit. Lê também os arquivos de `.aifw/changes/` (evidências incluídas), sem limite de tamanho. `--history` sem git é erro, não um resultado vazio.
 
 ```powershell
 aifw secrets scan

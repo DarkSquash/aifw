@@ -25,14 +25,19 @@ Abra o Claude Code na pasta do projeto e digite:
 
 Os dois rodam `aifw claude enable`, que grava no próprio projeto:
 
-- `.claude/settings.json`: o hook `aifw-hook`, mesclado com o que já existir no arquivo;
+- `.claude/settings.json`: o hook `aifw-hook`, mesclado com o que já existir no arquivo (numa entrada que tem também um hook seu, só o comando do AIFW é trocado; um `hooks` com forma inesperada é recusado com `POLICY_CONFLICT`, sem gravar);
 - `.claude/skills/aifw-workflow/SKILL.md`: o fluxo do AIFW para o Claude seguir neste projeto;
 - `.claude/agents/aifw-*.md`: os subagentes por papel, com modelo e esforço fixos (veja [Modelos](#modelos));
 - graphify, só se o `graphify` estiver no PATH fora da raiz do projeto (um executável achado dentro do projeto é pulado, com aviso): `graphify-out/` no `.gitignore` (salvo se a pasta já existir), o grafo inicial (`graphify update .`, só sem `graphify-out/graph.json`) e os git hooks (`graphify hook install`, só com `.git` e sem `core.hooksPath`). Não toca em `.claude/settings.json` nem em `CLAUDE.md`. O `hook install` também grava o merge driver em `.git/config` e acrescenta a linha do merge driver ao `.gitattributes` versionado.
 
-Se você editou a skill ou um subagente, o `enable` guarda a sua versão em `<arquivo>.bak` antes de substituí-la, só quando a cópia foi editada: uma cópia intacta de outra versão é trocada sem `.bak` (o carimbo traz o sha256 do corpo instalado). Abra uma nova sessão depois de habilitar, para o hook e a skill carregarem. Se o projeto usa git, versione a pasta `.claude/`: quem clonar o projeto recebe a mesma configuração.
+Se você editou a skill ou um subagente, o `enable` guarda a sua versão em `<arquivo>.bak` antes de substituí-la, só quando a cópia foi editada: uma cópia intacta de outra versão é trocada sem `.bak` (o carimbo traz o sha256 do corpo instalado). Abra uma nova sessão depois de habilitar, para o hook e a skill carregarem. Se o projeto usa git, versione `.claude/settings.json`, que leva os hooks a quem clonar o projeto. A skill `aifw-workflow` e os subagentes `aifw-*` são cópias geradas pelo `enable` e podem ficar fora do git, como neste repositório (`.claude/skills/aifw-workflow/` e `.claude/agents/aifw-*.md` no `.gitignore`): versionadas, o rodapé `aifw-sha256` conflita a cada versão nova. Quem clonar roda `aifw claude enable` para gerá-las; `aifw claude check` acusa a cópia que falta ou difere do template atual. `.claude/settings.local.json` é local e não se versiona.
 
-Para desabilitar, remova a entrada `aifw-hook` de `.claude/settings.json`, a pasta `.claude/skills/aifw-workflow/` e os arquivos `.claude/agents/aifw-*.md`.
+Para desabilitar:
+
+- tire de `.claude/settings.json` os hooks do AIFW em todos os eventos (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `UserPromptSubmit` e `SessionStart`): cada comando que começa com `aifw-hook`, mantendo os seus;
+- apague `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` do `env` de `.claude/settings.local.json`, se o `enable` ligou o headroom (veja [Headroom](#headroom-ligado-por-padrão));
+- rode `graphify hook uninstall`, se o `enable` instalou os git hooks do graphify (veja abaixo);
+- apague a pasta `.claude/skills/aifw-workflow/` e os arquivos `.claude/agents/aifw-*.md`.
 
 Para não usar o graphify, rode `aifw claude enable --no-graphify`: vale só para aquela execução, e rodar o `enable` de novo sem a opção liga o graphify. Para desfazer o que já foi instalado, rode `graphify hook uninstall` (remove os hooks, o merge driver e a linha do `.gitattributes`) e apague `graphify-out/` e a linha do `.gitignore`. Com `core.hooksPath` definido, o `enable` não instala os hooks do graphify.
 
@@ -140,9 +145,9 @@ Mudanças L2 e L3 são aprovadas no chat (ADR-0037, ADR-0044). O agente apresent
 
 O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que já pedem confirmação por conta própria.
 
-Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`) só funcionam no terminal da pessoa que aprova:
+Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`, `assess verdict`) só funcionam no terminal da pessoa que aprova:
 
-- o CLI recusa quando roda no shell do agente: sem janela de console no Windows, sem `/dev/tty` nos outros sistemas, ou com `CLAUDECODE=1`;
+- o CLI recusa quando roda no shell do agente: sem janela de console no Windows, sem `/dev/tty` nos outros sistemas, ou com `CLAUDECODE=1`; a recusa sai com código 2 (`APPROVAL_REQUIRED`). No Windows, rode no PowerShell ou no Windows Terminal: a janela do Git Bash não serve;
 - antes de gravar, pede que a pessoa digite o id do projeto.
 
 O agente mostra o comando, e você o roda no seu terminal; no app desktop, serve o painel Terminal.
@@ -187,7 +192,7 @@ O planejador e orquestrador é o agente principal da conversa. A classificação
 - L2 FAST e L2 SAFE: sem etapa de planejamento; o `aifw-executor` planeja e executa a tarefa inteira (ADR-0055). L2 FAST tem só testes e gates; L2 SAFE, o `aifw-qa`.
 - L2 CRITICAL e L3: o agente principal planeja e divide em tarefas; o `aifw-executor` executa, em L3 CRITICAL chamado com o modelo do topo (`model: opus` ou superior).
 - Revisão: o `aifw-qa` revisa L2 SAFE, L2 CRITICAL e L3; o `aifw-adversary` roda antes dele em L2 CRITICAL, L3 SAFE e L3 CRITICAL. L2 SAFE e L3 FAST usam só o `aifw-qa`.
-- Revisores por gatilho (ADR-0069): o contexto do avaliador acrescenta o `aifw-security` no nível CRITICAL ou com diff em código sensível (por caminho, como auth e palavras que começam com auth, login, session, token, password, cookie, form, input, api, route, controller, sql, query, crypto, secret, http, fetch, permission, `python/aifw/hooks.py`, `python/aifw/shell.py` e `.aifw/permissions.yaml`, ou por conteúdo das linhas acrescentadas; docs nunca contam), e o `aifw-tester` com UI no diff (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, CSS, ou pastas `components/`, `pages/`, `views/`, `screens/`, `layouts/`). Ordem: `aifw-security` e `aifw-adversary` em paralelo, `aifw-tester`, `aifw-qa`.
+- Revisores por gatilho (ADR-0069): o contexto do avaliador acrescenta o `aifw-security` no nível CRITICAL ou com diff em código sensível (por caminho, como auth e palavras que começam com auth, menos `author`, `authors` e `authoring`, login, session, token, password, cookie, form, input, api, route, controller, sql, query, crypto, secret, http, fetch, permission, `python/aifw/hooks.py`, `python/aifw/shell.py` e `.aifw/permissions.yaml`, ou por conteúdo das linhas acrescentadas; docs nunca contam), e o `aifw-tester` com UI no diff (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, CSS, ou pastas `components/`, `pages/`, `views/`, `screens/`, `layouts/`). Ordem: `aifw-security` e `aifw-adversary` em paralelo, `aifw-tester`, `aifw-qa`; a lista "Revisores desta mudança" traz só os que a cascata da classe e os gatilhos pedem, então numa classe sem adversário o `aifw-security` roda sozinho na primeira rodada (ADR-0075).
 - Neon (ADR-0069): o `aifw-security` e o `aifw-adversary` são invólucros em Sonnet que levam só o diff, a spec e os critérios ao modelo de `spec.review.externalModel` no `aifw.yaml` (padrão `gemini-4-neon-high`, o id do Neon High listado por `agy models`) por `agy -p ... --mode plan --output-format json`, conferem a prova de cada achado e registram modelo e `conversation_id` na seção. Sem `agy`, sem login ou com `status` diferente de `SUCCESS`, devolvem `Neon indisponível` sem `Resultado:` e o agente principal os chama de novo com `model: opus` e a instrução "revise você mesmo".
 - Merge (ADR-0069): com `spec.multica` no aifw.yaml, depois de abrir o PR, a sessão atribui a issue da Multica ao agente Merger ([instruções](merger.md)), que mergeia por `gh pr merge --squash` e comenta o porquê; o PR de uma mudança L3 CRITICAL fica com a pessoa; sem `spec.multica`, o merge é da pessoa.
 - Subir de modelo é permitido; descer, nunca. `aifw-planner`, `aifw-lead`, `aifw-worker` e `aifw-senior` foram removidos, e `aifw claude enable` apaga as cópias instaladas (uma cópia editada vai para `.bak`).

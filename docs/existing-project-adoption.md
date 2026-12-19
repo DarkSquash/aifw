@@ -20,6 +20,8 @@ aifw adopt analyze --json
 
 `adopt analyze` detecta fatos verificáveis: manifests, package managers, scripts, dependências, entrypoints, source roots, contratos, CI, ADRs, configurações, documentação e targets conhecidos. Sem `--write`, a operação é somente leitura.
 
+A descoberta olha os arquivos que o git considera parte do projeto (`git ls-files -co --exclude-standard`, sem `.aifw/`): o que está no `.gitignore` fica de fora. Sem git, usa o inventário com a lista fixa de pastas ignoradas. Cada pasta com manifest vira um Component; dois candidatos com o mesmo id param a análise com `POLICY_CONFLICT` e os caminhos, para renomear um deles. Um manifest que não se lê como objeto vira item em `unknowns`, sem interromper a análise.
+
 ## 3. Persistir a proposta
 
 ```powershell
@@ -39,13 +41,13 @@ O catálogo e o mapa ainda não mudam nesta etapa.
 aifw adopt apply
 ```
 
-O comando mescla candidatos sem apagar entidades manuais e atualiza:
+O comando só acrescenta ao catálogo e atualiza:
 
 - `.aifw/catalog.yaml`;
 - `docs/architecture/discovered.md`;
 - `PROJECT_MAP.md`.
 
-As entidades entram como `origin: discovered`, `confidence: candidate` e owner ainda não confirmado. Conflito com uma entidade humana existente bloqueia em vez de sobrescrever silenciosamente.
+As entidades novas entram como `origin: discovered`, `confidence: candidate` e owner ainda não confirmado. Uma entidade que já está no catálogo nunca é reescrita, nem a descoberta nem a manual: o candidato com id de entidade manual sai em `skipped`. Para redescobrir uma entidade, apague a entrada do catálogo e rode o `apply` de novo (ADR-0075). A saída lista em `entities` só o que entrou e em `missingSources` as entidades descobertas cuja fonte não existe mais. A aprovação anterior só cai quando entra algo novo.
 
 ## 5. Revisar e aprovar
 
@@ -57,7 +59,7 @@ aifw adopt status
 aifw intake status
 ```
 
-A aprovação muda os candidatos descobertos para `confidence: confirmed`, registra humano, data e digest do conteúdo, recompila o mapa e torna a avaliação brownfield atual no intake. Se uma entidade confirmada for editada depois, `adopt status` detecta drift pelo digest e exige novo `apply` + revisão.
+A aprovação muda os candidatos descobertos para `confidence: confirmed`, registra humano, data e digest do conteúdo, recompila o mapa e torna a avaliação brownfield atual no intake. Se uma entidade confirmada for editada depois, `adopt status` detecta drift pelo digest e exige novo `apply` + revisão. Se o repositório mudou depois da descoberta salva, `adopt status` (e a avaliação `brownfield-mapping` do intake) fica `stale`, com os fatos em `added` e `removed`, e pede `aifw adopt analyze --write`.
 
 ## O que é automático e o que não é
 

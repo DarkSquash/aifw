@@ -33,7 +33,7 @@ Em projeto novo, ele pesquisa opções compatíveis com as decisões humanas e a
 
 ## Entrevista
 
-A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). As perguntas retornadas por `aifw intake status` formam a fronteira inicial: o agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema; a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
+A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). As perguntas retornadas por `aifw intake status` formam a fronteira inicial: o agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
 
 `intake status` só confere se cada campo está preenchido: "a definir" passa. Com `intake` em `spec.assessment.features` (modo sombra, ADR-0027), o resultado ganha `assessment.weakAnswers`. São as respostas de problema, públicos, resultados e escopo que o Decider avaliou como vagas ou parciais, e elas viram as próximas perguntas da entrevista.
 - **Não bloqueia:** o aviso não muda `ready`, `complete` nem a aprovação.

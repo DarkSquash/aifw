@@ -88,7 +88,7 @@ tasks:
   - tests_python/
 - id: TASK-DOCS
   title: ADR-0075, CHANGELOG, docs e skill alinhados; referência da CLI regenerada
-  status: pending
+  status: done
   dependsOn:
   - TASK-ASSESSOR
   requirementIds:

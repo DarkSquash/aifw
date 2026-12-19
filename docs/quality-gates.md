@@ -21,7 +21,7 @@ Auditor não é sinônimo de teste. Ele recebe escopo, policy IDs e evidências,
   command: [npm, test]
 ```
 
-O comando é executado diretamente, sem shell implícito. `workingDirectory` deve permanecer dentro da raiz do projeto. Saída é limitada e armazenada como evidência; secrets continuam proibidos.
+O comando é executado diretamente, sem shell implícito. `workingDirectory` deve permanecer dentro da raiz do projeto. Saída é limitada e armazenada como evidência; secrets continuam proibidos. Cada comando tem 600 s; no timeout, o executor mata a árvore de processos que o gate iniciou (`taskkill /T /F` no Windows, o grupo de processos no POSIX), inclusive os netos de um shim `.cmd` ou de um `uv run`, e o gate falha.
 
 No Windows, shims batch conhecidos da stack, como `flutter` e `dart`, são resolvidos pelo executor e executados pelo `cmd.exe` de forma explícita. Isso não transforma gates arbitrários em strings de shell. Profiles podem fornecer receitas por ambiente; o projeto copia a receita aplicável para `.aifw/gates.yaml` e mantém evidências de outros executores na CI.
 
@@ -32,7 +32,7 @@ No Windows, shims batch conhecidos da stack, como `flutter` e `dart`, são resol
 - L2: integração/contratos, segurança ou acessibilidade conforme os sinais, revisão independente.
 - L3: todas as regressões relevantes, threat model, migração/rollback, auditoria e aprovação humana.
 
-Um gate selecionado sem comando ou built-in retorna `not-run`. Hard/human `not-run` bloqueia. Audit `not-run` é warning visível.
+Um gate selecionado sem comando ou built-in retorna `not-run`. Hard/human `not-run` bloqueia. Audit `not-run` é warning visível. Com aprovação humana exigida e ainda ausente, o relatório traz um só resultado `human-approval`, que substitui o gate sem comando do `gates.yaml`. Em `validate --change` de nível L2 ou L3, `independent-review.md` ausente vira o resultado `not-run` do gate `independent-review`.
 
 O `init` aplica a receita do profile escolhido (hoje só `profiles/python/gates.yaml`) e a ajusta ao projeto: usa o gerenciador do lockfile (pnpm, yarn ou bun no lugar do npm), prefixa `uv run` quando há `uv.lock` e deixa sem comando o gate cujo script (`package.json`) ou ferramenta (`pyproject.toml`, `requirements*.txt`) o projeto não declara, para a validação pedir a configuração em vez de falhar por programa ausente. Sem esses arquivos ainda (projeto novo), a receita fica como está. Sem profile (qualquer stack que não seja Python), configure os comandos em `.aifw/gates.yaml`. Os scaffolds incluem `secret-scan` (hard, L1+) e `session-conformance` (hard, L2+, que roda `aifw runs show` sobre a última sessão). Ele reprova falhas repetidas sem caso de impasse e respostas encerradas ignorando o aviso do Stop; código ainda não verificado e edições em arquivos de controle aparecem como notas.
 

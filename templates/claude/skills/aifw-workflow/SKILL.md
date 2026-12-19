@@ -27,7 +27,7 @@ Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão
 
 O hook pede confirmação nesses casos. Commits (inclusive com arquivo de controle alterado), push para branches de trabalho, PRs, delegação a subagentes, código opaco, edições de arquivos de controle ou fora dos `paths` do plano, leituras externas e escritas na allowlist seguem sem perguntar. Segredos nunca são lidos.
 
-Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência. Inspecione o resultado antes de agir. Um comando que falhou não é evidência de aprovação.
+Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência, inclusive os erros `BLOCKED`, `APPROVAL_REQUIRED` e `IMPASSE_OPEN`. Inspecione o resultado antes de agir. Um comando que falhou não é evidência de aprovação.
 
 ## Regras de trabalho
 
@@ -145,7 +145,7 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 ## Impasse
 
 - Na primeira tentativa de correção que falhar, abra um caso: `aifw impasse open --id <slug> --impact <nível>`.
-- Registre cada tentativa: `aifw impasse attempt --id <slug> --hypothesis ... --intervention ... --evidence <arquivos> --outcome failure|success|inconclusive`. A hipótese e a intervenção precisam ser realmente diferentes das anteriores; repetir abre o impasse na hora.
+- Registre cada tentativa: `aifw impasse attempt --id <slug> --hypothesis ... --intervention ... --evidence <arquivos> --outcome failure|success|inconclusive`. A hipótese e a intervenção precisam ser realmente diferentes das anteriores; repetir abre o impasse na hora, salvo quando a repetição dá `success`, que resolve o caso. Caso `RESOLVED` não aceita tentativa: abra outro.
 - Após 5 falhas distintas em L0/L1, ou 2 em L2/L3, o caso fica `OPEN` e o hook congela as mudanças. Apresente ao usuário o resultado esperado, as tentativas, o que a evidência eliminou e a regra suspeita; então use `aifw impasse review`.
 - `aifw impasse decide` registra a decisão humana e só roda com a confirmação do usuário. Depois da mudança aprovada, use `aifw impasse revalidate`.
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.

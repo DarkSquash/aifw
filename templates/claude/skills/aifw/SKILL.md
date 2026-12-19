@@ -15,7 +15,7 @@ O AIFW é ativado por projeto, só quando o usuário pede. Trabalhe apenas na pa
 
 1. `aifw --version` precisa funcionar. Se falhar, diga ao usuário para seguir a instalação no README do AIFW e pare.
 2. Se a pasta não for um repositório git (`git rev-parse --is-inside-work-tree` falha), rode `git init` e avise o usuário. O AIFW usa o git para saber quais arquivos fazem parte do projeto; não faça commit nem configure remoto sem pedido.
-3. Se a raiz já tiver `aifw.yaml`, não reinicialize: rode `aifw claude enable` (pode repetir sem efeito colateral), mostre `aifw intake status` e pare.
+3. Se a pasta ou uma pasta acima já tiver `aifw.yaml`, não reinicialize (o `aifw init` recusa projeto dentro de projeto): rode `aifw claude enable`, mostre `aifw intake status` e pare. O `enable` não é inofensivo: além de regravar hooks, skill e subagentes, por padrão, com o `graphify` no PATH, gera o grafo (`graphify update`, se ainda não existe) e instala os git hooks do graphify (que valem para todos os worktrees do repositório), e com o proxy do headroom respondendo grava a configuração do headroom em `.claude/settings.local.json` (ADR-0070). Avise o usuário antes.
 4. Numa única pergunta, confirme com o usuário:
    - id do projeto (proponha o nome da pasta em minúsculas, com hífens);
    - nome de exibição;

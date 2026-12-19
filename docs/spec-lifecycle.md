@@ -95,7 +95,10 @@ Não existe promoção silenciosa. Um delta inválido, requisito órfão, cenár
 - criar capability exige `purpose` explícito;
 - uma mudança contém no máximo um delta por capability; duplicidade gera `DUPLICATE_CAPABILITY_DELTA`;
 - o título do delta não pode ser vazio ou conter somente espaços; a spec produzida é validada antes de staging;
-- L2 e L3 exigem pelo menos um delta de capability;
+- L2 e L3 exigem pelo menos um delta de capability, e todo delta precisa de ao menos uma operação; delta com `added`, `modified` e `removed` vazios gera `EMPTY_CAPABILITY_DELTA`;
+- id de requisito ou de cenário já usado em `.aifw/specs/current/` gera `DUPLICATE_REQUIREMENT_ID` ou `DUPLICATE_SCENARIO_ID`, salvo o requisito que o próprio delta modifica ou remove; as specs aceitas não são revalidadas entre si (ADR-0075);
+- a seção exigida de um artefato (`approach`, `rollback`, `acceptance` e afins) é procurada só em títulos `##` ou mais fundos, nunca no título `#` da mudança, e vai até o próximo título de nível igual ou menor; conteúdo em subtítulos `###` conta;
+- `spec status ready` e `spec archive` com bloqueios saem com código 2 (`BLOCKED`);
 - evidência apontada precisa existir dentro do projeto;
 - artefatos `passed` exigem `path` para um arquivo existente; diretórios não contam como evidência;
 - gate ligado por `checkedBy` é uma obrigação da mudança e deve estar `passed`; `planned`, `failed` e `waived` geram `TRACE_GATE_NOT_PASSED`;

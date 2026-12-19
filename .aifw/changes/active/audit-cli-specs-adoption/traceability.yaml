@@ -5,51 +5,51 @@ artifacts:
 - id: TEST-CLI-ROOT
   type: test
   path: tests_python/test_cli_root.py
-  status: planned
+  status: passed
 - id: TEST-SPEC-VALIDATION
   type: test
   path: tests_python/test_spec_validation.py
-  status: planned
+  status: passed
 - id: TEST-GATE-RUN
   type: test
   path: tests_python/test_gate_run.py
-  status: planned
+  status: passed
 - id: TEST-YAML
   type: test
   path: tests_python/test_yaml_roundtrip.py
-  status: planned
+  status: passed
 - id: TEST-IMPASSE
   type: test
   path: tests_python/test_impasse_success.py
-  status: planned
+  status: passed
 - id: TEST-SECRETS
   type: test
   path: tests_python/test_secrets_coverage.py
-  status: planned
+  status: passed
 - id: TEST-ADOPTION
   type: test
   path: tests_python/test_adoption.py
-  status: planned
+  status: passed
 - id: TEST-INTAKE-INIT
   type: test
   path: tests_python/test_intake_init.py
-  status: planned
+  status: passed
 - id: TEST-CONTEXT-LINKS
   type: test
   path: tests_python/test_context_links.py
-  status: planned
+  status: passed
 - id: TEST-CLAUDE-ENABLE
   type: test
   path: tests_python/test_claude_enable.py
-  status: planned
+  status: passed
 - id: TEST-ASSESSOR-SIGNALS
   type: test
   path: tests_python/test_assessor_signals.py
-  status: planned
+  status: passed
 - id: ADR-0075
   type: adr
   path: docs/decisions/ADR-0075-audit-cli-specs-adoption.md
-  status: planned
+  status: passed
 - id: DESIGN-AUDIT-CLI
   type: design
   path: .aifw/changes/active/audit-cli-specs-adoption/design.md
