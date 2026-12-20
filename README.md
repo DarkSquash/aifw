@@ -26,7 +26,7 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - hierarquia de autoridade documentada: Constitution/core, preferências pessoais, capability profiles, stack profiles e regras do projeto;
 - classificação de impacto L0–L3 separada da complexidade da tarefa;
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
-- inventário de documentação, checagem de referências;
+- inventário de documentação e checagem de referências;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
 - ciclo executável de capability specs, deltas, tarefas, evidências e archive atômico;
 - analisador de rastreabilidade requisito → cenário → tarefa → teste/gate;

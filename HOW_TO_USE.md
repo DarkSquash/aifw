@@ -419,6 +419,19 @@ aifw runs show --session latest
 
 Mostra o que falta para o Claude Code operar o AIFW no projeto. `aifw doctor` inclui o mesmo resultado, sem alterar o código de saída.
 
+### `aifw claude disable`
+
+Desfaz o `aifw claude enable` no `.claude/` do projeto: hooks do AIFW, skill e subagentes intactos e as chaves do headroom. Cópias que você editou ficam e são listadas; `aifw.yaml`, `.aifw/`, `.gitignore` e os git hooks do graphify não mudam. Só roda no seu terminal, com o id do projeto digitado por você. Detalhes em [Claude Code](docs/claude-code.md).
+
+### `aifw hook explain`
+
+Mostra o que o hook decide para uma chamada e por quê, sem executá-la nem gravar no log. Não avalia as regras de sessão (orquestração, delegação, pedido pendente).
+
+```powershell
+aifw hook explain --command "git push origin main"
+aifw hook explain --tool Edit --file .aifw/runs/x.jsonl
+```
+
 ### `aifw impasse`
 
 Registra tentativas de correção e congela mudanças quando o limite é atingido. Consulte [Prevenção de impasse](docs/impasse-prevention.md).
@@ -429,7 +442,7 @@ aifw impasse attempt --id login-radius --hypothesis "..." --intervention "..." -
 aifw impasse status --json
 ```
 
-`decide` exige identidade `human:` e um registro existente no projeto. Como todo comando de aprovação, só roda no seu próprio terminal e pede que você digite o id do projeto.
+`decide` exige identidade `human:` e um registro existente no projeto; com `--reject`, grava a rejeição e o caso volta a `OPEN`, congelado. `close --id <id> --reason "..." --by human:<nome>` encerra um caso não resolvido sem revalidação e descongela as edições. Os dois só rodam no seu próprio terminal e pedem que você digite o id do projeto.
 
 ### `aifw doctor`
 

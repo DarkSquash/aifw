@@ -8,4 +8,4 @@ O mesmo isolamento vale para os SDKs dos projetos governados. Um Flutter instala
 
 Use `uv sync --locked --extra dev` em cada ambiente e execute os testes com `uv run --no-sync python -m pytest`. A CI roda Windows e Ubuntu com Python 3.11; a referência da CLI é conferida com Python 3.14 no Ubuntu. Registre resultados de cada ambiente efetivamente executado.
 
-Os comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`, `assess verdict`) exigem uma janela de console. No Windows, rode-os no PowerShell ou no Windows Terminal: a janela do Git Bash não serve, e o CLI recusa com `APPROVAL_REQUIRED` (código 2).
+Os comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`, `assess verdict`) e os comandos da pessoa (`claude disable`, `impasse close`) exigem uma janela de console. No Windows, rode-os no PowerShell ou no Windows Terminal: a janela do Git Bash não serve, e o CLI recusa com `APPROVAL_REQUIRED` (código 2).

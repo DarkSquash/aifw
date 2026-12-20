@@ -101,7 +101,7 @@ entities:
 - id: component:claude-hooks
   kind: Component
   name: Claude Code hook
-  description: aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018).
+  description: aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). A entrada é hooks.py; o resto fica em hook_control.py (arquivo escrito, plano e núcleo fixo), hook_roles.py (revisores, delegação e veredito) e hook_session.py (log, Stop, início de sessão e pedido pendente), em python/aifw/ (ADR-0077).
   owner: framework:adapters
   source: python/aifw/hooks.py
   visibility: public
