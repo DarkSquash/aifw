@@ -222,7 +222,6 @@ FILE_WRITERS = {
 }  # fmt: skip
 SEVERITY = [
     "opaque", "destructive", "deploy", "publish", "git-remote", "external-write", "install", "secret-read",
-    "signing",
     "commit", "git-local", "filesystem-write", "external-read", "read-only",
 ]  # fmt: skip
 
@@ -536,15 +535,6 @@ def git_requests(args):
             configs.append(args[i].split("=", 1)[1].lower())
         i += 2 if args[i] in GIT_VALUE_OPTIONS else 1
     sub, rest = (args[i], args[i + 1 :]) if i < len(args) else ("", [])
-    signs = any(c.startswith(("commit.gpgsign=true", "tag.gpgsign=true")) for c in configs) or (
-        sub in {"commit", "tag", "merge", "rebase", "revert", "cherry-pick", "am"}
-        and any(
-            a.startswith(("-S", "--gpg-sign"))
-            or (sub == "tag" and a in {"-s", "--sign", "-u", "--local-user"})
-            for a in rest
-        )
-    )
-    signing = [request("signing")] if signs else []
     keys, j = [], 0
     while sub == "config" and j < len(rest):
         if not rest[j].startswith("-"):
@@ -555,7 +545,7 @@ def git_requests(args):
     sets = len(keys) >= 2 and keys[0] not in {"get", "list", "unset"} and not reads.intersection(rest)
     edits = sub == "config" and bool({"-e", "--edit"} & set(rest))  # an editor can write any setting
     if edits or any(EXEC_CONFIG.match(c) for c in configs) or (sets and EXEC_CONFIG.match(keys[0])):
-        return [request("opaque")] + signing
+        return [request("opaque")]
     destructive = (
         (sub == "reset" and "--hard" in rest)
         or (
@@ -592,14 +582,14 @@ def git_requests(args):
     if sub == "send-pack":  # a push by its plumbing name
         return [request("git-remote", protected=True)]
     if sub == "clone":
-        return [request("install")] + signing
+        return [request("install")]
     if sub in COMMITS:
-        return [request("commit")] + signing
+        return [request("commit")]
     if destructive:
-        return [request("filesystem-write", destructive=True)] + signing
+        return [request("filesystem-write", destructive=True)]
     if sub == "rm" and "--cached" not in rest:  # --cached only untracks, the file stays
         gone = [a for a in rest if not a.startswith("-")]
-        return [request("filesystem-write", destructive=True, deletes=gone, within=[])] + signing
+        return [request("filesystem-write", destructive=True, deletes=gone, within=[])]
     # A bare `git stash` saves and reverts the working tree; the other bare listings only list.
     changes = GIT_CHANGES.get(sub, set()) & {a.split("=", 1)[0] for a in rest}
     listing = sub in GIT_LISTING and not changes and (rest[0] in GIT_LISTING[sub] if rest else sub != "stash")
@@ -608,7 +598,7 @@ def git_requests(args):
     if reads or listing:
         return [request("read-only")]
     # Unknown subcommands include aliases, which can expand to anything (git p -> git push).
-    return [request("git-local" if sub in GIT_LOCAL else "opaque")] + signing
+    return [request("git-local" if sub in GIT_LOCAL else "opaque")]
 
 
 def http_request(name, args, allowlist):

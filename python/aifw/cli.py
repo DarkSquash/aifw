@@ -140,30 +140,24 @@ def create_parser():
             option(leaf, "--record", required=True)
         if name == "archive":
             dated(leaf)
-    for name in ("build", "check"):
-        option(
-            command("resolve " + name, "resolve authority layers and verify the pinned policy"), "--personal"
-        )
     leaf = command("change classify", "classify change impact")
     for flag in SIGNALS:
         option(leaf, "--" + flag, action="store_true")
     option(leaf, "--complexity", choices=["fast", "work", "brain"])
     option(leaf, "--diff", action="store_true")
     option(leaf, "--base")
-    leaf = command("change assess", "shadow-assess a task with the decision model; it records, never decides")
+    leaf = command("change assess", "assess a task with the decision model and record its execution path")
     option(leaf, "--task", required=True)
     option(leaf, "--diff", action="store_true")
     option(leaf, "--base")
-    leaf = command(
-        "assess report", "report shadow assessments and your verdicts against the activation criteria"
-    )
+    leaf = command("assess report", "report recorded task assessments and your verdicts")
     option(
         leaf,
         "--feature",
         default="tasks",
         choices=FEATURES,
     )
-    leaf = command("assess verdict", "record whether you agree with shadow assessments")
+    leaf = command("assess verdict", "record whether you agree with recorded task assessments")
     option(
         leaf,
         "--feature",
@@ -175,13 +169,7 @@ def create_parser():
     option(
         leaf,
         "--value",
-        choices=[
-            *PATHS,
-            "repeat",
-            "distinct",
-            "right",
-            "wrong",
-        ],
+        choices=PATHS,
     )
     option(leaf, "--path", choices=PATHS)
     option(leaf, "--note")
@@ -223,10 +211,9 @@ def create_parser():
     option(leaf, "--result", required=True, choices=["passed", "failed"])
     for flag in ("--evidence", "--artifacts"):
         option(leaf, flag, required=True)
-    leaf = command("context index", "inventory local documentation; optionally save a factual baseline")
-    option(leaf, "--write", action="store_true")
-    command("context check", "check local references and drift against the saved baseline")
-    command("doctor", "check Python, Git, Windows and WSL")
+    command("context index", "inventory local documentation and its references, without writing")
+    command("context check", "check that local references in the documentation exist and stay in the project")
+    command("doctor", "check Python, Git and the Claude Code setup")
     leaf = command("validate", "run quality gates selected by impact, or for a spec change")
     option(leaf, "--level", choices=LEVELS)
     option(leaf, "--change")
@@ -269,7 +256,7 @@ def confirm_human(by, project):
 
 
 def execute(args, root):
-    from . import brownfield, gates, intake, policy, routing, specs, workspace
+    from . import brownfield, gates, intake, routing, specs, workspace
 
     action = args.action
     at = getattr(args, "at", None) or now()
@@ -278,10 +265,7 @@ def execute(args, root):
     if action.startswith("context "):
         from . import context
 
-        if action == "context index":
-            value = context.build_index(root, write=args.write)
-        else:
-            value = context.check_context(root)
+        value = context.build_index(root)
         return value, 0 if value["status"] == "pass" else 2
     if action == "init":
         value = workspace.initialize_project(
@@ -299,13 +283,6 @@ def execute(args, root):
         return dict(status="initialized", **value), 0
     if action == "intake status":
         value = intake.assess_intake(root)
-        from .assessment import enabled, review_intake
-
-        if enabled(root, "intake"):
-            try:
-                value["assessment"] = review_intake(root, intake.load_charter(root))
-            except Exception as error:  # noqa: BLE001 - shadow only: readiness and approval never depend on it
-                value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["complete"] else 2
     if action == "intake set":
         return intake.set_charter_field(
@@ -375,14 +352,6 @@ def execute(args, root):
         value = function(root, args.id)
         if action == "spec sync":
             value["dryRun"] = True
-        if action == "spec analyze":
-            from .assessment import enabled, review_traces
-
-            if enabled(root, "traceability"):
-                try:
-                    value["assessment"] = review_traces(root, args.id)
-                except Exception as error:  # noqa: BLE001 - shadow only: the analysis stands either way
-                    value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["pass"] else 2
     if action == "spec approve":
         return dict(
@@ -395,16 +364,6 @@ def execute(args, root):
         return specs.request_approval(root, args.id, at), 0
     if action == "spec archive":
         return dict(status="archived", **specs.archive_change(root, args.id, at)), 0
-    if action in {"resolve build", "resolve check"}:
-        value = policy.resolve_workspace(root, action.endswith("build"), args.personal)
-        result = dict(
-            current=value["current"],
-            rules=len(value["resolution"]["rules"]),
-            profileDigest=value["resolution"]["profileLock"]["digest"],
-        )
-        if action.endswith("build"):
-            result["outputs"] = [".aifw/effective-policy.json", ".aifw/framework.lock.yaml"]
-        return result, 0 if value["current"] else 2
     if action == "change assess":
         from .assessment import assess
 
@@ -481,13 +440,6 @@ def execute(args, root):
                 outcome=args.outcome,
                 occurredAt=at,
             )
-            if case["state"] in {"NORMAL", "SUSPECTED"}:
-                from .assessment import compare_attempt
-
-                try:
-                    compare_attempt(root, case, new)
-                except Exception:  # noqa: BLE001 - shadow only: the attempt is recorded either way
-                    pass
             case = impasse.record_attempt(case, new)
         elif action == "impasse review":
             case = impasse.request_human_review(

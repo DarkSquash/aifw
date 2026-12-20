@@ -3,7 +3,7 @@ import json
 import pytest
 
 from aifw import assessment
-from aifw.assessment import enabled, pending_notices, record_verdicts, settings
+from aifw.assessment import enabled, record_verdicts, settings
 from aifw.cli import create_parser
 from aifw.common import AifwError, FEATURES, read_yaml, validate
 from aifw.hooks import handle
@@ -23,7 +23,6 @@ def test_reminders_never_mention_decisions(project):  # noqa: F811
     log = project / ".aifw/assessments/decisions.jsonl"
     log.parent.mkdir(parents=True)
     log.write_text("".join(json.dumps(dict(id=i)) + "\n" for i in range(1, 51)), encoding="utf-8")
-    assert not any("decisions" in notice for notice in pending_notices(project))
     start = handle(dict(cwd=str(project), hook_event_name="SessionStart", session_id="s"))
     assert "decisions" not in start["hookSpecificOutput"]["additionalContext"].replace("docs/decisions", "")
 
@@ -47,4 +46,3 @@ def test_manifest_listing_context_validates_and_the_feature_is_gone(project):  #
         create_parser().parse_args(
             ["assess", "verdict", "--id", "1", "--agree", "--by", "human:me", "--feature", "context"]
         )
-    assert not any("context" in notice for notice in pending_notices(project))

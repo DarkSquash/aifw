@@ -201,7 +201,7 @@ def test_opaque_code_runs_unless_the_project_asks_for_it(tmp_path):
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
 
 
-def test_commits_allowed_by_policy_run_unless_mixed_or_signed(tmp_path):
+def test_commits_allowed_by_policy_run_unless_mixed(tmp_path):
     init(tmp_path)
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, commits="allow"))
@@ -227,7 +227,7 @@ def test_commits_allowed_by_policy_run_unless_mixed_or_signed(tmp_path):
     (tmp_path / "app.py").write_text("x = 1\n")
     assert decision(tmp_path, "Bash", command=command) is None
     assert decision(tmp_path, "Bash", command="git push") == "ask"
-    assert decision(tmp_path, "Bash", command="git commit -S -m x") == "ask"
+    assert decision(tmp_path, "Bash", command="git commit -S -m x") is None  # a plain commit (ADR-0076)
     assert decision(tmp_path, "Bash", command="git add -A && git commit -m x") is None
     assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") == "ask"
 

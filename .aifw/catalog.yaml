@@ -127,7 +127,7 @@ entities:
 - id: component:context-intelligence
   kind: Component
   name: Context intelligence
-  description: Selects documentation, validates references and detects factual snapshot drift.
+  description: Inventories documentation and checks that its local references exist and stay in the project.
   owner: framework:core
   source: python/aifw/context.py
   visibility: public
@@ -137,7 +137,7 @@ entities:
 - id: component:core
   kind: Component
   name: Vendor-neutral core
-  description: Intake, authority, lifecycle, gates, map, permissions, impasse e routing.
+  description: Intake, lifecycle, gates, map, permissions, impasse e routing.
   owner: framework:core
   source: python/aifw/
   visibility: public
@@ -428,16 +428,6 @@ entities:
   description: Documents context commands, metadata, limits and opt-in gates.
   owner: framework:core
   source: docs/context-intelligence.md
-  visibility: public
-  relations:
-  - type: partOf
-    target: system:aifw
-- id: resource:evals
-  kind: Resource
-  name: Evaluation cases
-  description: Casos de roteamento.
-  owner: framework:quality
-  source: evals/
   visibility: public
   relations:
   - type: partOf

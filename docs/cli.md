@@ -14,7 +14,6 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `spec approve` | vincula aprovação humana e registro interno a L3, pelo terminal da pessoa |
 | `intake status` | mostra decisões humanas e avaliações técnicas do agente |
 | `intake approve` | persiste aprovação e atualiza propósito/mapa |
-| `resolve build/check` | compila/verifica effective policy e profile lock |
 | `map build/check` | compila/verifica PROJECT_MAP |
 | `change classify` | explica L0–L3, artefatos e a complexidade sugerida |
 | `validate` | roda gates do nível informado |
@@ -22,11 +21,11 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `intake set` | grava uma decisão no Charter; editar um Charter aprovado o reabre |
 | `template list/copy` | cria documentos a partir dos templates |
 | `secrets scan` | procura segredos nos arquivos do projeto (e no histórico do git com `--history`), sem mostrar os valores |
-| `context index/check` | grava e confere o índice dos documentos (`.aifw/context-index.json`): links, dependências e mudanças desde o índice |
-| `change assess`, `assess report/verdict` | avaliador de tarefas em modo sombra e seus vereditos |
+| `context index/check` | inventaria os documentos e confere se links, dependências e fontes locais existem e ficam no projeto, sem gravar nada |
+| `change assess`, `assess report/verdict` | avaliador de tarefas e seus vereditos |
 | `runs show` | resume as sessões gravadas contra as regras do fluxo |
 | `claude install/enable/check/projects` | comando `/aifw`, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
-| `doctor` | diagnostica Python/Git/Windows/WSL |
+| `doctor` | diagnostica Python, Git e a integração com o Claude Code |
 
 ## Seleção de stack no `init`
 

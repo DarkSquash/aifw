@@ -23,11 +23,10 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 
 - Project Intake adaptativo e Project Charter aprovado por humano;
 - manifesto com versão do framework fixada por projeto;
-- hierarquia executável de Constitution/core, preferências pessoais, capability profiles, stack profiles e regras do projeto;
-- lock determinístico de perfis e effective policy compilada;
+- hierarquia de autoridade documentada: Constitution/core, preferências pessoais, capability profiles, stack profiles e regras do projeto;
 - classificação de impacto L0–L3 separada da complexidade da tarefa;
 - `PROJECT_MAP.md` compilado a partir de catálogo e fontes de verdade;
-- inventário de documentação, checagem de referências e snapshots documentais;
+- inventário de documentação, checagem de referências;
 - blocos de instruções comuns para agentes, preservando o AGENTS universal;
 - ciclo executável de capability specs, deltas, tarefas, evidências e archive atômico;
 - analisador de rastreabilidade requisito → cenário → tarefa → teste/gate;
@@ -38,11 +37,11 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - integração com o Claude Code ativada por projeto (`/aifw new|adopt`), com skill de fluxo e tabela de modelos por complexidade (L1–L3) e nível (FAST/SAFE/CRITICAL) sempre ligada, e subagentes por papel com modelo e esforço fixos: o agente principal orquestra e planeja, o rápido (Haiku, em L1 FAST e SAFE) e o executor (Sonnet, no resto) trabalham, e a revisão tem o QA e, em L2 CRITICAL, L3 SAFE e L3 CRITICAL, antes dele o adversário, com o security e o tester por gatilho (código sensível e UI no diff), mais o explorador (sete papéis; ADR-0048, ADR-0069);
 - hooks que aplicam permissões, impasses e arquivos de controle a cada ação, leem os comandos de shell como um shell (inclusive scripts, `package.json` e `Makefile` que o comando executa), gravam a aprovação do plano a partir da sua resposta no chat e impedem concluir com código não verificado;
 - avaliador de tarefas que classifica cada pedido (risco, importância, complexidade) e entrega ao agente o caminho (complexidade L1, L2 ou L3 e nível FAST, SAFE ou CRITICAL), com piso de risco vindo do diff;
-- avaliações em modo sombra por modelo de decisão para impasse, intake e rastreabilidade, com relatório e vereditos humanos;
+- relatório do avaliador com vereditos humanos;
 - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
 - testes de conformidade comportamental do agente;
 - seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;
-- diagnóstico Windows/WSL;
+- diagnóstico de Python, Git e da integração com o Claude Code;
 - schemas JSON 2020-12, templates de specs/ADRs/C4/OpenAPI/AsyncAPI, segurança, observabilidade e runbooks;
 - CI em Windows e Linux.
 
@@ -52,8 +51,6 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 DISCOVERY (somente leitura) → BASELINE BROWNFIELD, se existente
         ↓
 PROJECT INTAKE → PROJECT CHARTER → aprovação humana
-        ↓
-RESOLUTION → effective-policy + profile lock
         ↓
 RESEARCH → SPEC CHANGE + DELTAS → TECHNICAL PLAN
         ↓
@@ -106,7 +103,6 @@ aifw intake status
 aifw adopt analyze --write
 aifw adopt apply
 aifw map check
-aifw resolve build
 aifw change classify --behavior-change --local-only --reversible
 aifw validate --level L1
 aifw doctor
@@ -124,7 +120,6 @@ schemas/           contratos JSON Schema 2020-12
 policies/          invariantes do framework
 profiles/          capacidades e stacks opcionais
 templates/         ADR, spec, plano, contratos e operações
-evals/             casos de roteamento e do avaliador de tarefas
 docs/              arquitetura, políticas e decisões
 tests_python/      testes unitários e workflows ponta a ponta
 ```
@@ -135,8 +130,6 @@ Em um projeto inicializado:
 aifw.yaml                       versão, ambiente, perfis e allowlist
 .aifw/charter.yaml              decisões humanas e aprovação
 .aifw/catalog.yaml              fonte do PROJECT_MAP
-.aifw/effective-policy.json     regras resolvidas, geradas
-.aifw/framework.lock.yaml       versão e digests fixados
 .aifw/gates.yaml                quality gates progressivos
 .aifw/permissions.yaml          limites de efeitos colaterais
 .aifw/specs/current/             comportamento atualmente aceito

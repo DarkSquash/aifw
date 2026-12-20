@@ -145,29 +145,6 @@ def test_a_passing_error_waits_at_most_ten_seconds(clock, monkeypatch, error):
     assert clock["calls"] == 2 and clock["seconds"] <= 10
 
 
-def test_a_malformed_answer_never_breaks_the_impasse_attempt(tmp_path, monkeypatch):
-    from aifw.common import read_yaml, write_yaml
-    from test_hooks import run
-    from test_workflows import init
-
-    init(tmp_path)
-    manifest = read_yaml(tmp_path / "aifw.yaml")
-    manifest["spec"].update(
-        assessment=dict(mode="shadow", features=["tasks", "impasse"]), externalAllowlist=["openrouter"]
-    )
-    write_yaml(tmp_path / "aifw.yaml", manifest)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
-    monkeypatch.setattr(assessment, "decide", lambda *_: ({}, 0.0))  # KeyError: 'same'
-    run(tmp_path, "impasse", "open", "--id", "login", "--impact", "L2")
-    for n in (1, 2):
-        case, _ = run(
-            tmp_path,
-            *("impasse", "attempt", "--id", "login", "--outcome", "failure", "--at", AT),
-            *("--hypothesis", f"cause {n}", "--intervention", f"fix {n}", "--evidence", "log.txt"),
-        )
-    assert len(case["attempts"]) == 2
-
-
 # SCN-ASSESSOR-REDACT
 
 # Synthetic values, built at run time so the repository holds no secret-looking literal.

@@ -204,7 +204,6 @@ def initialize_project(root, options):
         files[".aifw/gates.yaml"] = adapt_gates(
             root, validate(read_yaml(recipe), "quality-gates.schema.json")
         )
-    files[".aifw/framework.lock.yaml"].update(frameworkVersion=__version__, generatedBy=f"aifw/{__version__}")
     validate(manifest, "project-manifest.schema.json")
     # Folder READMEs only decorate the scaffold: an existing project keeps its own.
     files = {n: v for n, v in files.items() if not (n in FOLDER_READMES and (root / n).exists())}

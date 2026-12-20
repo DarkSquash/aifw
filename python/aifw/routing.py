@@ -2,7 +2,7 @@
 
 import re
 
-from .common import AifwError, git_lines
+from .common import AifwError, git, git_lines
 
 
 def classify_change(signals):
@@ -76,15 +76,34 @@ DEPLOY_PATH = re.compile(
 CONTROL_PATH = re.compile(r"^(aifw\.yaml|\.aifw/(permissions|routing|gates|project-rules)\.yaml)$")
 
 
+def diff_refs(base):
+    """The distinct refs to diff against: a list of bases unites their diffs, None is HEAD."""
+    return list(dict.fromkeys(ref or "HEAD" for ref in (base if isinstance(base, list) else [base])))
+
+
 def changed_files(root, base=None):
-    """Files changed against base (default HEAD), plus untracked ones; all files before the first commit."""
+    """Files changed against base (default HEAD), plus untracked ones; all files before the first commit.
+
+    A list of bases unites their diffs (None is HEAD): the prompt hook passes [None, default_base]."""
     untracked = git_lines(root, "ls-files", "--others", "--exclude-standard")
-    tracked = git_lines(root, "diff", "--name-only", base or "HEAD")
+    diffs = [git_lines(root, "diff", "--name-only", ref) for ref in diff_refs(base)]
+    tracked = None if None in diffs else sum(diffs, [])
     if tracked is None:
         tracked = git_lines(root, "ls-files")
     if untracked is None or tracked is None:
         raise AifwError("NOT_READY", "Deriving signals from the diff requires a git repository.")
     return sorted(set(tracked + untracked))
+
+
+def default_base(root):
+    """Merge-base of HEAD with the default branch (origin/HEAD, main, master); None without one or on it."""
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    for ref in ("origin/HEAD", "main", "master"):
+        done = git(root, "merge-base", "HEAD", ref)
+        if done.returncode == 0:
+            base = done.stdout.strip()
+            return None if base == head else base
+    return None
 
 
 def derive_signals(root, base=None):

@@ -1,4 +1,4 @@
-"""Context links: existence inside the project only, named targets, and line-ending neutral hashes."""
+"""Context links: existence inside the project only and named targets."""
 
 import os
 import subprocess
@@ -7,7 +7,7 @@ import pytest
 
 from aifw import context, gates, workspace
 from aifw.common import API, AifwError, write_yaml
-from aifw.context import build_index, check_context
+from aifw.context import build_index
 
 
 def put(root, name, text, newline="\n"):
@@ -104,14 +104,6 @@ def test_restricted_source_names_its_target(tmp_path):
 def test_horizontal_rule_at_the_top_is_body(tmp_path):
     put(tmp_path, "docs/a.md", "---\n\n# Title\n")
     assert build_index(tmp_path)["findings"] == []
-
-
-def test_crlf_and_lf_share_a_hash(tmp_path):  # SCN-CONTEXT-LINE-ENDINGS
-    put(tmp_path, "docs/a.md", "# A\nline\n", newline="\r\n")
-    build_index(tmp_path, write=True)
-    put(tmp_path, "docs/a.md", "# A\nline\n")
-    value = check_context(tmp_path)
-    assert value["status"] == "pass" and value["findings"] == []
 
 
 def test_gate_summary_names_codes_and_paths(tmp_path):  # SCN-CONTEXT-LINKS

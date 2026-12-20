@@ -3,7 +3,6 @@
 from copy import deepcopy
 from pathlib import Path
 
-from . import signing
 from .brownfield import assess_adoption
 from .common import (
     assets,
@@ -61,7 +60,7 @@ def assess_intake(root):
     agents = []
     if charter["projectType"] == "existing":
         agents.append(assess_adoption(root))
-    approved = charter_approved(charter) and signing.approved(root, Path(root) / ".aifw/charter.yaml")
+    approved = charter_approved(charter)
     result = dict(
         assessment,
         charterApproved=approved,

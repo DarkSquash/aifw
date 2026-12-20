@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=d4e11dd7927d068b3ba54b07166ad70108cae8328ff91d9d77f8d0246c6c8f8f -->
+<!-- aifw:project-map digest=63598fc4163c19115c44aabf09e562993aceb7c2a11c0874f22eb1c224816534 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -57,8 +57,8 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). |
 | component:claude-skill | Component | Claude Code skill | framework:adapters | public | manual | confirmed | not-recorded | templates/claude/skills/aifw/SKILL.md | Comando /aifw (new, adopt) que habilita o AIFW por projeto; a skill aifw-workflow do projeto guia o Claude (ADR-0016). |
 | component:cli | Component | Control-plane CLI | framework:core | public | manual | confirmed | not-recorded | python/aifw/cli.py | Interface determinística usada por agentes, humanos e CI. |
-| component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Selects documentation, validates references and detects factual snapshot drift. |
-| component:core | Component | Vendor-neutral core | framework:core | public | manual | confirmed | not-recorded | python/aifw/ | Intake, authority, lifecycle, gates, map, permissions, impasse e routing. |
+| component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Inventories documentation and checks that its local references exist and stay in the project. |
+| component:core | Component | Vendor-neutral core | framework:core | public | manual | confirmed | not-recorded | python/aifw/ | Intake, lifecycle, gates, map, permissions, impasse e routing. |
 | component:spec-lifecycle | Component | Executable spec lifecycle | framework:core | public | manual | confirmed | not-recorded | python/aifw/specs.py | Valida capability deltas, rastreabilidade e archive atômico contra a verdade comportamental atual. |
 | contract:schemas | Contract | Framework document schemas | framework:core | public | manual | confirmed | not-recorded | schemas/ | JSON Schema 2020-12 para documentos públicos do AIFW. |
 | contract:templates-asyncapi-yaml | Contract | templates/asyncapi.yaml | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | templates/asyncapi.yaml | Discovered machine-readable contract at templates/asyncapi.yaml. |
@@ -82,7 +82,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | decision:spec-archive-integrity | Decision | Integridade de archive e evidência | human:DarkSquash | internal | manual | confirmed | not-recorded | docs/decisions/ADR-0010-spec-archive-integrity.md | ADR-0010: separar commit de limpeza, revalidar aprovação L3 e impedir deltas/evidências inválidos. |
 | profile:python | Resource | Python profile | framework:profiles | public | manual | confirmed | not-recorded | profiles/python/ | Regras portáveis de lint, formato, testes, dependências, segurança e observabilidade para projetos Python. |
 | resource:context-intelligence | Resource | Context guide | framework:core | public | manual | confirmed | not-recorded | docs/context-intelligence.md | Documents context commands, metadata, limits and opt-in gates. |
-| resource:evals | Resource | Evaluation cases | framework:quality | public | manual | confirmed | not-recorded | evals/ | Casos de roteamento. |
 | resource:existing-project-adoption | Resource | Existing-project adoption guide | framework:docs | public | manual | confirmed | not-recorded | docs/existing-project-adoption.md | Fluxo factual de analyze, apply e human approval para projetos brownfield. |
 | resource:github-workflows-ci-yml | Resource | .github/workflows/ci.yml | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | .github/workflows/ci.yml | Discovered continuous-integration configuration at .github/workflows/ci.yml. |
 | resource:how-to-use | Resource | AIFW operational guide | framework:docs | public | manual | confirmed | not-recorded | HOW_TO_USE.md | Instalação, fluxos recomendados, referência completa da CLI e comandos da extensão do Pi. |
@@ -133,7 +132,6 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | profile:python | dependsOn | component:core |
 | profile:python | partOf | resource:profiles |
 | resource:context-intelligence | partOf | system:aifw |
-| resource:evals | partOf | system:aifw |
 | resource:existing-project-adoption | partOf | system:aifw |
 | resource:github-workflows-ci-yml | partOf | system:aifw |
 | resource:how-to-use | partOf | system:aifw |

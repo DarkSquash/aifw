@@ -11,7 +11,6 @@ ASSET_DIRS = (
     "templates",
     "profiles",
     "policies",
-    "evals",
 )
 
 

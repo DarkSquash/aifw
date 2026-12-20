@@ -2,24 +2,23 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 44 comandos finais e suas opções.
+Esta referência contém 42 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
+            {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
+  {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
     init                initialize a project control plane
     intake              Manage intake
     map                 Manage map
     adopt               Manage adopt
     spec                Manage spec
-    resolve             Manage resolve
     change              Manage change
     assess              Manage assess
     secrets             Manage secrets
@@ -28,7 +27,7 @@ positional arguments:
     claude              Manage claude
     impasse             Manage impasse
     context             Manage context
-    doctor              check Python, Git, Windows and WSL
+    doctor              check Python, Git and the Claude Code setup
     validate            run quality gates selected by impact, or for a spec
                         change
 
@@ -336,32 +335,6 @@ options:
   --at AT     at
 ```
 
-## `aifw resolve build`
-
-```text
-usage: aifw resolve build [-h] [--json] [--personal PERSONAL]
-
-resolve authority layers and verify the pinned policy
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --personal PERSONAL  personal
-```
-
-## `aifw resolve check`
-
-```text
-usage: aifw resolve check [-h] [--json] [--personal PERSONAL]
-
-resolve authority layers and verify the pinned policy
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --personal PERSONAL  personal
-```
-
 ## `aifw change classify`
 
 ```text
@@ -413,7 +386,7 @@ options:
 ```text
 usage: aifw change assess [-h] [--json] --task TASK [--diff] [--base BASE]
 
-shadow-assess a task with the decision model; it records, never decides
+assess a task with the decision model and record its execution path
 
 options:
   -h, --help   show this help message and exit
@@ -426,38 +399,33 @@ options:
 ## `aifw assess report`
 
 ```text
-usage: aifw assess report [-h] [--json]
-                          [--feature {tasks,impasse,intake,traceability}]
+usage: aifw assess report [-h] [--json] [--feature {tasks}]
 
-report shadow assessments and your verdicts against the activation criteria
+report recorded task assessments and your verdicts
 
 options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,intake,traceability}
-                        feature
+  -h, --help         show this help message and exit
+  --json             emit stable machine-readable JSON
+  --feature {tasks}  feature
 ```
 
 ## `aifw assess verdict`
 
 ```text
-usage: aifw assess verdict [-h] [--json]
-                           [--feature {tasks,impasse,intake,traceability}]
-                           --id ID [--agree]
-                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}]
+usage: aifw assess verdict [-h] [--json] [--feature {tasks}] --id ID [--agree]
+                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
                            [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
                            [--note NOTE] --by BY
 
-record whether you agree with shadow assessments
+record whether you agree with recorded task assessments
 
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,intake,traceability}
-                        feature
+  --feature {tasks}     feature
   --id ID               id
   --agree               agree
-  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}
+  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         value
   --path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         path
@@ -677,14 +645,13 @@ options:
 ## `aifw context index`
 
 ```text
-usage: aifw context index [-h] [--json] [--write]
+usage: aifw context index [-h] [--json]
 
-inventory local documentation; optionally save a factual baseline
+inventory local documentation and its references, without writing
 
 options:
   -h, --help  show this help message and exit
   --json      emit stable machine-readable JSON
-  --write     write
 ```
 
 ## `aifw context check`
@@ -692,7 +659,7 @@ options:
 ```text
 usage: aifw context check [-h] [--json]
 
-check local references and drift against the saved baseline
+check that local references in the documentation exist and stay in the project
 
 options:
   -h, --help  show this help message and exit
@@ -704,7 +671,7 @@ options:
 ```text
 usage: aifw doctor [-h] [--json]
 
-check Python, Git, Windows and WSL
+check Python, Git and the Claude Code setup
 
 options:
   -h, --help  show this help message and exit

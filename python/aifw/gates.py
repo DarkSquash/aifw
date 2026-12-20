@@ -214,9 +214,9 @@ def validate_workspace(root, level, run=run_command, approval=None, evidence=Non
     }
     configured = {g["id"] for g in gates["gates"] if level in g["levels"]}
     if "context-integrity" in configured:
-        from .context import check_context
+        from .context import build_index
 
-        context = check_context(root)
+        context = build_index(root)
         summary = "Local documentation checked; semantic correctness is not certified."
         if context["status"] != "pass":
             findings = context["findings"]
@@ -231,7 +231,7 @@ def validate_workspace(root, level, run=run_command, approval=None, evidence=Non
             enforcement="hard",
             status="pass" if context["status"] == "pass" else "fail",
             summary=summary,
-            evidence=[".aifw/context-index.json"],
+            evidence=["aifw context check"],
         )
     builtins.update(evidence or {})
     if "independent-review" in configured and "independent-review" not in builtins:
@@ -271,30 +271,10 @@ def run_doctor(platform=None, run=run_command):
         python=check(run(sys.executable, ["--version"], timeout=15)),
         git=check(run("git", ["--version"], timeout=15)),
     )
-    wsl = dict(applicable=platform == "win32", available=False, pythonAvailable=False)
-    guidance = []
-    if wsl["applicable"]:
-        status = run("wsl.exe", ["--status"], timeout=15)
-        if status["ok"]:
-            wsl["available"] = True
-            wsl["pythonAvailable"] = run("wsl.exe", ["--exec", "python3", "--version"], timeout=15)["ok"]
-            if not wsl["pythonAvailable"]:
-                wsl["reason"] = "python-missing"
-            guidance.append(
-                "Keep Windows and WSL virtual environments and caches separate; install dependencies inside each environment."
-            )
-        else:
-            wsl["reason"] = (
-                "access-denied"
-                if re.search(r"E_ACCESSDENIED|access.+denied", status["stderr"], re.I)
-                else "not-installed"
-            )
     return dict(
         healthy=all(c["status"] == "pass" for c in checks.values()),
         primaryEnvironment={"win32": "windows", "linux": "linux", "darwin": "macos"}.get(platform, "other"),
         checks=checks,
-        wsl=wsl,
-        guidance=guidance,
     )
 
 

@@ -123,7 +123,8 @@
       "additionalProperties": false,
       "properties": {
         "requireSignedCommit": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Ignored since ADR-0076; kept so existing policies stay valid."
         }
       }
     },

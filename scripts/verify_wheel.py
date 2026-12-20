@@ -40,20 +40,18 @@ def verify():
         assert run("--version").strip() == "0.5.0"
         run("init", "--id", "installed", "--name", "Installed", "--python", "--json")
         run("map", "check", "--json")
-        run("resolve", "build", "--json")
-        run("resolve", "check", "--json")
         run("intake", "status", "--json", expected=2)
         project = Path(directory)
         (project / "docs").mkdir(exist_ok=True)
-        (project / "docs/login.md").write_text("---\nscope: login\n---\n# Login\n", encoding="utf-8")
-        run("context", "index", "--write", "--json")
+        (project / "docs/login.md").write_text("# Login\n", encoding="utf-8")
+        run("context", "index", "--json")
         run("context", "check", "--json")
         import aifw
         from aifw.common import assets
 
         assert Path(aifw.__file__).is_relative_to(Path(sys.prefix))
         assert (assets() / "templates/project-scaffold.json").is_file()
-        assert (assets() / "schemas/context-index.schema.json").is_file()
+        assert (assets() / "schemas/project-manifest.schema.json").is_file()
         print(
             json.dumps(
                 dict(

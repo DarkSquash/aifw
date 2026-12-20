@@ -51,8 +51,6 @@ def test_init_map_resolution_and_pending_intake(tmp_path):
     assert initialized["manifest"]["spec"]["frameworkVersion"] == "0.5.0"
     assert (tmp_path / "PROJECT_MAP.md").is_file()
     assert result(tmp_path, "map", "check")["current"] is True
-    assert result(tmp_path, "resolve", "build")["current"] is True
-    assert result(tmp_path, "resolve", "check")["current"] is True
     pending = cli(tmp_path, "intake", "status", "--json")
     assert pending.returncode == 2
     assert json.loads(pending.stdout)["complete"] is False

@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: audit-cuts-decisions
+  title: Cortes e decisões (auditoria geral, etapa 3)
+  level: L2
+  createdAt: '2026-12-20T01:07:35.722Z'
+summary: 'Corta recursos sem leitor ou fora do modelo de ameaça (prova por commit assinado, resolvedor de autoridade, recursos do avaliador fora de tasks, snapshot de contexto, peso morto) e aplica três decisões: revisão reprovada bloqueia em projeto novo, piso de risco do diff compara com o branch padrão, tentativa inconclusiva conta no limite do impasse'
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-20T01:31:00.837Z'
+  record: .aifw/changes/active/audit-cuts-decisions/approval.md
+archivedAt: '2026-12-20T04:22:38.017Z'

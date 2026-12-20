@@ -11,7 +11,7 @@ Humano + Project Charter + ADRs + contratos
         Core independente de agente
   ┌──────────────────────────────────────┐
   │ config authority lifecycle decisions│
-  │ specs trace adoption map gates evals │
+  │ specs trace adoption map gates       │
   └──────────────────────────────────────┘
             │ planos tipados
     ┌───────┼──────────┬──────────┐
@@ -25,7 +25,6 @@ Humano + Project Charter + ADRs + contratos
 | --- | --- | --- |
 | Config | versão, projeto, ambientes, profiles, dados, allowlist | `aifw.yaml` |
 | Intake | decisões humanas e unknowns | `.aifw/charter.yaml` |
-| Resolution | autoridade, conflitos, lock e effective policy | `policies/`, `profiles/`, project rules |
 | Lifecycle | L0–L3, artefatos e aprovação | Change Case |
 | Spec Lifecycle | current specs, deltas, tarefas, trace e archive atômico | `.aifw/specs/`, `.aifw/changes/` |
 | Traceability | grafo requisito–tarefa–cenário–teste/evidência | `traceability.yaml` |
@@ -34,7 +33,7 @@ Humano + Project Charter + ADRs + contratos
 | Gates | comandos, auditorias e evidência | `.aifw/gates.yaml` |
 | Impasse | tentativas, estados e escalada | Impasse Case |
 | Permissions | efeitos externos e capability ceiling | `.aifw/permissions.yaml` |
-| Conformance | avaliador de tarefas | `evals/` (avaliador) |
+| Assessor | avaliador de tarefas | `python/aifw/assessment.py`, `.aifw/assessments/` |
 | Adapters | tradução para o host do agente | `templates/claude/` |
 
 ## Fronteiras

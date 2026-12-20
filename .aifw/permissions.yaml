@@ -11,10 +11,6 @@ externalServices:
   writes: allowlist
 # Opaque code (scripts, eval) runs; the commands inside it keep their own rules (ADR-0037).
 opaqueCode: allow
-# Impasse, Charter and adoption count only in a signed, unchanged commit.
-# Change approvals come from the person's reply in the chat instead (ADR-0037).
-approvals:
-  requireSignedCommit: true
 # Packages that npx/uvx may download and run without asking (ADR-0025).
 trustedPackages:
   - ctx7

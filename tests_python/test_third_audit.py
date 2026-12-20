@@ -1,15 +1,10 @@
-import subprocess
-
 import pytest
 
-from aifw import brownfield, impasse
 from aifw.claude import enable_project
 from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
 from aifw.shell import analyze, service_of
-from test_workflows import AT, init
-
-GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+from test_workflows import init
 
 
 def pre(root, tool, **tool_input):
@@ -42,12 +37,10 @@ def policy(root, **values):
         ("printenv", "secret-read"),
         ("env", "secret-read"),
         ("Get-ChildItem env:", "secret-read"),
-        ("git commit -S -m x", "signing"),
-        ("git -c commit.gpgsign=true commit -m x", "signing"),
         ("git commit -m x", "commit"),
     ],
 )
-def test_embedded_code_variables_and_signing(command, kind):
+def test_embedded_code_and_variables(command, kind):
     assert analyze(command)["kind"] == kind
 
 
@@ -74,26 +67,6 @@ def test_grep_and_glob_on_secret_files_are_denied(tmp_path):
     assert pre(tmp_path, "Grep", pattern="KEY", path=".env") == "deny"  # ADR-0037
     assert pre(tmp_path, "Glob", pattern="**/*.pem") == "deny"
     assert pre(tmp_path, "Grep", pattern="TODO", path="src") is None
-
-
-def test_signed_mode_covers_impasse_decisions_and_adoption(tmp_path):
-    (tmp_path / "pyproject.toml").write_text('[project]\nname="x"\nversion="1"\n')
-    init(tmp_path, "python", True)
-    brownfield.write_analysis(tmp_path, AT)
-    brownfield.apply_mapping(tmp_path, AT)
-    brownfield.approve_mapping(tmp_path, "human:me", AT)
-    case = impasse.create_impasse_case("impasse:x", "L2")
-    case = dict(
-        case, state="HALF_OPEN", humanDecision=dict(decidedBy="human:me"), stopDestructiveChanges=True
-    )
-    impasse.save_case(tmp_path, case)
-    assert pre(tmp_path, "Edit", file_path="app.py") is None
-    policy(tmp_path, approvals=dict(requireSignedCommit=True))
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(GIT + ["add", "-A"], cwd=tmp_path, check=True)
-    subprocess.run(GIT + ["commit", "-qm", "unsigned"], cwd=tmp_path, check=True)
-    assert pre(tmp_path, "Edit", file_path="app.py") == "deny"
-    assert brownfield.assess_adoption(tmp_path)["status"] == "invalid"
 
 
 def test_enable_backs_up_an_edited_project_skill(tmp_path):
