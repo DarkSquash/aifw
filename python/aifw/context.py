@@ -1,19 +1,15 @@
 """Local documentation inventory and dependency selection, without executing project code.
 
-Documents are untrusted context, never authority. Outputs contain references and
-redacted metadata, not document bodies. Snapshots detect drift, not correctness.
+Documents are untrusted context, never authority. Outputs contain references, not
+document bodies. References are checked, not correctness.
 """
 
-from hashlib import sha256
-from math import ceil
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
-from .common import API, AifwError, parse_yaml, read_json, require, validate, write_json
+from .common import API, AifwError, parse_yaml, require
 from .discovery import project_files
-
-INDEX = ".aifw/context-index.json"
 
 
 def redact(value):
@@ -88,21 +84,6 @@ def inside(root, name):
     return target
 
 
-def fingerprint(path):
-    require(
-        path.is_file() and path.stat().st_size <= MAX_BYTES, "File missing or exceeds context size limit."
-    )
-    # A CRLF checkout of the same text must not look like drift.
-    return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-
-
-def clean_metadata(text):
-    text = redact(text)
-    text = re.sub(r"\b(?:gh[pousr]_|github_pat_|sbp_)[A-Za-z0-9_-]{8,}", "[REDACTED]", text)
-    text = re.sub(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", "[REDACTED]", text)
-    return text[:1000]
-
-
 def values(meta, key):
     value = meta.get(key, [])
     if isinstance(value, str):
@@ -150,7 +131,7 @@ def references(body):
     return links
 
 
-def build_index(root, write=False):
+def build_index(root):
     root = Path(root).resolve()
     names = [
         n
@@ -170,7 +151,7 @@ def build_index(root, write=False):
 
         try:
             file = safe_path(root, name)
-            file_hash = fingerprint(file)
+            require(file.is_file() and file.stat().st_size <= MAX_BYTES, "File missing or too large.")
             text = file.read_text(encoding="utf-8-sig")
         except (AifwError, OSError, UnicodeError):
             issue("UNREADABLE_DOCUMENT")
@@ -182,15 +163,13 @@ def build_index(root, write=False):
             try:
                 meta = parse_yaml(header[1]) or {}
                 require(isinstance(meta, dict), "Metadata must be a mapping.")
-                require(isinstance(meta.get("scope", ""), str), "Scope must be text.")
-                for key in ("depends-on", "sources", "intents"):
+                for key in ("depends-on", "sources"):
                     values(meta, key)
-                require(isinstance(meta.get("required", False), bool), "Required must be boolean.")
                 body = text[header.end() :]
             except (AifwError, TypeError, ValueError):
                 issue("INVALID_METADATA")
                 continue
-        dependencies, sources, hashes = [], [], {}
+        dependencies, sources = [], []
         refs = [(r, "dependency") for r in values(meta, "depends-on")]
         refs += [(r, "source") for r in values(meta, "sources")]
         refs += [(r, "link") for r in references(body)]
@@ -201,70 +180,24 @@ def build_index(root, write=False):
                     if kind != "link":
                         issue("RESTRICTED_REFERENCE", target=ref)
                     continue
-                # safe_path guards reads: dependencies and sources are hashed, links only tested.
+                # safe_path refuses secrets and escapes for dependencies and sources; links only stay inside.
                 target = inside(root, resolved) if kind == "link" else safe_path(root, resolved)
                 if not target.is_file() and not (kind == "link" and target.is_dir()):
                     issue("BROKEN_REFERENCE", target=resolved)
-                elif kind != "link":
-                    hashes[resolved] = fingerprint(target)
                 if kind == "dependency":
                     dependencies.append(resolved)
                 elif kind == "source":
                     sources.append(resolved)
             except (AifwError, OSError, ValueError):
                 issue("RESTRICTED_REFERENCE", target=ref)
-        heading = re.search(r"(?m)^#\s+(.+)$", body)
-        scope = meta.get("scope", "") or (heading[1] if heading else "")
         documents.append(
-            dict(
-                path=name,
-                scope=clean_metadata(scope),
-                intents=[clean_metadata(v) for v in values(meta, "intents")],
-                required=meta.get("required", False),
-                dependencies=sorted(set(dependencies)),
-                sources=sorted(set(sources)),
-                sourceHashes=hashes,
-                sha256=file_hash,
-                estimatedTokens=ceil(len(text) / 4),
-            )
+            dict(path=name, dependencies=sorted(set(dependencies)), sources=sorted(set(sources)))
         )
-    value = dict(
+    return dict(
         apiVersion=API,
         kind="ContextIndex",
         documents=documents,
         findings=findings,
         semanticValidation="not-performed",
-        tokenEstimateMethod="characters/4-ceiling",
         status="blocked" if findings else "pass",
     )
-    validate(value, "context-index.schema.json")
-    if write:
-        require(not findings, "Resolve context findings before saving a baseline.", "NOT_READY")
-        write_json(safe_path(root, INDEX), value)
-    return value
-
-
-def check_context(root):
-    value = build_index(root)
-    baseline = safe_path(root, INDEX)
-    value["baselinePresent"] = baseline.is_file()
-    if not baseline.is_file():
-        return value
-    previous = validate(read_json(baseline), "context-index.schema.json")
-    old = {d["path"]: d for d in previous["documents"]}
-    current = {d["path"]: d for d in value["documents"]}
-    for path in sorted(set(old) | set(current)):
-        codes = []
-        if path not in old:
-            codes.append("DOCUMENT_ADDED")
-        elif path not in current:
-            codes.append("DOCUMENT_REMOVED")
-        else:
-            if old[path]["sha256"] != current[path]["sha256"]:
-                codes.append("DOCUMENT_CHANGED")
-            if old[path]["sourceHashes"] != current[path]["sourceHashes"]:
-                codes.append("SOURCE_CHANGED")
-        value["findings"].extend(dict(code=code, path=path, severity="warning") for code in codes)
-    if value["findings"] and value["status"] == "pass":
-        value["status"] = "warning"
-    return value

@@ -645,14 +645,13 @@ options:
 ## `aifw context index`
 
 ```text
-usage: aifw context index [-h] [--json] [--write]
+usage: aifw context index [-h] [--json]
 
-inventory local documentation; optionally save a factual baseline
+inventory local documentation and its references, without writing
 
 options:
   -h, --help  show this help message and exit
   --json      emit stable machine-readable JSON
-  --write     write
 ```
 
 ## `aifw context check`
@@ -660,7 +659,7 @@ options:
 ```text
 usage: aifw context check [-h] [--json]
 
-check local references and drift against the saved baseline
+check that local references in the documentation exist and stay in the project
 
 options:
   -h, --help  show this help message and exit

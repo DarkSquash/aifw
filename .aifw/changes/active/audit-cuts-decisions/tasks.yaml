@@ -51,7 +51,7 @@ tasks:
   - aifw.yaml
 - id: TASK-CONTEXT
   title: 'Contexto sem snapshot nem drift: context check como verificador de referências'
-  status: pending
+  status: done
   dependsOn:
   - TASK-ASSESSOR
   requirementIds:

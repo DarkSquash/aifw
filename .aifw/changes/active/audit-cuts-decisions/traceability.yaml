@@ -17,7 +17,7 @@ artifacts:
 - id: TEST-CONTEXT
   type: test
   path: tests_python/test_cuts_context.py
-  status: planned
+  status: passed
 - id: TEST-DECISIONS
   type: test
   path: tests_python/test_cuts_decisions.py
@@ -29,7 +29,7 @@ artifacts:
 - id: TEST-CONTEXT-LINKS
   type: test
   path: tests_python/test_context_links.py
-  status: planned
+  status: passed
 - id: ADR-0076
   type: adr
   path: docs/decisions/ADR-0076-audit-cuts-decisions.md

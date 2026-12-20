@@ -211,9 +211,8 @@ def create_parser():
     option(leaf, "--result", required=True, choices=["passed", "failed"])
     for flag in ("--evidence", "--artifacts"):
         option(leaf, flag, required=True)
-    leaf = command("context index", "inventory local documentation; optionally save a factual baseline")
-    option(leaf, "--write", action="store_true")
-    command("context check", "check local references and drift against the saved baseline")
+    command("context index", "inventory local documentation and its references, without writing")
+    command("context check", "check that local references in the documentation exist and stay in the project")
     command("doctor", "check Python, Git, Windows and WSL")
     leaf = command("validate", "run quality gates selected by impact, or for a spec change")
     option(leaf, "--level", choices=LEVELS)
@@ -266,10 +265,7 @@ def execute(args, root):
     if action.startswith("context "):
         from . import context
 
-        if action == "context index":
-            value = context.build_index(root, write=args.write)
-        else:
-            value = context.check_context(root)
+        value = context.build_index(root)
         return value, 0 if value["status"] == "pass" else 2
     if action == "init":
         value = workspace.initialize_project(

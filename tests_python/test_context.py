@@ -35,7 +35,7 @@ def test_conventional_adrs_and_templates(tmp_path):
     ]
 
 
-def test_context_freshness_and_broken_references(tmp_path):
+def test_broken_references(tmp_path):
     put(
         tmp_path,
         "docs/login.md",
@@ -48,20 +48,15 @@ def test_context_freshness_and_broken_references(tmp_path):
     assert len(value["findings"]) == 2
     put(tmp_path, "docs/guide.md", "# Guide")
     put(tmp_path, "src/missing.ts", "ok")
-    run(tmp_path, "context", "index", "--write")
-    assert run(tmp_path, "context", "check")[1] == 0
-    put(tmp_path, "src/auth.ts", "v2")
     value, code = run(tmp_path, "context", "check")
-    assert code == 2
-    assert "SOURCE_CHANGED" in {f["code"] for f in value["findings"]}
-    assert value["semanticValidation"] == "not-performed"
+    assert code == 0 and value["semanticValidation"] == "not-performed"
 
 
 def test_private_files_traversal_and_malformed_metadata_do_not_leak(tmp_path):
     secret = "private-fixture-value-do-not-output"
     put(tmp_path, ".env", secret)
     put(tmp_path, "docs/private.md", "---\nsources: [../.env, ../../outside.txt]\n---\n[secret](../.env)\n")
-    put(tmp_path, "docs/bad.md", f"---\nscope: [unterminated {secret}\n---\n")
+    put(tmp_path, "docs/bad.md", f"---\nsources: [unterminated {secret}\n---\n")
     value, code = run(tmp_path, "context", "index")
     assert code == 2
     assert secret not in json.dumps(value)
@@ -82,7 +77,7 @@ def test_directory_links_external_metadata_and_invalid_metadata(tmp_path):
     assert run(tmp_path, "context", "check")[1] == 0
     put(tmp_path, "docs/login.md", "---\nsources: [https://example.com/private]\n---\n")
     assert run(tmp_path, "context", "check")[1] == 2
-    put(tmp_path, "docs/login.md", "---\nrequired: yes-not-a-boolean\n---\n")
+    put(tmp_path, "docs/login.md", "---\nsources: {a: 1}\n---\n")
     value, code = run(tmp_path, "context", "check")
     assert code == 2 and value["status"] == "blocked"
 
