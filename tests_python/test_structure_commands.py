@@ -59,6 +59,42 @@ def test_explain_rejects_missing_or_mixed_input(project, tmp_path_factory):
         run(project, "hook", "explain", "--input", str(payload), "--command", "ls")
 
 
+def test_explain_file_alone_is_an_edit(project):
+    core = run(project, "hook", "explain", "--file", ".aifw/runs/x.jsonl")[0]
+    assert (
+        core["decision"] == "deny"
+        and core == run(project, "hook", "explain", "--tool", "Edit", "--file", ".aifw/runs/x.jsonl")[0]
+    )
+    plain = run(project, "hook", "explain", "--file", "a.py")[0]
+    assert plain["decision"] == "allow" and plain["parts"] == ["filesystem-write"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        dict(tool_name="Edit", tool_input="a.py"),
+        dict(tool_name="Edit", tool_input=["a.py"]),
+        dict(tool_input=dict(command="ls")),
+        dict(tool_name=3, tool_input=dict(command="ls")),
+    ],
+)
+def test_explain_rejects_malformed_input(project, tmp_path_factory, payload, capsys, monkeypatch):
+    path = tmp_path_factory.mktemp("in") / "call.json"
+    path.write_text(json.dumps(payload))
+    with pytest.raises(AifwError, match="--input"):
+        run(project, "hook", "explain", "--input", str(path))
+    monkeypatch.chdir(project)
+    assert main(["hook", "explain", "--input", str(path)]) == 1
+    assert "--input" in capsys.readouterr().err
+
+
+def test_impasse_decide_help_covers_rejection():
+    leaf = create_parser().command_parsers[("impasse", "decide")]
+    assert "rejecting" in leaf.description
+    reject = next(a for a in leaf._actions if "--reject" in a.option_strings)
+    assert "OPEN" in reject.help
+
+
 def enabled_with_user_changes(root):
     claude.enable_project(root)
     settings_file = root / ".claude/settings.json"

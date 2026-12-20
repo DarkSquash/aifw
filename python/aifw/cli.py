@@ -73,8 +73,8 @@ def create_parser():
         leaves[tuple(parts)] = leaf
         return leaf
 
-    def option(leaf, flag, *, required=False, default=None, choices=None, action=None):
-        kwargs = {"help": flag.removeprefix("--").replace("-", " ")}
+    def option(leaf, flag, *, required=False, default=None, choices=None, action=None, help=None):
+        kwargs = {"help": help or flag.removeprefix("--").replace("-", " ")}
         if action:
             kwargs["action"] = action
         else:
@@ -204,10 +204,10 @@ def create_parser():
     leaf = command("impasse review", "submit an open impasse with a framework proposal for human review")
     for flag in ("--id", "--rule", "--explanation", "--proposal"):
         option(leaf, flag, required=True)
-    leaf = command("impasse decide", "persist the human decision approving the proposed change")
+    leaf = command("impasse decide", "persist the human decision approving or rejecting the proposed change")
     option(leaf, "--id", required=True)
     option(leaf, "--record", required=True)
-    option(leaf, "--reject", action="store_true")
+    option(leaf, "--reject", action="store_true", help="reject the proposal; the case returns to OPEN")
     approval(leaf)
     leaf = command(
         "impasse close", "close an unresolved impasse by the person's decision, without revalidation"
@@ -280,15 +280,16 @@ def explain(root, args):
             "--input does not combine with the other options.",
         )
         payload = read_json(args.input)
-        require(isinstance(payload, dict), "--input takes a PreToolUse payload: an object with tool_name.")
-        tool, tool_input, cwd = (
-            payload.get("tool_name", ""),
-            payload.get("tool_input") or {},
-            payload.get("cwd"),
+        require(
+            isinstance(payload, dict)
+            and isinstance(payload.get("tool_name"), str)
+            and isinstance(payload.get("tool_input") or {}, dict),
+            "--input takes a PreToolUse payload: an object with tool_name text and a tool_input object.",
         )
+        tool, tool_input, cwd = payload["tool_name"], payload.get("tool_input") or {}, payload.get("cwd")
     else:
         require(args.command or args.file, "Give --command, --file or --input.")
-        tool, cwd = args.tool or "Bash", args.cwd
+        tool, cwd = args.tool or ("Bash" if args.command else "Edit"), args.cwd
         tool_input = dict(command=args.command) if args.command else dict(file_path=args.file)
     result = hooks.evaluate(root, tool, tool_input, cwd)
     allowlist = hooks.project_settings(root)[0]

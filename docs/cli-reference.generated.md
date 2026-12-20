@@ -625,14 +625,14 @@ options:
 usage: aifw impasse decide [-h] [--json] --id ID --record RECORD [--reject]
                            --by BY [--at AT]
 
-persist the human decision approving the proposed change
+persist the human decision approving or rejecting the proposed change
 
 options:
   -h, --help       show this help message and exit
   --json           emit stable machine-readable JSON
   --id ID          id
   --record RECORD  record
-  --reject         reject
+  --reject         reject the proposal; the case returns to OPEN
   --by BY          by
   --at AT          at
 ```
