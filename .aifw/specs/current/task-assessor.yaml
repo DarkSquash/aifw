@@ -35,6 +35,17 @@ requirements:
     - A sessão principal chama Agent com aifw-quick e, depois de rodar aifw change assess, chama de novo.
     then:
     - A primeira chamada é negada citando aifw change assess; a segunda passa.
+- id: REQ-ASSESSOR-DIFF-BASE
+  strength: MUST
+  statement: O piso de risco do diff calculado pelo hook de pedidos deve comparar com o merge-base do branch padrão quando ele existe, e com HEAD quando não existe.
+  scenarios:
+  - id: SCN-ASSESSOR-DIFF-BASE
+    given:
+    - Um branch de trabalho com um commit que altera CONSTITUTION.md e a árvore limpa, e um repositório sem branch padrão conhecido.
+    when:
+    - O hook de pedidos avalia um pedido em cada um.
+    then:
+    - No primeiro o piso continua L3; no segundo o piso sai do diff contra HEAD, sem erro.
 - id: REQ-ASSESSOR-DOC-SIGNALS
   strength: MUST
   statement: Os sinais de autenticação e de deploy derivados do caminho não devem valer para arquivo de documentação; os sinais de constituição e de núcleo do framework continuam valendo.
@@ -59,15 +70,15 @@ requirements:
     - Cada um recebe o contexto do avaliador, e o texto registrado não tem tags nem o session-context.
 - id: REQ-ASSESSOR-FAIL-FAST
   strength: MUST
-  statement: A chamada ao serviço do avaliador não deve repetir erro permanente (4xx diferente de 429), deve repetir no máximo uma vez e esperar no máximo 10 s no total; a falha de um recurso que só registra (impasse, intake, traceability) nunca deve falhar o comando real.
+  statement: A chamada ao serviço do avaliador não deve repetir erro permanente (4xx diferente de 429), deve repetir no máximo uma vez e esperar no máximo 10 s no total.
   scenarios:
   - id: SCN-ASSESSOR-FAIL-FAST
     given:
-    - Um serviço que responde 401, e outro cuja resposta vem fora do formato durante aifw impasse attempt.
+    - Um serviço que responde 401.
     when:
-    - O hook de pedidos avalia uma mensagem e a pessoa registra a tentativa.
+    - O hook de pedidos avalia uma mensagem.
     then:
-    - Há uma única chamada no 401 e o pedido segue com o aviso de indisponível; a tentativa do impasse é gravada.
+    - Cada pergunta é enviada uma única vez, sem repetição, e o pedido segue com o aviso de indisponível.
 - id: REQ-ASSESSOR-HOOK-INSTALL
   strength: MUST
   statement: O hook de pedidos deve rodar sempre em primeiro plano, porque grava a aprovação do plano e entrega o caminho antes de o agente ler a mensagem.
@@ -144,6 +155,18 @@ requirements:
     then:
     - O resumo do relatório traz criticalDemoted com o id do pedido.
     - O texto do relatório cita a complexidade L3 rebaixada.
+- id: REQ-ASSESSOR-TASKS-ONLY
+  strength: MUST
+  statement: 'O avaliador deve ter só o recurso tasks: aifw impasse attempt, aifw intake status e aifw spec analyze não chamam o serviço nem trazem a chave assessment; um aifw.yaml que ainda lista impasse, intake ou traceability em spec.assessment.features continua válido e a entrada é ignorada; spec.assessment.mode aceita on, com shadow como sinônimo; o relatório não traz critério de ativação.'
+  scenarios:
+  - id: SCN-ASSESSOR-TASKS-ONLY
+    given:
+    - Um projeto cujo aifw.yaml tem mode on e features tasks, impasse, intake e traceability, com um serviço de avaliação que registra cada chamada.
+    when:
+    - A pessoa roda aifw impasse attempt, aifw intake status, aifw spec analyze e aifw assess report, e envia um pedido.
+    then:
+    - Só o pedido chama o serviço; os três comandos respondem sem a chave assessment.
+    - O relatório não tem criteria nem criteriaMet e mantém criticalDemoted; aifw assess report --feature intake é recusado.
 - id: REQ-ASSESSOR-VERDICT-KEEP
   strength: MUST
   statement: Dentro de uma sessão, o veredito gravado pelo hook de pedidos nunca deve descer; cada eixo (complexidade e nível) fica com o maior valor, o avaliador indisponível não apaga um veredito gravado, o contexto avisa quando o anterior foi mantido, e só aifw change assess rodado pela sessão substitui o veredito. A mensagem que aprova um plano pendente não é avaliada.

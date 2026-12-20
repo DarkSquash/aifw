@@ -28,26 +28,20 @@ requirements:
     - Unproven mandatory checks block.
 - id: REQ-CONTEXT-INTEGRITY
   strength: MUST
-  statement: Check local references and source drift without disclosing private file contents.
+  statement: Check local references without disclosing private file contents; there is no saved snapshot and no drift finding, and front matter keys other than depends-on and sources are ignored.
   scenarios:
   - id: SCN-CONTEXT-INTEGRITY
     given:
-    - A project contains missing references, restricted paths or a saved snapshot.
+    - A project with a missing reference, a restricted path, a document whose front matter has required set to a text value, and a context-index.json left by an older version.
     when:
-    - Context is indexed or checked.
+    - Context is checked, a document is edited and context is checked again.
     then:
-    - Findings distinguish broken references and drift; secret files are not read as context.
+    - Findings name the broken and the restricted reference only; the odd front matter key and the edit raise no finding; secret files are not read as context.
+    - aifw context index has no --write option and writes no file.
 - id: REQ-CONTEXT-LINKS
   strength: MUST
-  statement: The context check must test a link only for staying inside the project and existing, name the target in every reference finding, ignore links inside inline code, and hash documents with normalized line endings; the context-integrity gate must say which findings failed it.
+  statement: The context check must test a link only for staying inside the project and existing, name the target in every reference finding and ignore links inside inline code; the context-integrity gate must say which findings failed it.
   scenarios:
-  - id: SCN-CONTEXT-LINE-ENDINGS
-    given:
-    - A saved snapshot of a document written with CRLF line endings.
-    when:
-    - The same text is checked with LF line endings.
-    then:
-    - No drift is reported.
   - id: SCN-CONTEXT-LINKS
     given:
     - A document that links to an existing .env.example, a root-relative path and a file under dist, has one broken link and one link written inside inline code.
