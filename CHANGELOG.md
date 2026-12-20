@@ -9,6 +9,18 @@
 
 ### Alterado
 
+- Estrutura do hook e comandos novos (ADR-0077, PRAC-24):
+  - `hooks.py` dividido em quatro módulos por trabalho: `hook_control`, `hook_roles`, `hook_session` e `hooks`, que continua a entrada (`aifw-hook`, `python -m aifw.hooks`). As funções mudaram de lugar com o corpo igual.
+  - `aifw hook explain`: mostra a decisão do hook (`allow`, `ask`, `deny`), os motivos e o tipo de cada parte de uma chamada, por `--command`, `--file` ou `--input <payload>`, sem executar nem gravar no log. Não avalia as regras de sessão (orquestração, delegação, pedido pendente).
+  - `aifw claude disable`: tira os hooks do AIFW de todos os eventos (os da pessoa ficam), apaga a skill e os subagentes intactos, lista as cópias editadas sem apagar e desliga o headroom. Não mexe em `aifw.yaml`, `.aifw/`, `.gitignore`, cópias `.bak` nem nos hooks do graphify (mostra `graphify hook uninstall`). Comando da pessoa: só no terminal dela, negado no shell do agente.
+  - `aifw impasse decide --reject` grava a rejeição e devolve o caso a `OPEN`, congelado; `aifw impasse close --id --reason --by` encerra um caso não resolvido sem revalidação, grava `closure` e descongela (comando da pessoa, como o `claude disable`). `impasse open` com id repetido dá erro do AIFW, sem traceback.
+  - Hook: num worktree, o arquivo `.git` e a pasta `.git` do checkout principal são núcleo fixo; no Windows, `/c/...` e `/tmp/...` são lidos como `C:/...` e o diretório temporário do sistema nas checagens de arquivo; `tasks.yaml` ilegível numa mudança aprovada mantém a orquestração e o escopo, com plano vazio; o início de sessão apaga também `runs/verdicts/*.json` com mais de 30 dias.
+  - A versão fica só em `pyproject.toml` e `python/aifw/__init__.py`, amarrados por teste.
+  - Atenção ao atualizar:
+    - `externalServices.writes: denied` passa a negar também a escrita em serviço fora da allowlist, que antes pedia confirmação.
+    - `dataClassification` com valor fora da lista (`confidencial`, por exemplo) passa a valer `restricted`: o avaliador não envia o pedido e escritas externas são negadas; o motivo cita o valor.
+    - Nomes internos saíram de `aifw.hooks` para os módulos novos (`summarize_runs` está em `aifw.hook_session`); o pacote não promete API de módulo.
+    - O texto do `aifw-security` mudou: rode `aifw claude enable` depois de atualizar.
 - Cortes e decisões (ADR-0076, PRAC-23):
   - Saiu a prova por commit assinado (`signing.py`): Charter, adoção e decisão de impasse valem sem assinatura, e `git commit -S` é um commit comum para o hook.
   - Saiu o resolvedor de autoridade: `policy.py`, `aifw resolve build`, `aifw resolve check`, `.aifw/effective-policy.json`, `.aifw/framework.lock.yaml` e os dois schemas. `policies/core.yaml` e a Constituição ficam.

@@ -31,5 +31,7 @@ jobs:
         run: uv run --isolated --python 3.14 python scripts/generate_cli_reference.py --check
       - run: uv run --no-sync python -m pytest -q
       - run: uv run --no-sync python -m build --no-isolation
-      - run: uv pip install --python .venv --reinstall dist/aifw_cli-0.5.0-py3-none-any.whl
+      # bash expands the wheel's name on both systems; PowerShell would pass the * to uv as is.
+      - shell: bash
+        run: uv pip install --python .venv --reinstall dist/aifw_cli-*-py3-none-any.whl
       - run: uv run --no-sync python scripts/verify_wheel.py

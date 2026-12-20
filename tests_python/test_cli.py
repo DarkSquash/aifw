@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+from aifw import __version__
+
 REPO = Path(__file__).resolve().parents[1]
 COMMANDS = json.loads((REPO / "tests_python/fixtures/commands.json").read_text())
 
@@ -35,7 +37,7 @@ def result(root, *args):
 def test_python_entrypoint_without_node(tmp_path):
     process = cli(tmp_path, "--version")
     assert process.returncode == 0, process.stderr
-    assert process.stdout.strip() == "0.5.0"
+    assert process.stdout.strip() == __version__
 
 
 @pytest.mark.parametrize("command", COMMANDS)
@@ -48,7 +50,7 @@ def test_all_existing_commands_have_help(tmp_path, command):
 def test_init_map_resolution_and_pending_intake(tmp_path):
     initialized = result(tmp_path, "init", "--id", "northstar", "--name", "Northstar", "--python")
     assert initialized["manifest"]["spec"]["profiles"] == ["python"]
-    assert initialized["manifest"]["spec"]["frameworkVersion"] == "0.5.0"
+    assert initialized["manifest"]["spec"]["frameworkVersion"] == __version__
     assert (tmp_path / "PROJECT_MAP.md").is_file()
     assert result(tmp_path, "map", "check")["current"] is True
     pending = cli(tmp_path, "intake", "status", "--json")

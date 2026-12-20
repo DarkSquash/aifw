@@ -16,7 +16,7 @@ import time
 import urllib.error
 import urllib.request
 
-from .common import FEATURES, AifwError, git, now, read_yaml, require
+from .common import FEATURES, AifwError, data_classification, git, now, read_yaml, require
 from .common import append_jsonl as append
 from .common import read_jsonl as read_lines
 
@@ -134,7 +134,15 @@ LIGHT_REVIEW = (
 
 # Conditional reviewers (ADR-0069): aifw-security for sensitive code, aifw-tester for UI in the diff.
 DOC_FILE = re.compile(r"(^|/)docs/|\.(md|txt|rst)$", re.I)
-SENSITIVE_FILES = {"python/aifw/hooks.py", "python/aifw/shell.py", ".aifw/permissions.yaml"}
+SENSITIVE_FILES = {
+    "python/aifw/hooks.py",
+    "python/aifw/hook_control.py",
+    "python/aifw/hook_roles.py",
+    "python/aifw/hook_session.py",
+    "python/aifw/shell.py",
+    "python/aifw/indirect.py",
+    ".aifw/permissions.yaml",
+}
 SENSITIVE_WORDS = {
     "oauth", "login", "logout", "signin", "signup", "session", "sessions", "token", "tokens", "jwt",
     "permission", "permissions",
@@ -250,12 +258,14 @@ ON = {"on", "shadow"}
 def settings(root):
     spec = read_yaml(Path(root) / "aifw.yaml")["spec"]
     config = spec.get("assessment") or {}
+    classification, name = data_classification(spec)
     return dict(
         mode=config.get("mode", "off"),
         model=config.get("model", DEFAULT_MODEL),
         features=config.get("features", ["tasks"]),
         allowlist=spec.get("externalAllowlist", []),
-        classification=spec.get("dataClassification", "internal"),
+        classification=classification,
+        classificationName=name,
     )
 
 
@@ -276,7 +286,7 @@ def blocker(config, feature="tasks"):
     if "openrouter" not in config["allowlist"]:
         return "openrouter is not in spec.externalAllowlist; the text would leave the machine"
     if config["classification"] in {"confidential", "restricted"}:
-        return f"{config['classification']} projects never send text to an external model"
+        return f"{config['classificationName']} projects never send text to an external model"
     if not os.environ.get("OPENROUTER_API_KEY"):
         return "OPENROUTER_API_KEY is not set"
     return None

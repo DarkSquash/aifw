@@ -89,7 +89,7 @@ def apply_human_decision(case, decision):
         "NOT_READY",
     )
     require(
-        decision.get("approved") and decision.get("decisionRecord", "").strip(),
+        isinstance(decision.get("approved"), bool) and decision.get("decisionRecord", "").strip(),
         "Approval requires a persisted decision record.",
         "APPROVAL_REQUIRED",
     )
@@ -98,9 +98,22 @@ def apply_human_decision(case, decision):
         timestamp(decision.get("decidedAt"))
     except AifwError as error:
         raise AifwError("APPROVAL_REQUIRED", "Approval requires a valid timestamp.") from error
+    # A rejection sends the case back to OPEN: edits stay frozen until a new proposal or a close.
     return dict(
-        deepcopy(case), state="HALF_OPEN", humanDecision=deepcopy(decision), stopDestructiveChanges=True
+        deepcopy(case),
+        state="HALF_OPEN" if decision["approved"] else "OPEN",
+        humanDecision=deepcopy(decision),
+        stopDestructiveChanges=True,
     )
+
+
+def close_case(case, closure):
+    """The person ends a case that is not resolved, without revalidation."""
+    require(case["state"] != "RESOLVED", f"The impasse {case['id']} is already resolved.", "NOT_READY")
+    require(closure.get("reason", "").strip(), "Closing an impasse needs a reason.", "NOT_READY")
+    human(closure.get("closedBy"))
+    timestamp(closure.get("closedAt"))
+    return dict(deepcopy(case), state="RESOLVED", closure=deepcopy(closure), stopDestructiveChanges=False)
 
 
 def record_revalidation(case, result):
@@ -147,7 +160,12 @@ def load_case(root, case_id):
 
 def save_case(root, case, exclusive=False):
     validate(case, "impasse.schema.json")
-    write_yaml(case_file(root, case["id"]), case, exclusive=exclusive)
+    try:
+        write_yaml(case_file(root, case["id"]), case, exclusive=exclusive)
+    except FileExistsError as error:
+        raise AifwError(
+            "NOT_READY", f"Impasse case already exists: {case['id']}; see `aifw impasse status`."
+        ) from error
     return case
 
 

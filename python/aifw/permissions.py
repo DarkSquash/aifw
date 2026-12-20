@@ -84,7 +84,8 @@ def decide_action(request, data, allowlist=None):
         "external-write": None if external["writes"] == "allowlist" else external["writes"],
         "filesystem-write": data["destructiveChanges"] if request.get("destructive") else None,
     }.get(kind)
-    if setting == "denied" and decision["decision"] != "deny":
+    # Before the allowlist: a service outside it is denied by the policy too, not just asked for.
+    if setting == "denied":
         return dict(decision="deny", reason=f"policy-denies-{kind}")
     # Any value but the known ones (say, a file that skipped validation) asks the person.
     if setting not in {None, "autonomous", "denied"} and decision["decision"] == "allow":

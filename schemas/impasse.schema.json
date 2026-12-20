@@ -30,6 +30,16 @@
     "openReason": { "enum": ["distinct-attempt-limit", "repeated-strategy"] },
     "proposal": { "type": "object" },
     "humanDecision": { "type": "object" },
-    "revalidation": { "type": "object" }
+    "revalidation": { "type": "object" },
+    "closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["closedBy", "closedAt", "reason"],
+      "properties": {
+        "closedBy": { "type": "string", "pattern": "^human:\\S+$" },
+        "closedAt": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
   }
 }

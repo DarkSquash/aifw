@@ -22,6 +22,9 @@ orchestration:
   mode: required
   sessionPaths:
     - python/aifw/hooks.py
+    - python/aifw/hook_control.py
+    - python/aifw/hook_roles.py
+    - python/aifw/hook_session.py
     - python/aifw/shell.py
     - python/aifw/indirect.py
 childAgents:

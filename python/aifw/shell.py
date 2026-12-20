@@ -103,6 +103,8 @@ APPROVALS = {
     "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
     "impasse decide",
     "assess verdict",
+    "claude disable",  # commands of the person, not approvals, held to the same terminal check
+    "impasse close",
 }
 # A script approves by calling an approval function or the approval CLI, not by naming the word.
 APPROVAL_CODE = re.compile(

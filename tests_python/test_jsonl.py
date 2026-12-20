@@ -7,7 +7,8 @@ import sys
 
 from aifw import assessment
 from aifw.common import append_jsonl, read_jsonl
-from aifw.hooks import handle, summarize_runs
+from aifw.hook_session import summarize_runs
+from aifw.hooks import handle
 from test_workflows import init
 
 PYTHON = Path(__file__).resolve().parents[1] / "python"

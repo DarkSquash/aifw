@@ -13,7 +13,8 @@ import yaml
 
 from aifw import assessment
 from aifw.claude import AGENTS
-from aifw.hooks import FREE_AGENTS, REVIEWERS, handle
+from aifw.hook_roles import FREE_AGENTS, REVIEWERS
+from aifw.hooks import handle
 from aifw.shell import analyze
 from test_workflows import init
 

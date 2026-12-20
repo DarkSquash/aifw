@@ -11,6 +11,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
+
+# The source version the installed wheel must carry.
+VERSION = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))[
+    "project"
+]["version"]
 
 
 def verify():
@@ -37,7 +43,7 @@ def verify():
             assert result.returncode == expected, result.stderr or result.stdout
             return result.stdout
 
-        assert run("--version").strip() == "0.5.0"
+        assert run("--version").strip() == VERSION
         run("init", "--id", "installed", "--name", "Installed", "--python", "--json")
         run("map", "check", "--json")
         run("intake", "status", "--json", expected=2)
@@ -56,7 +62,7 @@ def verify():
             json.dumps(
                 dict(
                     status="pass",
-                    version="0.5.0",
+                    version=VERSION,
                     nodeOnPath=False,
                     isolatedPackage=str(aifw.__file__),
                     commands=command_count,

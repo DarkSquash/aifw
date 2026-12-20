@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=63598fc4163c19115c44aabf09e562993aceb7c2a11c0874f22eb1c224816534 -->
+<!-- aifw:project-map digest=0be3f433cb950a510b503732998f43d4c46feafb356a094f4c4719f268893268 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -54,7 +54,7 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | component:aifw-root | Component | aifw root module | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | pyproject.toml | Discovered module manifest at pyproject.toml; responsibility requires review. |
 | component:brownfield-adoption | Component | Brownfield adoption | framework:core | public | manual | confirmed | not-recorded | python/aifw/brownfield.py | Descobre fatos, persiste candidatos revisáveis e exige confirmação humana antes do baseline aprovado. |
-| component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). |
+| component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). A entrada é hooks.py; o resto fica em hook_control.py (arquivo escrito, plano e núcleo fixo), hook_roles.py (revisores, delegação e veredito) e hook_session.py (log, Stop, início de sessão e pedido pendente), em python/aifw/ (ADR-0077). |
 | component:claude-skill | Component | Claude Code skill | framework:adapters | public | manual | confirmed | not-recorded | templates/claude/skills/aifw/SKILL.md | Comando /aifw (new, adopt) que habilita o AIFW por projeto; a skill aifw-workflow do projeto guia o Claude (ADR-0016). |
 | component:cli | Component | Control-plane CLI | framework:core | public | manual | confirmed | not-recorded | python/aifw/cli.py | Interface determinística usada por agentes, humanos e CI. |
 | component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Inventories documentation and checks that its local references exist and stay in the project. |

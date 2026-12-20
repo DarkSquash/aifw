@@ -59,6 +59,17 @@ requirements:
     - Só a resposta de aprovação sem pergunta grava approval.md com a mensagem citada e aprova a mudança; outra resposta cancela o pedido; a mensagem automática e o comando de barra não aprovam nem cancelam, e um "sim" seguinte ainda aprova; com dois pedidos pendentes nenhum é aprovado; uma resposta em outra sessão não aprova nem cancela.
     - Enquanto o pedido espera, o hook nega qualquer ferramenta daquela sessão, exceto as que só falam com a pessoa (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message), e a resposta da pessoa ao plano, qualquer que seja, a destrava; a mensagem automática e o comando de barra não.
     - O agente não escreve approval.md nem change.yaml, nem por padrões de shell (o núcleo fixo é negado); rodar aifw-hook, python -m aifw.hooks, claude -p ou código que monta UserPromptSubmit é negado; claude -p com --chrome roda, salvo com uma flag que reusa a sessão (-c, --continue, -r, --resume, --session-id, --fork-session, --from-pr) ou desliga a governança (--bare, --safe-mode, --restricted, as variáveis CLAUDE_CODE_SIMPLE e CLAUDE_CODE_SAFE_MODE no comando, --settings, --setting-sources, --permission-mode, --dangerously-skip-permissions, --allow-dangerously-skip-permissions), que continua negado (ADR-0063).
+- id: REQ-AUTONOMY-CLASSIFICATION-UNKNOWN
+  strength: MUST
+  statement: Um valor de spec.dataClassification fora de public, internal, confidential e restricted deve valer como restricted para o hook e para o avaliador, e o motivo deve citar o valor lido.
+  scenarios:
+  - id: SCN-AUTONOMY-CLASSIFICATION-UNKNOWN
+    given:
+    - Um aifw.yaml com dataClassification confidencial e o avaliador ligado.
+    when:
+    - O agente faz um POST para um serviço da allowlist e a pessoa envia um pedido.
+    then:
+    - O POST é negado como dados restricted, com o valor confidencial no motivo; o avaliador não chama o serviço.
 - id: REQ-AUTONOMY-EXTERNAL-WRITES
   strength: MUST
   statement: Com externalServices.writes allowlist, escrever num serviço da allowlist deve rodar sem confirmação, fora dela deve pedir, e dados restricted devem negar.
@@ -128,3 +139,14 @@ requirements:
     - O agente lê .env ou roda printenv.
     then:
     - O hook nega as duas ações.
+- id: REQ-AUTONOMY-WRITES-DENIED
+  strength: MUST
+  statement: Com externalServices.writes denied, escrever em qualquer serviço externo, da allowlist ou não, deve ser negado com o motivo da política.
+  scenarios:
+  - id: SCN-AUTONOMY-WRITES-DENIED
+    given:
+    - Um projeto com externalServices.writes denied e um serviço na allowlist.
+    when:
+    - O agente faz um POST para o serviço da allowlist e para outro domínio.
+    then:
+    - Os dois são negados com policy-denies-external-write; nenhum vira pedido de confirmação.
