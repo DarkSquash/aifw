@@ -1,0 +1,32 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-cuts-decisions
+capability: context-intelligence
+title: Context intelligence
+operations:
+  added: []
+  modified:
+  - id: REQ-CONTEXT-INTEGRITY
+    strength: MUST
+    statement: Check local references without disclosing private file contents; there is no saved snapshot and no drift finding, and front matter keys other than depends-on and sources are ignored.
+    scenarios:
+    - id: SCN-CONTEXT-INTEGRITY
+      given:
+      - A project with a missing reference, a restricted path, a document whose front matter has required set to a text value, and a context-index.json left by an older version.
+      when:
+      - Context is checked, a document is edited and context is checked again.
+      then:
+      - Findings name the broken and the restricted reference only; the odd front matter key and the edit raise no finding; secret files are not read as context.
+      - aifw context index has no --write option and writes no file.
+  - id: REQ-CONTEXT-LINKS
+    strength: MUST
+    statement: The context check must test a link only for staying inside the project and existing, name the target in every reference finding and ignore links inside inline code; the context-integrity gate must say which findings failed it.
+    scenarios:
+    - id: SCN-CONTEXT-LINKS
+      given:
+      - A document that links to an existing .env.example, a root-relative path and a file under dist, has one broken link and one link written inside inline code.
+      when:
+      - Context is checked and the gate runs.
+      then:
+      - Only the broken link is reported, with its target, and the gate summary names the finding code and the file.
+  removed: []

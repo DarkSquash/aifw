@@ -1,0 +1,56 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-cuts-decisions
+capability: aifw-control-plane
+title: AIFW control plane
+operations:
+  added:
+  - id: REQ-AIFW-NO-RESOLVER
+    strength: MUST
+    statement: 'O framework não deve ter resolvedor de autoridade: a CLI não oferece resolve build nem resolve check, e aifw init não cria .aifw/effective-policy.json nem .aifw/framework.lock.yaml; um projeto que ainda tem esses arquivos continua funcionando.'
+    scenarios:
+    - id: SCN-AIFW-NO-RESOLVER
+      given:
+      - Uma pasta vazia, e um projeto antigo que ainda tem os dois arquivos.
+      when:
+      - aifw init roda na pasta vazia, e aifw doctor e aifw validate rodam no projeto antigo.
+      then:
+      - O projeto novo não tem nenhum dos dois arquivos; o projeto antigo roda os comandos sem erro por causa deles.
+      - aifw resolve check sai com erro de uso.
+  - id: REQ-AIFW-IMPASSE-LIMIT
+    strength: MUST
+    statement: Toda tentativa sem sucesso, failure ou inconclusive, deve contar no limite de tentativas distintas do impasse.
+    scenarios:
+    - id: SCN-AIFW-IMPASSE-LIMIT
+      given:
+      - Um caso de impasse de impacto L2 sem tentativas.
+      when:
+      - Duas tentativas distintas são registradas como inconclusive.
+      then:
+      - O caso fica OPEN com openReason distinct-attempt-limit.
+  - id: REQ-AIFW-REVIEW-HARD-DEFAULT
+    strength: MUST
+    statement: O scaffold e o profile python devem criar o gate independent-review com enforcement hard, de modo que uma revisão reprovada ou sem a linha Resultado bloqueie a validação e o archive num projeto novo.
+    scenarios:
+    - id: SCN-AIFW-REVIEW-HARD-DEFAULT
+      given:
+      - Um projeto criado por aifw init, com e sem --python, e uma mudança L2 cujo independent-review.md termina em Resultado reprovado.
+      when:
+      - A mudança é validada e arquivada.
+      then:
+      - A validação sai bloqueada pelo gate independent-review e o archive recusa.
+  - id: REQ-AIFW-DOCTOR-LOCAL
+    strength: MUST
+    statement: aifw doctor não deve iniciar o WSL nem trazer a sondagem de WSL no relatório.
+    scenarios:
+    - id: SCN-AIFW-DOCTOR-LOCAL
+      given:
+      - Uma máquina Windows.
+      when:
+      - aifw doctor roda.
+      then:
+      - Nenhum processo wsl.exe é iniciado e o relatório não tem a chave wsl.
+  modified: []
+  removed:
+  - id: REQ-AIFW-REMOVED-PROFILE
+    reason: O resolvedor de autoridade foi removido (ADR-0076); não há mais resolução de política em que um perfil ausente falhe.
