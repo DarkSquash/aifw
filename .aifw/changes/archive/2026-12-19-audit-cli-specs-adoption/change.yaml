@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: audit-cli-specs-adoption
+  title: Bugs da CLI, specs, adoção e contexto (auditoria geral, etapa 2)
+  level: L2
+  createdAt: '2026-12-19T16:22:30.791Z'
+summary: 'Corrige os bugs provados na auditoria geral fora do caminho do hook: raiz do projeto e códigos de saída da CLI, claude enable/check, validação de specs e gates, impasse, adoção e intake, verificador de contexto, secrets scan e piso de risco do diff'
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-19T16:42:33.117Z'
+  record: .aifw/changes/active/audit-cli-specs-adoption/approval.md
+archivedAt: '2026-12-19T20:45:57.610Z'

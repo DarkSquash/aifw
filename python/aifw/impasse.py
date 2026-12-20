@@ -33,6 +33,11 @@ def create_impasse_case(case_id, impact):
 
 def record_attempt(case, attempt):
     require(
+        case["state"] != "RESOLVED",
+        "The impasse is resolved; open a new case for a new problem.",
+        "NOT_READY",
+    )
+    require(
         case["state"] in {"NORMAL", "SUSPECTED"},
         f"Attempts are frozen while the impasse is {case['state']}.",
         "IMPASSE_OPEN",
@@ -48,10 +53,12 @@ def record_attempt(case, attempt):
         "\n".join(" ".join(attempt[k].lower().split()) for k in ("hypothesis", "intervention")).encode()
     ).hexdigest()
     result = deepcopy(case)
-    if fingerprint in case["attemptFingerprints"]:
+    repeated = fingerprint in case["attemptFingerprints"]
+    if repeated and attempt["outcome"] != "success":
         return dict(result, state="OPEN", openReason="repeated-strategy", stopDestructiveChanges=True)
     result["attempts"].append(deepcopy(attempt))
-    result["attemptFingerprints"].append(fingerprint)
+    if not repeated:
+        result["attemptFingerprints"].append(fingerprint)
     if attempt["outcome"] == "success":
         return dict(result, state="RESOLVED", stopDestructiveChanges=False)
     exhausted = sum(a["outcome"] == "failure" for a in result["attempts"]) >= (

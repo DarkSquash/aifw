@@ -111,16 +111,21 @@ def derive_signals(root, base=None):
     }
     if len(components) > 1:
         mark("crossModule", ", ".join(sorted(components)))
+
+    def is_doc(file):
+        return file.endswith((".md", ".txt", ".rst")) or file.startswith("docs/")
+
     for file in files:
-        if AUTH_PATH.search(file):
+        # A page about auth or deploy is documentation, not the code that does it.
+        if AUTH_PATH.search(file) and not is_doc(file):
             mark("touchesAuth", file)
-        if DEPLOY_PATH.search(file):
+        if DEPLOY_PATH.search(file) and not is_doc(file):
             mark("production", file)
         if file == "CONSTITUTION.md" or file.startswith("policies/"):
             mark("constitution", file)
         if CONTROL_PATH.match(file):
             mark("frameworkCore", file)
-    docs = [f for f in files if f.endswith((".md", ".txt", ".rst")) or f.startswith("docs/")]
+    docs = [f for f in files if is_doc(f)]
     if files and len(docs) == len(files):
         mark("docsOnly", "only documentation changed")
     elif files:

@@ -4,6 +4,39 @@ capability: aifw-control-plane
 title: AIFW control plane
 purpose: Tornar engenharia com agentes reproduzível, rastreável, segura e independente do executor.
 requirements:
+- id: REQ-AIFW-ADOPT-APPLY-KEEP
+  strength: MUST
+  statement: O adopt apply deve só acrescentar candidatos novos, sem reescrever entidade que já está no catálogo, pular id marcado como manual, listar as descobertas cuja fonte sumiu e manter a aprovação quando nada novo entrou.
+  scenarios:
+  - id: SCN-AIFW-ADOPT-APPLY-KEEP
+    given:
+    - Um catálogo aprovado com uma entidade descoberta que a pessoa revisou e outra marcada como manual.
+    when:
+    - adopt apply roda sem nada novo, e depois com um candidato novo e um ADR apagado.
+    then:
+    - Na primeira vez descrição, owner, relações e aprovação ficam intactos; na segunda só o candidato novo entra, a manual é pulada sem erro e a descoberta sem fonte é listada.
+- id: REQ-AIFW-ADOPT-STALE
+  strength: MUST
+  statement: O adopt status deve responder stale, com o que entrou e o que saiu, quando os fatos descobertos no repositório diferem do relatório aprovado, e duas análises do mesmo repositório devem ter o mesmo digest.
+  scenarios:
+  - id: SCN-AIFW-ADOPT-STALE
+    given:
+    - Um projeto com a adoção aprovada.
+    when:
+    - Um manifest novo é criado e um ADR é apagado, e adopt status roda; e adopt analyze roda duas vezes sem mudança.
+    then:
+    - O status é stale com os dois itens; os dois digests são iguais.
+- id: REQ-AIFW-ARTIFACT-SECTION
+  strength: MUST
+  statement: A checagem de seção de um artefato exigido deve procurar a seção só em títulos de nível 2 ou mais fundo e contar o conteúdo dos subtítulos dela.
+  scenarios:
+  - id: SCN-AIFW-ARTIFACT-SECTION
+    given:
+    - Um design.md cujo título H1 contém a palavra rollback.
+    when:
+    - A seção de rollback está preenchida, a de abordagem tem conteúdo só num subtítulo, e depois a de rollback fica vazia.
+    then:
+    - Os dois primeiros casos passam e o terceiro bloqueia.
 - id: REQ-AIFW-BROWNFIELD
   strength: MUST
   statement: O framework deve mapear fatos de projetos existentes sem aprovar inferências semânticas automaticamente.
@@ -15,6 +48,65 @@ requirements:
     - discovery e aplicação do baseline são executados
     then:
     - candidatos factuais são persistidos e permanecem pendentes de revisão humana
+- id: REQ-AIFW-CLI-ROOT
+  strength: MUST
+  statement: A CLI deve achar a raiz do projeto subindo do diretório atual até o aifw.yaml, como o hook; sem raiz, os comandos que dependem do projeto devem falhar com NOT_READY, e o init deve recusar criar um projeto dentro de outro.
+  scenarios:
+  - id: SCN-AIFW-CLI-ROOT-MISSING
+    given:
+    - Uma pasta sem aifw.yaml acima, e uma subpasta de um projeto.
+    when:
+    - aifw spec list roda na primeira e aifw init na segunda.
+    then:
+    - O primeiro sai com 1 e NOT_READY citando aifw init; o segundo sai com POLICY_CONFLICT e não cria arquivo.
+    - init, doctor, template list e claude install continuam rodando fora de projeto.
+  - id: SCN-AIFW-CLI-ROOT-SUBFOLDER
+    given:
+    - Um projeto com uma mudança ativa e o terminal numa subpasta dele.
+    when:
+    - aifw spec list e aifw impasse open rodam.
+    then:
+    - A mudança é listada e o caso de impasse é gravado na raiz do projeto.
+- id: REQ-AIFW-DISCOVERY-GIT
+  strength: MUST
+  statement: A descoberta deve listar os arquivos pela visão do git quando houver repositório, gerar um Component por pasta, falhar com os caminhos quando dois candidatos têm o mesmo id, e registrar manifest ilegível como pendência sem interromper a análise.
+  scenarios:
+  - id: SCN-AIFW-DISCOVERY-COLLISION
+    given:
+    - Duas pastas cujo nome dá o mesmo slug, um pubspec.yaml com dependencies vazio e um package.json inválido.
+    when:
+    - A análise roda com as duas pastas, e depois só com os manifests ruins.
+    then:
+    - A primeira falha citando os dois caminhos; a segunda termina e lista os manifests como pendência.
+  - id: SCN-AIFW-DISCOVERY-GIT
+    given:
+    - Um repositório com um worktree em .claude/worktrees, uma pasta dist ignorada, e package.json e pyproject.toml na raiz.
+    when:
+    - A descoberta roda.
+    then:
+    - Nada do worktree nem de dist aparece, e a raiz dá um só Component.
+- id: REQ-AIFW-EXIT-BLOCKED
+  strength: MUST
+  statement: Um bloqueio verificado (mudança não pronta, validação com bloqueio ou desatualizada, aprovação ausente, impasse congelado) deve sair com código 2; erro de entrada ou de uso deve sair com 1.
+  scenarios:
+  - id: SCN-AIFW-EXIT-BLOCKED
+    given:
+    - Uma mudança L2 sem delta e uma mudança que não está pronta.
+    when:
+    - aifw spec status --set ready roda na primeira, aifw spec archive na segunda e aifw spec status num id que não existe.
+    then:
+    - Os dois primeiros saem com 2 e o terceiro com 1.
+- id: REQ-AIFW-GATE-TIMEOUT
+  strength: MUST
+  statement: O timeout de um gate deve encerrar o comando e os processos que ele iniciou, e devolver falha dentro do limite.
+  scenarios:
+  - id: SCN-AIFW-GATE-TIMEOUT
+    given:
+    - Um comando de gate que inicia outro processo que demora mais que o limite.
+    when:
+    - O gate roda com timeout de 2 segundos.
+    then:
+    - O resultado volta em menos de 6 segundos com ok falso.
 - id: REQ-AIFW-GIT-UTF8
   strength: MUST
   statement: Toda chamada do git pelo framework deve decodificar a saída em UTF-8 e ler listas de arquivos separadas por NUL, de modo que nomes de arquivo e de pessoa com acento sejam tratados como os demais.
@@ -26,6 +118,39 @@ requirements:
     - A pessoa aprova uma mudança pelo chat, e o framework calcula o digest de validação, roda secrets scan e deriva os sinais do diff.
     then:
     - A aprovação grava human:José-Ávila e os três enxergam docs/decisão.md.
+- id: REQ-AIFW-IMPASSE-SUCCESS
+  strength: MUST
+  statement: Uma tentativa com sucesso deve resolver o caso de impasse mesmo quando repete a estratégia anterior, e um caso resolvido deve recusar nova tentativa com NOT_READY.
+  scenarios:
+  - id: SCN-AIFW-IMPASSE-SUCCESS
+    given:
+    - Um caso com uma tentativa inconclusiva.
+    when:
+    - A mesma hipótese e intervenção são registradas com sucesso, e depois outra tentativa é registrada.
+    then:
+    - O caso fica RESOLVED com a tentativa gravada; a tentativa seguinte falha com NOT_READY.
+- id: REQ-AIFW-INIT-EXISTING
+  strength: MUST
+  statement: O init deve aceitar projeto que já tem os READMEs de pasta do scaffold, sem sobrescrevê-los, e deve conferir o .gitignore antes de gravar qualquer arquivo.
+  scenarios:
+  - id: SCN-AIFW-INIT-EXISTING
+    given:
+    - Um projeto com docs/adr/README.md, e outro com o .gitignore em UTF-16.
+    when:
+    - aifw init --existing roda no primeiro, e aifw init e aifw claude enable no segundo.
+    then:
+    - O primeiro conclui e o README fica igual; o segundo falha nomeando o .gitignore e nenhum arquivo é criado.
+- id: REQ-AIFW-INTAKE-TEXT
+  strength: MUST
+  statement: O intake set deve gravar o valor de um campo de texto como a pessoa escreveu, sem interpretar o texto como YAML.
+  scenarios:
+  - id: SCN-AIFW-INTAKE-TEXT
+    given:
+    - Um Charter em rascunho.
+    when:
+    - intake set grava no campo problem um texto com cerquilha depois de espaço e com dois pontos seguidos de espaço.
+    then:
+    - O Charter guarda o texto inteiro.
 - id: REQ-AIFW-INTEGRITY-APPROVAL
   strength: MUST
   statement: O archive L3 deve revalidar aprovação humana e arquivo de registro existente dentro da raiz real do projeto.
@@ -148,6 +273,42 @@ requirements:
     - O gate lê cada arquivo.
     then:
     - O primeiro falha e o segundo passa.
+- id: REQ-AIFW-SECRETS-COVERAGE
+  strength: MUST
+  statement: O secrets scan deve ler arquivos de qualquer tamanho e as pastas das mudanças em .aifw/changes, e não deve responder pass quando o histórico pedido não pôde ser lido.
+  scenarios:
+  - id: SCN-AIFW-SECRETS-COVERAGE
+    given:
+    - Um arquivo de mais de 1 MB com uma chave no fim e uma chave na pasta de evidência de uma mudança ativa.
+    when:
+    - O scan roda.
+    then:
+    - As duas aparecem nos achados.
+  - id: SCN-AIFW-SECRETS-HISTORY
+    given:
+    - Uma pasta que não é um repositório git.
+    when:
+    - O scan roda com histórico.
+    then:
+    - O comando falha com NOT_READY em vez de responder pass.
+- id: REQ-AIFW-SPEC-DELTA-CONTENT
+  strength: MUST
+  statement: A validação de uma mudança deve bloquear um delta sem nenhuma operação e um delta que acrescenta id de requisito ou de cenário já usado nas specs aceitas.
+  scenarios:
+  - id: SCN-AIFW-SPEC-DELTA-EMPTY
+    given:
+    - Uma mudança L2 com um único delta de added, modified e removed vazios.
+    when:
+    - A mudança é validada.
+    then:
+    - A validação bloqueia com EMPTY_CAPABILITY_DELTA.
+  - id: SCN-AIFW-SPEC-ID-TAKEN
+    given:
+    - Specs aceitas de duas capabilities e um delta numa delas.
+    when:
+    - O delta acrescenta um requisito com o id de um requisito da outra e um cenário com o id de um cenário aceito, e outro delta só modifica o próprio requisito.
+    then:
+    - O primeiro bloqueia com id duplicado; o segundo passa.
 - id: REQ-AIFW-SPEC-LIFECYCLE
   strength: MUST
   statement: O framework deve isolar propostas em mudanças ativas e só alterar a verdade aceita após validação e archive controlado.
@@ -188,3 +349,25 @@ requirements:
     - a mudança é analisada ou promovida a ready
     then:
     - findings objetivos bloqueiam a promoção
+- id: REQ-AIFW-VALIDATE-REPORT
+  strength: MUST
+  statement: O relatório do validate deve trazer um só resultado por gate e dizer o que falta quando a revisão independente não existe.
+  scenarios:
+  - id: SCN-AIFW-VALIDATE-REPORT
+    given:
+    - Uma validação L3 sem aprovação e uma mudança L2 sem independent-review.md.
+    when:
+    - aifw validate roda nos dois casos.
+    then:
+    - O primeiro lista um só human-approval, sem pedir comando para o gate; o segundo diz que o independent-review.md está ausente.
+- id: REQ-AIFW-YAML-ROUNDTRIP
+  strength: MUST
+  statement: Todo texto que o framework grava em YAML deve ser lido de volta como o mesmo texto.
+  scenarios:
+  - id: SCN-AIFW-YAML-ROUNDTRIP
+    given:
+    - Os textos 12e4567, 08, 0o17 e 1e5.
+    when:
+    - write_yaml grava e read_yaml lê, e uma tentativa de impasse é gravada com a evidência 12e4567.
+    then:
+    - Os quatro voltam como texto e o caso de impasse continua legível.

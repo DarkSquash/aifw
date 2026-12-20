@@ -22,7 +22,7 @@ O fingerprint só pega texto idêntico depois de normalizado: reescrever a mesma
 
 ## Limites
 
-Mudanças seguras L0 e L1 permitem no máximo **cinco tentativas realmente distintas** sem sucesso. Mudanças arriscadas L2 e L3 permitem **duas tentativas realmente distintas**. Uma estratégia idêntica repetida abre o impasse imediatamente.
+Mudanças seguras L0 e L1 permitem no máximo **cinco tentativas realmente distintas** sem sucesso. Mudanças arriscadas L2 e L3 permitem **duas tentativas realmente distintas**. Uma estratégia idêntica repetida abre o impasse imediatamente, salvo quando a tentativa repetida dá certo: `--outcome success` resolve o caso mesmo repetindo a estratégia. Um caso `RESOLVED` não aceita tentativa nova; para um problema novo, abra outro caso (ADR-0075).
 
 Esses números são tetos, não metas: evidência forte de conflito pode abrir o caso antes.
 

@@ -1,5 +1,6 @@
 """Two-phase factual discovery and human-reviewed catalog baselines."""
 
+from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path, PurePosixPath
 import re
@@ -9,6 +10,7 @@ from .common import (
     API,
     AifwError,
     digest,
+    file_state,
     human,
     read_json,
     read_yaml,
@@ -27,9 +29,18 @@ def reference_slug(value):
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
+def report_digest(payload):
+    """The verification time is not a fact: two analyses of the same tree must share a digest."""
+    entities = [
+        {k: v for k, v in e.items() if k != "lastVerifiedAt"} for e in payload["candidates"]["entities"]
+    ]
+    return digest(dict(payload, candidates=dict(payload["candidates"], entities=entities)))
+
+
 def analyze_brownfield(root, generated_at):
     timestamp(generated_at)
-    manifest, discovery = load_manifest(root), discover_project(root)
+    problems = []
+    manifest, discovery = load_manifest(root), discover_project(root, problems)
     require(
         manifest["spec"]["projectType"] == "existing",
         "Brownfield adoption requires --existing.",
@@ -52,17 +63,19 @@ def analyze_brownfield(root, generated_at):
             relations=[dict(type="partOf", target=f"system:{project_id}")],
         )
 
-    entities = []
+    entities, folders = [], defaultdict(list)
     for file in discovery["moduleManifests"]:
-        directory = str(PurePosixPath(file).parent)
+        folders[str(PurePosixPath(file).parent)].append(file)
+    for directory, files in folders.items():
         module_id = f"{project_id}-root" if directory == "." else reference_slug(directory)
         entities.append(
             entity(
                 f"component:{module_id}",
                 "Component",
                 f"{project_id} root module" if directory == "." else directory,
-                file,
-                f"Discovered module manifest at {file}; responsibility requires review.",
+                files[0],
+                f"Discovered module manifest{'s' if len(files) > 1 else ''} at {', '.join(files)};"
+                " responsibility requires review.",
             )
         )
     for key, prefix, kind, description in [
@@ -76,6 +89,16 @@ def analyze_brownfield(root, generated_at):
             )
             for file in discovery[key]
         )
+    sources_by_id = defaultdict(list)
+    for e in entities:
+        sources_by_id[e["id"]].append(e["source"])
+    collisions = {k: v for k, v in sources_by_id.items() if len(v) > 1}
+    require(
+        not collisions,
+        "Discovery candidates share an id; rename a folder or file so each id is unique.",
+        "POLICY_CONFLICT",
+        [f"{k}: {', '.join(v)}" for k, v in sorted(collisions.items())],
+    )
     sources = [dict(topic="Brownfield discovery", source=".aifw/adoption/discovery.json")]
     sources += [dict(topic=f"Contract {file}", source=file) for file in discovery["contracts"]]
     sources += [dict(topic=f"Decision {file}", source=file) for file in discovery["adrFiles"]]
@@ -88,13 +111,14 @@ def analyze_brownfield(root, generated_at):
             sourcesOfTruth=sorted(sources, key=lambda s: (sort_key(s["topic"]), sort_key(s["source"]))),
             entities=sorted(entities, key=lambda e: sort_key(e["id"])),
         ),
-        unknowns=[
+        unknowns=list(dict.fromkeys(problems))
+        + [
             "Confirm module responsibilities and boundaries from code evidence.",
             "Confirm owners, runtime relationships, data flows and deployment topology.",
             "Resolve conflicting or stale documentation before marking the mapping current.",
         ],
     )
-    return dict(payload, generatedAt=generated_at, digest=digest(payload))
+    return dict(payload, generatedAt=generated_at, digest=report_digest(payload))
 
 
 def write_analysis(root, generated_at):
@@ -131,7 +155,11 @@ def load_files(root):
     validate(report, "brownfield-discovery.schema.json")
     validate(state, "brownfield-adoption.schema.json")
     payload = {k: v for k, v in report.items() if k not in {"digest", "generatedAt"}}
-    require(report["digest"] == digest(payload), "Brownfield discovery digest does not match its content.")
+    # Older reports digested lastVerifiedAt too; they stay readable.
+    require(
+        report["digest"] in {report_digest(payload), digest(payload)},
+        "Brownfield discovery digest does not match its content.",
+    )
     require(
         state["projectId"] == report["projectId"] and state["reportDigest"] == report["digest"],
         "Brownfield state does not match discovery report.",
@@ -169,15 +197,20 @@ def apply_mapping(root, applied_at):
     timestamp(applied_at)
     report, state = load_files(root)
     catalog = load_catalog(root)
-    entities = {e["id"]: e for e in catalog["entities"]}
+    entities, added, skipped = {e["id"]: e for e in catalog["entities"]}, [], []
+    # Only new candidates enter: an entity already in the catalog keeps its human review.
     for candidate in report["candidates"]["entities"]:
         existing = entities.get(candidate["id"])
-        require(
-            existing is None or existing.get("origin") == "discovered",
-            f"Brownfield candidate {candidate['id']} conflicts with a manually governed entity.",
-            "POLICY_CONFLICT",
-        )
-        entities[candidate["id"]] = deepcopy(candidate)
+        if existing is None:
+            entities[candidate["id"]] = deepcopy(candidate)
+            added.append(candidate["id"])
+        elif existing.get("origin") == "manual":
+            skipped.append(candidate["id"])
+    missing = [
+        e["id"]
+        for e in entities.values()
+        if e.get("origin") == "discovered" and file_state(root, e["source"]) != "valid"
+    ]
     sources = {
         (s["topic"], s["source"]): s
         for s in catalog["sourcesOfTruth"] + report["candidates"]["sourcesOfTruth"]
@@ -191,12 +224,16 @@ def apply_mapping(root, applied_at):
     architecture = Path(root) / "docs/architecture/discovered.md"
     architecture.parent.mkdir(parents=True, exist_ok=True)
     architecture.write_text(render_architecture(report), encoding="utf-8", newline="\n")
-    next_state = {k: v for k, v in state.items() if k != "approval"}
-    next_state.update(status="review-required", appliedAt=applied_at)
-    write_yaml(Path(root) / ".aifw/adoption/status.yaml", next_state)
+    next_state = state
+    if added or state["status"] == "analyzed":
+        next_state = {k: v for k, v in state.items() if k != "approval"}
+        next_state.update(status="review-required", appliedAt=applied_at)
+        write_yaml(Path(root) / ".aifw/adoption/status.yaml", next_state)
     return dict(
         state=next_state,
-        appliedEntityIds=sorted(e["id"] for e in report["candidates"]["entities"]),
+        appliedEntityIds=sorted(added),
+        skippedEntityIds=sorted(skipped),
+        missingSourceEntityIds=sorted(missing),
         architecturePath="docs/architecture/discovered.md",
         projectMap=build_workspace_map(root, write=True),
     )
@@ -231,6 +268,26 @@ def approve_mapping(root, by, at):
     return dict(state=state, projectMap=build_workspace_map(root, write=True))
 
 
+def facts(discovery):
+    """Flatten discovery into `key:value` entries, so a change names the file or fact that moved."""
+    entries = set()
+    for key, value in discovery.items():
+        items = (
+            value
+            if isinstance(value, list)
+            else [f"{k}={v}" for k, v in value.items()]
+            if isinstance(value, dict)
+            else [value]
+        )
+        entries.update(f"{key}:{item}" for item in items)
+    return entries
+
+
+def changed_facts(root, recorded):
+    now, before = facts(discover_project(root)), facts(recorded)
+    return dict(added=sorted(now - before), removed=sorted(before - now)) if now != before else None
+
+
 def assess_adoption(root):
     result = dict(
         id="brownfield-mapping",
@@ -243,6 +300,14 @@ def assess_adoption(root):
         return dict(result, reason="Not applicable to a new project.")
     try:
         report, state = load_files(root)
+        if stale := changed_facts(root, report["discovery"]):
+            return dict(
+                result,
+                status="stale",
+                reason="The repository changed after the brownfield discovery was recorded.",
+                nextAction="aifw adopt analyze --write",
+                **stale,
+            )
         if state["status"] == "approved":
             ids = {e["id"] for e in report["candidates"]["entities"]}
             entities = sorted(

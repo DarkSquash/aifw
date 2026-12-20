@@ -1,12 +1,16 @@
 """Generate the reference directly from the Python argument parser."""
 
 from pathlib import Path
+import os
 import sys
 
 from aifw.cli import create_parser
 
 
 def render():
+    # argparse reads the terminal width and colors help on a tty: fix both so the output is the same everywhere.
+    os.environ.update(COLUMNS="80", NO_COLOR="1", PYTHON_COLORS="0")
+    os.environ.pop("FORCE_COLOR", None)
     parser = create_parser()
     sections = [
         f"## `aifw {' '.join(parts)}`\n\n```text\n{leaf.format_help().rstrip()}\n```"

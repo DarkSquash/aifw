@@ -22,6 +22,7 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `intake set` | grava uma decisão no Charter; editar um Charter aprovado o reabre |
 | `template list/copy` | cria documentos a partir dos templates |
 | `secrets scan` | procura segredos nos arquivos do projeto (e no histórico do git com `--history`), sem mostrar os valores |
+| `context index/check` | grava e confere o índice dos documentos (`.aifw/context-index.json`): links, dependências e mudanças desde o índice |
 | `change assess`, `assess report/verdict` | avaliador de tarefas em modo sombra e seus vereditos |
 | `runs show` | resume as sessões gravadas contra as regras do fluxo |
 | `claude install/enable/check/projects` | comando `/aifw`, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
@@ -38,12 +39,15 @@ aifw init --id api --name "API" --python
 
 `--python` ativa o profile `python`, o único que existe. Para outras stacks, omita a flag: os gates saem do intake e de `.aifw/gates.yaml`. Sem ela, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
 
-`--json` oferece saída estável para adapters/CI. Código 0 significa operação válida; código 2 significa condição verificada mas não pronta/aprovada, como map stale, intake humano ou técnico incompleto ou gates bloqueados; código 1 representa erro de contrato/comando. Em `intake status`, `ready` se refere à aprovação humana do Charter e `complete` ao processo inteiro, incluindo `agentAssessments`.
+`--json` oferece saída estável para adapters/CI. Código 0 significa operação válida; código 2 significa condição verificada mas não pronta/aprovada, como map stale, intake humano ou técnico incompleto, gates bloqueados ou um erro `BLOCKED` (mudança com bloqueios de validação ou rastreabilidade, validação ausente ou defasada antes do archive), `APPROVAL_REQUIRED` (aprovação fora do terminal da pessoa) ou `IMPASSE_OPEN`; código 1 representa erro de contrato/comando, como `NOT_READY`, `MANIFEST_INVALID` ou `POLICY_CONFLICT`. Em `intake status`, `ready` se refere à aprovação humana do Charter e `complete` ao processo inteiro, incluindo `agentAssessments`.
+
+## Raiz do projeto
+
+A CLI procura o `aifw.yaml` na pasta corrente e nas de cima, como o hook: um comando rodado numa subpasta age na raiz do projeto (ADR-0075). Sem `aifw.yaml` em nenhuma delas, só rodam `init`, `doctor`, `template list`, `claude install`, `claude projects`, `secrets scan` e `change classify` sem `--diff`; os outros falham com `NOT_READY` e pedem `aifw init`. `init` numa pasta que já pertence a um projeto é recusado com `POLICY_CONFLICT`.
 
 ## Segurança
 
-- init recusa overwrite;
-- init valida flags de stack conflitantes antes de escrever o manifesto;
+- init recusa overwrite e projeto dentro de projeto;
 - comandos `check` e `adopt analyze` sem `--write` não escrevem;
 - descoberta brownfield nunca confirma semântica ou owner automaticamente;
 - `spec sync` nunca muta current specs e `archive` exige readiness revalidado;

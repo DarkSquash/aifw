@@ -29,4 +29,4 @@ Push, escrita externa, produção e destruição seguem permission policy.
 
 ## Evidência segura
 
-Sanitize logs, limite stdout/stderr persistido, use referências para artefatos grandes e não copie tokens. Um finding de segurança sem prova não é descartado, mas recebe nível de confiança e plano de verificação.
+Sanitize logs, limite stdout/stderr persistido, use referências para artefatos grandes e não copie tokens. O `aifw secrets scan` (gate `secret-scan`) lê os arquivos que o git considera do projeto, de qualquer tamanho, mais os de `.aifw/changes/`, onde ficam as evidências; pula binários e a linha com `aifw:allow-secret`. Com `--history` ele lê também o histórico do git, e sem git (ou com o `git log` falhando) sai com erro `NOT_READY` em vez de passar (ADR-0075). Um finding de segurança sem prova não é descartado, mas recebe nível de confiança e plano de verificação.

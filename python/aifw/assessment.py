@@ -208,13 +208,13 @@ def path_words(path):
 def review_triggers(files, added):
     """Which conditional reviewers a diff calls: files that touch sensitive code and UI (docs never count)."""
     code = [f for f in files if not DOC_FILE.search(f)]
-    # auth is a prefix: authentication, authorization, authz
+    # auth is a prefix: authentication, authorization, authz; author, authors and authoring are not
     security = [
         f
         for f in code
         if f in SENSITIVE_FILES
         or path_words(f) & SENSITIVE_WORDS
-        or any(w.startswith("auth") for w in path_words(f))
+        or any(re.match(r"auth(?!or(s|ing)?$)", w) for w in path_words(f))
     ]
     if not security and SENSITIVE_CODE.search(added):
         security = ["conteúdo do diff"]
@@ -252,28 +252,36 @@ def diff_triggers(root, base=None):
     return review_triggers(code, added_text(root, base, code) if code else "")
 
 
-def review_extras(level, triggers):
-    """Context for the conditional reviewers; security and adversary together in round 1, then tester, qa (ADR-0069, ADR-0073)."""
+def review_extras(complexity, level, triggers):
+    """Context for the conditional reviewers on top of the class's cascade; security and adversary together in round 1, then tester, qa (ADR-0069, ADR-0073)."""
     sensitive, ui = (triggers or {}).get("security") or [], (triggers or {}).get("ui") or []
-    notes, order = [], ["aifw-adversary", "aifw-qa"]
+    rule = review_rule(complexity, level)
+    adversary = "aifw-adversary" in rule
+    notes, order = [], ["aifw-adversary"] * adversary + ["aifw-qa"] * ("aifw-qa" in rule)
     if level == "CRITICAL" or sensitive:
         why = "nível CRITICAL" if level == "CRITICAL" else "diff em código sensível: " + ", ".join(sensitive)
-        notes.append(
-            f"`aifw-security` revisa a segurança do código, back e front, na rodada 1, em paralelo com o `aifw-adversary` ({why})"
-        )
+        parallel = ", na rodada 1, em paralelo com o `aifw-adversary`" if adversary else ""
+        notes.append(f"`aifw-security` revisa a segurança do código, back e front{parallel} ({why})")
         order.insert(0, "aifw-security")  # same round as the adversary: listed first, runs in parallel
     if ui:
         notes.append(
-            "`aifw-tester` sobe o app e testa as telas, depois do security e do adversário e antes do `aifw-qa` "
-            f"(UI no diff: {', '.join(ui)})"
+            "`aifw-tester` sobe o app e testa as telas, depois do security e do adversário e antes do `aifw-qa`, "
+            f"os que rodarem (UI no diff: {', '.join(ui)})"
         )
-        order.insert(-1, "aifw-tester")
+        order.insert(len(order) - ("aifw-qa" in order), "aifw-tester")
     if not notes:
         return ""
+    rounds = (
+        " Rodada 1 em paralelo: security e adversary; depois: tester, qa."
+        if adversary and order[0] == "aifw-security"
+        else ""
+    )
     return (
         "Revisores por gatilho: "
         + "; ".join(notes)
-        + ". Rodada 1 em paralelo: security e adversary; depois: tester, qa. Revisores desta mudança: "
+        + "."
+        + rounds
+        + " Revisores desta mudança: "
         + ", ".join(order)
         + " (só os que a cascata e os gatilhos pedem)."
     )
@@ -427,7 +435,7 @@ def path_context(result):
         f"nível {level} (risco {RISK_WORD[final]}, {final}{raised}), importância {result['importance']['value']}. "
         f"{PATH_RULE[path]}."
     ]
-    if extras := review_extras(level, result.get("triggers")):
+    if extras := review_extras(complexity, level, result.get("triggers")):
         parts.append(extras)
     if complexity == "L3" and level == "SAFE":
         parts.append(LIGHT_REVIEW)

@@ -4,7 +4,9 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 
-from .common import read_json, read_yaml
+from .common import AifwError, git_lines, read_json, read_yaml
+
+GENERATED = {"docs/architecture/discovered.md"}  # written by `adopt apply`: output, not a fact
 
 
 def inventory(root):
@@ -36,18 +38,56 @@ def inventory(root):
     return sorted(result)
 
 
-def discover_project(root):
+def project_files(root):
+    """Files that define the project state: git's view when available, else the inventory."""
     root = Path(root)
-    files = inventory(root)
-    package = read_json(root / "package.json") if (root / "package.json").is_file() else {}
-    pubspec = (read_yaml(root / "pubspec.yaml") or {}) if (root / "pubspec.yaml").is_file() else {}
-    flutter = (
-        (pubspec.get("dependencies", {}).get("flutter") or {}).get("sdk") == "flutter"
-        if isinstance(pubspec.get("dependencies", {}).get("flutter", {}), dict)
-        else False
+    listed = git_lines(root, "ls-files", "-co", "--exclude-standard")
+    if listed is None:
+        # shortcut: without git, ignored build output outside these folders still counts; use git.
+        listed = [
+            p for p in inventory(root) if not p.startswith(("dist/", "coverage/")) and ".egg-info/" not in p
+        ]
+    return sorted(p for p in listed if not p.startswith(".aifw/") and (root / p).is_file())
+
+
+def read_manifest(root, name, reader, unknowns):
+    """A manifest that cannot be read becomes a review item, never an aborted analysis."""
+    file = Path(root) / name
+    if not file.is_file():
+        return {}
+    try:
+        value = reader(file)
+    except (AifwError, OSError, ValueError):
+        value = False  # the error text names a local absolute path, which must not reach the report
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        unknowns.append(f"Manifest {name} could not be read as a mapping; review it by hand.")
+        return {}
+    return value
+
+
+def section(manifest, key, name, unknowns):
+    value = manifest.get(key, {})
+    if isinstance(value, dict):
+        return value
+    unknowns.append(f"Manifest {name} has `{key}` that is not a mapping; review it by hand.")
+    return {}
+
+
+def discover_project(root, unknowns=None):
+    root = Path(root)
+    unknowns = [] if unknowns is None else unknowns
+    files = [f for f in project_files(root) if f not in GENERATED]
+    package = read_manifest(root, "package.json", read_json, unknowns)
+    pubspec = read_manifest(root, "pubspec.yaml", read_yaml, unknowns)
+    flutter = any(
+        [
+            isinstance(sdk := section(pubspec, group, "pubspec.yaml", unknowns).get(key), dict)
+            and sdk.get("sdk") == "flutter"
+            for group, key in [("dependencies", "flutter"), ("dev_dependencies", "flutter_test")]
+        ]
     )
-    flutter_test = pubspec.get("dev_dependencies", {}).get("flutter_test", {})
-    flutter = flutter or (isinstance(flutter_test, dict) and flutter_test.get("sdk") == "flutter")
     stacks = (
         (["node"] if (root / "package.json").exists() else [])
         + (["dart"] if (root / "pubspec.yaml").exists() else [])
@@ -127,8 +167,8 @@ def discover_project(root):
     dependencies = sorted(
         {
             key
-            for section in ("dependencies", "devDependencies", "peerDependencies")
-            for key in package.get(section, {})
+            for group in ("dependencies", "devDependencies", "peerDependencies")
+            for key in section(package, group, "package.json", unknowns)
         }
     )
     return dict(
@@ -139,7 +179,13 @@ def discover_project(root):
             for target in ("android", "ios", "web", "windows", "macos", "linux")
             if flutter and (root / target).is_dir()
         ],
-        scripts=dict(sorted(package.get("scripts", {}).items())),
+        scripts=dict(
+            sorted(
+                (k, v)
+                for k, v in section(package, "scripts", "package.json", unknowns).items()
+                if isinstance(v, str)
+            )
+        ),
         dependencies=dependencies,
         contracts=contracts,
         ciFiles=ci,

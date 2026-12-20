@@ -35,6 +35,13 @@ def require(condition, message, code="MANIFEST_INVALID", details=()):
         raise AifwError(code, message, details)
 
 
+def find_root(cwd):
+    for folder in [Path(cwd), *Path(cwd).parents]:
+        if (folder / "aifw.yaml").is_file():
+            return folder
+    return None
+
+
 def git(root, *args, timeout=None):
     """The package's one git call: UTF-8 text, paths unquoted; never raises.
 
@@ -158,6 +165,19 @@ def _mapping(loader, node, deep=False):
 CoreLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
+class CoreDumper(yaml.SafeDumper):
+    """Quotes text that YAML 1.1 or CoreLoader would read as another type, so it reads back as text."""
+
+
+# Union, not CoreLoader's alone: keeps today's quoting of dates, yes/no and the like (no churn in
+# versioned files) and adds the forms only CoreLoader resolves, such as 1e5, 08 and 0o17.
+CoreDumper.yaml_implicit_resolvers = {
+    key: yaml.SafeDumper.yaml_implicit_resolvers.get(key, [])
+    + CoreLoader.yaml_implicit_resolvers.get(key, [])
+    for key in {*yaml.SafeDumper.yaml_implicit_resolvers, *CoreLoader.yaml_implicit_resolvers}
+}
+
+
 def parse_yaml(source, label="document"):
     try:
         return yaml.load(source, Loader=CoreLoader)
@@ -173,7 +193,7 @@ def write_yaml(file, value, exclusive=False):
     file = Path(file)
     file.parent.mkdir(parents=True, exist_ok=True)
     with file.open("x" if exclusive else "w", encoding="utf-8", newline="\n") as stream:
-        yaml.safe_dump(value, stream, allow_unicode=True, sort_keys=False, width=100000)
+        yaml.dump(value, stream, Dumper=CoreDumper, allow_unicode=True, sort_keys=False, width=100000)
 
 
 def read_json(file):
@@ -322,7 +342,12 @@ LOCAL_LOGS = (".aifw/runs/", ".aifw/assessments/")
 def ignore_local_logs(root, entries=LOCAL_LOGS):
     """Add AIFW's local files (session commands, shadow assessments, ...) to .gitignore; returns the entries added."""
     file = project_path(root, ".gitignore")
-    text = file.read_text(encoding="utf-8") if file.is_file() else ""
+    try:
+        text = file.read_text(encoding="utf-8") if file.is_file() else ""
+    except UnicodeDecodeError as error:
+        raise AifwError(
+            "POLICY_CONFLICT", f"{file} is not UTF-8: save .gitignore as UTF-8 and run the command again."
+        ) from error
     present = {line.strip().lstrip("/").rstrip("/") for line in text.splitlines()}
     missing = [entry for entry in entries if entry.rstrip("/") not in present]
     if missing:

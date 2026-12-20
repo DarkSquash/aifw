@@ -17,7 +17,7 @@ import sys
 import time
 
 from . import signing
-from .common import AifwError, append_jsonl, git, git_lines, now, parse_yaml, read_yaml
+from .common import AifwError, append_jsonl, find_root, git, git_lines, now, parse_yaml, read_yaml
 from .common import read_jsonl as read_log
 from .impasse import case_file, load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
@@ -77,13 +77,6 @@ HARD_CONTROL = (
     ".claude/settings",
     "evidence/validation.json",
 )
-
-
-def find_root(cwd):
-    for folder in [Path(cwd), *Path(cwd).parents]:
-        if (folder / "aifw.yaml").is_file():
-            return folder
-    return None
 
 
 PATTERN_WORD = re.compile(r"[^\s'\"<>|;&()=]*[*?\[{][^\s'\"<>|;&()=]*")

@@ -9,6 +9,22 @@
 
 ### Alterado
 
+- CLI, specs, adoção e contexto (ADR-0075, PRAC-22):
+  - Saída 2 em bloqueio (antes 1): `BLOCKED` (novo código: `spec status ready` e `spec archive` com bloqueios, validação ausente ou defasada), `APPROVAL_REQUIRED` e `IMPASSE_OPEN`; os outros erros saem com 1. Scripts que conferiam 1 precisam aceitar 2.
+  - A CLI procura o `aifw.yaml` subindo pastas: um comando rodado numa subpasta age na raiz. Arquivos gravados antes em `subpasta/.aifw/` ficam órfãos e podem ser apagados. Sem projeto, só rodam `init`, `doctor`, `template list`, `claude install`, `claude projects`, `secrets scan` e `change classify` sem `--diff`. `init` dentro de um projeto é recusado. No Windows, a recusa de aprovação diz para usar o PowerShell ou o Windows Terminal, não a janela do Git Bash.
+  - `adopt status` mostra `stale` (com `added` e `removed`) quando o repositório mudou depois da descoberta salva; a data de verificação não entra mais no digest.
+  - `adopt apply` só acrescenta: entidade já no catálogo não é reescrita; candidato com id de entidade `manual` sai em `skipped`; descoberta com fonte ausente sai em `missingSources`; `appliedEntityIds` (`entities` na CLI) traz só o que entrou; a aprovação só cai quando entra algo novo.
+  - Descoberta e índice de contexto seguem o git (`git ls-files`); um Component por pasta; ids repetidos param a análise com os caminhos; manifest ilegível vai para `unknowns`.
+  - `intake set` grava o texto cru nos campos de texto (`--value 123` fica `"123"`); um texto solto num campo de lista vira lista de um item.
+  - `init` não cria os READMEs de `contracts/`, `docs/adr/` e `docs/runbooks/` que já existem, e falha antes de gravar quando o `.gitignore` não é UTF-8.
+  - Specs: delta sem operação (`EMPTY_CAPABILITY_DELTA`) e id de requisito ou cenário já usado nas specs aceitas bloqueiam a validação; a seção de um artefato é procurada só em títulos `##` ou mais fundos e vai até o próximo título de nível igual ou menor.
+  - Gates: o timeout mata a árvore de processos do comando; um só resultado `human-approval`; `independent-review.md` ausente vira `not-run`; o resumo do `context-integrity` traz os códigos e os primeiros caminhos.
+  - Impasse: `success` resolve o caso mesmo repetindo a estratégia; caso `RESOLVED` recusa tentativa nova.
+  - `secrets scan` lê também `.aifw/changes/` (a linha aceita `aifw:allow-secret`) e arquivos de qualquer tamanho; `--history` sem git é erro.
+  - Contexto: link só precisa existir dentro da raiz (aceita `/docs/x.md`); link entre crases não conta; front matter sem fechamento vira corpo; o hash ignora o fim de linha, então documento em CRLF mostra `DOCUMENT_CHANGED` uma vez, até o próximo `aifw context index --write`.
+  - `claude check` acusa skill ou subagente diferente do template atual; `claude enable` tira só os comandos do AIFW de uma entrada de hook e mantém os da pessoa; os dois recusam `hooks` com forma inesperada, e o `doctor` mostra esse erro sem cair.
+  - Avaliador: arquivo de documentação não levanta `touchesAuth` nem `production`; `author` não conta como auth; a lista de revisores segue a cascata da classe mais os gatilhos.
+  - YAML gravado com aspas em textos que o leitor tomaria por número (`1e5`, `08`); o build apaga `build/lib/aifw` antes de copiar; a referência da CLI é gerada com 80 colunas e sem cor.
 - Confiabilidade do hook e da aprovação (ADR-0074, PRAC-21):
   - Saída do hook em UTF-8. Um erro dentro do hook vira pedido de confirmação no PreToolUse e entrada `HookError` no log nos outros eventos. Logs JSONL com trava de arquivo; a leitura pula linha ruim. Toda chamada do git em UTF-8, com listas por NUL; a aprovação grava `human:<nome>` com hífen no lugar do espaço.
   - Stop: conta código commitado depois da verificação; compactação e retomada não regravam o estado inicial; funciona em projeto numa subpasta do repositório; não cobra testes enquanto o plano espera a resposta.

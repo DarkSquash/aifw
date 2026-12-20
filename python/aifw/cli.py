@@ -1,4 +1,5 @@
-"""AIFW command line. Exit 0 succeeds, 1 rejects input, 2 reports blockers."""
+"""AIFW command line. Exit 0 succeeds, 1 rejects input or usage, 2 reports a verified blocker
+(BLOCKED, APPROVAL_REQUIRED, IMPASSE_OPEN). Commands run from the folder above that holds aifw.yaml."""
 
 import argparse
 import os
@@ -12,14 +13,17 @@ from .shell import APPROVALS
 from .common import (
     FEATURES,
     AifwError,
+    find_root,
     json_text,
     now,
-    parse_yaml,
     project_path,
     require,
 )
 
 LEVELS = ["L0", "L1", "L2", "L3"]
+# Run without aifw.yaml: they create a project, check the machine, read assets or only read the folder.
+ROOTLESS = {"init", "doctor", "template list", "claude install", "claude projects", "secrets scan"}
+BLOCKERS = {"BLOCKED", "APPROVAL_REQUIRED", "IMPASSE_OPEN"}
 SIGNALS = [
     "read-only",
     "docs-only",
@@ -247,9 +251,12 @@ def confirm_human(by, project):
             open("/dev/tty").close()
         except OSError:
             present = False
+    where = ""
+    if os.name == "nt":
+        where = " On Windows use PowerShell or Windows Terminal; the Git Bash window does not work."
     require(
         present,
-        "Approvals must be run by the approving person in their own terminal, not by an agent.",
+        "Approvals must be run by the approving person in their own terminal, not by an agent." + where,
         "APPROVAL_REQUIRED",
     )
     sys.stderr.write(f"Approve as {by}? Type the project id ({project}) to confirm: ")
@@ -301,7 +308,9 @@ def execute(args, root):
                 value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["complete"] else 2
     if action == "intake set":
-        return intake.set_charter_field(root, args.field, parse_yaml(args.value, "--value")), 0
+        return intake.set_charter_field(
+            root, args.field, intake.parse_charter_value(args.field, args.value)
+        ), 0
     if action == "intake approve":
         return dict(status="approved", **intake.approve_workspace(root, args.by, at)), 0
     if action in {"map build", "map check"}:
@@ -326,6 +335,8 @@ def execute(args, root):
         return dict(
             status=value["state"]["status"],
             entities=value["appliedEntityIds"],
+            skipped=value["skippedEntityIds"],
+            missingSources=value["missingSourceEntityIds"],
             architecture=value["architecturePath"],
             projectMap={k: value["projectMap"][k] for k in ("current", "digest")},
         ), 0
@@ -505,7 +516,10 @@ def execute(args, root):
             from .claude import check_project
 
             # Informational: CI has no Claude Code, so this never changes the exit code.
-            value["claude"] = check_project(root)
+            try:
+                value["claude"] = check_project(root)
+            except AifwError as error:
+                value["claude"] = dict(status="error", error=f"{error.code}: {error}")
         return value, 0 if value["healthy"] else 2
     if action == "validate":
         require(bool(args.level) != bool(args.change), "Use either --level or --change.")
@@ -529,7 +543,19 @@ def main(argv=None):
         if not hasattr(args, "action"):
             parser.print_help()
             return 0
-        value, status = execute(args, Path.cwd())
+        cwd = Path.cwd()
+        root = find_root(cwd)
+        if args.action == "init" and root not in {None, cwd}:
+            raise AifwError(
+                "POLICY_CONFLICT", f"{root / 'aifw.yaml'} already makes this folder part of a project."
+            )
+        if root is None:
+            require(
+                args.action in ROOTLESS or (args.action == "change classify" and not args.diff),
+                "No aifw.yaml in this folder or above: run `aifw init` first.",
+                "NOT_READY",
+            )
+        value, status = execute(args, root or cwd)
         if value != "":
             print(value if isinstance(value, str) else json_text(value))
         return status
@@ -537,7 +563,7 @@ def main(argv=None):
         print(f"{error.code}: {error}", file=sys.stderr)
         for detail in error.details:
             print(f"- {detail}", file=sys.stderr)
-        return 1
+        return 2 if error.code in BLOCKERS else 1
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(str(error), file=sys.stderr)
         return 1

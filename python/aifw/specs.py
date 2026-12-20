@@ -15,7 +15,6 @@ from .common import (
     digest,
     file_state,
     git,
-    git_lines,
     human,
     project_path,
     read_json,
@@ -26,6 +25,7 @@ from .common import (
     validate,
     write_yaml,
 )
+from .discovery import project_files
 
 
 def change_dir(root, change_id):
@@ -175,8 +175,30 @@ def validate_change(root, change_id):
             )
         )
     requirements, scenarios, capabilities = [], [], []
+    # Ids in accepted specs are taken, except those this change modifies or removes.
+    released = {
+        (d["capability"], r["id"])
+        for d in deltas
+        for r in d["operations"]["modified"] + d["operations"]["removed"]
+    }
+    taken_requirements, taken_scenarios = [], []
+    for file in sorted((Path(root) / ".aifw/specs/current").glob("*.yaml")):
+        accepted = current_spec(root, file.stem)
+        for r in accepted["requirements"]:
+            if (accepted["capability"], r["id"]) not in released:
+                taken_requirements.append(r["id"])
+                taken_scenarios.extend(s["id"] for s in r["scenarios"])
     for delta in deltas:
         capabilities.append(delta["capability"])
+        if not any(delta["operations"].values()):
+            findings.append(
+                finding(
+                    "EMPTY_CAPABILITY_DELTA",
+                    [delta["capability"]],
+                    location,
+                    "A capability delta needs at least one added, modified or removed requirement.",
+                )
+            )
         for requirement in (
             delta["operations"]["added"] + delta["operations"]["modified"] + delta["operations"]["removed"]
         ):
@@ -208,12 +230,13 @@ def validate_change(root, change_id):
                             f"Invalid {operation} precondition for {requirement['id']}.",
                         )
                     )
-    for values, code in (
-        (capabilities, "DUPLICATE_CAPABILITY_DELTA"),
-        (requirements, "DUPLICATE_REQUIREMENT_ID"),
-        (scenarios, "DUPLICATE_SCENARIO_ID"),
+    for values, taken, code in (
+        (capabilities, [], "DUPLICATE_CAPABILITY_DELTA"),
+        (requirements, taken_requirements, "DUPLICATE_REQUIREMENT_ID"),
+        (scenarios, taken_scenarios, "DUPLICATE_SCENARIO_ID"),
     ):
-        for value, count in Counter(values).items():
+        # Accepted specs are not revalidated among themselves: only ids this change uses count.
+        for value, count in Counter(values + [t for t in taken if t in values]).items():
             if count > 1:
                 findings.append(finding(code, [value], location, f"Duplicate identifier: {value}"))
     return dict(
@@ -538,7 +561,7 @@ def update_status(root, change_id, status):
         require(
             not blockers,
             "Change cannot become ready while validation or traceability has blockers.",
-            "NOT_READY",
+            "BLOCKED",
             blockers,
         )
         assert_approval(root, change)
@@ -554,7 +577,7 @@ def remove_tree(directory):
 def archive_change(root, change_id, archived_at):
     root = Path(root)
     change = load_change(root, change_id)
-    require(change["status"] == "ready", "Spec change must be ready before archive.", "NOT_READY")
+    require(change["status"] == "ready", "Spec change must be ready before archive.", "BLOCKED")
     timestamp(archived_at)
     assert_approval(root, change)
     validation, analysis, plan = (
@@ -565,11 +588,11 @@ def archive_change(root, change_id, archived_at):
     require(
         validation["pass"] and analysis["pass"] and plan["pass"],
         "Archive has validation or traceability blockers.",
-        "NOT_READY",
+        "BLOCKED",
     )
     _, _, tasks, _ = load_artifacts(root, change_id)
     require(
-        all(t["status"] == "done" for t in tasks["tasks"]), "Change still has incomplete tasks.", "NOT_READY"
+        all(t["status"] == "done" for t in tasks["tasks"]), "Change still has incomplete tasks.", "BLOCKED"
     )
     assert_current_validation(root, change_id)
     archived_relative = f".aifw/changes/archive/{archived_at[:10]}-{change_id}"
@@ -656,12 +679,20 @@ LEVEL_ARTIFACTS["L3"] = {
 def has_content(text, section=None):
     lines = text.splitlines()
     if section:
+
+        def depth(line):
+            return len(line) - len(line.lstrip("#"))
+
+        # Skip the H1: it holds the change title, which may contain the section's word.
         start = next(
-            (i for i, line in enumerate(lines) if line.startswith("#") and section in line.lower()), None
+            (i for i, line in enumerate(lines) if depth(line) >= 2 and section in line.lower()), None
         )
         if start is None:
             return False
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("#")), len(lines))
+        end = next(
+            (i for i in range(start + 1, len(lines)) if 0 < depth(lines[i]) <= depth(lines[start])),
+            len(lines),
+        )
         lines = lines[start + 1 : end]
     return any(line.strip() and not line.startswith("#") for line in lines)
 
@@ -681,20 +712,6 @@ def missing_artifacts(root, change_id):
     ):
         missing.append(dict(artifact="adr", path="traceability.yaml (artifact of type adr with a path)"))
     return missing
-
-
-def project_files(root):
-    """Files that define the project state: git's view when available, else the inventory."""
-    root = Path(root)
-    listed = git_lines(root, "ls-files", "-co", "--exclude-standard")
-    if listed is None:
-        from .discovery import inventory
-
-        # shortcut: without git, ignored build output outside these folders still counts; use git.
-        listed = [
-            p for p in inventory(root) if not p.startswith(("dist/", "coverage/")) and ".egg-info/" not in p
-        ]
-    return sorted(p for p in listed if not p.startswith(".aifw/") and (root / p).is_file())
 
 
 def validation_inputs(root, change_id):
@@ -719,15 +736,15 @@ def assert_current_validation(root, change_id):
     require(
         file.is_file(),
         f"Run `aifw validate --change {change_id} --write` before archive.",
-        "NOT_READY",
+        "BLOCKED",
     )
     report = read_json(file)
     # Audit warnings are non-blocking by definition; hard and human blockers are not.
-    require(report.get("status") in {"pass", "warning"}, "The recorded validation has blockers.", "NOT_READY")
+    require(report.get("status") in {"pass", "warning"}, "The recorded validation has blockers.", "BLOCKED")
     require(
         report.get("inputs") == validation_inputs(root, change_id),
         "The change or the project changed after validation; validate again.",
-        "NOT_READY",
+        "BLOCKED",
     )
 
 
