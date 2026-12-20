@@ -1,0 +1,39 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-structure-commands
+capability: aifw-control-plane
+title: AIFW control plane
+operations:
+  added:
+  - id: REQ-AIFW-IMPASSE-REJECT-CLOSE
+    strength: MUST
+    statement: 'aifw impasse decide --reject deve gravar a rejeição humana e devolver o caso a OPEN; aifw impasse close deve levar um caso não resolvido a RESOLVED com quem fechou e o motivo; os dois são comandos da pessoa; aifw impasse open com id repetido deve sair com erro do AIFW, sem traceback.'
+    scenarios:
+    - id: SCN-AIFW-IMPASSE-REJECT
+      given:
+      - 'Um caso de impasse em HUMAN_REVIEW.'
+      when:
+      - 'A pessoa roda aifw impasse decide --reject.'
+      then:
+      - 'O caso volta a OPEN com a decisão gravada como não aprovada, e as edições continuam congeladas.'
+    - id: SCN-AIFW-IMPASSE-CLOSE
+      given:
+      - 'Um caso OPEN, e uma sessão de agente.'
+      when:
+      - 'A pessoa roda aifw impasse close com o motivo; o agente tenta o mesmo comando; alguém roda aifw impasse open com o id que já existe.'
+      then:
+      - 'O caso fica RESOLVED com quem fechou e o motivo, e as edições descongelam.'
+      - 'A chamada do agente é negada pelo hook; o open repetido sai com código 1 e uma mensagem do AIFW.'
+  - id: REQ-AIFW-VERSION-SOURCE
+    strength: MUST
+    statement: 'O número da versão do pacote deve estar escrito só em pyproject.toml e python/aifw/__init__.py entre código, testes, scripts e CI, e um teste deve falhar quando os dois divergem.'
+    scenarios:
+    - id: SCN-AIFW-VERSION-SOURCE
+      given:
+      - 'O repositório do framework.'
+      when:
+      - 'A suíte roda, e os arquivos de python/, tests_python/, scripts/ e .github/ são procurados pelo número da versão.'
+      then:
+      - 'O teste que compara os dois arquivos passa, e o número só aparece neles.'
+  modified: []
+  removed: []

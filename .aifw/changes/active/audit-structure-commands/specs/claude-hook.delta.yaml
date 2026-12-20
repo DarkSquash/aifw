@@ -1,0 +1,85 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-structure-commands
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-EXPLAIN
+    strength: MUST
+    statement: 'aifw hook explain deve mostrar a decisão do hook para uma chamada (allow, ask ou deny), os motivos e a classificação de cada parte, sem executar a chamada, sem gravar no log da sessão e sem criar ou alterar arquivo; a chamada pode vir por arquivo.'
+    scenarios:
+    - id: SCN-HOOK-EXPLAIN
+      given:
+      - 'Um projeto habilitado, sem impasse aberto.'
+      when:
+      - 'aifw hook explain roda para um comando de aprovação humana, para git push origin main e para git status, e depois para um payload JSON lido de um arquivo.'
+      then:
+      - 'O primeiro devolve deny com o motivo, o segundo ask e o terceiro allow; o payload do arquivo dá a mesma decisão que a mesma chamada passada por opção.'
+      - 'Nenhum arquivo do projeto é criado ou alterado, e .aifw/runs/ continua igual.'
+  - id: REQ-HOOK-DISABLE
+    strength: MUST
+    statement: 'aifw claude disable deve desfazer o enable: tirar os hooks do AIFW de todos os eventos do settings.json mantendo os da pessoa, apagar a skill e os subagentes cujo conteúdo confere com o carimbo, manter e listar os editados, e tirar as chaves do headroom que o enable gravou, sem tocar em aifw.yaml nem em .aifw/; é comando da pessoa, recusado pela CLI fora do terminal dela e negado pelo hook no shell do agente.'
+    scenarios:
+    - id: SCN-HOOK-DISABLE
+      given:
+      - 'Um projeto habilitado, com um hook da pessoa na mesma entrada Stop do AIFW, um subagente editado pela pessoa e as chaves do headroom gravadas.'
+      when:
+      - 'A pessoa roda aifw claude disable no terminal dela, e depois aifw claude enable.'
+      then:
+      - 'Depois do disable não há comando aifw-hook em nenhum evento, o hook da pessoa continua, a skill e os subagentes intactos sumiram, o editado ficou e foi listado, as chaves do headroom saíram, e aifw.yaml e .aifw/ estão iguais.'
+      - 'Depois do enable, aifw claude check passa.'
+    - id: SCN-HOOK-DISABLE-AGENT
+      given:
+      - 'Um projeto habilitado e uma sessão de agente.'
+      when:
+      - 'O agente tenta rodar aifw claude disable, e a CLI é chamada sem terminal.'
+      then:
+      - 'O hook nega a chamada como comando da pessoa, e a CLI sai com APPROVAL_REQUIRED sem alterar o settings.json.'
+  - id: REQ-HOOK-VERDICT-RETENTION
+    strength: MUST
+    statement: 'O início de sessão deve apagar os vereditos de sessão com mais de 30 dias, como faz com os logs.'
+    scenarios:
+    - id: SCN-HOOK-VERDICT-RETENTION
+      given:
+      - 'Um veredito em .aifw/runs/verdicts/ com 31 dias e outro com 1 dia.'
+      when:
+      - 'Uma sessão começa.'
+      then:
+      - 'O de 31 dias some e o de 1 dia fica.'
+  - id: REQ-HOOK-BROKEN-PLAN
+    strength: MUST
+    statement: 'Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração e para o escopo, com plano vazio.'
+    scenarios:
+    - id: SCN-HOOK-BROKEN-PLAN
+      given:
+      - 'Uma mudança aprovada com tasks.yaml ilegível, orchestration.mode required e changeScope ask.'
+      when:
+      - 'A sessão principal edita um arquivo de código do projeto, e um subagente edita um arquivo de código.'
+      then:
+      - 'A edição da sessão principal é negada pela orquestração; a do subagente pede confirmação como fora do plano.'
+  - id: REQ-HOOK-GITBASH-PATHS
+    strength: MUST
+    statement: 'No Windows, as checagens de arquivo do hook devem resolver caminho no formato do Git Bash (/c/pasta como C:/pasta, /tmp como o diretório temporário); em outros sistemas o caminho não é alterado.'
+    scenarios:
+    - id: SCN-HOOK-GITBASH-PATHS
+      given:
+      - 'Um projeto em Windows cuja raiz é C:/proj, e um script em /tmp/x.py que instala um pacote.'
+      when:
+      - 'O agente roda rm -rf /c/proj/.aifw e python /tmp/x.py.'
+      then:
+      - 'O primeiro pede confirmação por apagar arquivo do AIFW; o segundo pede confirmação pela instalação que o script faz.'
+      - 'Em Linux, /c/proj/.aifw é tratado como o caminho que é.'
+  - id: REQ-HOOK-WORKTREE-GIT
+    strength: MUST
+    statement: 'Editar o arquivo .git da raiz ou um caminho com a pasta .git fora da raiz do projeto deve ser negado como o .git/ da raiz.'
+    scenarios:
+    - id: SCN-HOOK-WORKTREE-GIT
+      given:
+      - 'Um worktree, em que .git é um arquivo e os hooks do git ficam na pasta .git do checkout principal.'
+      when:
+      - 'O agente usa Edit no arquivo .git e no hooks/pre-commit da pasta .git do checkout principal.'
+      then:
+      - 'As duas edições são negadas como núcleo fixo.'
+  modified: []
+  removed: []
