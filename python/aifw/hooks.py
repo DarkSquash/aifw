@@ -1166,6 +1166,7 @@ def user_prompt(root, payload):
     from .assessment import AUTOMATIC_PROMPT, assess, enabled, is_request, kept_context, path_context
     from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
+    from .routing import default_base
     from .specs import APPROVAL_REQUEST, approving, record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
@@ -1220,7 +1221,9 @@ def user_prompt(root, payload):
     # The reply that approves a plan is no new task (D1).
     if is_request(task) and enabled(root, "tasks") and not approved:
         try:
-            result = assess(root, redact(task)[:4000], use_diff=True, source="prompt")
+            result = assess(
+                root, redact(task)[:4000], use_diff=True, base=default_base(root), source="prompt"
+            )
         except Exception as error:  # noqa: BLE001 - the request goes on, with the reason, whatever failed
             result = dict(status="unavailable", reason=str(error) or type(error).__name__)
         try:

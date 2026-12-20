@@ -2,7 +2,7 @@
 
 import re
 
-from .common import AifwError, git_lines
+from .common import AifwError, git, git_lines
 
 
 def classify_change(signals):
@@ -85,6 +85,17 @@ def changed_files(root, base=None):
     if untracked is None or tracked is None:
         raise AifwError("NOT_READY", "Deriving signals from the diff requires a git repository.")
     return sorted(set(tracked + untracked))
+
+
+def default_base(root):
+    """Merge-base of HEAD with the default branch (origin/HEAD, main, master); None without one or on it."""
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    for ref in ("origin/HEAD", "main", "master"):
+        done = git(root, "merge-base", "HEAD", ref)
+        if done.returncode == 0:
+            base = done.stdout.strip()
+            return None if base == head else base
+    return None
 
 
 def derive_signals(root, base=None):

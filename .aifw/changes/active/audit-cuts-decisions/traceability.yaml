@@ -21,7 +21,7 @@ artifacts:
 - id: TEST-DECISIONS
   type: test
   path: tests_python/test_cuts_decisions.py
-  status: planned
+  status: passed
 - id: TEST-AUTONOMY
   type: test
   path: tests_python/test_agent_autonomy.py

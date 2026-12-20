@@ -66,7 +66,7 @@ tasks:
   - scripts/
 - id: TASK-DECISIONS
   title: Gate independent-review hard em projeto novo, base do piso do diff, limite do impasse, doctor sem WSL e peso morto
-  status: pending
+  status: done
   dependsOn:
   - TASK-CONTEXT
   requirementIds:

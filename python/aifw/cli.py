@@ -213,7 +213,7 @@ def create_parser():
         option(leaf, flag, required=True)
     command("context index", "inventory local documentation and its references, without writing")
     command("context check", "check that local references in the documentation exist and stay in the project")
-    command("doctor", "check Python, Git, Windows and WSL")
+    command("doctor", "check Python, Git and the Claude Code setup")
     leaf = command("validate", "run quality gates selected by impact, or for a spec change")
     option(leaf, "--level", choices=LEVELS)
     option(leaf, "--change")

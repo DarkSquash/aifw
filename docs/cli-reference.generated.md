@@ -27,7 +27,7 @@ positional arguments:
     claude              Manage claude
     impasse             Manage impasse
     context             Manage context
-    doctor              check Python, Git, Windows and WSL
+    doctor              check Python, Git and the Claude Code setup
     validate            run quality gates selected by impact, or for a spec
                         change
 
@@ -671,7 +671,7 @@ options:
 ```text
 usage: aifw doctor [-h] [--json]
 
-check Python, Git, Windows and WSL
+check Python, Git and the Claude Code setup
 
 options:
   -h, --help  show this help message and exit
