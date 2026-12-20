@@ -140,10 +140,6 @@ def create_parser():
             option(leaf, "--record", required=True)
         if name == "archive":
             dated(leaf)
-    for name in ("build", "check"):
-        option(
-            command("resolve " + name, "resolve authority layers and verify the pinned policy"), "--personal"
-        )
     leaf = command("change classify", "classify change impact")
     for flag in SIGNALS:
         option(leaf, "--" + flag, action="store_true")
@@ -269,7 +265,7 @@ def confirm_human(by, project):
 
 
 def execute(args, root):
-    from . import brownfield, gates, intake, policy, routing, specs, workspace
+    from . import brownfield, gates, intake, routing, specs, workspace
 
     action = args.action
     at = getattr(args, "at", None) or now()
@@ -395,16 +391,6 @@ def execute(args, root):
         return specs.request_approval(root, args.id, at), 0
     if action == "spec archive":
         return dict(status="archived", **specs.archive_change(root, args.id, at)), 0
-    if action in {"resolve build", "resolve check"}:
-        value = policy.resolve_workspace(root, action.endswith("build"), args.personal)
-        result = dict(
-            current=value["current"],
-            rules=len(value["resolution"]["rules"]),
-            profileDigest=value["resolution"]["profileLock"]["digest"],
-        )
-        if action.endswith("build"):
-            result["outputs"] = [".aifw/effective-policy.json", ".aifw/framework.lock.yaml"]
-        return result, 0 if value["current"] else 2
     if action == "change assess":
         from .assessment import assess
 

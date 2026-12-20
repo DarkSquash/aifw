@@ -75,14 +75,6 @@
     "archive"
   ],
   [
-    "resolve",
-    "build"
-  ],
-  [
-    "resolve",
-    "check"
-  ],
-  [
     "change",
     "classify"
   ],

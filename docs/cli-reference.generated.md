@@ -2,24 +2,23 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 44 comandos finais e suas opções.
+Esta referência contém 42 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
+            {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,intake,map,adopt,spec,resolve,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
+  {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
     init                initialize a project control plane
     intake              Manage intake
     map                 Manage map
     adopt               Manage adopt
     spec                Manage spec
-    resolve             Manage resolve
     change              Manage change
     assess              Manage assess
     secrets             Manage secrets
@@ -334,32 +333,6 @@ options:
   -h, --help  show this help message and exit
   --json      emit stable machine-readable JSON
   --at AT     at
-```
-
-## `aifw resolve build`
-
-```text
-usage: aifw resolve build [-h] [--json] [--personal PERSONAL]
-
-resolve authority layers and verify the pinned policy
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --personal PERSONAL  personal
-```
-
-## `aifw resolve check`
-
-```text
-usage: aifw resolve check [-h] [--json] [--personal PERSONAL]
-
-resolve authority layers and verify the pinned policy
-
-options:
-  -h, --help           show this help message and exit
-  --json               emit stable machine-readable JSON
-  --personal PERSONAL  personal
 ```
 
 ## `aifw change classify`

@@ -47,8 +47,6 @@ CONTROL = (
     ".aifw/permissions.yaml",
     ".aifw/gates.yaml",
     ".aifw/project-rules.yaml",
-    ".aifw/framework.lock.yaml",
-    ".aifw/effective-policy.json",
     ".aifw/adoption/status.yaml",
     ".aifw/impasses/",
     ".aifw/decisions/",

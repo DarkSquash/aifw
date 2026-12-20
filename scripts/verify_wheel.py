@@ -40,8 +40,6 @@ def verify():
         assert run("--version").strip() == "0.5.0"
         run("init", "--id", "installed", "--name", "Installed", "--python", "--json")
         run("map", "check", "--json")
-        run("resolve", "build", "--json")
-        run("resolve", "check", "--json")
         run("intake", "status", "--json", expected=2)
         project = Path(directory)
         (project / "docs").mkdir(exist_ok=True)

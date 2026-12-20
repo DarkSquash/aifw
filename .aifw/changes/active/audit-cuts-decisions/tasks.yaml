@@ -19,7 +19,7 @@ tasks:
   - .aifw/permissions.yaml
 - id: TASK-RESOLVER
   title: 'Cortar o resolvedor de autoridade: policy.py, resolve build/check, schemas e arquivos gerados'
-  status: pending
+  status: done
   dependsOn:
   - TASK-SIGNING
   requirementIds:

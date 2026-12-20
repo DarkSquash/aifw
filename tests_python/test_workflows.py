@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from aifw import brownfield, gates, intake, policy, workspace
+from aifw import brownfield, gates, intake, workspace
 from aifw.common import AifwError, API, digest, parse_yaml, read_yaml, write_yaml
 
 AT = "2026-09-06T03:00:00.000Z"
@@ -30,8 +30,6 @@ def test_scaffold_policy_and_intake(tmp_path, profile):
     init(tmp_path, profile)
     assert workspace.build_workspace_map(tmp_path)["current"]
     assert not intake.assess_intake(tmp_path)["ready"]
-    policy.resolve_workspace(tmp_path, write=True)
-    assert policy.resolve_workspace(tmp_path)["current"]
     with pytest.raises(AifwError):
         init(tmp_path, profile)
 
