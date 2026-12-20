@@ -1,0 +1,323 @@
+"""The session log and the events built on it: PostToolUse, Stop, SessionStart, the pending approval request
+and the `aifw runs show` summary."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+import time
+
+from .common import append_jsonl, git, git_lines, now, read_yaml
+from .common import read_jsonl as read_log
+from .hook_control import CONTROL, EDIT_TOOLS, SHELL_TOOLS, session_name
+from .hook_roles import ASSESS_COMMAND, save_verdict
+from .impasse import load_cases
+from .shell import runs_tests, verification_visible
+
+RUN_RETENTION_DAYS = 30
+
+
+def approval_owner(root, change_id):
+    """Where the hook keeps which chat session asked for the change's approval (ADR-0037)."""
+    return Path(root) / ".aifw/runs/approvals" / f"{change_id}.session"
+
+
+def awaiting_reply(root, payload):
+    """The change whose plan this session put to the person and that still waits for the reply."""
+    from .specs import APPROVAL_REQUEST
+
+    pending = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
+    asked = requested_here(root, payload) if pending else None  # nothing to read without a request
+    return next((p.parent.name for p in pending if asked(p.parent.name) and not approved(p.parent)), None)
+
+
+def approved(folder):
+    """A change already approved (in the terminal) waits for no reply; an unreadable one still waits."""
+    try:
+        return bool((read_yaml(folder / "change.yaml") or {}).get("approval"))
+    except Exception:  # noqa: BLE001 - a broken change.yaml keeps the freeze, never lifts it
+        return False
+
+
+def run_log(root, payload):
+    return Path(root) / ".aifw/runs" / f"{session_name(payload)}.jsonl"
+
+
+def failed(payload):
+    if payload.get("hook_event_name") == "PostToolUseFailure":
+        return True
+    response = payload.get("tool_response")
+    if isinstance(response, dict):
+        code = next((response[k] for k in ("exit_code", "exitCode", "returnCode") if k in response), 0)
+        return bool(code) or bool(response.get("interrupted"))
+    return False
+
+
+def record(root, payload):
+    """Append the tool call to the session log; it feeds the Stop check, impasse hints and `aifw runs`."""
+    from .context import redact
+
+    tool, tool_input = payload.get("tool_name", ""), payload.get("tool_input") or {}
+    entry = dict(at=now(), tool=tool, ok=not failed(payload))
+    if tool in SHELL_TOOLS:
+        raw = tool_input.get("command", "")
+        command = redact(raw)[:300]
+        entry.update(command=command, verification=runs_tests(raw))
+        if entry["verification"] and entry["ok"] and not verification_visible(raw):
+            entry.update(ok=None, masked=True)
+        if entry["verification"] and entry["ok"]:
+            entry.update(baseline(root))
+    elif tool in EDIT_TOOLS:
+        path = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+        path = (path if path.is_absolute() else Path(root) / path).resolve()
+        inside = path.is_relative_to(Path(root).resolve())
+        entry["file"] = path.relative_to(Path(root).resolve()).as_posix() if inside else "<outside project>"
+    return append(root, payload, entry)
+
+
+def append(root, payload, entry):
+    append_jsonl(run_log(root, payload), entry)
+    return entry
+
+
+def baseline(root):
+    """What a verification or the session start saw: the changed files and the commit under them."""
+    head = git(root, "rev-parse", "--verify", "-q", "HEAD").stdout.strip()
+    return dict(tree=tree_state(root), **(dict(head=head) if head else {}))
+
+
+def tree_state(root):
+    """Content hash of every changed or untracked file of the project, from git; None without git."""
+    listed = git_lines(root, "status", "--porcelain=v1", "--untracked-files=all")
+    if listed is None:
+        return None
+    # git lists paths from the repository top; the project may be a subfolder of it.
+    prefix = git(root, "rev-parse", "--show-prefix").stdout.strip()
+    paths = {
+        item[3 + len(prefix) :]
+        for item in listed
+        if len(item) > 3 and item[2] == " " and item[3:].startswith(prefix)
+    }
+    state = {}
+    for path in sorted(p for p in paths if not p.startswith(".aifw/")):
+        state[path] = file_hash(root, path)
+    return state
+
+
+def file_hash(root, path):
+    file = Path(root) / path
+    try:
+        return sha256(file.read_bytes()).hexdigest() if file.is_file() else "absent"
+    except OSError:  # a file held open by another program (a database in use)
+        return "unreadable"
+
+
+def code_path(file):
+    return (
+        bool(file)
+        and not file.startswith(("docs/", ".aifw/", "<"))
+        and not file.endswith((".md", ".txt", ".rst"))
+    )
+
+
+def code_edit(entry):
+    return code_path(entry.get("file", ""))
+
+
+def unverified_edits(entries):
+    """Code files edited after the last successful verification command."""
+    last_ok = max((i for i, e in enumerate(entries) if e.get("verification") and e.get("ok")), default=-1)
+    return sorted({e["file"] for e in entries[last_ok + 1 :] if code_edit(e)})
+
+
+def streak(entries, command):
+    """Failures of this command since it last passed: a fix that works resets the count."""
+    count = 0
+    for e in entries:
+        if e.get("command") == command and e.get("ok") is not None:
+            count = 0 if e["ok"] else count + 1
+    return count
+
+
+def assessed_here(root, payload):
+    """An `aifw change assess` of the main session sets its verdict: a recorded one is saved, a failure
+    or another status counts as an unavailable assessor (so the command the denial names always unlocks),
+    and a success without JSON (`--help`) leaves the verdict as it was (ADR-0053). Only a recorded one
+    replaces a saved verdict (D1)."""
+    try:
+        command = str((payload.get("tool_input") or {}).get("command") or "")
+        if payload.get("tool_name") not in SHELL_TOOLS or payload.get("agent_type"):
+            return
+        if not ASSESS_COMMAND.search(command):
+            return
+        response = payload.get("tool_response")
+        stdout = response.get("stdout") if isinstance(response, dict) else response
+        try:
+            result = json.loads(str(stdout or ""))
+        except ValueError:
+            result = None
+        if failed(payload):
+            result = dict(status="unavailable", reason="aifw change assess failed")
+        elif not isinstance(result, dict):
+            return
+        elif result.get("status") != "recorded":
+            result = dict(status="unavailable", reason=str(result.get("reason") or result.get("status")))
+        # a recorded verdict replaces on purpose (D1); a failure only fills a session that has none
+        save_verdict(root, payload, result, replace=result.get("status") == "recorded")
+    except Exception:  # noqa: BLE001 - a verdict that cannot be saved only leaves the guard asking for one
+        pass
+
+
+def post_tool_use(root, payload):
+    assessed_here(root, payload)
+    entry = record(root, payload)
+    if entry["ok"] is not False or not entry.get("verification"):
+        return None
+    failures = streak(read_log(run_log(root, payload)), entry["command"])
+    if failures < 2 or any(c["state"] != "RESOLVED" for c in load_cases(root)):
+        return None
+    return dict(
+        hookSpecificOutput=dict(
+            hookEventName=payload.get("hook_event_name", "PostToolUse"),
+            additionalContext=(
+                f"AIFW: `{entry['command']}` failed {failures} times in a row. "
+                "Before another fix, open an impasse case with `aifw impasse open --id <slug> --impact <level>` "
+                "and record each distinct attempt with `aifw impasse attempt`."
+            ),
+        )
+    )
+
+
+def stop(root, payload):
+    if awaiting_reply(root, payload):
+        return None  # every tool is denied until the person answers the plan: no test can run
+    entries = read_log(run_log(root, payload))
+    last = next((e for e in reversed(entries) if e.get("tree") is not None), None)
+    current = tree_state(root) if last is not None else None
+    if current is not None:
+        # git sees edits made by any route: Edit, scripts, sed -i, generators.
+        # Compare content, not membership: a commit cleans files without changing them.
+        tree = last["tree"]
+        committed = (
+            git_lines(root, "diff", "--name-only", "--relative", last["head"], "HEAD")
+            if "head" in last
+            else None
+        )
+        pending = sorted(
+            p
+            for p in set(tree) | set(current) | set(committed or ())
+            if code_path(p) and tree.get(p) != file_hash(root, p)
+        )
+
+    else:
+        pending = unverified_edits(entries)
+    if not pending:
+        return None
+    if payload.get("stop_hook_active"):
+        # Claude Code lets a second stop through; the record makes `aifw runs show` report it.
+        append(root, payload, dict(at=now(), tool="Stop", unverified=pending[:20]))
+        return None
+    masked = any(e.get("masked") for e in entries)
+    return dict(
+        decision="block",
+        reason=(
+            "AIFW: code changed after the last successful verification ("
+            + ", ".join(pending[:5])
+            + "). Run the tests or `aifw validate` before concluding, or state explicitly why they do not apply."
+            + (
+                " A test command ending in | ; || or & hides its exit status; run it on its own or with && only."
+                if masked
+                else ""
+            )
+        ),
+    )
+
+
+def session_start(root, payload):
+    from .intake import assess_intake
+
+    runs = Path(root) / ".aifw/runs"
+    for old in runs.glob("*.jsonl"):
+        if time.time() - old.stat().st_mtime > RUN_RETENTION_DAYS * 86400:
+            old.unlink()
+    entry = dict(at=now(), tool="SessionStart")
+    # resume, clear and compact restart the same session: a new baseline would forgive its unverified edits
+    if not any(e.get("tree") is not None for e in read_log(run_log(root, payload))):
+        entry.update(baseline(root))
+    append(root, payload, entry)
+    lines = ["AIFW is enabled in this project; follow the aifw-workflow skill."]
+    if not assess_intake(root)["complete"]:
+        lines.append("Intake is incomplete: run `aifw intake status`.")
+    lines += [f"Impasse {c['id']} is {c['state']}." for c in load_cases(root) if c["state"] != "RESOLVED"]
+    for file in sorted((Path(root) / ".aifw/changes/active").glob("*/change.yaml")):
+        try:
+            change = read_yaml(file)
+            meta = change.get("metadata", {})
+            lines.append(f"Active change {meta.get('id')} ({meta.get('level')}, {change.get('status')}).")
+        except Exception:  # noqa: BLE001 - one broken change.yaml must not hide the rest of the context
+            lines.append(f"Active change {file.parent.name} has an unreadable change.yaml.")
+    return dict(hookSpecificOutput=dict(hookEventName="SessionStart", additionalContext="\n".join(lines)))
+
+
+def requested_here(root, payload):
+    """Whether this chat session is the last one that asked for the change's approval."""
+    session = session_name(payload)
+
+    def asked(change_id):
+        try:
+            return approval_owner(root, change_id).read_text(encoding="utf-8").strip() == session
+        except (OSError, ValueError):  # a missing or garbled owner file is no request of this session
+            return False
+
+    return asked
+
+
+def summarize_runs(root, session=None):
+    """Behavior actually recorded in session logs, checked against the AIFW workflow rules."""
+    logs = sorted((Path(root) / ".aifw/runs").glob("*.jsonl"), key=lambda f: f.stat().st_mtime)
+    if session == "latest":
+        logs = logs[-1:]
+    elif session:
+        logs = [f for f in logs if f.stem == session]
+    has_cases = bool(load_cases(root))
+    summaries = []
+    for file in logs:
+        entries = read_log(file)
+        failures = {}
+        for e in entries:
+            if e.get("verification") and e["ok"] is False:
+                failures[e["command"]] = failures.get(e["command"], 0) + 1
+        streaks = {command: streak(entries, command) for command in failures}
+        # Findings break the workflow rules; notes are for review (control edits were confirmed by a person).
+        findings, notes = [], []
+        last_ok = max((i for i, e in enumerate(entries) if e.get("verification") and e.get("ok")), default=-1)
+        ignored = sorted(
+            {f for e in entries[last_ok + 1 :] if e.get("tool") == "Stop" for f in e["unverified"]}
+        )
+        if ignored:
+            findings.append(
+                "a turn ended with unverified code despite the Stop warning: " + ", ".join(ignored[:5])
+            )
+        repeated = sorted(c for c, n in streaks.items() if n >= 2)
+        if repeated and not has_cases:
+            findings.append("repeated failures without an impasse case: " + "; ".join(repeated[:3]))
+        pending = unverified_edits(entries)
+        if pending:
+            notes.append("code changed after the last successful verification: " + ", ".join(pending[:5]))
+        control = sorted(
+            {e["file"] for e in entries if e.get("file") and any(c in e["file"] for c in CONTROL)}
+        )
+        if control:
+            notes.append("AIFW control files edited: " + ", ".join(control))
+        summaries.append(
+            dict(
+                session=file.stem,
+                calls=len(entries),
+                edits=sum(1 for e in entries if code_edit(e)),
+                verifications=sum(1 for e in entries if e.get("verification")),
+                failedVerifications=sum(failures.values()),
+                findings=findings,
+                notes=notes,
+                status="warning" if findings else "pass",
+            )
+        )
+    return summaries

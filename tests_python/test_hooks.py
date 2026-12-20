@@ -283,7 +283,7 @@ def test_every_subprocess_gets_its_own_stdin():
 
 
 def test_repeated_failures_reset_after_a_pass():
-    from aifw.hooks import streak
+    from aifw.hook_session import streak
 
     run = [
         dict(command="pytest", ok=False),

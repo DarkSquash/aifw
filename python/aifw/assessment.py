@@ -134,7 +134,15 @@ LIGHT_REVIEW = (
 
 # Conditional reviewers (ADR-0069): aifw-security for sensitive code, aifw-tester for UI in the diff.
 DOC_FILE = re.compile(r"(^|/)docs/|\.(md|txt|rst)$", re.I)
-SENSITIVE_FILES = {"python/aifw/hooks.py", "python/aifw/shell.py", ".aifw/permissions.yaml"}
+SENSITIVE_FILES = {
+    "python/aifw/hooks.py",
+    "python/aifw/hook_control.py",
+    "python/aifw/hook_roles.py",
+    "python/aifw/hook_session.py",
+    "python/aifw/shell.py",
+    "python/aifw/indirect.py",
+    ".aifw/permissions.yaml",
+}
 SENSITIVE_WORDS = {
     "oauth", "login", "logout", "signin", "signup", "session", "sessions", "token", "tokens", "jwt",
     "permission", "permissions",

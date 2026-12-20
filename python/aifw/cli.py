@@ -405,7 +405,7 @@ def execute(args, root):
             return specs.list_templates(), 0
         return specs.copy_template(root, args.name, args.change, args.output), 0
     if action == "runs show":
-        from .hooks import summarize_runs
+        from .hook_session import summarize_runs
 
         value = summarize_runs(root, args.session)
         return value, 2 if any(s["status"] != "pass" for s in value) else 0

@@ -7,7 +7,8 @@ import pytest
 from aifw import gates, intake, permissions, routing, specs
 from aifw.claude import HOOKS, check_project, enable_project
 from aifw.common import AifwError, read_yaml, write_yaml
-from aifw.hooks import handle, summarize_runs
+from aifw.hook_session import summarize_runs
+from aifw.hooks import handle
 from test_workflows import AT, init
 
 

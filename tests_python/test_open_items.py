@@ -3,7 +3,8 @@ import subprocess
 
 from aifw import specs
 from aifw.common import read_yaml
-from aifw.hooks import handle, summarize_runs
+from aifw.hook_session import summarize_runs
+from aifw.hooks import handle
 from aifw.permissions import decide_action
 from aifw.secrets import scan
 from aifw.shell import analyze

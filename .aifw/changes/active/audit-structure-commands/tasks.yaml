@@ -4,7 +4,7 @@ changeId: audit-structure-commands
 tasks:
 - id: TASK-SPLIT
   title: Dividir o hooks.py em hook_control, hook_roles, hook_session e hooks, sem mudar comportamento, e atualizar as listas do núcleo
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-ASSESSOR-HOOK-CORE

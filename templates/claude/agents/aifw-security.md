@@ -23,7 +23,7 @@ Checklist, aplicado a tudo o que o diff toca:
 - Exposição de dados: resposta, log e erro sem senha, token, dado pessoal ou stack trace.
 - Segredos: nenhuma chave, senha ou token no código, no front ou no repositório.
 - Dependências: pacote novo ou versão com vulnerabilidade conhecida.
-- No AIFW: o hook (`python/aifw/hooks.py`, `python/aifw/shell.py`) e `.aifw/permissions.yaml` não passam a permitir o que deviam negar ou pedir.
+- No AIFW: o hook (`python/aifw/hooks.py`, `hook_control.py`, `hook_roles.py`, `hook_session.py`, `shell.py` e `indirect.py`, em `python/aifw/`) e `.aifw/permissions.yaml` não passam a permitir o que deviam negar ou pedir.
 
 Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada sem hash, login sem limite de tentativas, "e-mail não cadastrado" diferente de "senha errada", token salvo em `localStorage`, cookie de sessão sem `HttpOnly`/`Secure`/`SameSite`. Cada um é um achado com arquivo e linha.
 

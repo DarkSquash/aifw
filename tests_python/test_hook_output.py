@@ -9,7 +9,9 @@ import sys
 import pytest
 
 from aifw import hooks
-from aifw.hooks import handle, read_log, run_log
+from aifw.common import read_jsonl as read_log
+from aifw.hook_session import run_log
+from aifw.hooks import handle
 from test_workflows import init
 
 PYTHON = Path(__file__).resolve().parents[1] / "python"
