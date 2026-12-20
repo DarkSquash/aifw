@@ -130,6 +130,12 @@ def current_copy(path, template):
     return bool(found) and found["hash"] == template_digest(template)[1]
 
 
+def untouched(text):
+    """True when a stamped copy still matches the hash it was installed with, whatever its version."""
+    found = INSTALLED.fullmatch(text)
+    return bool(found) and sha256(found["body"].encode("utf-8")).hexdigest() == found["hash"]
+
+
 def install_template(root, template, target):
     """Copy a stamped template into the project; returns the backup path if an edited copy was kept."""
     path = project_path(root, target)
@@ -140,9 +146,7 @@ def install_template(root, template, target):
     if path.is_file():
         existing = path.read_text(encoding="utf-8")
         # The hash lets an untouched copy from another version be replaced silently.
-        found = INSTALLED.fullmatch(existing)
-        untouched = found and sha256(found["body"].encode("utf-8")).hexdigest() == found["hash"]
-        if existing != content and not untouched:
+        if existing != content and not untouched(existing):
             # Someone edited the project copy, or it has no hash: keep it before replacing.
             path.with_name(path.name + ".bak").write_text(existing, encoding="utf-8", newline="\n")
             backup = f"{target}.bak"
@@ -158,9 +162,7 @@ def remove_obsolete_agents(root):
         if not path.is_file():
             continue
         existing = path.read_text(encoding="utf-8")
-        found = INSTALLED.fullmatch(existing)
-        untouched = found and sha256(found["body"].encode("utf-8")).hexdigest() == found["hash"]
-        if not untouched:
+        if not untouched(existing):
             path.with_name(path.name + ".bak").write_text(existing, encoding="utf-8", newline="\n")
         path.unlink()
         removed.append(f".claude/agents/{name}.md")
@@ -332,6 +334,53 @@ def enable_project(root, graphify=True, headroom=None):
     if headroom is not None:
         result["headroom"] = enable_headroom(root, headroom)
     return result
+
+
+def disable_project(root):
+    """Undo `enable` in .claude: our hooks, the untouched skill and subagents, the headroom keys.
+
+    The person's hooks and edited copies stay; aifw.yaml, .aifw/, .gitignore and graphify are not touched.
+    """
+    root = Path(root)
+    settings_file = project_path(root, ".claude/settings.json")
+    # A malformed settings file raises before anything is removed.
+    settings = read_json(settings_file) if settings_file.is_file() else {}
+    hooks = hook_events(settings, settings_file)
+    changed = [event for event, entries in hooks.items() if any(ours(e) for e in entries)]
+    for event in changed:
+        if entries := without_ours(hooks[event]):
+            hooks[event] = entries
+        else:
+            del hooks[event]
+    if changed:
+        if not hooks:
+            del settings["hooks"]
+        if settings:
+            write_json(settings_file, settings)
+        else:
+            settings_file.unlink()
+    removed, kept = [], []
+    for target in [".claude/skills/aifw-workflow/SKILL.md"] + [f".claude/agents/{n}.md" for n in AGENTS]:
+        path = project_path(root, target)
+        if not path.is_file():
+            continue
+        if untouched(path.read_text(encoding="utf-8")):
+            path.unlink()
+            removed.append(target)
+        else:
+            kept.append(target)
+    skill_folder = project_path(root, ".claude/skills/aifw-workflow")
+    if skill_folder.is_dir() and not any(skill_folder.iterdir()):
+        skill_folder.rmdir()
+    return dict(
+        status="disabled",
+        hooksChanged=changed,
+        removed=removed,
+        kept=kept,
+        headroom=enable_headroom(root, "off"),
+        manual=["graphify hook uninstall (only if you also want graphify's git hooks gone)"],
+        nextAction="Open a new Claude Code session in this project so the change takes effect.",
+    )
 
 
 def check_project(root, home=None):

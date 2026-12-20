@@ -35,7 +35,7 @@ tasks:
   - docs/security.md
 - id: TASK-COMMANDS
   title: 'Comandos novos: aifw hook explain, aifw claude disable, rejeição e encerramento de impasse'
-  status: pending
+  status: done
   dependsOn:
   - TASK-LEFTOVERS
   requirementIds:

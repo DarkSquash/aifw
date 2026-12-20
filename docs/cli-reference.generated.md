@@ -2,18 +2,18 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 42 comandos finais e suas opções.
+Esta referência contém 45 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate} ...
+            {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,hook,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,context,doctor,validate}
+  {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,hook,context,doctor,validate}
     init                initialize a project control plane
     intake              Manage intake
     map                 Manage map
@@ -26,6 +26,7 @@ positional arguments:
     runs                Manage runs
     claude              Manage claude
     impasse             Manage impasse
+    hook                Manage hook
     context             Manage context
     doctor              check Python, Git and the Claude Code setup
     validate            run quality gates selected by impact, or for a spec
@@ -513,6 +514,18 @@ options:
   --headroom {on,off}  headroom
 ```
 
+## `aifw claude disable`
+
+```text
+usage: aifw claude disable [-h] [--json]
+
+remove the AIFW hooks, skill and subagents from this project's .claude folder
+
+options:
+  -h, --help  show this help message and exit
+  --json      emit stable machine-readable JSON
+```
+
 ## `aifw claude check`
 
 ```text
@@ -609,8 +622,8 @@ options:
 ## `aifw impasse decide`
 
 ```text
-usage: aifw impasse decide [-h] [--json] --id ID --record RECORD --by BY
-                           [--at AT]
+usage: aifw impasse decide [-h] [--json] --id ID --record RECORD [--reject]
+                           --by BY [--at AT]
 
 persist the human decision approving the proposed change
 
@@ -619,6 +632,24 @@ options:
   --json           emit stable machine-readable JSON
   --id ID          id
   --record RECORD  record
+  --reject         reject
+  --by BY          by
+  --at AT          at
+```
+
+## `aifw impasse close`
+
+```text
+usage: aifw impasse close [-h] [--json] --id ID --reason REASON --by BY
+                          [--at AT]
+
+close an unresolved impasse by the person's decision, without revalidation
+
+options:
+  -h, --help       show this help message and exit
+  --json           emit stable machine-readable JSON
+  --id ID          id
+  --reason REASON  reason
   --by BY          by
   --at AT          at
 ```
@@ -640,6 +671,24 @@ options:
   --evidence EVIDENCE   evidence
   --artifacts ARTIFACTS
                         artifacts
+```
+
+## `aifw hook explain`
+
+```text
+usage: aifw hook explain [-h] [--json] [--tool TOOL] [--command COMMAND]
+                         [--file FILE] [--input INPUT] [--cwd CWD]
+
+show what the hook decides for a tool call and why, without running it
+
+options:
+  -h, --help         show this help message and exit
+  --json             emit stable machine-readable JSON
+  --tool TOOL        tool
+  --command COMMAND  command
+  --file FILE        file
+  --input INPUT      input
+  --cwd CWD          cwd
 ```
 
 ## `aifw context index`

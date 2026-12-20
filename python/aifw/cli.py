@@ -17,6 +17,7 @@ from .common import (
     json_text,
     now,
     project_path,
+    read_json,
     require,
 )
 
@@ -186,6 +187,7 @@ def create_parser():
     leaf = command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder")
     option(leaf, "--no-graphify", action="store_true")
     option(leaf, "--headroom", choices=["on", "off"], default="on")
+    command("claude disable", "remove the AIFW hooks, skill and subagents from this project's .claude folder")
     command("claude check", "report what Claude Code still needs to run AIFW in this project")
     command(
         "claude projects", "print the standard instructions to paste into a Claude Project that uses AIFW"
@@ -205,12 +207,22 @@ def create_parser():
     leaf = command("impasse decide", "persist the human decision approving the proposed change")
     option(leaf, "--id", required=True)
     option(leaf, "--record", required=True)
+    option(leaf, "--reject", action="store_true")
+    approval(leaf)
+    leaf = command(
+        "impasse close", "close an unresolved impasse by the person's decision, without revalidation"
+    )
+    option(leaf, "--id", required=True)
+    option(leaf, "--reason", required=True)
     approval(leaf)
     leaf = command("impasse revalidate", "record revalidation after an approved change")
     option(leaf, "--id", required=True)
     option(leaf, "--result", required=True, choices=["passed", "failed"])
     for flag in ("--evidence", "--artifacts"):
         option(leaf, flag, required=True)
+    leaf = command("hook explain", "show what the hook decides for a tool call and why, without running it")
+    for flag in ("--tool", "--command", "--file", "--input", "--cwd"):
+        option(leaf, flag)
     command("context index", "inventory local documentation and its references, without writing")
     command("context check", "check that local references in the documentation exist and stay in the project")
     command("doctor", "check Python, Git and the Claude Code setup")
@@ -227,7 +239,7 @@ def comma_list(value):
 
 
 def confirm_human(by, project):
-    """Approvals need the approving person at their own terminal; an agent shell has no console window."""
+    """Approvals and the person's commands need them at their own terminal; an agent shell has no console window."""
     present = os.environ.get("CLAUDECODE") != "1" and sys.stdin.isatty()
     if present and os.name == "nt":
         import ctypes
@@ -243,15 +255,51 @@ def confirm_human(by, project):
         where = " On Windows use PowerShell or Windows Terminal; the Git Bash window does not work."
     require(
         present,
-        "Approvals must be run by the approving person in their own terminal, not by an agent." + where,
+        "Approvals and the person's commands must be run by the person in their own terminal, not by an agent."
+        + where,
         "APPROVAL_REQUIRED",
     )
-    sys.stderr.write(f"Approve as {by}? Type the project id ({project}) to confirm: ")
+    question = f"Approve as {by}" if by else "Run this command"  # claude disable has no --by
+    sys.stderr.write(f"{question}? Type the project id ({project}) to confirm: ")
     sys.stderr.flush()
     require(
         sys.stdin.readline().strip() == project,
         "Confirmation did not match; nothing was approved.",
         "APPROVAL_REQUIRED",
+    )
+
+
+def explain(root, args):
+    """The hook's PreToolUse decision for one call, from evaluate and classify, which only read."""
+    from . import hooks
+    from .permissions import load_permission_policy
+
+    if args.input:
+        require(
+            not (args.tool or args.command or args.file or args.cwd),
+            "--input does not combine with the other options.",
+        )
+        payload = read_json(args.input)
+        require(isinstance(payload, dict), "--input takes a PreToolUse payload: an object with tool_name.")
+        tool, tool_input, cwd = (
+            payload.get("tool_name", ""),
+            payload.get("tool_input") or {},
+            payload.get("cwd"),
+        )
+    else:
+        require(args.command or args.file, "Give --command, --file or --input.")
+        tool, cwd = args.tool or "Bash", args.cwd
+        tool_input = dict(command=args.command) if args.command else dict(file_path=args.file)
+    result = hooks.evaluate(root, tool, tool_input, cwd)
+    allowlist = hooks.project_settings(root)[0]
+    request = hooks.classify(
+        tool, tool_input, hooks.service_domains(load_permission_policy(root), allowlist), cwd or root
+    )
+    return dict(
+        decision=result[0] if result else "allow",
+        reasons=result[1] if result else [],
+        parts=[item["kind"] for item in request.get("requests", [request])],
+        note="Session rules (orchestration, delegation and a pending approval request) are not evaluated here.",
     )
 
 
@@ -261,7 +309,7 @@ def execute(args, root):
     action = args.action
     at = getattr(args, "at", None) or now()
     if action in APPROVALS:
-        confirm_human(args.by, workspace.load_manifest(root)["metadata"]["id"])
+        confirm_human(getattr(args, "by", None), workspace.load_manifest(root)["metadata"]["id"])
     if action.startswith("context "):
         from . import context
 
@@ -281,6 +329,8 @@ def execute(args, root):
             ),
         )
         return dict(status="initialized", **value), 0
+    if action == "hook explain":
+        return explain(root, args), 0
     if action == "intake status":
         value = intake.assess_intake(root)
         return value, 0 if value["complete"] else 2
@@ -419,6 +469,8 @@ def execute(args, root):
             return claude.install_command(), 0
         if action == "claude projects":
             return claude.projects_instructions(), 0
+        if action == "claude disable":
+            return claude.disable_project(root), 0
         return claude.enable_project(root, graphify=not args.no_graphify, headroom=args.headroom), 0
     if action.startswith("impasse "):
         from . import impasse
@@ -449,8 +501,10 @@ def execute(args, root):
         elif action == "impasse decide":
             record = project_path(root, args.record, file=True).relative_to(root.resolve()).as_posix()
             case = impasse.apply_human_decision(
-                case, dict(approved=True, decisionRecord=record, decidedBy=args.by, decidedAt=at)
+                case, dict(approved=not args.reject, decisionRecord=record, decidedBy=args.by, decidedAt=at)
             )
+        elif action == "impasse close":
+            case = impasse.close_case(case, dict(closedBy=args.by, closedAt=at, reason=args.reason))
         else:
             case = impasse.record_revalidation(
                 case,

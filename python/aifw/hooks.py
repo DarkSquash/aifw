@@ -310,7 +310,8 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         findings.append(
             (
                 "deny",
-                "approvals must be run by the person approving, in their own terminal (the CLI refuses the agent shell)",
+                "approvals must be run by the person, in their own terminal, as must the other commands reserved "
+                "to the person (the CLI refuses the agent shell)",
             )
         )
     if not findings:
