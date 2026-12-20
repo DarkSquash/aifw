@@ -5,19 +5,19 @@ artifacts:
 - id: TEST-SPLIT
   type: test
   path: tests_python/test_structure_split.py
-  status: planned
+  status: passed
 - id: TEST-LEFTOVERS
   type: test
   path: tests_python/test_structure_leftovers.py
-  status: planned
+  status: passed
 - id: TEST-COMMANDS
   type: test
   path: tests_python/test_structure_commands.py
-  status: planned
+  status: passed
 - id: ADR-0077
   type: adr
   path: docs/decisions/ADR-0077-audit-structure-commands.md
-  status: planned
+  status: passed
 - id: DESIGN-AUDIT-STRUCTURE
   type: design
   path: .aifw/changes/active/audit-structure-commands/design.md
