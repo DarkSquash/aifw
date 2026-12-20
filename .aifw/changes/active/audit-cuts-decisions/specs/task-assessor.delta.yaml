@@ -39,5 +39,5 @@ operations:
       when:
       - O hook de pedidos avalia uma mensagem.
       then:
-      - Há uma única chamada e o pedido segue com o aviso de indisponível.
+      - Cada pergunta é enviada uma única vez, sem repetição, e o pedido segue com o aviso de indisponível.
   removed: []
