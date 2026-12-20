@@ -26,8 +26,8 @@ O dono escolheu cortar o primeiro grupo e fixar os três comportamentos ao aprov
 
 ### Comportamentos
 
-6. **Revisão reprovada em projeto novo.** O scaffold e o profile python criam o gate `independent-review` como `hard`: `Resultado: reprovado`, ou a falta da linha, bloqueia o `validate --change` e o `spec archive`. É o que este repositório já usa e o que a skill descreve. `session-conformance` não muda: `audit` no scaffold, `hard` no profile python. Projetos existentes não mudam, porque o gate deles já está gravado.
-7. **Base do piso do diff.** O hook de pedidos compara com o merge-base de `HEAD` com o branch padrão (`origin/HEAD`, depois `main`, depois `master`), então o piso pega também o que já foi commitado na branch de trabalho. Sem branch padrão, sem commits, sem git ou no próprio branch padrão, compara com `HEAD`, como antes. `change assess --diff` sem `--base` e o `--base` manual não mudam. O piso só sobe: uma tarefa longa mantém o piso alto até o merge.
+6. **Revisão reprovada em projeto novo.** O scaffold e o profile python criam o gate `independent-review` como `hard`: `Resultado: reprovado`, ou a falta da linha, bloqueia o `validate --change` e o `spec archive`; `aifw validate --level L2` sem `--change` também bloqueia enquanto houver mudança L2 ou L3 ativa, aprovada ou não, e aponta o `--change` de cada uma. É o que este repositório já usa e o que a skill descreve. `session-conformance` não muda: `audit` no scaffold, `hard` no profile python. Projetos existentes não mudam, porque o gate deles já está gravado.
+7. **Base do piso do diff.** O hook de pedidos soma o diff contra o merge-base de `HEAD` com o branch padrão (`origin/HEAD`, depois `main`, depois `master`) ao diff contra `HEAD`, então o piso pega também o que já foi commitado na branch de trabalho. Sem branch padrão, sem commits, sem git ou no próprio branch padrão, compara com `HEAD`, como antes. `change assess --diff` sem `--base` e o `--base` manual não mudam. O piso nunca fica abaixo do piso contra `HEAD`: o piso sai do que a branch mudou em relação ao branch padrão somado ao que a árvore mudou em relação ao último commit; um commit que desfaz outro tira o arquivo da conta.
 8. **Limite do impasse.** Toda tentativa sem sucesso conta no limite, `failure` e `inconclusive`. Duas tentativas distintas inconclusivas em L2/L3, ou cinco em L0/L1, abrem o caso com `distinct-attempt-limit`.
 
 ### O que continua aceito por compatibilidade
@@ -53,7 +53,7 @@ O dono escolheu cortar o primeiro grupo e fixar os três comportamentos ao aprov
 - Quem lia `wsl` ou `guidance` no JSON do `doctor`, `weakAnswers` no `intake status`, `weakTraces` no `spec analyze` ou `criteria` no relatório do avaliador não os acha mais.
 - Projeto criado daqui em diante é bloqueado por revisão reprovada ou sem a linha `Resultado:`.
 - Caso de impasse com tentativas inconclusivas pode abrir antes do que abria.
-- Na branch de trabalho, o piso do diff fica no nível mais alto que a branch tocou até o merge.
+- Na branch de trabalho, o piso sai do que a branch mudou em relação ao branch padrão somado ao que a árvore mudou em relação ao último commit; um commit que desfaz outro tira o arquivo da conta.
 
 ## Reversão
 

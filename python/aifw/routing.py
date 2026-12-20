@@ -77,9 +77,15 @@ CONTROL_PATH = re.compile(r"^(aifw\.yaml|\.aifw/(permissions|routing|gates|proje
 
 
 def changed_files(root, base=None):
-    """Files changed against base (default HEAD), plus untracked ones; all files before the first commit."""
+    """Files changed against base (default HEAD), plus untracked ones; all files before the first commit.
+
+    A list of bases unites their diffs (None is HEAD): the prompt hook passes [None, default_base]."""
     untracked = git_lines(root, "ls-files", "--others", "--exclude-standard")
-    tracked = git_lines(root, "diff", "--name-only", base or "HEAD")
+    diffs = [
+        git_lines(root, "diff", "--name-only", ref or "HEAD")
+        for ref in (base if isinstance(base, list) else [base])
+    ]
+    tracked = None if None in diffs else sum(diffs, [])
     if tracked is None:
         tracked = git_lines(root, "ls-files")
     if untracked is None or tracked is None:

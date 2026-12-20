@@ -1222,7 +1222,7 @@ def user_prompt(root, payload):
     if is_request(task) and enabled(root, "tasks") and not approved:
         try:
             result = assess(
-                root, redact(task)[:4000], use_diff=True, base=default_base(root), source="prompt"
+                root, redact(task)[:4000], use_diff=True, base=[None, default_base(root)], source="prompt"
             )
         except Exception as error:  # noqa: BLE001 - the request goes on, with the reason, whatever failed
             result = dict(status="unavailable", reason=str(error) or type(error).__name__)

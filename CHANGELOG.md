@@ -16,14 +16,14 @@
   - Contexto sem snapshot: saíram `context index --write`, a comparação com `.aifw/context-index.json`, o achado `DOCUMENT_CHANGED`, o schema do índice e a validação de `scope`, `intents` e `required`. `context index` e `context check` devolvem o mesmo inventário.
   - Saíram a pasta `evals/`, o schema e o template `change-case` e a sondagem de WSL do `aifw doctor`.
   - Projeto novo (`init`, com ou sem `--python`) nasce com o gate `independent-review` `hard`.
-  - O piso de risco do diff no hook de pedidos compara com o merge-base do branch padrão (`origin/HEAD`, `main`, `master`); sem ele, com `HEAD`. `change assess --diff` não muda.
+  - O piso de risco do diff no hook de pedidos soma o diff contra o merge-base do branch padrão (`origin/HEAD`, `main`, `master`) ao diff contra `HEAD`; sem ele, só `HEAD`. `change assess --diff` não muda.
   - Toda tentativa sem sucesso (`failure` ou `inconclusive`) conta no limite do impasse.
   - Atenção ao atualizar:
     - `aifw resolve build/check`, `aifw context index --write` e `aifw assess report/verdict --feature` com outro recurso que não `tasks` deixam de existir; `assess verdict --value` só aceita os caminhos (`L2-SAFE` etc.).
     - O JSON do `aifw doctor` não tem mais as chaves `wsl` e `guidance`.
-    - Projeto novo nasce com `independent-review` `hard`: `Resultado: reprovado`, ou a falta da linha, bloqueia o `validate --change` e o `spec archive`. Projetos existentes mantêm o que têm no `.aifw/gates.yaml`.
+    - Projeto novo nasce com `independent-review` `hard`: `Resultado: reprovado`, ou a falta da linha, bloqueia o `validate --change` e o `spec archive`; `aifw validate --level L2` sem `--change` também bloqueia enquanto houver mudança L2 ou L3 ativa, aprovada ou não, e aponta o `--change` de cada uma. Projetos existentes mantêm o que têm no `.aifw/gates.yaml`.
     - Tentativa inconclusiva conta no limite do impasse: um caso pode abrir antes.
-    - O piso do diff no hook compara com o branch padrão: na branch de trabalho, fica no nível mais alto que ela tocou até o merge.
+    - No hook, o piso sai do que a branch mudou em relação ao branch padrão somado ao que a árvore mudou em relação ao último commit; um commit que desfaz outro tira o arquivo da conta.
     - `approvals.requireSignedCommit` é ignorada; os nomes `impasse`, `intake` e `traceability` em `spec.assessment.features` também.
     - Os avisos `weakAnswers` e `weakTraces` saíram.
     - `.aifw/effective-policy.json`, `.aifw/framework.lock.yaml` e `.aifw/context-index.json` antigos ficam sem leitor e podem ser apagados pelo dono do projeto.

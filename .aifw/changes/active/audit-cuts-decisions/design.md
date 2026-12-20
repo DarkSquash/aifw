@@ -20,7 +20,7 @@ Estado na `main` (`3bfd952`), conferido no código:
 4. Contexto: tirar a opção `--write`, a gravação do snapshot, a comparação, `fingerprint` e `check_context` (os dois comandos e o gate usam `build_index`); `build_index` deixa de validar e de devolver `scope`, `intents`, `required` e a estimativa de tokens; apagar `schemas/context-index.schema.json` se nada mais o usar; o gate `context-integrity` deixa de citar o snapshot como evidência.
 5. Peso morto: apagar `evals/`, `schemas/change-case.schema.json` e `templates/change-case.yaml` e as referências; o nome de artefato `change-case` em `routing.py` fica. Tirar a sondagem de WSL do `doctor` e as chaves `wsl` e `guidance`.
 6. Gate de revisão: `enforcement: hard` para `independent-review` no scaffold e no profile python. `session-conformance` não muda no código; a doc passa a dizer o que o código faz.
-7. Piso do diff: uma função que devolve o merge-base com o branch padrão (`origin/HEAD`, depois `main`, depois `master`) ou nada; o hook de pedidos passa essa base. O `--base` manual continua igual.
+7. Piso do diff: uma função que devolve o merge-base com o branch padrão (`origin/HEAD`, depois `main`, depois `master`) ou nada; o hook de pedidos soma o diff contra essa base ao diff contra `HEAD`. O `--base` manual continua igual.
 8. Impasse: contar `outcome != "success"` no limite.
 9. Documentação: ADR-0076, CHANGELOG com a seção de atenção ao atualizar, docs e skill sem os comandos e avisos cortados, catálogo e mapa regenerados, referência da CLI regenerada.
 
@@ -39,7 +39,7 @@ Estado na `main` (`3bfd952`), conferido no código:
 - Projeto que dependia da prova por commit assinado perde essa barreira. É endurecimento contra agente malicioso, fora do escopo desde o ADR-0034 e o ADR-0037; o CHANGELOG avisa.
 - Script que chama `aifw resolve check`, `aifw context index --write` ou `aifw assess report --feature intake` passa a falhar. O CHANGELOG lista os três.
 - Projeto novo passa a ser bloqueado por revisão reprovada ou sem a linha `Resultado:`. Projetos existentes não mudam, porque o gate deles já está gravado.
-- Com a base no merge-base, uma tarefa longa mantém o piso alto até o merge, mesmo depois de commits. É o comportamento pedido: o piso só sobe.
+- Com a base no merge-base somada a `HEAD`, uma tarefa longa mantém o piso alto depois de commits, e o piso nunca fica abaixo do piso contra `HEAD`; um commit que desfaz outro tira o arquivo da conta.
 - Caso de impasse com tentativas inconclusivas pode abrir antes do que abria.
 - Depois do merge, a pessoa reaprova o Charter (`aifw intake approve`) e refaz a adoção deste repositório, se o `intake status` ainda pedir.
 - Rollback: reverter o commit de squash do PR. Nenhum dado de projeto é migrado; os arquivos apagados são gerados ou sem leitor, e os logs em `.aifw/assessments/` não são tocados.

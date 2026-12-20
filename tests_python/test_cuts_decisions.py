@@ -142,6 +142,65 @@ def test_a_repository_without_commits_has_no_base(project, calls):  # noqa: F811
     assert prompt(project, TASK)["hookSpecificOutput"]["additionalContext"]
 
 
+def branch_with_a_rule(root):
+    """Branch work over main with one commit creating CONSTITUTION.md."""
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+    commit(root, "init")
+    subprocess.run(["git", "checkout", "-qb", "work"], cwd=root, check=True)
+    touch_constitution(root)
+    commit(root, "rule")
+
+
+def test_a_tree_undoing_a_branch_commit_keeps_the_floor_at_l3(project, calls):  # noqa: F811
+    branch_with_a_rule(project)
+    (project / "CONSTITUTION.md").unlink()  # the tree undoes the branch commit, without a commit
+    context = prompt(project, TASK)["hookSpecificOutput"]["additionalContext"]
+    assert "L3, elevado pelo diff" in context
+
+
+def dirty_branch(root):
+    branch_with_a_rule(root)
+    (root / "notes.md").write_text("x\n", encoding="utf-8")
+    touch_constitution(root)
+
+
+def dirty_default(root):
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+    commit(root, "init")
+    touch_constitution(root)
+
+
+def dirty_trunk(root):
+    subprocess.run(["git", "init", "-q", "-b", "trunk"], cwd=root, check=True)
+    commit(root, "init")
+    touch_constitution(root)
+
+
+def no_commits(root):
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+
+
+@pytest.mark.parametrize("setup", [branch_with_a_rule, dirty_branch, dirty_default, dirty_trunk, no_commits])
+def test_the_prompt_floor_never_drops_below_the_floor_against_head(project, setup):  # noqa: F811
+    from aifw.assessment import LEVELS, diff_floor
+
+    setup(project)
+    union = routing.changed_files(project, [None, routing.default_base(project)])
+    assert set(union) >= set(routing.changed_files(project))
+    against_head = diff_floor(project)[0]
+    union_floor = diff_floor(project, [None, routing.default_base(project)])[0]
+    assert LEVELS.index(union_floor) >= LEVELS.index(against_head)
+
+
+def test_manual_classify_compares_with_head_or_only_with_the_given_base(project):  # noqa: F811
+    branch_with_a_rule(project)
+    assert result(project, "change", "classify", "--diff")["level"] != "L3"
+    assert result(project, "change", "classify", "--diff", "--base", "main")["level"] == "L3"
+    (project / "CONSTITUTION.md").unlink()
+    assert result(project, "change", "classify", "--diff")["level"] == "L3"
+    assert result(project, "change", "classify", "--diff", "--base", "main")["level"] != "L3"
+
+
 # SCN-AIFW-IMPASSE-LIMIT
 
 
