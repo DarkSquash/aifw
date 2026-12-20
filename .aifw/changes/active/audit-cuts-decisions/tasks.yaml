@@ -83,6 +83,8 @@ tasks:
   - profiles/
   - scripts/
   - evals/
+  - setup.py
+  - MANIFEST.in
 - id: TASK-DOCS
   title: ADR-0076, CHANGELOG, docs, skill e catálogo alinhados; referência da CLI regenerada
   status: done
