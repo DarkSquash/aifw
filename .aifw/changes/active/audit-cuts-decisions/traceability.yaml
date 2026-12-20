@@ -13,7 +13,7 @@ artifacts:
 - id: TEST-ASSESSOR
   type: test
   path: tests_python/test_cuts_assessor.py
-  status: planned
+  status: passed
 - id: TEST-CONTEXT
   type: test
   path: tests_python/test_cuts_context.py

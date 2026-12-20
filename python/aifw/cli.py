@@ -146,20 +146,18 @@ def create_parser():
     option(leaf, "--complexity", choices=["fast", "work", "brain"])
     option(leaf, "--diff", action="store_true")
     option(leaf, "--base")
-    leaf = command("change assess", "shadow-assess a task with the decision model; it records, never decides")
+    leaf = command("change assess", "assess a task with the decision model and record its execution path")
     option(leaf, "--task", required=True)
     option(leaf, "--diff", action="store_true")
     option(leaf, "--base")
-    leaf = command(
-        "assess report", "report shadow assessments and your verdicts against the activation criteria"
-    )
+    leaf = command("assess report", "report recorded task assessments and your verdicts")
     option(
         leaf,
         "--feature",
         default="tasks",
         choices=FEATURES,
     )
-    leaf = command("assess verdict", "record whether you agree with shadow assessments")
+    leaf = command("assess verdict", "record whether you agree with recorded task assessments")
     option(
         leaf,
         "--feature",
@@ -171,13 +169,7 @@ def create_parser():
     option(
         leaf,
         "--value",
-        choices=[
-            *PATHS,
-            "repeat",
-            "distinct",
-            "right",
-            "wrong",
-        ],
+        choices=PATHS,
     )
     option(leaf, "--path", choices=PATHS)
     option(leaf, "--note")
@@ -295,13 +287,6 @@ def execute(args, root):
         return dict(status="initialized", **value), 0
     if action == "intake status":
         value = intake.assess_intake(root)
-        from .assessment import enabled, review_intake
-
-        if enabled(root, "intake"):
-            try:
-                value["assessment"] = review_intake(root, intake.load_charter(root))
-            except Exception as error:  # noqa: BLE001 - shadow only: readiness and approval never depend on it
-                value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["complete"] else 2
     if action == "intake set":
         return intake.set_charter_field(
@@ -371,14 +356,6 @@ def execute(args, root):
         value = function(root, args.id)
         if action == "spec sync":
             value["dryRun"] = True
-        if action == "spec analyze":
-            from .assessment import enabled, review_traces
-
-            if enabled(root, "traceability"):
-                try:
-                    value["assessment"] = review_traces(root, args.id)
-                except Exception as error:  # noqa: BLE001 - shadow only: the analysis stands either way
-                    value["assessment"] = dict(status="unavailable", reason=str(error), recorded=False)
         return value, 0 if value["pass"] else 2
     if action == "spec approve":
         return dict(
@@ -467,13 +444,6 @@ def execute(args, root):
                 outcome=args.outcome,
                 occurredAt=at,
             )
-            if case["state"] in {"NORMAL", "SUSPECTED"}:
-                from .assessment import compare_attempt
-
-                try:
-                    compare_attempt(root, case, new)
-                except Exception:  # noqa: BLE001 - shadow only: the attempt is recorded either way
-                    pass
             case = impasse.record_attempt(case, new)
         elif action == "impasse review":
             case = impasse.request_human_review(

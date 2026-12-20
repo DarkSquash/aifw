@@ -76,14 +76,14 @@ def test_records_in_shadow_and_the_diff_sets_a_risk_floor(project):
     assert second["finalRisk"] == "L2" and second["path"] == "L1-CRITICAL" and second["id"] == 2
 
 
-def test_verdicts_feed_the_report_and_the_activation_criteria(project):
+def test_verdicts_feed_the_report(project):
     for risk in ("L0", "L1", "L1"):
         assess(project, f"tarefa {risk}", call=fake(risk))
     record_verdicts(project, [1, 2], "human:me")
     record_verdicts(project, [3], "human:me", value="L3-CRITICAL", note="mexe em produção")
     summary = report(project)["summary"]
     assert summary["judged"] == 3 and summary["agreement"] == pytest.approx(0.667, abs=0.001)
-    assert summary["criticalDemoted"] == [3] and not summary["criteriaMet"]
+    assert summary["criticalDemoted"] == [3]
     text = render_report(report(project))
     assert "| 1 | tarefa L0 |" in text and "concorda" in text and "L3-CRITICAL" in text
     assert "Complexidade L3 rebaixada: 1" in text
@@ -96,13 +96,6 @@ def test_report_skips_automatic_messages_recorded_before_the_filter(project):
     assess(project, "Adicionar paginação na listagem de mudanças", call=fake(), source="prompt")
     rows = report(project)["rows"]
     assert [r["id"] for r in rows] == [2] and report(project)["summary"]["assessments"] == 1
-
-
-def test_criteria_met_after_fifty_agreeing_verdicts(project):
-    for _ in range(50):
-        assess(project, "tarefa", call=fake())
-    record_verdicts(project, list(range(1, 51)), "human:me")
-    assert report(project)["summary"]["criteriaMet"]
 
 
 def test_verdicts_are_human_approvals(project):
@@ -123,7 +116,7 @@ def test_verdicts_are_human_approvals(project):
     assert handle(edit) is None  # only the fixed core is denied (ADR-0056)
 
 
-def test_session_start_announces_a_shadow_report_at_fifty_but_not_for_tasks(project):
+def test_session_start_never_announces_the_report(project):
     # The tasks assessor is always active (ADR-0037): its verdicts are optional and announced nowhere.
     log = project / assessment.SHADOW_LOG
     log.parent.mkdir(parents=True)
@@ -131,11 +124,6 @@ def test_session_start_announces_a_shadow_report_at_fifty_but_not_for_tasks(proj
     log.write_text("".join(json.dumps(dict(entry, id=i)) + "\n" for i in range(1, 51)), encoding="utf-8")
     start = handle(dict(cwd=str(project), hook_event_name="SessionStart", session_id="s"))
     assert "aifw assess report" not in start["hookSpecificOutput"]["additionalContext"]
-    impasse_log = project / assessment.LOGS["impasse"][0]
-    impasse_log.write_text("".join(json.dumps(dict(id=i, wouldRepeat=False)) + "\n" for i in range(1, 51)))
-    set_spec(project, assessment=dict(mode="shadow", features=["tasks", "impasse"]))
-    start = handle(dict(cwd=str(project), hook_event_name="SessionStart", session_id="s"))
-    assert "aifw assess report --feature impasse" in start["hookSpecificOutput"]["additionalContext"]
 
 
 def test_service_failure_is_reported_not_recorded(project, monkeypatch):

@@ -1121,9 +1121,6 @@ def session_start(root, payload):
     if not assess_intake(root)["complete"]:
         lines.append("Intake is incomplete: run `aifw intake status`.")
     lines += [f"Impasse {c['id']} is {c['state']}." for c in load_cases(root) if c["state"] != "RESOLVED"]
-    from .assessment import pending_notices
-
-    lines += pending_notices(root)
     for file in sorted((Path(root) / ".aifw/changes/active").glob("*/change.yaml")):
         try:
             change = read_yaml(file)

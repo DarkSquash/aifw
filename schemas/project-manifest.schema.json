@@ -85,12 +85,12 @@
           "additionalProperties": false,
           "required": ["mode"],
           "properties": {
-            "mode": { "enum": ["off", "shadow"] },
+            "mode": { "enum": ["off", "on", "shadow"], "description": "`on` runs the tasks assessor; `shadow` is an older name for `on`." },
             "model": { "type": "string", "minLength": 1 },
             "features": {
               "type": "array",
               "uniqueItems": true,
-              "description": "Shadow assessments to run. `decisions` and `context` are accepted only so older manifests stay valid; they are ignored (ADR-0061, ADR-0065).",
+              "description": "Assessments to run; only `tasks` exists. `impasse`, `intake`, `traceability`, `decisions` and `context` are accepted only so older manifests stay valid; they are ignored (ADR-0061, ADR-0065, ADR-0076).",
               "items": { "enum": ["tasks", "impasse", "context", "intake", "traceability", "decisions"] }
             }
           }

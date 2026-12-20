@@ -35,7 +35,7 @@ tasks:
   - .aifw/framework.lock.yaml
 - id: TASK-ASSESSOR
   title: 'Avaliador só com tasks: sem impasse, intake, traceability e critério de ativação; mode on'
-  status: pending
+  status: done
   dependsOn:
   - TASK-RESOLVER
   requirementIds:

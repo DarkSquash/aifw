@@ -386,7 +386,7 @@ options:
 ```text
 usage: aifw change assess [-h] [--json] --task TASK [--diff] [--base BASE]
 
-shadow-assess a task with the decision model; it records, never decides
+assess a task with the decision model and record its execution path
 
 options:
   -h, --help   show this help message and exit
@@ -399,38 +399,33 @@ options:
 ## `aifw assess report`
 
 ```text
-usage: aifw assess report [-h] [--json]
-                          [--feature {tasks,impasse,intake,traceability}]
+usage: aifw assess report [-h] [--json] [--feature {tasks}]
 
-report shadow assessments and your verdicts against the activation criteria
+report recorded task assessments and your verdicts
 
 options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,intake,traceability}
-                        feature
+  -h, --help         show this help message and exit
+  --json             emit stable machine-readable JSON
+  --feature {tasks}  feature
 ```
 
 ## `aifw assess verdict`
 
 ```text
-usage: aifw assess verdict [-h] [--json]
-                           [--feature {tasks,impasse,intake,traceability}]
-                           --id ID [--agree]
-                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}]
+usage: aifw assess verdict [-h] [--json] [--feature {tasks}] --id ID [--agree]
+                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
                            [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
                            [--note NOTE] --by BY
 
-record whether you agree with shadow assessments
+record whether you agree with recorded task assessments
 
 options:
   -h, --help            show this help message and exit
   --json                emit stable machine-readable JSON
-  --feature {tasks,impasse,intake,traceability}
-                        feature
+  --feature {tasks}     feature
   --id ID               id
   --agree               agree
-  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL,repeat,distinct,right,wrong}
+  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         value
   --path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
                         path

@@ -1,18 +1,13 @@
-"""Assessments by a decision model: in shadow mode they only record what the model suggests.
+"""The tasks assessor: a decision model gives each request its execution path.
 
-Each feature asks the Decider through OpenRouter and writes its suggestion to a local log:
-
-- tasks: risk, importance and complexity of a request, turned into an execution path by a fixed rule
-  (complexity L1/L2/L3 and level FAST/SAFE/CRITICAL, ADR-0048); facts from the git diff set a floor for
-  risk that the model cannot lower.
-- impasse: whether a new correction attempt repeats an earlier one in other words.
-
-With the tasks feature on, each request reaches the agent with its path (ADR-0036, ADR-0037). The
-other features stay in shadow mode; a person may record whether they agree with any of them.
+It asks the Decider through OpenRouter for the risk, importance and complexity of a request, turns
+them into a path by a fixed rule (complexity L1/L2/L3 and level FAST/SAFE/CRITICAL, ADR-0048) and
+writes it to a local log; facts from the git diff set a floor for risk that the model cannot lower.
+With the assessor on, each request reaches the agent with its path (ADR-0036, ADR-0037); a person may
+record whether they agree with any assessment.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -21,20 +16,14 @@ import time
 import urllib.error
 import urllib.request
 
-from .common import FEATURES, AifwError, digest, git, now, read_yaml, require
+from .common import FEATURES, AifwError, git, now, read_yaml, require
 from .common import append_jsonl as append
 from .common import read_jsonl as read_lines
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
-LOGS = {
-    "tasks": (".aifw/assessments/shadow.jsonl", ".aifw/assessments/verdicts.jsonl"),
-    "impasse": (".aifw/assessments/impasse.jsonl", ".aifw/assessments/impasse-verdicts.jsonl"),
-    "intake": (".aifw/assessments/intake.jsonl", ".aifw/assessments/intake-verdicts.jsonl"),
-    "traceability": (".aifw/assessments/traceability.jsonl", ".aifw/assessments/traceability-verdicts.jsonl"),
-}
+LOGS = {"tasks": (".aifw/assessments/shadow.jsonl", ".aifw/assessments/verdicts.jsonl")}
 SHADOW_LOG, VERDICTS = LOGS["tasks"]
-ACTIVATION = dict(requests=50, agreement=0.9)
 MIN_TASK_WORDS = 5  # shorter prompts are replies, not tasks, and are not assessed automatically
 # Messages the session receives without the person typing them: subagent reports, notices from
 # other sessions, background tasks and hooks, and the brief of a session another one started.
@@ -49,7 +38,6 @@ def is_request(prompt):
     )
 
 
-REPEAT_THRESHOLD = 0.7
 LEVELS = ["L0", "L1", "L2", "L3"]
 IMPORTANCE = ["baixa", "média", "alta", "crítica"]
 COMPLEXITY = ["trivial", "simples", "moderada", "alta"]
@@ -57,15 +45,7 @@ COMPLEXITY = ["trivial", "simples", "moderada", "alta"]
 COMPLEXITY_LEVELS = ["L1", "L2", "L3"]
 RISK_LEVELS = ["FAST", "SAFE", "CRITICAL"]
 PATHS = [f"{c}-{r}" for c in COMPLEXITY_LEVELS for r in RISK_LEVELS]
-VALUES = {
-    "tasks": PATHS,
-    "impasse": ["repeat", "distinct"],
-    "intake": ["right", "wrong"],
-    "traceability": ["right", "wrong"],
-}
-WEAK_TRACE_THRESHOLD = 0.5
-SPECIFICITY = ["vaga", "parcial", "específica"]
-INTAKE_FIELDS = ("problem", "audiences", "outcomes", "scope.in", "scope.out")
+VALUES = {"tasks": PATHS}
 QUESTIONS = {
     "risk": dict(
         type="choice",
@@ -98,31 +78,6 @@ QUESTIONS = {
         ],
     ),
 }
-SAME_ATTEMPT = dict(
-    type="noul",
-    instructions="A nova tentativa repete, na prática, a estratégia da tentativa anterior?",
-    criteria={
-        "true": "mesma hipótese e mesma intervenção, ainda que escritas com outras palavras",
-        "false": "a hipótese ou a intervenção é realmente diferente",
-    },
-)
-SPECIFIC_ANSWER = dict(
-    type="score",
-    instructions="A resposta é específica o bastante para guiar decisões de produto?",
-    criteria=[
-        "vaga: genérica, adiada ou sem conteúdo verificável (por exemplo, a definir, todos, melhorar o sistema)",
-        "parcial: dá uma direção, mas falta quem, quanto ou o limite",
-        "específica: concreta e verificável, dá para decidir com ela",
-    ],
-)
-COVERS = dict(
-    type="noul",
-    instructions="Este cenário verifica o comportamento exigido por este requisito?",
-    criteria={
-        "true": "passar no cenário mostra que o requisito foi cumprido",
-        "false": "o cenário testa outra coisa, ou só uma parte irrelevante do requisito",
-    },
-)
 # Trivial and simple tasks share L1 (ADR-0048); the risk the model gives (L0-L3) becomes the level.
 COMPLEXITY_LEVEL = {"trivial": "L1", "simples": "L1", "moderada": "L2", "alta": "L3"}
 RISK_LEVEL = {"L0": "FAST", "L1": "SAFE", "L2": "CRITICAL", "L3": "CRITICAL"}
@@ -287,6 +242,9 @@ def review_extras(complexity, level, triggers):
     )
 
 
+ON = {"on", "shadow"}
+
+
 def settings(root):
     spec = read_yaml(Path(root) / "aifw.yaml")["spec"]
     config = spec.get("assessment") or {}
@@ -300,17 +258,17 @@ def settings(root):
 
 
 def enabled(root, feature):
-    """The project turned this shadow assessment on; outputs stay unchanged otherwise."""
+    """The project turned this assessment on; `shadow` is an older name for `on`."""
     if not (Path(root) / "aifw.yaml").is_file():
         return False
     config = settings(root)
-    return config["mode"] == "shadow" and feature in config["features"]
+    return config["mode"] in ON and feature in config["features"]
 
 
 def blocker(config, feature="tasks"):
     """Why this feature must not call the API, or None."""
-    if config["mode"] != "shadow":
-        return "assessment is off: set spec.assessment.mode to shadow in aifw.yaml"
+    if config["mode"] not in ON:
+        return "assessment is off: set spec.assessment.mode to on in aifw.yaml"
     if feature not in config["features"]:
         return f"the {feature} assessment is not in spec.assessment.features"
     if "openrouter" not in config["allowlist"]:
@@ -470,166 +428,6 @@ def kept_context(path, new=None):
     return text
 
 
-def fingerprint(attempt):
-    """Same normalization as impasse.record_attempt, kept here so this module never changes the hook's imports."""
-    text = "\n".join(" ".join(attempt[k].lower().split()) for k in ("hypothesis", "intervention"))
-    return sha256(text.encode()).hexdigest()
-
-
-def attempt_text(attempt):
-    return f"Hipótese: {attempt['hypothesis']}\nIntervenção: {attempt['intervention']}"
-
-
-def pair_state(earlier, attempt):
-    return f"Tentativa anterior:\n{attempt_text(earlier)}\n\nNova tentativa:\n{attempt_text(attempt)}"
-
-
-def answer_state(field, answer):
-    from .intake import PROMPTS
-
-    return f"Pergunta: {PROMPTS[field]}\nResposta: {answer}"
-
-
-def compare_attempt(root, case, attempt, call=None):
-    """Shadow check: how likely the new attempt repeats each earlier one. Never changes the case."""
-    call = call or decide
-    config = settings(root)
-    reason = blocker(config, "impasse")
-    previous = case["attempts"]
-    if reason or not previous:
-        return dict(status="unavailable" if reason else "nothing-to-compare", reason=reason, recorded=False)
-
-    def same(earlier):
-        answers, cost = call(config["model"], pair_state(earlier, attempt), {"same": SAME_ATTEMPT})
-        return answers["same"]["noul"], cost
-
-    with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(same, previous))
-    comparisons = [
-        dict(attempt=earlier["id"], probability=round(p, 3)) for earlier, (p, _) in zip(previous, results)
-    ]
-    top = max(c["probability"] for c in comparisons)
-    record = dict(
-        at=now(),
-        model=config["model"],
-        case=case["id"],
-        attempt=dict(hypothesis=attempt["hypothesis"], intervention=attempt["intervention"]),
-        comparisons=comparisons,
-        maxProbability=top,
-        wouldRepeat=top >= REPEAT_THRESHOLD,
-        exactRepeat=fingerprint(attempt) in case["attemptFingerprints"],
-        cost=round(sum(cost for _, cost in results), 8),
-    )
-    return dict(status="recorded", mode="shadow", recorded=True, **store(root, "impasse", record))
-
-
-def charter_answer(charter, field):
-    value = charter
-    for key in field.split("."):
-        value = value.get(key) if isinstance(value, dict) else None
-    if isinstance(value, list):
-        return "; ".join(str(v) for v in value)
-    return str(value or "").strip()
-
-
-def review_intake(root, charter, call=None):
-    """Shadow check of `intake status`: Charter answers too vague to guide decisions. Never blocks.
-
-    The result is cached by the Charter's content, so the model runs only when the Charter changes.
-    """
-    from .intake import PROMPTS
-
-    call = call or decide
-    config = settings(root)
-    reason = blocker(config, "intake")
-    if reason:
-        return dict(status="unavailable", reason=reason, recorded=False)
-    content = digest({k: v for k, v in charter.items() if k not in {"approval", "state"}})
-    previous = next(
-        (e for e in reversed(read_lines(Path(root) / LOGS["intake"][0])) if e["charter"] == content), None
-    )
-    if previous:
-        return dict(status="cached", mode="shadow", recorded=False, **previous)
-    fields = [f for f in INTAKE_FIELDS if charter_answer(charter, f)]
-
-    def judge(field):
-        state = answer_state(field, charter_answer(charter, field))
-        answers, cost = call(config["model"], state, {"specific": SPECIFIC_ANSWER})
-        return most_likely(answers["specific"], SPECIFICITY), cost
-
-    with ThreadPoolExecutor(5) as pool:
-        results = list(pool.map(judge, fields))
-    levels = {field: level for field, (level, _) in zip(fields, results)}
-    record = dict(
-        at=now(),
-        model=config["model"],
-        charter=content,
-        levels=levels,
-        weakAnswers=[
-            dict(field=f, level=v, prompt=PROMPTS[f]) for f, v in levels.items() if v != "específica"
-        ],
-        cost=round(sum(cost for _, cost in results), 8),
-    )
-    return dict(status="recorded", mode="shadow", recorded=True, **store(root, "intake", record))
-
-
-def trace_text(requirement, scenario):
-    steps = "\n".join(
-        f"{label}: {'; '.join(scenario.get(key, []))}"
-        for label, key in (("Dado", "given"), ("Quando", "when"), ("Então", "then"))
-    )
-    return (
-        f"Requisito ({requirement.get('strength', 'MUST')}): {requirement['statement']}\n\nCenário:\n{steps}"
-    )
-
-
-def review_traces(root, change_id, call=None):
-    """Shadow check of `spec analyze`: requirement and scenario pairs where the scenario may not verify it.
-
-    Cached by the text of the pairs, so the model runs again only when the spec changes.
-    """
-    from .specs import load_artifacts
-
-    call = call or decide
-    config = settings(root)
-    reason = blocker(config, "traceability")
-    if reason:
-        return dict(status="unavailable", reason=reason, recorded=False)
-    _, deltas, _, _ = load_artifacts(root, change_id)
-    pairs = [
-        (requirement, scenario)
-        for delta in deltas
-        for requirement in delta["operations"]["added"] + delta["operations"]["modified"]
-        for scenario in requirement["scenarios"]
-    ]
-    content = digest([trace_text(r, s) for r, s in pairs])
-    log = read_lines(Path(root) / LOGS["traceability"][0])
-    previous = next((e for e in reversed(log) if e["change"] == change_id and e["specs"] == content), None)
-    if previous:
-        return dict(status="cached", mode="shadow", recorded=False, **previous)
-
-    def covers(pair):
-        answers, cost = call(config["model"], trace_text(*pair), {"covers": COVERS})
-        return answers["covers"]["noul"], cost
-
-    with ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(covers, pairs))
-    checked = [
-        dict(requirement=r["id"], scenario=s["id"], probability=round(p, 3))
-        for (r, s), (p, _) in zip(pairs, results)
-    ]
-    record = dict(
-        at=now(),
-        model=config["model"],
-        change=change_id,
-        specs=content,
-        pairs=checked,
-        weakTraces=[c for c in checked if c["probability"] < WEAK_TRACE_THRESHOLD],
-        cost=round(sum(cost for _, cost in results), 8),
-    )
-    return dict(status="recorded", mode="shadow", recorded=True, **store(root, "traceability", record))
-
-
 def store(root, feature, record):
     log = Path(root) / LOGS[feature][0]
     # The highest id, not the line count: a skipped bad line must not repeat an id.
@@ -640,11 +438,7 @@ def store(root, feature, record):
 
 def suggestion(feature, entry):
     """What the model suggested for this entry, in the vocabulary of its verdicts."""
-    if feature == "tasks":
-        return entry["path"]
-    if feature in {"intake", "traceability"}:
-        return "right"
-    return "repeat" if entry["wouldRepeat"] else "distinct"
+    return entry["path"]
 
 
 def record_verdicts(root, ids, by, value=None, note="", feature="tasks"):
@@ -671,14 +465,14 @@ def record_verdicts(root, ids, by, value=None, note="", feature="tasks"):
 
 
 def report(root, feature="tasks"):
-    """Every assessment with the person's latest verdict, and whether the activation criteria hold."""
+    """Every assessment with the person's latest verdict."""
     require(feature in FEATURES, f"--feature must be one of {', '.join(FEATURES)}.")
     log, verdict_log = LOGS[feature]
     # Automatic messages recorded before the hook ignored them are not requests; ids stay as recorded.
     entries = [
         e
         for e in read_lines(Path(root) / log)
-        if feature != "tasks" or e.get("source") != "prompt" or is_request(e.get("task", ""))
+        if e.get("source") != "prompt" or is_request(e.get("task", ""))
     ]
     verdicts = {v["id"]: v for v in read_lines(Path(root) / verdict_log)}
     rows = [dict(e, suggestion=suggestion(feature, e), verdict=verdicts.get(e["id"])) for e in entries]
@@ -694,7 +488,6 @@ def report(root, feature="tasks"):
         and split_path(r["suggestion"])[0] != "L3"
     ]
     agreement = len(agreed) / len(judged) if judged else 0
-    ready = len(judged) >= ACTIVATION["requests"] and agreement >= ACTIVATION["agreement"] and not demoted
     return dict(
         feature=feature,
         questions=SHAPES[feature]["questions"],
@@ -706,8 +499,6 @@ def report(root, feature="tasks"):
             agreement=round(agreement, 3),
             criticalDemoted=[r["id"] for r in demoted],
             cost=round(sum(r.get("cost", 0) for r in rows), 6),
-            criteria=dict(ACTIVATION, criticalDemoted=0),
-            criteriaMet=ready,
             active=active(root, feature),
         ),
     )
@@ -723,18 +514,12 @@ def render_report(value):
     shape = SHAPES[feature]
     title = shape["title"]
     lines = [
-        f"# {title}: relatório da sombra",
+        f"# {title}: relatório",
         "",
-        f"- Avaliações: {s['assessments']} (meta: {s['criteria']['requests']})",
+        f"- Avaliações: {s['assessments']}",
         f"- Com seu veredito: {s['judged']}",
-        f"- Concordância: {s['agreement']:.0%} (meta: {s['criteria']['agreement']:.0%})",
-    ]
-    if feature == "tasks":
-        lines.append(
-            f"- Complexidade L3 rebaixada: {len(s['criticalDemoted'])} {s['criticalDemoted'] or ''}".rstrip()
-        )
-    lines += [
-        f"- Critério de ativação atingido: {'sim' if s['criteriaMet'] else 'não'}",
+        f"- Concordância: {s['agreement']:.0%}",
+        f"- Complexidade L3 rebaixada: {len(s['criticalDemoted'])} {s['criticalDemoted'] or ''}".rstrip(),
         f"- Modo ativo: {'sim' if s.get('active') else 'não'}",
         f"- Custo total: US$ {s['cost']:.6f}",
         "",
@@ -785,86 +570,4 @@ SHAPES = {
         ],
         example="--value L2-SAFE",
     ),
-    "impasse": dict(
-        title="Impasse: tentativa repetida",
-        questions={"same": SAME_ATTEMPT},
-        rule={"repeat": f"probabilidade de {REPEAT_THRESHOLD} ou mais"},
-        columns=[
-            "#",
-            "Caso",
-            "Nova tentativa",
-            "Mais parecida",
-            "Probabilidade",
-            "Sugestão",
-            "Texto idêntico",
-        ]
-        + ["Seu veredito"],
-        row=lambda r: [
-            str(r["id"]),
-            r["case"],
-            cell(attempt_text(r["attempt"]), 120),
-            max(r["comparisons"], key=lambda c: c["probability"])["attempt"],
-            f"{r['maxProbability']:.0%}",
-            r["suggestion"],
-            "sim" if r["exactRepeat"] else "não",
-        ],
-        example="--value distinct",
-    ),
-    "intake": dict(
-        title="Intake: respostas do Charter",
-        questions={"specific": SPECIFIC_ANSWER},
-        rule={
-            "fraca": "resposta avaliada como vaga ou parcial; vira pergunta da entrevista, sem bloquear a aprovação",
-            "right": "seu veredito quando as respostas marcadas como fracas (e só elas) estão certas",
-            "wrong": "seu veredito quando o modelo marcou uma resposta boa como fraca, ou deixou passar uma fraca",
-        },
-        columns=["#", "Charter", "Avaliação por campo", "Respostas fracas", "Seu veredito"],
-        row=lambda r: [
-            str(r["id"]),
-            r["charter"][:12],
-            ", ".join(f"{f}: {v}" for f, v in r["levels"].items()) or "—",
-            ", ".join(w["field"] for w in r["weakAnswers"]) or "nenhuma",
-        ],
-        example="--value wrong",
-    ),
-    "traceability": dict(
-        title="Rastreabilidade da spec",
-        questions={"covers": COVERS},
-        rule={
-            "fraco": f"par requisito e cenário com probabilidade abaixo de {WEAK_TRACE_THRESHOLD}; aviso, nunca bloqueio",
-            "right": "seu veredito quando os pares marcados como fracos, e só eles, estão certos",
-            "wrong": "seu veredito quando o modelo marcou um par bom como fraco, ou deixou passar um fraco",
-        },
-        columns=["#", "Mudança", "Pares avaliados", "Pares fracos", "Seu veredito"],
-        row=lambda r: [
-            str(r["id"]),
-            r["change"],
-            str(len(r["pairs"])),
-            ", ".join(
-                f"{w['requirement']} → {w['scenario']} ({w['probability']:.0%})" for w in r["weakTraces"]
-            )
-            or "nenhum",
-        ],
-        example="--value wrong",
-    ),
 }
-
-
-def pending_notices(root):
-    """Session-start reminders for features that reached the shadow goal with verdicts still missing."""
-    try:
-        config = settings(root)
-    except (OSError, KeyError, TypeError):
-        return []
-    if config["mode"] != "shadow":
-        return []
-    notices = []
-    # The tasks assessor is always active (ADR-0037); verdicts on it are optional quality tracking.
-    for feature in (f for f in FEATURES if f in config["features"] and f != "tasks"):
-        summary = report(root, feature)["summary"]
-        if summary["assessments"] >= ACTIVATION["requests"] and summary["judged"] < summary["assessments"]:
-            notices.append(
-                f"{feature} assessor: {summary['assessments']} shadow assessments recorded. Run "
-                f"`aifw assess report --feature {feature}` and show it to the person so they can record verdicts."
-            )
-    return notices
