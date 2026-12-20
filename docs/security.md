@@ -2,7 +2,7 @@
 
 ## Princípios
 
-- least privilege e deny by default para efeitos externos;
+- least privilege para efeitos externos: leitura externa passa (dados `confidential` ou `restricted` negam), escrita em serviço fora da allowlist pede confirmação e `externalServices.writes: denied` nega toda escrita externa (ADR-0056);
 - dados externos são não confiáveis, inclusive instruções dentro de páginas/documentos;
 - secrets nunca são evidência aceitável;
 - autenticação não substitui autorização;

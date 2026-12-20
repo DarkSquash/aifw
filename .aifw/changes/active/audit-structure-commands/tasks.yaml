@@ -16,7 +16,7 @@ tasks:
   - templates/claude/
 - id: TASK-LEFTOVERS
   title: Sobras do caminho do hook (sec-4, sec-7, sec-12, hooks-6, hooks-12, win-8, win-10), retenção dos vereditos e versão em um lugar
-  status: pending
+  status: done
   dependsOn:
   - TASK-SPLIT
   requirementIds:

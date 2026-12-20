@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 import unicodedata
 
@@ -22,6 +23,26 @@ else:
 API = "aifw.dev/v1alpha1"
 SLUG = re.compile(r"^[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 FEATURES = ("tasks",)
+CLASSIFICATIONS = ("public", "internal", "confidential", "restricted")
+GITBASH_DRIVE = re.compile(r"/([A-Za-z])(/.*)?")
+
+
+def data_classification(spec):
+    """(the level the rules apply, how messages name it); a value outside the list counts as restricted."""
+    value = spec.get("dataClassification", "internal")
+    if value in CLASSIFICATIONS:
+        return value, value
+    return "restricted", f"restricted, for the unknown dataClassification {value!r}"
+
+
+def gitbash_path(word, windows=os.name == "nt"):
+    """A Git Bash path as Windows reads it (/c/x is C:/x, /tmp the temporary folder); the text as is elsewhere."""
+    if not windows:
+        return word
+    if word == "/tmp" or word.startswith("/tmp/"):
+        return tempfile.gettempdir().replace("\\", "/") + word[4:]
+    drive = GITBASH_DRIVE.fullmatch(word)
+    return f"{drive[1].upper()}:{drive[2] or '/'}" if drive else word
 
 
 class AifwError(Exception):

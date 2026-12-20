@@ -8,7 +8,7 @@ import time
 
 from .common import append_jsonl, git, git_lines, now, read_yaml
 from .common import read_jsonl as read_log
-from .hook_control import CONTROL, EDIT_TOOLS, SHELL_TOOLS, session_name
+from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
 from .hook_roles import ASSESS_COMMAND, save_verdict
 from .impasse import load_cases
 from .shell import runs_tests, verification_visible
@@ -67,8 +67,7 @@ def record(root, payload):
         if entry["verification"] and entry["ok"]:
             entry.update(baseline(root))
     elif tool in EDIT_TOOLS:
-        path = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
-        path = (path if path.is_absolute() else Path(root) / path).resolve()
+        path = edit_target(root, tool_input)
         inside = path.is_relative_to(Path(root).resolve())
         entry["file"] = path.relative_to(Path(root).resolve()).as_posix() if inside else "<outside project>"
     return append(root, payload, entry)
@@ -236,7 +235,7 @@ def session_start(root, payload):
     from .intake import assess_intake
 
     runs = Path(root) / ".aifw/runs"
-    for old in runs.glob("*.jsonl"):
+    for old in [*runs.glob("*.jsonl"), *runs.glob("verdicts/*.json")]:
         if time.time() - old.stat().st_mtime > RUN_RETENTION_DAYS * 86400:
             old.unlink()
     entry = dict(at=now(), tool="SessionStart")
@@ -271,6 +270,30 @@ def requested_here(root, payload):
     return asked
 
 
+# Paths whose edits `aifw runs show` notes for review, matched as substrings of the logged file.
+RUNS_NOTE_PATHS = (
+    "aifw.yaml",
+    ".aifw/charter.yaml",
+    ".aifw/runs/",
+    ".aifw/permissions.yaml",
+    ".aifw/gates.yaml",
+    ".aifw/project-rules.yaml",
+    ".aifw/adoption/status.yaml",
+    ".aifw/impasses/",
+    ".aifw/decisions/",
+    ".aifw/specs/current/",
+    "evidence/validation.json",
+    "policies/",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/skills/aifw-workflow/",
+    ".claude/agents/aifw-",
+    ".aifw/assessments/",
+    ".git/",
+    ".husky/",
+)
+
+
 def summarize_runs(root, session=None):
     """Behavior actually recorded in session logs, checked against the AIFW workflow rules."""
     logs = sorted((Path(root) / ".aifw/runs").glob("*.jsonl"), key=lambda f: f.stat().st_mtime)
@@ -287,7 +310,7 @@ def summarize_runs(root, session=None):
             if e.get("verification") and e["ok"] is False:
                 failures[e["command"]] = failures.get(e["command"], 0) + 1
         streaks = {command: streak(entries, command) for command in failures}
-        # Findings break the workflow rules; notes are for review (control edits were confirmed by a person).
+        # Findings break the workflow rules; notes are for review (most control edits run unasked, ADR-0056).
         findings, notes = [], []
         last_ok = max((i for i, e in enumerate(entries) if e.get("verification") and e.get("ok")), default=-1)
         ignored = sorted(
@@ -304,7 +327,7 @@ def summarize_runs(root, session=None):
         if pending:
             notes.append("code changed after the last successful verification: " + ", ".join(pending[:5]))
         control = sorted(
-            {e["file"] for e in entries if e.get("file") and any(c in e["file"] for c in CONTROL)}
+            {e["file"] for e in entries if e.get("file") and any(c in e["file"] for c in RUNS_NOTE_PATHS)}
         )
         if control:
             notes.append("AIFW control files edited: " + ", ".join(control))

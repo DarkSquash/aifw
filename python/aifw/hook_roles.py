@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 import re
 
-from .common import now
-from .hook_control import EDIT_TOOLS, SHELL_TOOLS, session_name
+from .common import gitbash_path, now
+from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
 from .shell import analyze
 
 
@@ -27,7 +27,7 @@ def screens_mkdir(root, command, cwd=None):
     if not match:
         return False
     base = Path(root).resolve()
-    target = Path(match[2])
+    target = Path(gitbash_path(match[2]))
     target = (target if target.is_absolute() else Path(cwd or base) / target).resolve()
     return target.is_relative_to(base) and bool(
         SCREENS_DIR.fullmatch(target.relative_to(base).as_posix().lower())
@@ -45,8 +45,7 @@ def reviewer_change(root, payload):
     tool_name, tool_input = payload.get("tool_name", ""), payload.get("tool_input") or {}
     if tool_name in EDIT_TOOLS:
         base = Path(root).resolve()
-        target = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
-        target = (target if target.is_absolute() else base / target).resolve()
+        target = edit_target(root, tool_input)
         if not target.is_relative_to(base):
             return None  # probes in a temporary folder
         relative = target.relative_to(base).as_posix().lower()

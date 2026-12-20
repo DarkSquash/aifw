@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import sys
 
-from .common import AifwError, find_root, git, now, read_yaml
+from .common import AifwError, data_classification, find_root, git, gitbash_path, now, read_yaml
 from .hook_control import (
     EDIT_TOOLS,
     HARD_CONTROL,
@@ -74,7 +74,7 @@ def classify(tool_name, tool_input, allowlist, cwd=None):
 def project_settings(root):
     """Manifest fields the hook enforces: the single external allowlist and the data classification."""
     spec = read_yaml(Path(root) / "aifw.yaml")["spec"]
-    return spec.get("externalAllowlist", []), spec.get("dataClassification", "internal")
+    return spec.get("externalAllowlist", []), *data_classification(spec)
 
 
 def service_domains(policy, allowlist):
@@ -157,7 +157,7 @@ def deletes_aifw(root, cwd, targets, within=()):
                 return target
             continue
         try:
-            path = Path(word).expanduser()
+            path = Path(gitbash_path(word)).expanduser()
             path = (path if path.is_absolute() else Path(cwd) / path).resolve()
         except (OSError, RuntimeError):
             continue
@@ -171,8 +171,9 @@ def deletes_aifw(root, cwd, targets, within=()):
     return ""
 
 
-def item_findings(root, policy, item, allowlist, classification):
-    """Policy findings for one action of a tool call."""
+def item_findings(root, policy, item, allowlist, classification, shown=None):
+    """Policy findings for one action of a tool call; `shown` names the classification in messages."""
+    shown = shown or classification
     kind, findings = item["kind"], []
     if kind == "opaque":
         if policy.get("opaqueCode", "ask") == "allow":
@@ -190,7 +191,7 @@ def item_findings(root, policy, item, allowlist, classification):
         # The person reads secrets; the agent never does (ADR-0037).
         findings.append(("deny", "reads files or variables that usually hold secrets"))
     elif kind == "publish" and classification in {"confidential", "restricted"}:
-        findings.append(("deny", f"publishes the project's code outside the machine ({classification} data)"))
+        findings.append(("deny", f"publishes the project's code outside the machine ({shown} data)"))
     elif kind == "publish":
         findings.append(
             ("ask", "publishes a package to a registry; a published version cannot be taken back")
@@ -237,12 +238,13 @@ def item_findings(root, policy, item, allowlist, classification):
         # Outside the allowlist, a person confirms external reads and writes; sensitive data is denied.
         outside = kind in {"external-read", "external-write"} and decision["decision"] == "deny"
         if outside and classification in {"confidential", "restricted"}:
-            findings.append(("deny", f"{decision['reason']} ({classification} data)"))
+            findings.append(("deny", f"{decision['reason']} ({shown} data)"))
         elif kind == "external-write" and classification == "restricted":
-            findings.append(("deny", "external writes are denied for restricted data"))
+            findings.append(("deny", f"external writes are denied for {shown} data"))
         elif decision["decision"] == "deny":
-            # External reads outside the allowlist are confirmed by the human instead of silently blocked.
-            findings.append(("ask" if outside else "deny", decision["reason"]))
+            # A service outside the allowlist is confirmed by the human; a policy denial stays denied.
+            unlisted = decision["reason"] == "service-not-allowlisted"
+            findings.append(("ask" if unlisted else "deny", decision["reason"]))
         elif decision["decision"] == "require-approval":
             findings.append(("ask", decision["reason"]))
     return findings
@@ -251,7 +253,7 @@ def item_findings(root, policy, item, allowlist, classification):
 def evaluate(root, tool_name, tool_input, cwd=None):
     """Return ("deny"|"ask", reasons) or None when AIFW has no objection."""
     policy = load_permission_policy(root)
-    allowlist, classification = project_settings(root)
+    allowlist, classification, shown = project_settings(root)
     request = classify(tool_name, tool_input, service_domains(policy, allowlist), cwd or root)
     findings = []
     for case in load_cases(root):
@@ -276,7 +278,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     for item in items:
         item = dict(item, mixed=True) if mixed and item["kind"] == "commit" else item
         item = dict(item, cwd=cwd or root)
-        findings += item_findings(root, policy, item, allowlist, classification)
+        findings += item_findings(root, policy, item, allowlist, classification, shown)
     control = control_target(
         root,
         tool_name,

@@ -78,10 +78,11 @@ def test_every_approved_change_is_named(project):
     assert "other, plan" in reason
 
 
-def test_a_broken_change_is_left_out(project):
+def test_a_broken_plan_keeps_the_orchestration(project):
+    """SCN-HOOK-BROKEN-PLAN"""
     folder = add_change(project, "plan", paths=ALL)
     (folder / "tasks.yaml").write_text("tasks: [", encoding="utf-8")
-    assert edit(project, "python/aifw/claude.py") is None
+    assert edit(project, "python/aifw/claude.py")["permissionDecision"] == "deny"
 
 
 def test_the_schema_rejects_an_unknown_mode(project):

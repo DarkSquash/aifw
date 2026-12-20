@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from .common import parse_yaml, read_yaml
+from .common import gitbash_path, parse_yaml, read_yaml
 from .permissions import load_permission_policy
 from .shell import analyze, git_subcommand, program, segments, split_heredocs
 
@@ -19,29 +19,6 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}  # Monitor runs a shell command in the background
 NON_WRITING_GIT = {"add", "commit", "push", "fetch"}
 
-# Files that govern AIFW itself: editing them could loosen the checks applied to the agent.
-CONTROL = (
-    "aifw.yaml",
-    ".aifw/charter.yaml",
-    ".aifw/runs/",
-    ".aifw/permissions.yaml",
-    ".aifw/gates.yaml",
-    ".aifw/project-rules.yaml",
-    ".aifw/adoption/status.yaml",
-    ".aifw/impasses/",
-    ".aifw/decisions/",
-    ".aifw/specs/current/",
-    "evidence/validation.json",
-    "policies/",
-    ".claude/settings.json",
-    ".claude/settings.local.json",
-    ".claude/skills/aifw-workflow/",
-    ".claude/agents/aifw-",  # the role subagents: their model, tools and instructions (ADR-0038)
-    ".aifw/assessments/",
-    # git runs code from here by itself (hooks, aliases and helpers from config), unread by the hook.
-    ".git/",
-    ".husky/",  # husky points core.hooksPath here: git runs these hooks on commit
-)
 # Control files the approved plan never frees: they change the hook's own rules (approvals, its
 # records, impasses, Claude Code settings, git).
 HARD_CONTROL = (
@@ -75,7 +52,7 @@ def pattern_files(root, cwd, word):
             # shortcut: a pattern recursive from the top is not expanded (it would walk node_modules),
             # expand it if an agent reaches a control file through one
             continue
-        path = Path(pattern)
+        path = Path(gitbash_path(pattern))
         if path.is_absolute() and not path.is_relative_to(top):
             continue
         parent, name = (top, path.relative_to(top).as_posix()) if path.is_absolute() else (base, pattern)
@@ -97,18 +74,26 @@ def approved_plans(root):
         try:
             if not (read_yaml(folder / "change.yaml") or {}).get("approval"):
                 continue
+        except Exception:  # noqa: BLE001 - an unreadable change.yaml is no approval, never takes the hook down
+            continue
+        try:
             tasks = (read_yaml(folder / "tasks.yaml") or {}).get("tasks") or []
             plans[folder.name.lower()] = [str(p) for t in tasks for p in t.get("paths") or []]
-        except Exception:  # noqa: BLE001 - a broken change leaves the rule, never takes the hook down
-            continue
+        except Exception:  # noqa: BLE001 - an approved change with an unreadable plan keeps the rule, with no paths
+            plans[folder.name.lower()] = []
     return plans
+
+
+def edit_target(root, tool_input):
+    """The resolved absolute path an edit tool writes; a relative one is taken from the project root."""
+    target = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+    return (target if target.is_absolute() else Path(root) / target).resolve()
 
 
 def edited_file(root, tool_input):
     """The project-relative, lowercase path an edit tool writes, or None outside the project."""
     base = Path(root).resolve()
-    target = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
-    target = (target if target.is_absolute() else base / target).resolve()
+    target = edit_target(root, tool_input)
     return target.relative_to(base).as_posix().lower() if target.is_relative_to(base) else None
 
 
@@ -255,7 +240,7 @@ def session_edit(root, payload):
     return (
         f"the approved change {', '.join(plans)} is orchestrated: delegate this edit through the cascade "
         "(aifw-quick or aifw-executor, ADR-0040, ADR-0048); "
-        "only the person changes orchestration in permissions.yaml"
+        "changing the orchestration is the person's decision"
     )
 
 
@@ -291,12 +276,14 @@ def names(control, text):
 def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None, scope=True):
     """The fixed-core or protected file this call would change, if any; scope keeps the approved tasks.yaml in."""
     if tool_name in EDIT_TOOLS:
-        target = Path(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
-        target = (target if target.is_absolute() else Path(root) / target).resolve()
+        target = edit_target(root, tool_input)
         if not target.is_relative_to(Path(root).resolve()):
             # Claude Code settings anywhere (the global one too) can disable every hook.
             settings = target.parent.name == ".claude" and target.name.startswith("settings")
-            return f"{target.parent.name}/{target.name}" if settings else None
+            if settings:
+                return f"{target.parent.name}/{target.name}"
+            # A worktree's git folder lives in the main checkout: its hooks run on every commit here too.
+            return ".git/" if ".git" in (part.lower() for part in target.parts) else None
         # Lowercase: Windows and macOS file systems ignore case, so .GIT/hooks is .git/hooks.
         text = target.relative_to(Path(root).resolve()).as_posix().lower()
         # A bare name of the core (change.yaml, approval.md) counts only under .aifw/changes/, below.
@@ -306,8 +293,8 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
             for c in (*core, *protected)
             if text == c.lower() or text.startswith(c.lower()) or text.endswith("/" + c.lower())
         ]
-        if "/.git/" in "/" + text:
-            matches.append(".git/")  # a nested repository or a submodule
+        if "/.git/" in "/" + text or text == ".git":
+            matches.append(".git/")  # a nested repository, a submodule or a worktree's .git file
         # Also inside a worktree or a copy of the tree, from where a merge or a copy brings it in.
         if "/.aifw/changes/" in "/" + text and text.endswith(("/change.yaml", "/approval.md")):
             matches.append(text.rsplit("/", 1)[1])  # the approval and its record, kept by the prompt hook

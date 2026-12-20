@@ -182,10 +182,11 @@ def test_change_scope_off_lets_every_plan_edit_through(project):
     assert plan_call(project, "Write", content="tasks: [") is None
 
 
-def test_a_broken_change_is_left_out(project):
+def test_a_broken_plan_keeps_the_scope_with_no_paths(project):
+    """SCN-HOOK-BROKEN-PLAN"""
     folder = add_change(project, "plan")
     (folder / "tasks.yaml").write_text("tasks: [", encoding="utf-8")
-    assert edit(project, "python/aifw/hooks.py") is None
+    assert edit(project, "python/aifw/hooks.py")["permissionDecision"] == "ask"
 
 
 def test_files_outside_the_project_do_not_ask(project, tmp_path_factory):

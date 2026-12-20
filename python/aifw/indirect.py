@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 
 from . import shell
-from .common import git
+from .common import git, gitbash_path
 
 SCRIPT_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts")
 SHELL_SUFFIXES = (".sh", ".bash", ".zsh", ".ps1", ".psm1", ".bat", ".cmd")
@@ -94,7 +94,7 @@ def local_file(cwd, word, suffixes=()):
         return None
     for candidate in (word, *(word + s for s in suffixes)):
         try:
-            file = Path(cwd) / candidate
+            file = Path(cwd) / gitbash_path(candidate)
             if file.is_file():
                 return file
         except (OSError, ValueError):
