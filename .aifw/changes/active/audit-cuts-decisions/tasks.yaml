@@ -24,6 +24,7 @@ tasks:
   - TASK-SIGNING
   requirementIds:
   - REQ-AIFW-NO-RESOLVER
+  - REQ-AIFW-REMOVED-PROFILE
   paths:
   - python/aifw/
   - tests_python/
