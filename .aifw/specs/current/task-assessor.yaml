@@ -79,6 +79,17 @@ requirements:
     - O hook de pedidos avalia uma mensagem.
     then:
     - Cada pergunta é enviada uma única vez, sem repetição, e o pedido segue com o aviso de indisponível.
+- id: REQ-ASSESSOR-HOOK-CORE
+  strength: MUST
+  statement: Um diff em qualquer módulo do núcleo do hook (hooks.py, hook_control.py, hook_roles.py, hook_session.py, shell.py, indirect.py) deve acionar o aifw-security.
+  scenarios:
+  - id: SCN-ASSESSOR-HOOK-CORE
+    given:
+    - Um diff que altera só python/aifw/hook_session.py, e outro que altera só python/aifw/hook_roles.py.
+    when:
+    - Os gatilhos de revisão são calculados.
+    then:
+    - Os dois chamam o aifw-security.
 - id: REQ-ASSESSOR-HOOK-INSTALL
   strength: MUST
   statement: O hook de pedidos deve rodar sempre em primeiro plano, porque grava a aprovação do plano e entrega o caminho antes de o agente ler a mensagem.

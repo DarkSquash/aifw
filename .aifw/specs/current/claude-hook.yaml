@@ -47,6 +47,17 @@ requirements:
     - O hook avalia cada ação.
     then:
     - Nenhuma pede confirmação.
+- id: REQ-HOOK-BROKEN-PLAN
+  strength: MUST
+  statement: Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração e para o escopo, com plano vazio.
+  scenarios:
+  - id: SCN-HOOK-BROKEN-PLAN
+    given:
+    - Uma mudança aprovada com tasks.yaml ilegível, orchestration.mode required e changeScope ask.
+    when:
+    - A sessão principal edita um arquivo de código do projeto, e um subagente edita um arquivo de código.
+    then:
+    - A edição da sessão principal é negada pela orquestração; a do subagente pede confirmação como fora do plano.
 - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
   strength: MUST
   statement: Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos (redirecionamento, rm, programa desconhecido) continua pedindo.
@@ -87,6 +98,25 @@ requirements:
     - O hook avalia cada um.
     then:
     - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
+- id: REQ-HOOK-DISABLE
+  strength: MUST
+  statement: 'aifw claude disable deve desfazer o enable: tirar os hooks do AIFW de todos os eventos do settings.json mantendo os da pessoa, apagar a skill e os subagentes cujo conteúdo confere com o carimbo, manter e listar os editados, e tirar as chaves do headroom que o enable gravou, sem tocar em aifw.yaml nem em .aifw/; é comando da pessoa, recusado pela CLI fora do terminal dela e negado pelo hook no shell do agente.'
+  scenarios:
+  - id: SCN-HOOK-DISABLE
+    given:
+    - Um projeto habilitado, com um hook da pessoa na mesma entrada Stop do AIFW, um subagente editado pela pessoa e as chaves do headroom gravadas.
+    when:
+    - A pessoa roda aifw claude disable no terminal dela, e depois aifw claude enable.
+    then:
+    - Depois do disable não há comando aifw-hook em nenhum evento, o hook da pessoa continua, a skill e os subagentes intactos sumiram, o editado ficou e foi listado, as chaves do headroom saíram, e aifw.yaml e .aifw/ estão iguais.
+    - Depois do enable, aifw claude check passa.
+  - id: SCN-HOOK-DISABLE-AGENT
+    given:
+    - Um projeto habilitado e uma sessão de agente.
+    when:
+    - O agente tenta rodar aifw claude disable, e a CLI é chamada sem terminal.
+    then:
+    - O hook nega a chamada como comando da pessoa, e a CLI sai com APPROVAL_REQUIRED sem alterar o settings.json.
 - id: REQ-HOOK-ENABLE-KEEP-USER
   strength: MUST
   statement: O aifw claude enable deve tirar do settings.json só os comandos de hook do AIFW, mantendo o hook do usuário que divide a entrada com eles, e um settings.json com formato inesperado deve dar erro POLICY_CONFLICT em enable e check sem derrubar o doctor.
@@ -105,6 +135,18 @@ requirements:
     - aifw claude enable, aifw claude check e aifw doctor rodam.
     then:
     - Os dois primeiros saem com POLICY_CONFLICT sem traceback; o doctor termina o relatório com o erro no campo do Claude.
+- id: REQ-HOOK-EXPLAIN
+  strength: MUST
+  statement: aifw hook explain deve mostrar a decisão do hook para uma chamada (allow, ask ou deny), os motivos e a classificação de cada parte, sem executar a chamada, sem gravar no log da sessão e sem criar ou alterar arquivo; a chamada pode vir por arquivo.
+  scenarios:
+  - id: SCN-HOOK-EXPLAIN
+    given:
+    - Um projeto habilitado, sem impasse aberto.
+    when:
+    - aifw hook explain roda para um comando de aprovação humana, para git push origin main e para git status, e depois para um payload JSON lido de um arquivo.
+    then:
+    - O primeiro devolve deny com o motivo, o segundo ask e o terceiro allow; o payload do arquivo dá a mesma decisão que a mesma chamada passada por opção.
+    - Nenhum arquivo do projeto é criado ou alterado, e .aifw/runs/ continua igual.
 - id: REQ-HOOK-GIT-EXEC
   strength: MUST
   statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
@@ -127,6 +169,18 @@ requirements:
     - O hook classifica git stash, git stash -a, git stash list, git tag -a, git tag -l, git tag -v, git tag -l -d, git branch -a, git branch -r -d, git reflog, git reflog expire, git config list, git config get e git remote get-url.
     then:
     - git stash list, git tag -l, git tag -v, git branch -a, git reflog, git config list, git config get e git remote get-url são leitura; git stash, git stash -a, git tag -a, git tag -l -d, git branch -r -d e git reflog expire são alteração local.
+- id: REQ-HOOK-GITBASH-PATHS
+  strength: MUST
+  statement: No Windows, as checagens de arquivo do hook devem resolver caminho no formato do Git Bash (/c/pasta como C:/pasta, /tmp como o diretório temporário); em outros sistemas o caminho não é alterado.
+  scenarios:
+  - id: SCN-HOOK-GITBASH-PATHS
+    given:
+    - Um projeto em Windows cuja raiz é C:/proj, e um script em /tmp/x.py que instala um pacote.
+    when:
+    - O agente roda rm -rf /c/proj/.aifw e python /tmp/x.py.
+    then:
+    - O primeiro pede confirmação por apagar arquivo do AIFW; o segundo pede confirmação pela instalação que o script faz.
+    - Em Linux, /c/proj/.aifw é tratado como o caminho que é.
 - id: REQ-HOOK-LOG-INTEGRITY
   strength: MUST
   statement: Os logs JSONL da sessão e do avaliador devem aceitar gravações simultâneas sem perder nem misturar linhas, e uma linha que não é JSON deve ser pulada na leitura sem desligar o Stop, o avaliador nem aifw runs show.
@@ -265,3 +319,25 @@ requirements:
     - O hook nega uma edição com motivo acentuado e recebe um comando com o caractere →.
     then:
     - A saída decodifica como UTF-8 com o texto esperado e o processo sai com 0.
+- id: REQ-HOOK-VERDICT-RETENTION
+  strength: MUST
+  statement: O início de sessão deve apagar os vereditos de sessão com mais de 30 dias, como faz com os logs.
+  scenarios:
+  - id: SCN-HOOK-VERDICT-RETENTION
+    given:
+    - Um veredito em .aifw/runs/verdicts/ com 31 dias e outro com 1 dia.
+    when:
+    - Uma sessão começa.
+    then:
+    - O de 31 dias some e o de 1 dia fica.
+- id: REQ-HOOK-WORKTREE-GIT
+  strength: MUST
+  statement: Editar o arquivo .git da raiz ou um caminho com a pasta .git fora da raiz do projeto deve ser negado como o .git/ da raiz.
+  scenarios:
+  - id: SCN-HOOK-WORKTREE-GIT
+    given:
+    - Um worktree, em que .git é um arquivo e os hooks do git ficam na pasta .git do checkout principal.
+    when:
+    - O agente usa Edit no arquivo .git e no hooks/pre-commit da pasta .git do checkout principal.
+    then:
+    - As duas edições são negadas como núcleo fixo.

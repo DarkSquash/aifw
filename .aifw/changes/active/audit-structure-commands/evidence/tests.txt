@@ -1,6 +1,0 @@
-Suíte completa, Windows 11, Python do .venv do worktree, commit e45d6ba (2026-12-20).
-Comando: .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
-Resultado: 1855 passed in 222.57s (0:03:42)
-
-Testes da mudança: tests_python/test_structure_split.py, tests_python/test_structure_leftovers.py, tests_python/test_structure_commands.py (incluídos na rodada acima).
-Os casos de ponta a ponta do caminho do Git Bash rodam só no Windows (skipif); no Linux a conversão é coberta pelo teste unitário. O Linux é verificado pelo CI do PR.
