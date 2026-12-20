@@ -16,10 +16,9 @@ import re
 import sys
 import time
 
-from . import signing
 from .common import AifwError, append_jsonl, find_root, git, git_lines, now, parse_yaml, read_yaml
 from .common import read_jsonl as read_log
-from .impasse import case_file, load_cases, mutation_allowed
+from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
 from .shell import (
     AIFW_TEXT,
@@ -697,8 +696,6 @@ def item_findings(root, policy, item, allowlist, classification):
         findings.append(
             ("ask", "publishes a package to a registry; a published version cannot be taken back")
         )
-    elif kind == "signing":
-        findings.append(("ask", "signs a commit; signed commits are the proof of human approval"))
     elif kind == "install" and item.get("package") in policy.get("trustedPackages", []):
         pass  # a package the project chose to run without asking, such as ctx7
     elif kind == "install":
@@ -759,8 +756,6 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     request = classify(tool_name, tool_input, service_domains(policy, allowlist), cwd or root)
     findings = []
     for case in load_cases(root):
-        if case.get("humanDecision") and not signing.approved(root, case_file(root, case["id"])):
-            case = dict(case, state="HUMAN_REVIEW")  # an unsigned decision does not release the freeze
         if request["mutation"] and not mutation_allowed(case, request.get("destructive", False)):
             # Shell text is classified heuristically, so a frozen case asks instead of denying it.
             soft = case["state"] in {"OPEN", "HUMAN_REVIEW"} and tool_name in SHELL_TOOLS
@@ -775,7 +770,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     # A push is judged on its own, so `git commit -am x && git push` is not a commit beside other writes.
     # Pull-request and issue calls (gh pr create, not checkout) do not touch the tree, and the
     # filesystem-write that shell.py adds to a force push is judged with the push (ADR-0072).
-    not_mixing = {"commit", "git-local", "read-only", "signing", "git-remote"}
+    not_mixing = {"commit", "git-local", "read-only", "git-remote"}
     mixed = any(
         i["kind"] not in not_mixing and not i.get("beside_commit") and not i.get("force_push") for i in items
     )

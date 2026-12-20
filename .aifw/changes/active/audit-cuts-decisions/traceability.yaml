@@ -5,7 +5,7 @@ artifacts:
 - id: TEST-SIGNING
   type: test
   path: tests_python/test_cuts_signing.py
-  status: planned
+  status: passed
 - id: TEST-RESOLVER
   type: test
   path: tests_python/test_cuts_resolver.py

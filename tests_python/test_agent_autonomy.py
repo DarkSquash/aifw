@@ -125,14 +125,6 @@ def test_two_pending_plans_approve_neither(change):
     assert approval(change) is None and specs.load_change(change, "other").get("approval") is None
 
 
-def test_chat_approval_holds_with_signed_commits_required(change):
-    policy = read_yaml(change / ".aifw/permissions.yaml")
-    write_yaml(change / ".aifw/permissions.yaml", dict(policy, approvals=dict(requireSignedCommit=True)))
-    requested(change, "big")
-    say(change, "sim")
-    specs.assert_approval(change, specs.load_change(change, "big"))
-
-
 def test_a_reply_in_another_session_leaves_the_request_alone(change):
     requested(change, "big", session="other")
     say(change, "sim")  # session "s" never asked

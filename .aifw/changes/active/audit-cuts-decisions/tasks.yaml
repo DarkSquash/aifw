@@ -4,7 +4,7 @@ changeId: audit-cuts-decisions
 tasks:
 - id: TASK-SIGNING
   title: 'Cortar a prova por commit assinado: signing.py, as três checagens e a classe signing do shell'
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-AUTONOMY-NO-SIGNED-COMMIT

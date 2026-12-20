@@ -6,9 +6,7 @@ import time
 
 import pytest
 
-from aifw import signing
 from aifw.claude import check_project, enable_project, install_command
-from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
 from aifw.secrets import scan
 from aifw.shell import analyze, runs_tests
@@ -145,16 +143,6 @@ def test_secret_scan_reports_locations_not_values(tmp_path):
         (".env", "secret-file"),
     }
     assert key not in json.dumps(result)
-
-
-def test_signed_commit_mode_rejects_unsigned_approvals(tmp_path):
-    init(tmp_path)
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    policy["approvals"] = dict(requireSignedCommit=True)
-    write_yaml(tmp_path / ".aifw/permissions.yaml", policy)
-    commit(tmp_path)
-    assert signing.required(tmp_path)
-    assert not signing.approved(tmp_path, tmp_path / ".aifw/charter.yaml")
 
 
 def test_check_flags_an_outdated_global_command(tmp_path):
