@@ -192,6 +192,50 @@ def test_the_prompt_floor_never_drops_below_the_floor_against_head(project, setu
     assert LEVELS.index(union_floor) >= LEVELS.index(against_head)
 
 
+def code_change(root, branch=True, tree="edit"):
+    """main, then (on work when branch) a commit with app.py; the tree edits it, adds new.py or stays clean."""
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+    commit(root, "init")
+    if branch:
+        subprocess.run(["git", "checkout", "-qb", "work"], cwd=root, check=True)
+    (root / "app.py").write_text("print(1)\n", encoding="utf-8")
+    commit(root, "code")
+    if tree == "edit":
+        (root / "app.py").write_text("print(2)\n", encoding="utf-8")
+    elif tree == "new":
+        (root / "new.py").write_text("print(3)\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "branch, tree", [(True, "edit"), (False, "edit"), (True, "clean"), (True, "new"), (False, "new")]
+)
+def test_the_prompt_hook_reads_a_diff_with_code(project, calls, branch, tree):  # noqa: F811
+    code_change(project, branch, tree)
+    context = prompt(project, TASK)["hookSpecificOutput"]["additionalContext"]
+    assert "avaliador de tarefas (modo ativo)" in context
+    assert "indisponível" not in context
+
+
+def test_sensitive_code_only_in_the_branch_commit_still_calls_security(project):  # noqa: F811
+    from aifw.assessment import diff_triggers
+
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
+    commit(project, "init")
+    subprocess.run(["git", "checkout", "-qb", "work"], cwd=project, check=True)
+    (project / "auth").mkdir()
+    (project / "auth" / "login.py").write_text("def login(): pass\n", encoding="utf-8")
+    commit(project, "login")
+    triggers = diff_triggers(project, [None, routing.default_base(project)])
+    assert "auth/login.py" in triggers["security"]
+
+
+def test_added_text_skips_an_invalid_base(project):  # noqa: F811
+    from aifw.assessment import added_text
+
+    code_change(project)
+    assert "print(2)" in added_text(project, [None, "no-such-ref"], ["app.py"])
+
+
 def test_manual_classify_compares_with_head_or_only_with_the_given_base(project):  # noqa: F811
     branch_with_a_rule(project)
     assert result(project, "change", "classify", "--diff")["level"] != "L3"

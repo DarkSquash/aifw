@@ -76,15 +76,17 @@ DEPLOY_PATH = re.compile(
 CONTROL_PATH = re.compile(r"^(aifw\.yaml|\.aifw/(permissions|routing|gates|project-rules)\.yaml)$")
 
 
+def diff_refs(base):
+    """The distinct refs to diff against: a list of bases unites their diffs, None is HEAD."""
+    return list(dict.fromkeys(ref or "HEAD" for ref in (base if isinstance(base, list) else [base])))
+
+
 def changed_files(root, base=None):
     """Files changed against base (default HEAD), plus untracked ones; all files before the first commit.
 
     A list of bases unites their diffs (None is HEAD): the prompt hook passes [None, default_base]."""
     untracked = git_lines(root, "ls-files", "--others", "--exclude-standard")
-    diffs = [
-        git_lines(root, "diff", "--name-only", ref or "HEAD")
-        for ref in (base if isinstance(base, list) else [base])
-    ]
+    diffs = [git_lines(root, "diff", "--name-only", ref) for ref in diff_refs(base)]
     tracked = None if None in diffs else sum(diffs, [])
     if tracked is None:
         tracked = git_lines(root, "ls-files")

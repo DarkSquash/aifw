@@ -177,8 +177,10 @@ def review_triggers(files, added):
 
 
 def added_text(root, base, files):
-    """Added lines of the code files in the diff, plus the content of new untracked ones."""
-    diff = git(root, "diff", base or "HEAD").stdout
+    """Added lines of the code files in the diff against each base, plus the content of new untracked ones."""
+    from .routing import diff_refs
+
+    diff = "\n".join(git(root, "diff", ref).stdout for ref in diff_refs(base))
     lines, keep, seen = [], False, set()
     for line in diff.splitlines():
         if line.startswith("+++ "):
