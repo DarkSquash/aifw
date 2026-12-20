@@ -7,3 +7,7 @@ metadata:
   createdAt: '2026-12-20T05:12:23.574Z'
 summary: 'Divide o hooks.py em módulos sem mudar comportamento, fecha as sobras do caminho do hook que a auditoria deixou (sec-4, sec-7, sec-12, hooks-6, hooks-12, win-8, win-10), e acrescenta três comandos: aifw hook explain, aifw claude disable e a rejeição e o encerramento de impasse'
 status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-20T05:20:03.581Z'
+  record: .aifw/changes/active/audit-structure-commands/approval.md
