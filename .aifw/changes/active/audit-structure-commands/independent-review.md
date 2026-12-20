@@ -56,3 +56,57 @@ Nenhum.
 2. `--command` e `--file` juntos: o comando avalia só o `--command`, sem avisar. Já era assim antes da correção.
 
 Nenhum achado provado; a revisão segue para o próximo revisor. O revisor não rodou a suíte completa nem testou no Linux.
+
+## QA
+
+Perfil de revisão: completo. Estado revisado: `HEAD 7b3be79` (código idêntico a `e45d6ba`: o `git diff e45d6ba HEAD` toca só `.aifw/changes/active/audit-structure-commands/`). Revisão feita pelo QA, que também faz o eixo Spec (o adversário não foi revisor único desta etapa, mas o conferi contra os critérios).
+
+### Gates (rodados por mim em `7b3be79`)
+
+- `ruff check .`: All checks passed. `ruff format --check .`: 225 files already formatted.
+- `aifw context check --json`: status pass, sem findings. `aifw map check --json`: `current: true`. `aifw secrets scan --json`: pass, sem findings.
+- Referência da CLI: `uv run ... generate_cli_reference.py --check` foi negado ao revisor pelo hook (o script também escreve). Fiz a mesma comparação em memória, `render() == docs/cli-reference.generated.md`: `True`. A execução do CI (`--check` com `uv`) fica para o PR.
+- `aifw spec validate audit-structure-commands`: válido. `aifw spec analyze audit-structure-commands --json`: `findings: []`, status pass.
+- Suíte completa, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider`: `1855 passed in 217.52s`, Windows, igual a `evidence/tests.txt`. Os três arquivos da mudança também passam sozinhos.
+- Linux: não verificado por mim. Só o CI do PR cobre (limite, não achado). Os casos de Git Bash de ponta a ponta são `skipif` fora do Windows; a conversão é coberta no Linux pelo teste unitário `test_gitbash_path_converts_only_on_windows`.
+
+### Critérios de aceitação
+
+- A1: conferido por AST contra `64e9ca8:python/aifw/hooks.py`. Nenhuma função ou constante sumiu, exceto `CONTROL`, que virou `RUNS_NOTE_PATHS` (proposta item 7). 14 funções mudaram de corpo: `pattern_files`, `approved_plans`, `edited_file`, `session_edit`, `control_target`, `screens_mkdir`, `reviewer_change`, `project_settings`, `deletes_aifw`, `item_findings`, `evaluate`, `record`, `session_start`, `summarize_runs`; cada uma casa com um item das sobras (sec-4, sec-7, win-8, win-10, hooks-6, hooks-12, retenção). Nomes novos: `edit_target`, `RUNS_NOTE_PATHS`. Nenhum dos três módulos novos importa `hooks` (`grep` e `test_new_modules_do_not_import_the_entry`). `test_entry_names_stay_in_hooks` cobre a entrada. Ressalva 1 abaixo sobre o texto "corpo igual".
+- A2: `assessment.SENSITIVE_FILES` lista os três módulos e o `indirect.py`; `test_a_diff_in_a_hook_module_calls_security`. `.aifw/permissions.yaml` `sessionPaths` lista os três; `test_session_paths_cover_the_hook_core`.
+- A3: `permissions.decide_action` confere `denied` antes da allowlist; `test_writes_denied_denies_allowlisted_and_unknown_services` (sem `denied`, o de fora pede; com `denied`, os dois negam com `policy-denies-external-write`).
+- A4: `common.data_classification`; `test_data_classification_reads_unknown_as_restricted`, `test_unknown_classification_denies_the_hook_write_with_the_value`, `test_unknown_classification_blocks_the_assessor`.
+- A5: `test_unreadable_tasks_keep_orchestration_and_scope` (principal deny, subagente ask), mais `test_unreadable_change_yaml_is_still_skipped` para o limite.
+- A6: `test_rm_of_the_aifw_folder_by_gitbash_path_asks` e `test_a_script_in_gitbash_tmp_is_read` (Windows); `test_gitbash_path_converts_only_on_windows` mostra que com `windows=False` o texto não muda.
+- A7: `test_worktree_git_file_and_main_git_folder_are_core`.
+- A8: `test_session_start_prunes_old_verdicts_only` (31 dias some, 1 dia fica, `approvals/` não é tocado).
+- A9: `test_explain_reports_the_decision_without_writing` (`deny` para `spec approve`, `ask` para `git push origin main`, `allow` para `git status`, igualdade por `--input`, snapshot de arquivos igual antes e depois), `test_explain_file_alone_is_an_edit`, `test_explain_rejects_*`.
+- A10: `test_disable_undoes_enable_and_keeps_what_the_person_wrote` (hook da pessoa fica, cópia editada fica e é listada, chave `MINE` do headroom fica, `aifw.yaml` e `.aifw/` iguais, `enable` depois restaura e `check_project` limpo), `test_disable_refuses_a_malformed_settings_file`, `test_agent_cannot_disable` (CLI sai 2 com `APPROVAL_REQUIRED` e `settings.json` intacto; hook devolve `deny`). `shell.APPROVALS` lista `claude disable`. Não rodei o comando real num terminal (vedado).
+- A11: `test_reject_returns_the_case_to_open_and_keeps_edits_frozen`, `test_decide_reject_through_the_cli`, `test_close_resolves_and_unfreezes` (inclui `deny` do hook para `impasse close` e `NOT_READY` ao fechar de novo), `test_open_with_an_existing_id_is_an_aifw_error`. `shell.APPROVALS` lista `impasse decide` e `impasse close`; `schemas/impasse.schema.json` tem `closure`.
+- A12: `test_pyproject_and_package_agree_on_the_version` e `test_version_number_is_written_only_in_its_two_files` (só `python/aifw/__init__.py` entre `python`, `tests_python`, `scripts`, `.github`); `scripts/verify_wheel.py` lê o `pyproject.toml`; o CI usa `dist/aifw_cli-*-py3-none-any.whl` com `shell: bash`.
+- A13: Windows e gates acima conferidos; Linux só pelo CI do PR; referência da CLI atual.
+
+### Cenários dos deltas
+
+Os 13 cenários do `traceability.yaml` (`SCN-ASSESSOR-HOOK-CORE`, `SCN-AUTONOMY-WRITES-DENIED`, `SCN-AUTONOMY-CLASSIFICATION-UNKNOWN`, `SCN-HOOK-BROKEN-PLAN`, `SCN-HOOK-GITBASH-PATHS`, `SCN-HOOK-WORKTREE-GIT`, `SCN-HOOK-VERDICT-RETENTION`, `SCN-AIFW-VERSION-SOURCE`, `SCN-HOOK-EXPLAIN`, `SCN-HOOK-DISABLE`, `SCN-HOOK-DISABLE-AGENT`, `SCN-AIFW-IMPASSE-REJECT`, `SCN-AIFW-IMPASSE-CLOSE`) apontam para um dos três arquivos de teste, e cada um tem teste com o comentário `# SCN-...` correspondente. Os arquivos existem e os testes passam.
+
+### Documentação
+
+ADR-0077 (accepted, L3, 15 decisões, limites, consequências e reversão) bate com o código nos pontos conferidos: ordem de import, `denied` antes da allowlist, `restricted` para valor desconhecido, `tasks.yaml` com plano vazio, `gitbash_path`, `edit_target`, `RUNS_NOTE_PATHS` em `hook_session`, `closure` no schema, `shell.APPROVALS`. CHANGELOG, `docs/claude-code.md`, `HOW_TO_USE.md`, `docs/impasse-prevention.md`, `docs/windows-wsl.md`, `docs/security.md`, o texto do `aifw-security`, a skill `aifw-workflow` e o catálogo dizem o que o código faz (disable, explain, reject, close, retenção, avisos de atualização). `PROJECT_MAP.md` atual.
+
+### Eixo Standards
+
+Aplicados os padrões do repositório (ruff limpo, nomes e estilo dos módulos vizinhos, mensagens em inglês no código e docs em português) e a lista de smells do `code-review`. Nada que viole padrão documentado. Smells de juízo, sem prova de defeito: o parâmetro `help` em `option()` sombreia o builtin; `explain` em `cli.py` importa `hooks` dentro da função (mesmo padrão dos outros comandos); `claude disable` apaga o `.claude/settings.json` quando fica vazio (comportamento coerente com o `enable`, que o recria).
+
+### Achados
+
+Nenhum achado provado.
+
+### Ressalvas (sem prova, não reprovam)
+
+1. A frase "as funções mudaram de lugar com o corpo igual" (ADR-0077 decisão 1, CHANGELOG, A1 e item 1 da proposta) vale para a divisão, mas 14 funções também mudaram de corpo pelas sobras do mesmo commit. Cada mudança casa com um item listado e foi coberta pela revisão de segurança; é só precisão do texto.
+2. O Linux não foi rodado: o CI do PR decide (a conversão do Git Bash é `skipif` fora do Windows).
+3. `aifw claude disable` real num terminal, e o `generate_cli_reference.py --check` via `uv`, não foram rodados por mim (o segundo foi negado ao revisor; fiz a comparação equivalente em memória).
+4. As ressalvas das seções Security e Adversário seguem como estão.
+
+Resultado: aprovado com ressalvas
