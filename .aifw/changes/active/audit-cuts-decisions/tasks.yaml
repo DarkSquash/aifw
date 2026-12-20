@@ -84,7 +84,7 @@ tasks:
   - evals/
 - id: TASK-DOCS
   title: ADR-0076, CHANGELOG, docs, skill e catálogo alinhados; referência da CLI regenerada
-  status: pending
+  status: done
   dependsOn:
   - TASK-DECISIONS
   requirementIds:

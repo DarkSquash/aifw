@@ -25,7 +25,7 @@ artifacts:
 - id: TEST-AUTONOMY
   type: test
   path: tests_python/test_agent_autonomy.py
-  status: planned
+  status: passed
 - id: TEST-CONTEXT-LINKS
   type: test
   path: tests_python/test_context_links.py
@@ -33,7 +33,7 @@ artifacts:
 - id: ADR-0076
   type: adr
   path: docs/decisions/ADR-0076-audit-cuts-decisions.md
-  status: planned
+  status: passed
 - id: DESIGN-AUDIT-CUTS
   type: design
   path: .aifw/changes/active/audit-cuts-decisions/design.md

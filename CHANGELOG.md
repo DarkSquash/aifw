@@ -9,6 +9,24 @@
 
 ### Alterado
 
+- Cortes e decisões (ADR-0076, PRAC-23):
+  - Saiu a prova por commit assinado (`signing.py`): Charter, adoção e decisão de impasse valem sem assinatura, e `git commit -S` é um commit comum para o hook.
+  - Saiu o resolvedor de autoridade: `policy.py`, `aifw resolve build`, `aifw resolve check`, `.aifw/effective-policy.json`, `.aifw/framework.lock.yaml` e os dois schemas. `policies/core.yaml` e a Constituição ficam.
+  - Avaliador só com o recurso `tasks`: saíram `impasse`, `intake` e `traceability`, os avisos `weakAnswers` (`intake status`) e `weakTraces` (`spec analyze`), `criteria` e `criteriaMet` do relatório e o aviso de relatório pronto no início de sessão; `criticalDemoted` fica. `spec.assessment.mode` aceita `"on"`; `shadow` continua valendo.
+  - Contexto sem snapshot: saíram `context index --write`, a comparação com `.aifw/context-index.json`, o achado `DOCUMENT_CHANGED`, o schema do índice e a validação de `scope`, `intents` e `required`. `context index` e `context check` devolvem o mesmo inventário.
+  - Saíram a pasta `evals/`, o schema e o template `change-case` e a sondagem de WSL do `aifw doctor`.
+  - Projeto novo (`init`, com ou sem `--python`) nasce com o gate `independent-review` `hard`.
+  - O piso de risco do diff no hook de pedidos compara com o merge-base do branch padrão (`origin/HEAD`, `main`, `master`); sem ele, com `HEAD`. `change assess --diff` não muda.
+  - Toda tentativa sem sucesso (`failure` ou `inconclusive`) conta no limite do impasse.
+  - Atenção ao atualizar:
+    - `aifw resolve build/check`, `aifw context index --write` e `aifw assess report/verdict --feature` com outro recurso que não `tasks` deixam de existir; `assess verdict --value` só aceita os caminhos (`L2-SAFE` etc.).
+    - O JSON do `aifw doctor` não tem mais as chaves `wsl` e `guidance`.
+    - Projeto novo nasce com `independent-review` `hard`: `Resultado: reprovado`, ou a falta da linha, bloqueia o `validate --change` e o `spec archive`. Projetos existentes mantêm o que têm no `.aifw/gates.yaml`.
+    - Tentativa inconclusiva conta no limite do impasse: um caso pode abrir antes.
+    - O piso do diff no hook compara com o branch padrão: na branch de trabalho, fica no nível mais alto que ela tocou até o merge.
+    - `approvals.requireSignedCommit` é ignorada; os nomes `impasse`, `intake` e `traceability` em `spec.assessment.features` também.
+    - Os avisos `weakAnswers` e `weakTraces` saíram.
+    - `.aifw/effective-policy.json`, `.aifw/framework.lock.yaml` e `.aifw/context-index.json` antigos ficam sem leitor e podem ser apagados pelo dono do projeto.
 - CLI, specs, adoção e contexto (ADR-0075, PRAC-22):
   - Saída 2 em bloqueio (antes 1): `BLOCKED` (novo código: `spec status ready` e `spec archive` com bloqueios, validação ausente ou defasada), `APPROVAL_REQUIRED` e `IMPASSE_OPEN`; os outros erros saem com 1. Scripts que conferiam 1 precisam aceitar 2.
   - A CLI procura o `aifw.yaml` subindo pastas: um comando rodado numa subpasta age na raiz. Arquivos gravados antes em `subpasta/.aifw/` ficam órfãos e podem ser apagados. Sem projeto, só rodam `init`, `doctor`, `template list`, `claude install`, `claude projects`, `secrets scan` e `change classify` sem `--diff`. `init` dentro de um projeto é recusado. No Windows, a recusa de aprovação diz para usar o PowerShell ou o Windows Terminal, não a janela do Git Bash.

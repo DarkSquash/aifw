@@ -115,7 +115,7 @@ O navegador e o controle do computador já vêm no app desktop do Claude. Contex
 
 | Serviço | Para quê | Configuração |
 | --- | --- | --- |
-| OpenRouter | avaliador de tarefas em modo sombra (`aifw change assess`), com o modelo `perplexity/pplx-decider-v1.3:free`; gratuito (endpoint `:free`) | crie uma chave de API comum (não de gerenciamento) e grave-a na variável de usuário `OPENROUTER_API_KEY`; inclua `openrouter` em `spec.externalAllowlist` e `assessment: {mode: shadow}` em `spec` no `aifw.yaml` |
+| OpenRouter | avaliador de tarefas (`aifw change assess`), com o modelo `perplexity/pplx-decider-v1.3:free`; gratuito (endpoint `:free`) | crie uma chave de API comum (não de gerenciamento) e grave-a na variável de usuário `OPENROUTER_API_KEY`; inclua `openrouter` em `spec.externalAllowlist` e `assessment: {mode: "on"}` em `spec` no `aifw.yaml` |
 
 ## Atualizar o ambiente local
 
@@ -150,7 +150,7 @@ Em seguida, peça ao Claude:
 Adote este projeto Flutter existente usando o AIFW. Faça discovery somente
  leitura, persista a proposta brownfield, aplique somente candidatos factuais e
  pare para revisão humana de responsabilidades, owners e relações. Depois
- conclua o intake, atualize PROJECT_MAP e effective policy e execute os gates
+ conclua o intake, atualize o PROJECT_MAP e execute os gates
  proporcionais ao impacto. Não invente arquitetura a partir de nomes de pastas.
 ```
 
@@ -188,11 +188,11 @@ Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/res
 5. avaliações técnicas do agente, incluindo princípios e baseline brownfield
 6. aprovação humana do Charter
 7. decisão arquitetural quando necessária
-8. resolve build e map build
+8. map build
 9. classificação L0-L3 da mudança
 10. spec new → delta → tasks → trace para mudanças proporcionais ao risco
 11. implementação, testes, spec validate/analyze e quality gates
-12. spec ready/archive, map check, resolve check e documentação atualizada
+12. spec ready/archive, map check e documentação atualizada
 ```
 
 Comandos típicos:
@@ -206,12 +206,10 @@ aifw adopt apply
 aifw adopt approve --by "human:proprietario"
 aifw intake status --json
 aifw intake approve --by "human:proprietario"
-aifw resolve build
 aifw map build
 aifw change classify --behavior-change --local-only --reversible
 aifw spec new add-feature --title "Add feature" --summary "Resultado esperado" --level L2
 aifw validate --level L1
-aifw resolve check
 aifw map check
 ```
 
@@ -341,23 +339,6 @@ Compara o mapa existente com o catálogo sem reescrevê-lo. Retorna código 2 se
 aifw map check --json
 ```
 
-### `aifw resolve build`
-
-Resolve Constitution/core, defaults pessoais opcionais, profiles e regras do projeto. Grava `.aifw/effective-policy.json` e `.aifw/framework.lock.yaml`.
-
-```powershell
-aifw resolve build
-aifw resolve build --personal "C:\caminho\para\personal-policy.yaml"
-```
-
-### `aifw resolve check`
-
-Verifica sem escrever se a policy efetiva e o lock continuam atuais.
-
-```powershell
-aifw resolve check --json
-```
-
 ### `aifw change classify`
 
 Classifica impacto L0–L3 e informa artefatos, gates e rota cognitiva sugerida.
@@ -415,22 +396,16 @@ aifw template copy --name runbook.md --output docs/runbooks/pagamentos.md
 
 ### `aifw change assess` e `aifw assess`
 
-Avaliador de tarefas em modo sombra (veja [Roteamento](docs/routing.md)). Para funcionar, o `aifw.yaml` precisa de `spec.assessment.mode: shadow` e de `openrouter` em `spec.externalAllowlist`, e a chave de API do OpenRouter precisa estar na variável `OPENROUTER_API_KEY`. Cada pedido seu com 5 palavras ou mais é avaliado sozinho, em segundo plano; `change assess` serve para avaliar à mão ou com o piso de risco do diff. Os vereditos são aprovações humanas, rodadas no seu terminal.
+Avaliador de tarefas (veja [Roteamento](docs/routing.md)). Para funcionar, o `aifw.yaml` precisa de `spec.assessment.mode: "on"` (com aspas: leitores YAML 1.1 leem `on` sem aspas como verdadeiro; `shadow`, o nome antigo, continua valendo) e de `openrouter` em `spec.externalAllowlist`, e a chave de API do OpenRouter precisa estar na variável `OPENROUTER_API_KEY`. Cada pedido seu com 5 palavras ou mais é avaliado sozinho, em segundo plano; `change assess` serve para avaliar à mão ou com o piso de risco do diff. Os vereditos são aprovações humanas, rodadas no seu terminal.
 
 ```powershell
 aifw change assess --task "Adicionar validação de CEP no formulário" --diff
 aifw assess report
 aifw assess verdict --id 1,2,3 --agree --by "human:proprietario"
 aifw assess verdict --id 4 --value L2-SAFE --note "mexe em pagamento" --by "human:proprietario"
-aifw assess report --feature impasse
-aifw assess verdict --feature impasse --id 2 --value distinct --by "human:proprietario"
 ```
 
-`spec.assessment.features` escolhe o que é avaliado:
-- `tasks` (padrão);
-- `impasse`, que compara cada tentativa nova com as anteriores (veja [Prevenção de impasse](docs/impasse-prevention.md));
-- `intake`, que aponta respostas vagas ou parciais do Charter (veja [Project Intake](docs/project-intake.md));
-- `traceability`, que aponta cenários que provavelmente não verificam o requisito ligado (veja [Rastreabilidade](docs/traceability.md)).
+`spec.assessment.features` tem um só recurso, `tasks` (padrão). Os nomes antigos `impasse`, `intake`, `traceability`, `decisions` e `context` são aceitos e ignorados (ADR-0076).
 
 ### `aifw runs show`
 
@@ -458,7 +433,7 @@ aifw impasse status --json
 
 ### `aifw doctor`
 
-Verifica Python, Git, Windows e WSL. WSL é tratado como ambiente separado; indisponibilidade do WSL não é confundida com falha do Python no Windows.
+Verifica Python e Git do ambiente atual e a integração com o Claude Code. Não consulta o WSL (ADR-0076): no WSL, rode o `aifw doctor` instalado lá.
 
 ```powershell
 aifw doctor --json
@@ -512,8 +487,6 @@ O agente descobre ou recomenda:
 | `.aifw/charter.yaml` | decisões do início do projeto |
 | `aifw.yaml` | versão, ambientes e profiles |
 | `.aifw/catalog.yaml` | fatos que geram o mapa |
-| `.aifw/effective-policy.json` | regras efetivas compiladas |
-| `.aifw/framework.lock.yaml` | versões e digests fixados |
 | `.aifw/gates.yaml` | quality gates |
 | `.aifw/permissions.yaml` | autonomia e efeitos colaterais |
 | `docs/adr/` | decisões arquiteturais persistidas |

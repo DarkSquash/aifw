@@ -27,7 +27,7 @@ preferências pessoais
 heurística temporária do agente
 ```
 
-No resolver executável, core invariants não substituíveis são protegidos independentemente da precedência de defaults. Para rules substituíveis, project > stack > capability > personal. Conflitos diferentes na mesma camada bloqueiam.
+Nenhum comando calcula essa ordem (ADR-0076): ela orienta quem decide e o agente que aplica as regras. Core invariants não substituíveis valem sempre. Para rules substituíveis, project > stack > capability > personal. Conflito na mesma camada pede decisão humana.
 
 ## Regra bem formada
 
@@ -45,6 +45,6 @@ Um override legítimo:
 
 Não há exceção temporária (ADR-0047): mude a regra ou registre uma ADR. Mudança na Constitution/core é L3.
 
-## Artefatos gerados
+## Onde as regras ficam
 
-`aifw resolve build` produz `.aifw/effective-policy.json` e `.aifw/framework.lock.yaml`. `resolve check` detecta drift sem reescrever. Preferências pessoais podem ser fornecidas por caminho explícito e não precisam ser copiadas para o repositório.
+A [Constitution](../CONSTITUTION.md) traz os princípios irrenunciáveis e `policies/core.yaml` as regras do núcleo. Os profiles ficam em `profiles/` e as regras do projeto em `.aifw/project-rules.yaml`, opcional.

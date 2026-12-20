@@ -11,8 +11,8 @@ Use o núcleo Python como ferramenta de governança. O Claude executa o trabalho
 
 1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando quando houver dúvida. Use o executável instalado; não presuma um caminho local ou dependência de Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, a instalação está desatualizada: avise o usuário antes de seguir.
 2. Esta skill só existe em projetos habilitados por `/aifw new` ou `/aifw adopt`. Não reinicialize nem sobrescreva o control plane presente.
-3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa. Considere `.aifw/effective-policy.json` somente após conferir sua atualidade.
-4. Para trabalho de implementação, confira `aifw intake status --json`, `aifw map check --json` e `aifw resolve check --json`. Não transforme uma consulta simples em um ciclo completo de implementação.
+3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
+4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em um ciclo completo de implementação.
 
 O que exige a aprovação do usuário (ADR-0037, ADR-0049 e ADR-0056):
 
@@ -43,11 +43,10 @@ Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 in
 - Não deduza responsabilidade, owner ou relação de runtime apenas por nomes de arquivos. Solicite julgamento humano somente sobre decisões que ainda não estejam resolvidas.
 - `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas. O CLI só as aceita no terminal da pessoa que aprova, com o id do projeto digitado por ela; no shell do agente elas falham e o hook as nega. Mostre o comando exato e peça para a pessoa rodar. Nunca tente contornar essa exigência.
 - Conduza a entrevista do intake invocando a skill `grilling` pela ferramenta Skill, usando as perguntas de `aifw intake status` como fronteira inicial. Grave cada resposta com `aifw intake set --field <campo> --value <valor>`; editar um Charter aprovado o reabre. A skill não aprova nada.
-- Se `aifw intake status --json` trouxer `assessment.weakAnswers`, respostas que o Decider avaliou como vagas ou parciais, use-as como as próximas perguntas da entrevista. Não bloqueiam o `ready` nem a aprovação.
 
 ## Documentação existente e contexto
 
-- `context check` verifica referências e compara com o snapshot, quando existir. Mudança de hash pede revisão; não prova conteúdo incorreto. `context index --write` registra baseline factual depois da revisão, não aprovação semântica.
+- `context check` verifica se as referências locais da documentação existem e ficam no projeto; não prova conteúdo correto.
 
 ## Mudanças e evidências
 
@@ -55,7 +54,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 
 1. Classifique a alteração com `aifw change classify --diff` (sinais derivados dos arquivos alterados) mais os sinais reais que você observou e consulte os requisitos de L0–L3. Verifique se já existe uma mudança ativa adequada antes de criar outra.
    - Com o recurso `tasks` ligado, cada pedido do usuário chega com o contexto "AIFW, avaliador de tarefas (modo ativo): L2 SAFE" (ou outra combinação; ADR-0036, ADR-0037, ADR-0048), que traz a complexidade (L1, L2, L3), o nível (FAST, SAFE, CRITICAL, que é o risco: baixo, médio, alto ou crítico) e a cascata de subagentes dessa combinação. Siga-a na tabela de "Modelos por classe": subir de modelo é sempre permitido, descer nunca. A aprovação do plano no nível CRITICAL continua valendo. Se vier o aviso de indisponível, siga a classificação de sempre. O hook nega a delegação sem veredito da sessão ou abaixo da cascata (ADR-0053); sem veredito, rode `aifw change assess --task "..." --diff` e delegue de novo.
-   - Quando o início de sessão avisar que o relatório do avaliador está pronto, rode `aifw assess report` e mostre o relatório ao usuário. Os vereditos são aprovações dele: mostre os comandos `aifw assess verdict` para ele rodar no terminal.
+   - Quando o usuário pedir o relatório do avaliador, rode `aifw assess report` e mostre o relatório ao usuário. Os vereditos são aprovações dele: mostre os comandos `aifw assess verdict` para ele rodar no terminal.
 2. Para L2/L3, use `aifw spec new <id> --title ... --summary ... --level ...`. Preencha proposta, design, deltas, tarefas e traceabilidade em `.aifw/changes/active/<id>/`. L0/L1 mantêm registros e verificações proporcionais ao risco.
    - Antes do pedido de aprovação, liste nos `paths` do `tasks.yaml` tudo o que a mudança vai tocar: arquivos, pastas (`docs/`) ou padrões (`templates/*.md`), inclusive testes, documentação e CHANGELOG. Depois do "sim", editar fora deles não pede confirmação (`changeScope: allow` é o padrão, ADR-0056; com `changeScope: ask` pede, ADR-0039, ADR-0041), mas a lista é o contrato da mudança: mantenha-a atualizada. Para incluir um arquivo descoberto no caminho, acrescente-o ao `tasks.yaml`.
 3. Preserve IDs. Use um delta por capability; `modified` e `removed` devem referenciar requisitos aceitos. Uma capability nova precisa de propósito. Consulte os schemas/templates da instalação ou do repositório do framework quando necessário; não invente campos.
@@ -69,7 +68,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
      3. Sem achado provado, ou quando os anteriores não rodam, delegue ao `aifw-qa`, que confere critérios, evidências, testes, gates e documentação, roda `aifw validate --change` uma vez (ele já roda o gate `tests`; suíte avulsa só quando o gate não a cobre), com a saída guardada em arquivo, e termina o arquivo com `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`.
      O gate `independent-review` lê essa linha: sem ela, ou com `reprovado`, ele falha. Corrija os achados e peça nova revisão em vez de editar o resultado: mova o arquivo para `evidence/independent-review-<n>.md` e passe ao revisor que reprovou (o `aifw-security` ou o adversário) só o diff desde a revisão anterior e os achados dela; no perfil leve, a rodada de correção volta ao `aifw-qa`, que é o único revisor. Ressalva sem prova não reabre rodada. Depois de duas rodadas de correção, uma terceira reprovação para a revisão: leve o caso à pessoa.
    - L3 exige, além disso: `proposal.md` com critérios de aceitação, `threat-model.md`, `migration.md` (pode dizer por que não se aplica) e um artefato `adr` com caminho em `traceability.yaml`.
-8. Quando entradas do catálogo ou da resolução mudarem, use `map build` ou `resolve build` e confira novamente. Não edite manualmente suas projeções para esconder drift.
+8. Quando entradas do catálogo mudarem, use `map build` e confira novamente. Não edite manualmente suas projeções para esconder drift.
 
 - Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`), que o Merger lê quando o PR não tem `change.yaml`; sem ela nem `change.yaml`, o Merger não mergeia. Os passos da Multica depois de abrir o PR estão em "Trabalho com a Multica".
 - Use `aifw template copy --name <template> --change <id>` para criar threat model, plano técnico, runbook e outros documentos a partir dos templates (`aifw template list`).
@@ -86,7 +85,7 @@ Só vale quando o `aifw.yaml` tem `spec.multica`; sem ele, ignore esta seção.
 
 ## Fechamento de uma mudança com specs
 
-- Execute `aifw spec validate <id>`, `aifw spec analyze <id>` e `aifw spec sync <id> --dry-run`. O preview não altera specs aceitas. Se o `spec analyze` trouxer `assessment.weakTraces`, revise esses cenários e cite-os no `independent-review.md`; são avisos, não bloqueios.
+- Execute `aifw spec validate <id>`, `aifw spec analyze <id>` e `aifw spec sync <id> --dry-run`. O preview não altera specs aceitas.
 - Complete tarefas e cenários com evidências. A aprovação de L2/L3 é o registro que o hook grava da resposta do usuário (`approval.md` na pasta da mudança); não o escreva à mão.
 - Sem bloqueios, use `spec status <id> --set ready`, `aifw validate --change <id> --write` e `spec archive <id>`. O archive exige essa validação sem bloqueios e recusa se a mudança ou o código mudaram depois dela: nesse caso, valide de novo. Confira o archive e as specs resultantes antes de comunicar conclusão.
 - Se houver `cleanupPending`, o commit foi preservado: confira current/archive e informe o resíduo. Não repita o archive como tentativa de limpeza.
@@ -146,6 +145,6 @@ Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml`
 
 - Na primeira tentativa de correção que falhar, abra um caso: `aifw impasse open --id <slug> --impact <nível>`.
 - Registre cada tentativa: `aifw impasse attempt --id <slug> --hypothesis ... --intervention ... --evidence <arquivos> --outcome failure|success|inconclusive`. A hipótese e a intervenção precisam ser realmente diferentes das anteriores; repetir abre o impasse na hora, salvo quando a repetição dá `success`, que resolve o caso. Caso `RESOLVED` não aceita tentativa: abra outro.
-- Após 5 falhas distintas em L0/L1, ou 2 em L2/L3, o caso fica `OPEN` e o hook congela as mudanças. Apresente ao usuário o resultado esperado, as tentativas, o que a evidência eliminou e a regra suspeita; então use `aifw impasse review`.
+- Após 5 tentativas distintas sem sucesso (`failure` ou `inconclusive`) em L0/L1, ou 2 em L2/L3, o caso fica `OPEN` e o hook congela as mudanças. Apresente ao usuário o resultado esperado, as tentativas, o que a evidência eliminou e a regra suspeita; então use `aifw impasse review`.
 - `aifw impasse decide` registra a decisão humana e só roda com a confirmação do usuário. Depois da mudança aprovada, use `aifw impasse revalidate`.
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.

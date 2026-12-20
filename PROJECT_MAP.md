@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=9e7a36fc5275ef1a976cf0fce5f9f0b0cda82614291e3f79294dec66791b9fd6 -->
+<!-- aifw:project-map digest=63598fc4163c19115c44aabf09e562993aceb7c2a11c0874f22eb1c224816534 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -57,8 +57,8 @@ Tornar desenvolvimento com agentes reproduzível, seguro e independente de forne
 | component:claude-hooks | Component | Claude Code hook | framework:adapters | public | manual | confirmed | not-recorded | python/aifw/hooks.py | aifw-hook aplica a política em cada ação, registra a sessão, bloqueia conclusão sem verificação e informa o estado ao abrir a sessão (ADR-0015, ADR-0018). |
 | component:claude-skill | Component | Claude Code skill | framework:adapters | public | manual | confirmed | not-recorded | templates/claude/skills/aifw/SKILL.md | Comando /aifw (new, adopt) que habilita o AIFW por projeto; a skill aifw-workflow do projeto guia o Claude (ADR-0016). |
 | component:cli | Component | Control-plane CLI | framework:core | public | manual | confirmed | not-recorded | python/aifw/cli.py | Interface determinística usada por agentes, humanos e CI. |
-| component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Selects documentation, validates references and detects factual snapshot drift. |
-| component:core | Component | Vendor-neutral core | framework:core | public | manual | confirmed | not-recorded | python/aifw/ | Intake, authority, lifecycle, gates, map, permissions, impasse e routing. |
+| component:context-intelligence | Component | Context intelligence | framework:core | public | manual | confirmed | not-recorded | python/aifw/context.py | Inventories documentation and checks that its local references exist and stay in the project. |
+| component:core | Component | Vendor-neutral core | framework:core | public | manual | confirmed | not-recorded | python/aifw/ | Intake, lifecycle, gates, map, permissions, impasse e routing. |
 | component:spec-lifecycle | Component | Executable spec lifecycle | framework:core | public | manual | confirmed | not-recorded | python/aifw/specs.py | Valida capability deltas, rastreabilidade e archive atômico contra a verdade comportamental atual. |
 | contract:schemas | Contract | Framework document schemas | framework:core | public | manual | confirmed | not-recorded | schemas/ | JSON Schema 2020-12 para documentos públicos do AIFW. |
 | contract:templates-asyncapi-yaml | Contract | templates/asyncapi.yaml | human:DarkSquash | internal | discovered | confirmed | 2026-10-11T22:15:58.585Z | templates/asyncapi.yaml | Discovered machine-readable contract at templates/asyncapi.yaml. |

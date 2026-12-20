@@ -1,6 +1,6 @@
 # Versionamento e migrations
 
-Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silenciosa são inválidos. `.aifw/framework.lock.yaml` fixa profiles e digests resolvidos.
+Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silenciosa são inválidos.
 
 ## Atualização
 
@@ -8,7 +8,7 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 2. criar Change Case — L2 por padrão, L3 se core/Constitution/security mudar;
 3. gerar checkpoint e plano de rollback;
 4. executar migration explícita em branch/worktree;
-5. regenerar effective policy, lock e PROJECT_MAP;
+5. regenerar o PROJECT_MAP;
 6. atualizar schemas/templates/ADRs necessários;
 7. executar testes e a matriz Windows/Linux;
 8. aprovar e atualizar `frameworkVersion` somente após evidência.
@@ -138,3 +138,14 @@ Esta versão tira `aifw context select` e a avaliação `context` do modo sombra
 3. A chave `context` em `spec.assessment.features` do `aifw.yaml` é ignorada e pode ser apagada. `.aifw/assessments/context.jsonl` e `context-verdicts.jsonl`, se existirem, ficam sem leitor.
 4. `aifw assess report|verdict --feature context` passa a ser recusado.
 5. Rode `aifw claude enable` para atualizar a skill.
+
+## Não lançado: cortes e decisões da auditoria
+
+Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). Consulte o [CHANGELOG](../CHANGELOG.md). A partir daqui, as notas acima que pedem `aifw resolve build` valem sem esse passo.
+
+1. `aifw resolve build` e `aifw resolve check` saem, sem substituto. `.aifw/effective-policy.json` e `.aifw/framework.lock.yaml` ficam sem leitor e podem ser apagados.
+2. `aifw context index --write` sai; `context index` e `context check` só conferem referências. `.aifw/context-index.json` fica sem leitor e pode ser apagado.
+3. `approvals.requireSignedCommit` em `.aifw/permissions.yaml` é ignorada e pode ser apagada.
+4. Em `spec.assessment.features`, só `tasks` vale; `impasse`, `intake` e `traceability` são ignorados e podem ser apagados. `aifw assess report|verdict --feature` só aceita `tasks`. `spec.assessment.mode` aceita `"on"` (com aspas); `shadow` continua valendo.
+5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
+6. Rode `aifw claude enable` para atualizar a skill.
