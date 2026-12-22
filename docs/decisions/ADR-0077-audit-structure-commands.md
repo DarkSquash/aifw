@@ -1,6 +1,6 @@
 # ADR-0077: Estrutura do hook e comandos novos (auditoria geral, etapa 4)
 
-- Status: accepted
+- Status: accepted; o limite sobre PR e comentário sob `writes: denied` foi revisto pelo [ADR-0080](ADR-0080-deny-discussion-writes.md)
 - Date: 2026-12-20
 - Impact: L3
 - Change: `audit-structure-commands`, PRAC-24
@@ -45,7 +45,7 @@
 ## Limites conhecidos
 
 - `hook explain` não avalia as regras de sessão: orquestração, delegação e pedido de aprovação pendente. A saída diz isso; a decisão real numa sessão pode ser mais restrita.
-- Com `writes: denied`, a discussão de pull request sob `remoteMutation: branches` (PR e comentário em PR) continua pela regra de `remoteMutation`, não pela de escrita externa. O [ADR-0080](ADR-0080-deny-discussion-writes.md) mudou isso: com `denied`, PR e comentário também são negados.
+- Com `writes: denied`, a discussão de pull request sob `remoteMutation: branches` (PR e comentário em PR) seguia a regra de `remoteMutation`, não a de escrita externa. O [ADR-0080](ADR-0080-deny-discussion-writes.md) mudou isso: com `denied`, PR e comentário também são negados.
 - A conversão de `/tmp` usa o diretório temporário do sistema (`tempfile.gettempdir()`), que pode não ser o `/tmp` que o Git Bash da pessoa monta.
 - `claude disable` não desfaz as entradas do `.gitignore`, as cópias `.bak` deixadas pelo `enable` nem os hooks do graphify.
 - A nota do `runs show` casa por trecho do caminho gravado no log, então um arquivo com um desses trechos no nome também entra na nota.

@@ -11,7 +11,7 @@ O núcleo é independente do agente. O host de referência é o Claude Code, int
 | Pede | Não pede |
 | --- | --- |
 | plano de uma mudança L2/L3, uma vez, respondido no chat ("sim") | commits |
-| instalar pacote, biblioteca, programa ou projeto | push para branch de trabalho, PR e comentário em PR |
+| instalar pacote, biblioteca, programa ou projeto | push para branch de trabalho, PR e comentário em PR (com `externalServices.writes: denied`, PR e comentário são negados) |
 | push para a branch padrão, tags, force push, apagar branch remota, merge de PR | escrita em serviço da allowlist do projeto |
 | escrever em serviço fora da allowlist (e incluir um domínio novo nela) | delegar trabalho a subagentes (haiku/sonnet/opus) |
 | publicar pacote ou release, deploy de produção, excluir arquivo do AIFW (`aifw.yaml`, `.aifw/`, skill e subagentes) | código opaco (`python -c`, scripts), se o projeto liberar |

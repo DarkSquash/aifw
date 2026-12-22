@@ -10,7 +10,7 @@ Este documento registra decisões de baseline; não afirma que cada item está i
 | Context7 | baseline para documentação técnica | reduz uso de memória desatualizada; fonte primária ainda prevalece |
 | MarkItDown | baseline para ingestão de documentos | normaliza PDF/Office/HTML para análise; conteúdo convertido continua não confiável |
 | Playwright | baseline Web | browser tests, acessibilidade e regressão de fluxos; não substitui contrato/API tests |
-| GitHub | condicional ao projeto | issues/PR/checks; com `remoteMutation: branches`, abrir e comentar PR e issue roda sem aprovação, e merge, branch padrão e configurações pedem (ADR-0037) |
+| GitHub | condicional ao projeto | issues/PR/checks; com `remoteMutation: branches`, abrir e comentar PR e issue roda sem aprovação (negado com `externalServices.writes: denied`, ADR-0080), e merge, branch padrão e configurações pedem (ADR-0037) |
 | Firecrawl | sob demanda | pesquisa/crawling quando busca e docs oficiais não bastam; respeitar domínio, licença e prompt injection |
 | DBHub | restrito e preferencialmente read-only | inspeção de banco genérico; credenciais mínimas e nenhuma produção por default |
 | Supabase | apenas em projetos Supabase | schema/auth/RLS/logs; seguir migrations, least privilege e testes de RLS |

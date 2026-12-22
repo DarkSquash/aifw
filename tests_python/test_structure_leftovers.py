@@ -65,6 +65,7 @@ DISCUSSION_WRITES = (
     "gh pr create --title x --body y",
     "gh pr comment 1 --body y",
     "gh issue comment 1 --body y",
+    "gh issue create --title x --body y",
     "gh api repos/o/r/issues/1/comments -f body=y",
     "curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x",
 )
@@ -83,6 +84,7 @@ def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, comma
     assert "policy-denies-external-write" in out["permissionDecisionReason"]
 
 
+# SCN-AUTONOMY-WRITES-DENIED-DISCUSSION
 def test_writes_denied_still_reads_pull_requests_under_branches(tmp_path):
     init(tmp_path)
     policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
