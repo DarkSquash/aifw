@@ -193,3 +193,11 @@ def test_workflow_skill_documents_the_subagents():
     skill = whole_skill()
     for item in (*AGENTS, "subagent_type", "terceira reprovação"):
         assert item in skill
+
+
+@pytest.mark.parametrize("name", ["aifw-executor", "aifw-quick"])
+def test_executors_declare_a_limited_tool_list(project, name):  # SCN-SUBAGENTS-EXECUTOR-TOOLS
+    enable_project(project)
+    assert tools(frontmatter(agent_file(project, name))) == [
+        "Read", "Edit", "Write", "Grep", "Glob", "Bash", "PowerShell", "Skill", "Monitor", "TaskStop",
+    ]  # fmt: skip
