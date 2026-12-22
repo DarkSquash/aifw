@@ -1,5 +1,26 @@
 apiVersion: aifw.dev/v1alpha1
 kind: ChangeTraceability
 changeId: gh-unknown-writes
-artifacts: []
-links: []
+artifacts:
+- id: TEST-GH-WRITES
+  type: test
+  path: tests_python/test_gh_writes.py
+  status: passed
+- id: ADR-0081
+  type: adr
+  path: docs/decisions/ADR-0081-gh-unknown-writes.md
+  status: passed
+- id: DESIGN-GH-WRITES
+  type: design
+  path: .aifw/changes/active/gh-unknown-writes/design.md
+  status: passed
+links:
+- from: SCN-AUTONOMY-GH-WRITES
+  relation: verifiedBy
+  to: TEST-GH-WRITES
+- from: SCN-AUTONOMY-GH-READS
+  relation: verifiedBy
+  to: TEST-GH-WRITES
+- from: SCN-AUTONOMY-WRITE-FLAG-FORMS
+  relation: verifiedBy
+  to: TEST-GH-WRITES

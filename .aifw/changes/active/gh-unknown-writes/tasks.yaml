@@ -4,7 +4,7 @@ changeId: gh-unknown-writes
 tasks:
 - id: TASK-GH-CLASSIFY
   title: Classificar o gh por lista de leituras, com testes vistos falhar antes
-  status: pending
+  status: completed
   dependsOn: []
   requirementIds:
   - REQ-AUTONOMY-GH-WRITES
@@ -14,7 +14,7 @@ tasks:
   - tests_python/
 - id: TASK-GH-DOCS
   title: ADR-0081, docs e CHANGELOG
-  status: pending
+  status: completed
   dependsOn:
   - TASK-GH-CLASSIFY
   requirementIds:

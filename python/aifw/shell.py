@@ -784,12 +784,14 @@ def without_repo(args):
 def gh_requests(args):
     args = without_repo(args)
     lowered = [a.lower() for a in args]
-    if not args or lowered[0] == "--version" or lowered[-1] == "--help":
+    if not args or lowered[0] == "--version" or lowered[-1] == "--help" or args[-1] == "-h":
         return [request("read-only")]
     group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
     sub = lowered[1] if len(lowered) > 1 else ""
     if group == "api":
         return gh_api(args)
+    if len(args) == 1 and (group in GH_GROUPS - {"copilot", "preview"} or group == "auth"):
+        return [request("read-only")]  # a bare group only prints its help
     if group == "repo" and sub == "clone":
         return [request("install")]
     if group == "auth" and sub in {"token", "status"}:
@@ -824,7 +826,7 @@ def gh_requests(args):
             return [request("publish", service="github")]
         # merging, repository and workflow changes reach the default branch or settings
         return [request("git-remote", service="github", protected=True)]
-    if group == "discussion" and sub == "comment" and "--delete" in lowered:
+    if group == "discussion" and sub == "comment" and any(a.startswith("--delete") for a in lowered):
         return github_write("")  # deleting a comment asks, like the other deletions
     if group in GH_READ_TOP or (group in GH_GROUPS and sub in GH_READ_SUB):
         return [request("read-only")]
