@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-22T23:08:33.525Z'
 summary: 'O hook lê o # como o shell, nega ler o hosts.yml do gh e pede confirmação para GraphQL vindo de arquivo e para -h depois de alias ou extensão.'
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-22T23:10:10.398Z'
   record: .aifw/changes/active/hook-hash-and-gh-gaps/approval.md
+archivedAt: '2026-12-22T23:55:12.381Z'

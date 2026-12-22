@@ -1,4 +1,0 @@
-Comparação em lote do hook da branch com o da main (da2ec74), sem executar nada: pedidos de analyze, destructive, reference_steps e writing_text.
-Corpus: 6.959 comandos do histórico local, dos testes e de combinações com #, mais variantes com # no meio de palavra (17.781 no total).
-Perderam pedido além de leitura, destructive ou passo de leitura obrigatória: 0.
-Em 13, uma palavra do texto de controle mudou: em 12 só ganhou o _ antes do #; no outro o texto passou a ser lido por inteiro.
