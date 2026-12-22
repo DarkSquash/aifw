@@ -131,7 +131,10 @@ def test_pr_create_needs_nothing_without_spec_multica(root):
         "aifw spec archive --help",
         "aifw spec new -h",
         "gh pr create --help",
-        "aifw impasse open 'unterminated",
+        'git commit -m "docs: \\`aifw spec archive x\\` exige leitura"',
+        'gh issue comment 3 --body "rode \\`gh pr create --fill\\`"',
+        'grep -rn "\\`aifw impasse open --id\\`" docs',
+        "echo \\`aifw spec new x\\`",
     ],
 )
 def test_quoted_commands_are_not_denied(root, command):
@@ -157,10 +160,32 @@ def test_quoted_commands_are_not_denied(root, command):
         ('"C:/x/aifw.exe" spec archive x', "mudancas.md"),
         ('& "C:/x/aifw.exe" impasse open --id a', "intake-impasse.md"),
         ("AIFW_X=1 aifw spec request-approval x", "mudancas.md"),
+        ("gh pr create -H feat -B main --title t --body b", "multica.md"),
+        ("gh pr create `\n  --title t", "multica.md"),
+        ("gh pr create `\n  --title t `\n  --body b `\n  --base main", "multica.md"),
+        ("aifw spec new x `\n  --title t", "mudancas.md"),
+        ("aifw spec new x \\\n  --title t", "mudancas.md"),
+        ('echo "\\`x\\`"; aifw spec archive x', "mudancas.md"),
+        ('echo "$(aifw spec archive x)"', "mudancas.md"),
+        ("echo `aifw spec archive x`", "mudancas.md"),
+        ('echo "`aifw spec archive x`"', "mudancas.md"),
+        # unreadable text falls back to the start-of-segment match: a quote may cost a read, a step never skips it
+        ("aifw impasse open 'unterminated", "intake-impasse.md"),
+        ("gh pr create --title 'Don'\\''t crash' --body b", "multica.md"),
+        ('gh pr create --title t --body "say \\"don\'t\\" now"', "multica.md"),
+        ("gh pr create --title t --body @'\nit's ok\n'@", "multica.md"),
+        ("cd x; GH_X=1 gh.exe pr create --body @'\nit's ok\n'@", "multica.md"),
+        ("cat <<'E'\nit's\nE\naifw spec new x --title 't", "mudancas.md"),
     ],
 )
 def test_other_forms_of_the_step_are_denied(root, command, name):
     assert denied_for(root, "Bash", dict(command=command), name)
+
+
+def test_unreadable_text_ignores_heredoc_bodies(root):
+    command = "cat > n.md <<'E'\ngh pr create\nE\necho 'open"
+    out = call(root, "Bash", dict(command=command))
+    assert not out or "references" not in out.get("permissionDecisionReason", "")
 
 
 def test_command_after_and_is_denied_and_may_need_more_than_one_file(root):

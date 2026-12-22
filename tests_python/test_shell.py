@@ -233,3 +233,17 @@ def test_simple_commands_skips_quoted_text_and_reads_nested_code():
     ]
     assert ("gh", ["pr", "create"]) not in simple_commands("cat <<'E'\ngh pr create\nE")
     assert simple_commands("echo 'open") is None
+
+
+def test_simple_commands_joins_continuations_and_skips_escaped_backticks():
+    from aifw.shell import simple_commands
+
+    assert simple_commands("gh pr create `\n  --title t") == [("gh", ["pr", "create", "--title", "t"])]
+    assert simple_commands("aifw spec new x \\\n --title t") == [
+        ("aifw", ["spec", "new", "x", "--title", "t"])
+    ]
+    quoted = simple_commands('git commit -m "a \\`aifw spec archive x\\` b"')
+    assert [name for name, _ in quoted] == ["git"]
+    after = simple_commands('echo "\\`x\\`"; aifw spec archive x')
+    assert ("aifw", ["spec", "archive", "x"]) in after
+    assert ("aifw", ["spec", "archive", "x"]) in simple_commands('echo "`aifw spec archive x`"')

@@ -1,6 +1,6 @@
 # Mapa de regras: SKILL.md antigo -> arquivos novos
 
-Antigo: `git show HEAD:templates/claude/skills/aifw-workflow/SKILL.md` (27.469 caracteres). Novo: `SKILL.md` (11.680 no template; a cópia instalada, com o carimbo, fica abaixo de 12.000) e `references/` `revisao.md`, `mudancas.md`, `multica.md`, `intake-impasse.md`. "Cortado" só aparece onde havia repetição; o texto restante é o mesmo, salvo as referências cruzadas.
+Antigo: `git show HEAD:templates/claude/skills/aifw-workflow/SKILL.md` (27.469 caracteres). Novo: `SKILL.md` (11.676 no template; a cópia instalada, com o carimbo, fica abaixo de 12.000) e `references/` `revisao.md`, `mudancas.md`, `multica.md`, `intake-impasse.md`. "Cortado" só aparece onde havia repetição; o texto restante é o mesmo, salvo as referências cruzadas.
 
 | Antigo | Onde ficou | Corte |
 | --- | --- | --- |

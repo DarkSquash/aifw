@@ -11,9 +11,9 @@ import time
 from .common import append_jsonl, git, git_lines, now, read_yaml
 from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
-from .hook_roles import ASSESS_COMMAND, REVIEWERS, save_verdict
+from .hook_roles import AIFW_COMMAND, ASSESS_COMMAND, REVIEWERS, save_verdict
 from .impasse import load_cases
-from .shell import runs_tests, simple_commands, verification_visible
+from .shell import runs_tests, simple_commands, split_heredocs, verification_visible
 
 RUN_RETENTION_DAYS = 30
 REFERENCES = ("revisao", "mudancas", "multica", "intake-impasse")
@@ -22,15 +22,33 @@ REFERENCE_PATH = re.compile(
     re.IGNORECASE if os.name == "nt" else 0,
 )
 SPEC_STEPS = {"new", "request-approval", "archive"}
+# For a line the shell reader cannot parse: the step at the start of a segment, as in the first version of the rule.
+UNREADABLE_STEPS = (
+    (
+        re.compile(AIFW_COMMAND + r"\s+spec\s+(?:new|request-approval|archive)\b", re.IGNORECASE),
+        "mudancas.md",
+    ),
+    (re.compile(AIFW_COMMAND + r"\s+impasse\s+open\b", re.IGNORECASE), "intake-impasse.md"),
+    (
+        re.compile(r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*gh(?:\.exe)?\s+pr\s+create\b", re.IGNORECASE),
+        "multica.md",
+    ),
+)
 
 
 def reference_steps(command):
     """The reference files that the simple commands of a shell line need read first (PRAC-30); a command that
-    is only quoted, a heredoc body or help (`--help`, `-h`) needs none, and an unreadable line none."""
+    is only quoted, a heredoc body or help (`--help`, `-h`) needs none. A line the shell reader cannot parse
+    does not release the step: the text is matched at the start of a segment, so a rare quoted mention
+    there can cost a needless read, but a real step is never skipped."""
+    commands = simple_commands(command)
+    if commands is None:
+        text = split_heredocs(command)[0]
+        return list(dict.fromkeys(name for step, name in UNREADABLE_STEPS if step.search(text)))
     needed = []
-    for name, args in simple_commands(command) or []:
+    for name, args in commands:
         lowered = [a.lower() for a in args]
-        if {"-h", "--help"} & set(lowered):
+        if {"-h", "--help"} & set(args):  # -H of gh is --head, not help
             continue
         if name == "aifw" and lowered[:1] == ["spec"] and lowered[1:2] and lowered[1] in SPEC_STEPS:
             needed.append("mudancas.md")

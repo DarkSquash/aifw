@@ -25,7 +25,7 @@ Ficam em `.claude/skills/aifw-workflow/references/`. Leia o arquivo inteiro com 
 
 O que exige a aprovação do usuário (ADR-0037, ADR-0049 e ADR-0056):
 
-Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, que aparece no chat principal do projeto, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa (ADR-0049). Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
+Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa (ADR-0049). Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
 
 - começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta (a espera e a resposta da pessoa estão em "Pedido de aprovação" de `mudancas.md`);
 - instalar pacote, biblioteca, programa ou projeto novo;
@@ -38,7 +38,7 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 
 ## Aprovação humana e impasse
 
-- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar.
+- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar. Nunca tente contornar essa exigência.
 - Na primeira tentativa de correção que falhar, abra um caso: `aifw impasse open --id <slug> --impact <nível>`.
 
 ## Regras de trabalho
