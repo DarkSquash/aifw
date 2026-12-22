@@ -669,23 +669,22 @@ def short_options(args, valued):
 
 def http_request(name, args, allowlist):
     lowered = [a.lower() for a in args]
-    words = {"--request", "-method", "--method"} | ({"-x"} if name != "curl" else set())
-    method = next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in words), "")
+    words = {"--request", "-method", "--method", "-X"} | ({"-x"} if name != "curl" else set())
     sends = any(a in {"-d", "-F", "-T"} for a in args)
+    # Every method given counts: a GET in one form must not hide a POST in another.
+    methods = {
+        args[i + 1].upper() for i, a in enumerate(args[:-1]) if a in words or a.lower() in words - {"-X"}
+    }
+    methods |= {a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2}
+    glued = ("--request=", "--method=", "-method:")  # `--request=POST`, PowerShell `-Method:Post`
+    methods |= {a.split("=", 1)[-1].split(":", 1)[-1].upper() for a in lowered if a.startswith(glued)}
     if name == "curl":  # grouped (-sXPOST) or stuck (-dx) short options; -x is a proxy there
         shorts, _ = short_options(args, CURL_VALUED)
-        method = method or next((v.upper() for letter, v in shorts if letter == "X"), "")
+        methods |= {v.upper() for letter, v in shorts if letter == "X"}
         sends = sends or any(letter in "dFT" for letter, _ in shorts)
-    # exact `-X POST` and `-XPOST`: a long option's value that looks like an option can swallow them above
-    method = method or next((args[i + 1].upper() for i, a in enumerate(args[:-1]) if a == "-X"), "")
-    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
-    glued = ("--request=", "--method=", "-method:")  # `--request=POST`, PowerShell `-Method:Post`
-    method = method or next(
-        (a.split("=", 1)[-1].split(":", 1)[-1].upper() for a in lowered if a.startswith(glued)), ""
-    )
     write = (
         sends
-        or method in {"POST", "PUT", "PATCH", "DELETE"}
+        or bool(methods & {"POST", "PUT", "PATCH", "DELETE"})
         or any(
             a.startswith(("--data", "--form", "--upload-file", "--json", "--post-", "--body-")) for a in args
         )
@@ -725,11 +724,11 @@ def github_write(path):
 def gh_api(args):
     lowered = [a.lower() for a in args]
     shorts, _ = short_options(args[1:], GH_API_VALUED)
-    # The exact forms come first: a long option's value that looks like an option can swallow the next word.
-    method = next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in {"-x", "--method"}), "")
-    method = method or next((a.split("=", 1)[1].upper() for a in lowered if a.startswith("--method=")), "")
-    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
-    method = method or next((v.upper() for letter, v in shorts if letter in "Xx"), "")
+    # Exact forms, which the hook always read, and short groups (-iXGET); every method given counts.
+    exact = {args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in {"-x", "--method"}}
+    exact |= {a.split("=", 1)[1].upper() for a in lowered if a.startswith("--method=")}
+    exact |= {a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2}
+    grouped = {v.upper() for letter, v in shorts if letter in "Xx"}
     fields = any(a in {"-f", "-F", "--field", "--raw-field", "--input"} for a in args) or any(
         a.startswith(("--field=", "--raw-field=", "--input=")) for a in lowered
     )
@@ -747,7 +746,9 @@ def gh_api(args):
         i += 1
     # A GraphQL query reads; only a mutation writes, and it can reach anything (merge, refs).
     query = path.strip("/").lower() == "graphql" and not any("mutation" in a for a in lowered)
-    if method in {"GET", "HEAD"} or not (method or fields) or query:  # gh api posts when given fields
+    # gh api posts when given fields, unless an exact GET says otherwise; a grouped GET alone does not.
+    writes = bool((exact | grouped) - {"GET", "HEAD", ""}) or (fields and not exact)
+    if query or not writes:
         return [request("external-read", service="github")]
     return github_write(path)
 
@@ -789,8 +790,8 @@ def gh_requests(args):
         not args
         or lowered[0] == "--version"
         or (lowered[-1] == "--help" or args[-1] == "-h")
-        and not any(a.startswith("-") for a in args[:-1])
-    ):  # the word before a help flag may take it as value
+        and not any(a.startswith(("-", "$", "\\")) for a in args[:-1])
+    ):  # the word before a help flag may take it as value; $VAR and \- may hide an option
         return [request("read-only")]
     group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
     sub = lowered[1] if len(lowered) > 1 else ""
