@@ -58,6 +58,8 @@ RUNS_PROGRAMS = re.compile(
     r"subprocess|os\.(system|popen|exec|spawn)|\bpty\b|child_process|exec(Sync|File)?\s*\(|spawn(Sync)?\s*\("
     r"|\beval\s*\(|\bexec\s*\(|__import__|importlib|ctypes|\bFunction\s*\("
 )
+# Python that runs code from a string: what it names is in the text, not in the syntax tree.
+RUNS_STRINGS = re.compile(r"\b(timeit|cProfile|runpy)\b|\.evaluate\s*\(")
 NETWORK = re.compile(
     r"\b(socket|urllib|http\.client|requests|httpx|aiohttp|smtplib|ftplib|axios|websocket)\b"
     r"|\bfetch\s*\(|https?\.request|\bnet\.connect"
@@ -1057,6 +1059,7 @@ def python_names(code):
         elif isinstance(node, ast.Name):
             names.append(node.id)
         elif isinstance(node, ast.Attribute):
+            names.append(node.attr)  # also when the base is a call or an index
             chain, base = [node.attr], node.value
             while isinstance(base, ast.Attribute):
                 chain.append(base.attr)
@@ -1073,7 +1076,7 @@ def inline_script(name, code):
     if runs:
         found.append(request("opaque"))
     # Python that runs no programs is read by its imports and names, so a word in a string or comment is no network use.
-    names = python_names(code) if name in PYTHONS and not runs else None
+    names = python_names(code) if name in PYTHONS and not runs and not RUNS_STRINGS.search(code) else None
     if NETWORK.search(code if names is None else names):
         found.append(request("external-write", service="unknown"))  # can send data anywhere
     if WRITES.search(code):

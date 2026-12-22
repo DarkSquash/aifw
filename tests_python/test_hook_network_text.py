@@ -40,3 +40,19 @@ def test_network_imports_and_uses_are_external(code):  # SCN-HOOK-NETWORK-IMPORT
 
 def test_javascript_is_still_read_from_the_text():
     assert analyze("node -e \"var s = 'requests'\"")["kind"] == "external-write"
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import zmq; zmq.Context().socket(zmq.PUSH)",  # the attribute after a call still counts
+        "d[0].socket.go()",  # and after an index
+        'timeit.timeit("requests.post(u)", setup="import requests")',  # code run from a string: whole text
+        'cProfile.run("import requests")',
+        'runpy.run_module("requests")',
+        "page.evaluate(\"fetch('u')\")",
+    ],
+)
+def test_network_use_behind_calls_or_strings_still_asks(code):  # SCN-HOOK-NETWORK-IMPORT
+    command = f"python - <<'E'\n{code}\nE"
+    assert any(r["kind"] == "external-write" for r in analyze(command)["requests"])
