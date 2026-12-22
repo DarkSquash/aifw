@@ -1,4 +1,4 @@
-"""Escritas do gh que passavam como leitura, `-R`, `--help` e opções coladas (PRAC-34, ADR-0081)."""
+"""Escritas do gh que passavam como leitura, `-R`, `--help` e opções coladas (PRAC-34, ADR-0082)."""
 
 import pytest
 
@@ -46,6 +46,15 @@ ASKS = (
     "gh coisa-nova x",
     "gh pr merge 1 $OPTS --help",
     "gh pr merge 1 \\-t -h",
+    "gh pr merge 1 $(echo --squash -t) -h",
+    "gh pr merge 1 `echo --squash` `echo -t` -h",
+    'gh pr merge 1 "$(printf -- --squash)" "$(printf -- -t)" -h',
+    "gh pr merge 1 {--squash,} {-t,} -h",
+    "gh pr merge -R $(echo o/r -t) -h",
+    "gh secret set X `echo --body` -h",
+    "gh gist create notes.txt {-d,} -h",
+    "gh pr merge 1 --help",
+    "gh -R o/r pr merge --help",
     "gh api repos/o/r/git/refs -f ref=x --jq -iXGET",
     "gh api repos/o/r/git/refs -f ref=x -iXGET -iXPOST",
     "gh api repos/o/r/git/refs -X GET -X DELETE",
@@ -184,8 +193,6 @@ READS = (
     "gh run -h",
     "gh pr merge -h",
     "gh pr merge --help",
-    "gh pr merge 1 --help",
-    "gh -R o/r pr merge --help",
     "gh run",
     "gh gist",
     "gh secret",

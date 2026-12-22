@@ -753,7 +753,7 @@ def gh_api(args):
     return github_write(path)
 
 
-# gh commands the hook knows to read; anything else of gh asks, aliases and extensions included (ADR-0081).
+# gh commands the hook knows to read; anything else of gh asks, aliases and extensions included (ADR-0082).
 GH_READ_TOP = {"search", "status", "browse", "co", "completion", "help", "version", "licenses"}
 GH_READ_SUB = {
     "list", "ls", "view", "watch", "get", "check", "verify", "search", "download", "trusted-root", "logs",
@@ -790,8 +790,8 @@ def gh_requests(args):
         not args
         or lowered[0] == "--version"
         or (lowered[-1] == "--help" or args[-1] == "-h")
-        and not any(a.startswith(("-", "$", "\\")) for a in args[:-1])
-    ):  # the word before a help flag may take it as value; $VAR and \- may hide an option
+        and all(re.fullmatch(r"[a-z][a-z0-9-]*", a) for a in raw[:-1])
+    ):  # only plain names before the help flag: an option, even one hidden in $(...) or {-t,}, may take it
         return [request("read-only")]
     group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
     sub = lowered[1] if len(lowered) > 1 else ""
