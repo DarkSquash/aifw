@@ -9,6 +9,7 @@
 
 ### Alterado
 
+- Auto-fix em todo PR: a skill `aifw-workflow` e as instruções do Claude Projects mandam a sessão ligar o monitor de PR ao abrir um PR (`set_monitor` com `auto_fix` no app desktop, `subscribe_pr_activity` na nuvem), corrigir CI falhando e comentários de revisão, e deixar o conflito com o agente de conflitos quando há `spec.multica`. Vale com ou sem `spec.multica`. Atenção ao atualizar: rode `aifw claude enable` e cole de novo a saída de `aifw claude projects` nas instruções do projeto.
 - Estrutura do hook e comandos novos (ADR-0077, PRAC-24):
   - `hooks.py` dividido em quatro módulos por trabalho: `hook_control`, `hook_roles`, `hook_session` e `hooks`, que continua a entrada (`aifw-hook`, `python -m aifw.hooks`). As funções mudaram de lugar com o corpo igual.
   - `aifw hook explain`: mostra a decisão do hook (`allow`, `ask`, `deny`), os motivos e o tipo de cada parte de uma chamada, por `--command`, `--file` ou `--input <payload>`, sem executar nem gravar no log. Não avalia as regras de sessão (orquestração, delegação, pedido pendente).
