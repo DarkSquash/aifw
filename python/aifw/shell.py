@@ -794,8 +794,14 @@ def gh_requests(args):
         return [request("install")]
     if group == "auth" and sub in {"token", "status"}:
         shorts, _ = short_options(args[2:], set("h"))
-        shows = sub == "token" or "--show-token" in lowered or any(letter == "t" for letter, _ in shorts)
+        shows = (
+            sub == "token"
+            or any(a.startswith("--show-token") for a in lowered)
+            or any(letter == "t" for letter, _ in shorts)
+        )
         return [request("secret-read" if shows else "read-only")]
+    if group == "config" and sub == "get" and any("token" in a for a in lowered[2:]):
+        return [request("secret-read")]  # `gh config get oauth_token` prints the token
     if group in {"pr", "release", "repo", "workflow", "issue"}:
         if len(lowered) < 2:
             return [request("read-only")]
@@ -818,6 +824,8 @@ def gh_requests(args):
             return [request("publish", service="github")]
         # merging, repository and workflow changes reach the default branch or settings
         return [request("git-remote", service="github", protected=True)]
+    if group == "discussion" and sub == "comment" and "--delete" in lowered:
+        return github_write("")  # deleting a comment asks, like the other deletions
     if group in GH_READ_TOP or (group in GH_GROUPS and sub in GH_READ_SUB):
         return [request("read-only")]
     if group == "gist" and sub in {"create", "new", "edit"}:  # a gist is published code
