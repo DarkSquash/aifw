@@ -9,12 +9,14 @@ from aifw.cli import create_parser
 from aifw.common import AifwError, read_yaml, write_yaml
 from aifw.hooks import approval_owner, handle
 from test_hardening import GIT
+from test_hook_references import read_all
 from test_workflows import init
 
 AT = "2026-10-22T00:00:00Z"
 
 
 def pre(root, tool, **tool_input):
+    read_all(root, session=None)
     output = handle(dict(cwd=str(root), tool_name=tool, tool_input=tool_input))
     return output and output["hookSpecificOutput"]["permissionDecision"]
 
@@ -25,6 +27,7 @@ def say(root, text):
 
 
 def call(root, tool, session="s", **tool_input):
+    read_all(root, session)
     output = handle(dict(cwd=str(root), session_id=session, tool_name=tool, tool_input=tool_input))
     return output and output["hookSpecificOutput"]["permissionDecision"]
 

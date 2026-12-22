@@ -10,6 +10,7 @@ from aifw.hooks import handle
 from test_agent_autonomy import AT, approval, change, requested, say  # noqa: F401
 from test_assessment import set_spec
 from test_assessor_active import project, prompt, use  # noqa: F401
+from test_hook_references import read_all
 from test_project_channel import EARLIER, rc, relay, wake
 
 TASK = "Reescrever a busca do app para aceitar erros de digitação"
@@ -20,6 +21,7 @@ def recorded_task(root):
 
 
 def delegate(root, agent=None, model=None, **extra):
+    read_all(root, agent_id=extra.get("agent_id"))
     tool_input = {k: v for k, v in dict(subagent_type=agent, model=model, prompt="x").items() if v}
     output = handle(dict(cwd=str(root), session_id="s", tool_name="Agent", tool_input=tool_input, **extra))
     return output and output["hookSpecificOutput"]

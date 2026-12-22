@@ -6,6 +6,7 @@ import pytest
 
 from aifw import assessment, gates
 from aifw.claude import enable_project
+from test_skill_references import whole_skill
 from test_workflows import init
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates/claude"
@@ -30,6 +31,8 @@ def context(path, final):
 
 
 def template(name):
+    if name == SKILL:
+        return whole_skill()
     return (TEMPLATES / name).read_text(encoding="utf-8")
 
 
@@ -89,7 +92,7 @@ def test_templates_do_not_name_front_end_skills(name):
 def test_installed_copies_carry_the_profile(tmp_path):
     init(tmp_path)
     enable_project(tmp_path)
-    skill = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    skill = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
     qa = (tmp_path / ".claude/agents/aifw-qa.md").read_text(encoding="utf-8")
     assert "Perfil de revisão: completo" in skill
     assert "Perfil de revisão: interface" in qa
