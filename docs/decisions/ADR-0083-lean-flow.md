@@ -4,7 +4,7 @@
 - Date: 2026-12-22
 - Impact: L2
 - Change: `lean-flow`, PRAC-35
-- Revê: a CI de [ADR-0081](ADR-0081-local-auto-update.md) não muda; o hook de [ADR-0037](ADR-0037-agent-autonomy.md) perde um falso alarme
+- Revê: a parte da rede do hook em [ADR-0037](ADR-0037-agent-autonomy.md)
 
 ## Contexto
 
@@ -14,7 +14,7 @@ A medição da PRAC-32 mostrou tempo e consumo gastos fora da revisão: o `aifw-
 
 - `aifw-executor` e `aifw-quick` declaram `tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop`, sem `Agent` e sem conectores MCP.
 - `pytest-xdist` entra no extra `dev` e no `uv.lock`; o gate `tests` e o passo de teste da CI rodam `pytest -q -n auto`. `-n auto` fica fora do `addopts`, para o `pytest` avulso continuar funcionando sem o pacote.
-- Em `inline_script`, o Python embutido (`python`, `python3`, `py`; `-c`, heredoc e arquivo lido) é lido com `ast`, e `NETWORK` vale só para módulos importados e nomes usados (`import http.client`, `from urllib import request`, `urllib.request.urlopen`). Código que o `ast` não lê (`SyntaxError`, `ValueError`, `RecursionError`, `MemoryError`) ou que casa `RUNS_PROGRAMS` (`subprocess`, `importlib`, `__import__`, `exec`, `eval`) continua avaliado pelo texto inteiro. O JavaScript não muda. Não é uma defesa contra código escondido de propósito (`getattr(m, "sock" + "et")`).
+- Em `inline_script`, o Python embutido (`python`, `python3`, `py`; `-c`, heredoc e arquivo lido) é lido com `ast`, e `NETWORK` vale só para módulos importados e nomes usados (`import http.client`, `from urllib import request`, `urllib.request.urlopen`). Código que o `ast` não lê (`SyntaxError`, `ValueError`, `RecursionError`, `MemoryError`) , que casa `RUNS_PROGRAMS` (`subprocess`, `importlib`, `__import__`, `exec`, `eval`) ou que roda código recebido em string (`timeit`, `cProfile`, `runpy`, `.evaluate(`) continua avaliado pelo texto inteiro. O JavaScript não muda. Não é uma defesa contra código escondido de propósito (`getattr(m, "sock" + "et")`).
 - `ci.yml` limita `push` a `main`; `pull_request` fica como está. Os dois jobs `verify` mantêm o nome e continuam checks obrigatórios.
 
 ## Consequências
