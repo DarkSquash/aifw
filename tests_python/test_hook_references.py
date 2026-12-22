@@ -176,6 +176,14 @@ def test_quoted_commands_are_not_denied(root, command):
         ("gh pr create --title t --body @'\nit's ok\n'@", "multica.md"),
         ("cd x; GH_X=1 gh.exe pr create --body @'\nit's ok\n'@", "multica.md"),
         ("cat <<'E'\nit's\nE\naifw spec new x --title 't", "mudancas.md"),
+        # unreadable text: the step is searched anywhere, not only at the start of a segment
+        ("git push; if ($?) { gh pr create --title t --body @'\nit's ok\n'@ }", "multica.md"),
+        ('git push; if ($?) { gh pr create --title t --body "a`nb" }', "multica.md"),
+        ("if git push; then gh pr create --title 'Don'\\''t crash' --body b; fi", "multica.md"),
+        ("timeout 60 gh pr create --title 'Don'\\''t crash' --body b", "multica.md"),
+        ("& \"C:/x/aifw.exe\" spec new x --title t --body @'\nit's ok\n'@", "mudancas.md"),
+        # a backtick closing a substitution at the end of a line is no continuation
+        ('out=`aifw spec new x --title t`\necho "$out"', "mudancas.md"),
     ],
 )
 def test_other_forms_of_the_step_are_denied(root, command, name):

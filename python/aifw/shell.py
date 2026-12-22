@@ -535,8 +535,8 @@ LEADERS = {"if", "then", "do", "else", "elif", "while", "until", "!", "{", "("}
 def simple_commands(command):
     """[(name, args)] of every simple command, inside `$(...)`, backticks and `{ ...; }` too; heredoc
     bodies and quoted text are no commands. None when the text is unreadable."""
-    # Continuations are joined before the backticks are read.
-    joined = re.sub(r"(\\|`)\r?\n", " ", split_heredocs(command)[0])
+    # Continuations are joined before the backticks are read; a backtick continues only after a space.
+    joined = re.sub(r"(?:\\|(?<=\s)`)\r?\n", " ", split_heredocs(command)[0])
     # An escaped backtick is a literal one, never the start of a substitution.
     joined = re.sub(r"\\([\s\S])", lambda m: "_" if m[1] == "`" else m[0], joined)
     try:
