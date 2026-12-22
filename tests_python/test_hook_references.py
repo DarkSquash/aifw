@@ -125,11 +125,42 @@ def test_pr_create_needs_nothing_without_spec_multica(root):
         'echo "aifw impasse open"',
         'git commit -m "aifw spec new x"',
         "gh pr view 3",
+        'grep -rnE "gh pr view|gh pr create" docs',
+        'git commit -m "feat: x\n\naifw spec archive x\ngh pr create"',
+        "cat > notes.md <<'EOF'\naifw spec archive x\ngh pr create\nEOF",
+        "aifw spec archive --help",
+        "aifw spec new -h",
+        "gh pr create --help",
+        "aifw impasse open 'unterminated",
     ],
 )
 def test_quoted_commands_are_not_denied(root, command):
     out = call(root, "Bash", dict(command=command))
     assert not out or "references" not in out.get("permissionDecisionReason", "")
+
+
+@pytest.mark.parametrize(
+    ("command", "name"),
+    [
+        ("GH_PROMPT_DISABLED=1 gh pr create", "multica.md"),
+        ("gh.exe pr create", "multica.md"),
+        ("timeout 60 gh pr create", "multica.md"),
+        ("if true; then gh pr create; fi", "multica.md"),
+        ("if true; then\n  aifw spec archive x\nfi", "mudancas.md"),
+        ("false || ! aifw spec new x", "mudancas.md"),
+        ("for i in 1; do aifw spec archive x; done", "mudancas.md"),
+        ("{ aifw spec archive x; }", "mudancas.md"),
+        ("(aifw spec archive x)", "mudancas.md"),
+        ("echo $(aifw spec archive x)", "mudancas.md"),
+        ("uv run --no-sync aifw spec archive x", "mudancas.md"),
+        ("python -m aifw spec archive x", "mudancas.md"),
+        ('"C:/x/aifw.exe" spec archive x', "mudancas.md"),
+        ('& "C:/x/aifw.exe" impasse open --id a', "intake-impasse.md"),
+        ("AIFW_X=1 aifw spec request-approval x", "mudancas.md"),
+    ],
+)
+def test_other_forms_of_the_step_are_denied(root, command, name):
+    assert denied_for(root, "Bash", dict(command=command), name)
 
 
 def test_command_after_and_is_denied_and_may_need_more_than_one_file(root):

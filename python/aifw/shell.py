@@ -528,6 +528,34 @@ def program(words):
     return (name_of(words[i]), words[i + 1 :]) if i < len(words) else ("", [])
 
 
+# Words that open a command position without being the program: `if x; then gh ...`, `! gh ...`.
+LEADERS = {"if", "then", "do", "else", "elif", "while", "until", "!", "{", "("}
+
+
+def simple_commands(command):
+    """[(name, args)] of every simple command, inside `$(...)`, backticks and `{ ...; }` too; heredoc
+    bodies and quoted text are no commands. None when the text is unreadable."""
+    try:
+        text, bodies = split_embedded(split_heredocs(command)[0])
+    except ValueError:
+        return None
+    parts = segments(text)
+    if parts is None:
+        return None
+    found = []
+    for words, _ in parts:
+        while words and words[0] in LEADERS:
+            words = words[1:]
+        if words:
+            found.append(program(words))
+    for body in bodies:
+        inner = simple_commands(body)
+        if inner is None:
+            return None
+        found += inner
+    return found
+
+
 def git_requests(args):
     i, configs = 0, []
     while i < len(args) and args[i].startswith("-"):

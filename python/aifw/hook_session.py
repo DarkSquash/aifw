@@ -11,9 +11,9 @@ import time
 from .common import append_jsonl, git, git_lines, now, read_yaml
 from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
-from .hook_roles import AIFW_COMMAND, ASSESS_COMMAND, REVIEWERS, save_verdict
+from .hook_roles import ASSESS_COMMAND, REVIEWERS, save_verdict
 from .impasse import load_cases
-from .shell import runs_tests, verification_visible
+from .shell import runs_tests, simple_commands, verification_visible
 
 RUN_RETENTION_DAYS = 30
 REFERENCES = ("revisao", "mudancas", "multica", "intake-impasse")
@@ -21,15 +21,24 @@ REFERENCE_PATH = re.compile(
     rf"\.claude/skills/aifw-workflow/references/({'|'.join(REFERENCES)})\.md$",
     re.IGNORECASE if os.name == "nt" else 0,
 )
-# Steps that need a reference file read first (PRAC-30); like ASSESS_COMMAND they match at the start of a segment.
-REFERENCE_STEPS = (
-    (
-        re.compile(AIFW_COMMAND + r"\s+spec\s+(?:new|request-approval|archive)\b", re.IGNORECASE),
-        "mudancas.md",
-    ),
-    (re.compile(AIFW_COMMAND + r"\s+impasse\s+open\b", re.IGNORECASE), "intake-impasse.md"),
-    (re.compile(r"(?:^|[;&|(\n])\s*gh\s+pr\s+create\b", re.IGNORECASE), "multica.md"),
-)
+SPEC_STEPS = {"new", "request-approval", "archive"}
+
+
+def reference_steps(command):
+    """The reference files that the simple commands of a shell line need read first (PRAC-30); a command that
+    is only quoted, a heredoc body or help (`--help`, `-h`) needs none, and an unreadable line none."""
+    needed = []
+    for name, args in simple_commands(command) or []:
+        lowered = [a.lower() for a in args]
+        if {"-h", "--help"} & set(lowered):
+            continue
+        if name == "aifw" and lowered[:1] == ["spec"] and lowered[1:2] and lowered[1] in SPEC_STEPS:
+            needed.append("mudancas.md")
+        elif name == "aifw" and lowered[:2] == ["impasse", "open"]:
+            needed.append("intake-impasse.md")
+        elif name == "gh" and lowered[:2] == ["pr", "create"]:
+            needed.append("multica.md")
+    return list(dict.fromkeys(needed))
 
 
 def approval_owner(root, change_id):
@@ -114,7 +123,7 @@ def unread_reference(root, payload):
         needed = ["revisao.md"] if tool_input.get("subagent_type") in REVIEWERS else []
     elif tool in SHELL_TOOLS:
         command = str(tool_input.get("command") or "")
-        needed = [name for step, name in REFERENCE_STEPS if step.search(command)]
+        needed = reference_steps(command)
         if "multica.md" in needed and not ((read_yaml(Path(root) / "aifw.yaml") or {}).get("spec") or {}).get(
             "multica"
         ):

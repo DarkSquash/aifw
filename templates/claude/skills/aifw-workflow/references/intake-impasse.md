@@ -1,6 +1,6 @@
 # Intake, adoção e impasse
 
-Lido no intake e na adoção, e antes de `aifw impasse open`. A proibição de contornar aprovação humana e a abertura do caso na primeira correção que falhar estão no `SKILL.md`.
+Lido no intake e na adoção, e antes de qualquer `aifw impasse` (`open`, `attempt`, `review`, `decide`, `revalidate`). A proibição de contornar aprovação humana e a abertura do caso na primeira correção que falhar estão no `SKILL.md`.
 
 ## Intake e adoção
 

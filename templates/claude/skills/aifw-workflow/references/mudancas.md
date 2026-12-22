@@ -1,6 +1,6 @@
 # Mudanças e evidências
 
-Lido antes de `aifw spec new`, `aifw spec request-approval` e `aifw spec archive`. A revisão independente está em `revisao.md`.
+Lido antes de implementar, validar ou concluir qualquer mudança (com ou sem spec) e de `aifw spec new`, `aifw spec request-approval` e `aifw spec archive`. A revisão independente está em `revisao.md`.
 
 ## Plano e delegação
 
@@ -13,7 +13,7 @@ Em mudança de impacto L2 ou L3 (nível CRITICAL), depois de `aifw spec request-
 
 ## Classificação, spec e validação
 
-Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência, inclusive os erros `BLOCKED`, `APPROVAL_REQUIRED` e `IMPASSE_OPEN`. Inspecione o resultado antes de agir. Um comando que falhou não é evidência de aprovação.
+Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência, inclusive os erros `BLOCKED`, `APPROVAL_REQUIRED` e `IMPASSE_OPEN`. Inspecione o resultado antes de agir.
 
 Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudança, isto é, o risco; não é a complexidade L1–L3 do avaliador (ADR-0048).
 
@@ -26,7 +26,7 @@ Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudanç
 4. Implemente dentro do escopo, revise referências e dependentes e execute verificações relevantes, incluindo regressões. Atualize os outros pontos afetados, inclusive documentação e artefatos derivados quando necessário.
 5. Em mudança material de código ou design, revise o diff invocando a skill `code-review` pela ferramenta Skill; no eixo Standards, use os padrões documentados do repositório e a lista de smells da skill. Princípios são auditoria contextual: cite arquivo, impacto e evidência, respeite exceções e riscos de mau uso.
 6. Registre resultados reais. Um artefato `passed` precisa apontar para um arquivo existente dentro do projeto; o arquivo de teste existir não prova que foi executado. Persista também o resultado da execução.
-7. Para uma spec change, execute `aifw validate --change <id> --write --json`. Ele usa o nível e a aprovação da mudança, roda os gates, confere os artefatos exigidos pelo nível e grava `evidence/validation.json`. Sem spec change, use `aifw validate --level <nível> --json`. Hard/human bloqueados impedem declarar aprovação; audit warnings devem ser registrados. Nunca remova um gate nem altere o núcleo para obter verde.
+7. Para uma spec change, execute `aifw validate --change <id> --write --json`. Ele usa o nível e a aprovação da mudança, roda os gates, confere os artefatos exigidos pelo nível e grava `evidence/validation.json`. Sem spec change, use `aifw validate --level <nível> --json`. Hard/human bloqueados impedem declarar aprovação; audit warnings devem ser registrados.
    - L2 exige, na pasta da mudança: `design.md` com as seções de abordagem e rollback preenchidas e `independent-review.md` com o resultado da revisão independente: etapas, rodadas e linha `Resultado:` estão em `revisao.md`.
    - L3 exige, além disso: `proposal.md` com critérios de aceitação, `threat-model.md`, `migration.md` (pode dizer por que não se aplica) e um artefato `adr` com caminho em `traceability.yaml`.
 8. Quando entradas do catálogo mudarem, use `map build` e confira novamente. Não edite manualmente suas projeções para esconder drift.

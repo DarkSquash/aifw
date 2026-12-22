@@ -11,9 +11,9 @@ Depois de compactar a conversa, o Claude Code devolve só os primeiros 5.000 tok
 
 ## Decisão
 
-1. O `SKILL.md` fica com no máximo 12.000 caracteres, com teste que falha acima disso. Traz a cascata, as aprovações, as regras de trabalho e um índice "Antes de ... leia ...", com o arquivo de cada passo.
+1. O `SKILL.md` fica com no máximo 11.700 caracteres no template, para que a cópia instalada (com o carimbo) tenha no máximo 12.000; o teste mede os dois. Traz a cascata, as aprovações, as regras de trabalho e um índice "Antes de ... leia ...", com o arquivo de cada passo: `mudancas.md` também antes de implementar, validar ou concluir qualquer mudança, com ou sem spec; `intake-impasse.md` antes de qualquer `aifw impasse`. O índice diz que o hook só nega os passos listados abaixo e que a leitura nos demais casos é obrigação do agente. As regras que valem para toda tarefa (não remover gate, comando que falhou não é aprovação, usar `aifw-explorer` e `aifw-quick`) ficam no `SKILL.md`.
 2. O detalhe vai para quatro arquivos em `references/`: `revisao.md`, `mudancas.md`, `multica.md` e `intake-impasse.md`. O texto muda de lugar e perde só a repetição; nenhuma regra é criada, afrouxada ou removida (`evidence/rule-map.md` do change lista onde cada uma ficou). `aifw claude enable`, `check` e `disable` tratam os cinco arquivos como tratavam o `SKILL.md`; o `enable` devolve também `referenceBackups`.
-3. O hook nega o passo cujo arquivo não foi lido, por agente: chamar um revisor exige `revisao.md`; `aifw spec new`, `request-approval` e `archive` exigem `mudancas.md`; `gh pr create` exige `multica.md` (só com `spec.multica` no `aifw.yaml`); `aifw impasse open` exige `intake-impasse.md`. O `PreToolUse` grava no log da sessão uma entrada `Reference` (com o `agent_id`) quando vê um `Read` do arquivo inteiro, sem `offset` nem `limit`. A leitura de um agente não libera outro da mesma sessão.
+3. O hook nega o passo cujo arquivo não foi lido, por agente. Lê o comando com o leitor de shell de `shell.py` (`simple_commands`: `split_heredocs`, `segments` e `program`, que já tratam atribuições, `timeout`, `uv run`, `python -m`, `.exe` e caminho), então citar o comando numa busca, mensagem de commit ou heredoc, ou pedir `--help`/`-h`, não nega, e um comando ilegível não nega: chamar um revisor exige `revisao.md`; `aifw spec new`, `request-approval` e `archive` exigem `mudancas.md`; `gh pr create` exige `multica.md` (só com `spec.multica` no `aifw.yaml`); `aifw impasse open` exige `intake-impasse.md`. O `PreToolUse` grava no log da sessão uma entrada `Reference` (com o `agent_id`) quando vê um `Read` do arquivo inteiro, sem `offset` nem `limit`. A leitura de um agente não libera outro da mesma sessão.
 4. `SessionStart` passa a gravar o `source`; com `compact` ou `clear` a leitura volta a ser exigida, com `resume` não.
 5. Arquivo ausente nega do mesmo jeito, e o motivo manda rodar `aifw claude enable`.
 
@@ -30,7 +30,7 @@ Depois de compactar a conversa, o Claude Code devolve só os primeiros 5.000 tok
 - Projeto com o `aifw` atualizado e sem `aifw claude enable` tem o primeiro passo coberto negado, com o comando que corrige.
 - O hook prova a abertura do arquivo, não que o agente o entendeu ou o seguiu.
 - Sem trava: intake e adoção, e PR aberto por outra via que não `gh pr create`. A trava também não é configurável no `permissions.yaml`.
-- O 12.000 é estimativa: cabe em 5.000 tokens com folga até 2,4 caracteres por token; a contagem exata depende do tokenizador.
+- O 12.000 (11.700 no template, mais o carimbo) é estimativa: cabe em 5.000 tokens com folga até 2,4 caracteres por token; a contagem exata depende do tokenizador.
 
 ## Reversão
 

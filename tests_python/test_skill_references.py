@@ -40,17 +40,33 @@ def installed(root, name):
 
 
 # SCN-SUBAGENTS-SKILL-SIZE
-def test_skill_is_short_and_names_the_four_files():
+def test_skill_is_short_and_names_the_four_files(project):
     skill = (SKILL_FOLDER / "SKILL.md").read_text(encoding="utf-8")
-    assert len(skill) <= 12_000
+    assert len(skill) <= 11_700  # the installed copy adds the stamp and must stay under 12.000
+    enable_project(project, graphify=False)
+    assert len(installed(project, "SKILL.md").read_text(encoding="utf-8")) <= 12_000
     for row in ROWS:
         assert f"| {row} |" in skill, row
     for name in REFERENCES:
         assert f"`{name}`" in skill, name
         reference = (SKILL_FOLDER / "references" / name).read_text(encoding="utf-8")
         assert reference.startswith("# ") and not reference.startswith("---"), name
-    for phrase in ("sem `offset` nem `limit`", "aifw claude enable", "`gh pr create`", "`aifw impasse open`"):
+    phrases = (
+        "sem `offset` nem `limit`",
+        "aifw claude enable",
+        "`gh pr create`",
+        "`aifw impasse open`",
+        "Nunca remova um gate",
+        "Um comando que falhou não é evidência de aprovação",
+        "`aifw-explorer`",
+        "`aifw-quick`",
+        "a leitura nos demais casos é obrigação sua",
+    )
+    for phrase in phrases:
         assert phrase in skill, phrase
+    index = skill.split("## Arquivos de apoio")[1].split("## Entrada")[0]
+    assert "Antes de implementar, validar ou concluir qualquer mudança" in index
+    assert "Antes de qualquer `aifw impasse`" in index
 
 
 # SCN-SUBAGENTS-SKILL-INSTALL

@@ -23,6 +23,7 @@ tasks:
   - python/aifw/hooks.py
   - python/aifw/hook_session.py
   - python/aifw/hook_roles.py
+  - python/aifw/shell.py
   - tests_python/
 - id: TASK-DOCS
   title: ADR-0079, docs, CHANGELOG e gerados

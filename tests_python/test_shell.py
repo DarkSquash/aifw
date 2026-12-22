@@ -216,3 +216,20 @@ def test_prompts_are_logged_for_review(tmp_path):
     handle(dict(payload, tool_input=dict(command="git status")))
     entries = (tmp_path / ".aifw/runs/s1.jsonl").read_text().splitlines()
     assert len(entries) == 1 and '"tool": "Ask"' in entries[0] and "git push" in entries[0]
+
+
+def test_simple_commands_skips_quoted_text_and_reads_nested_code():
+    from aifw.shell import simple_commands
+
+    assert simple_commands("if true; then ! gh pr create; fi") == [
+        ("true", []),
+        ("gh", ["pr", "create"]),
+        ("fi", []),
+    ]
+    assert simple_commands("grep 'a b' f && echo $(timeout 5 aifw x)") == [
+        ("grep", ["a b", "f"]),
+        ("echo", ["__aifw_embedded__"]),
+        ("aifw", ["x"]),
+    ]
+    assert ("gh", ["pr", "create"]) not in simple_commands("cat <<'E'\ngh pr create\nE")
+    assert simple_commands("echo 'open") is None

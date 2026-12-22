@@ -45,7 +45,7 @@ Em `hook_session.py`:
 | `gh pr create`, com `spec.multica` no `aifw.yaml` | `multica.md` |
 | `aifw impasse open` | `intake-impasse.md` |
 
-Os comandos casam no início de um trecho, com a expressão que o `aifw change assess` já usa (`AIFW_COMMAND`); citar o comando numa busca não conta. `pre_tool_use` chama as duas funções junto das outras negações, depois do congelamento do plano pendente. O motivo diz o arquivo e, se ele não existir, manda rodar `aifw claude enable`.
+Os comandos saem do leitor de shell de `shell.py` (`simple_commands`, que usa `split_heredocs`, `segments`, `program` e `split_embedded`): cada comando simples dá o programa e os argumentos, comparados com `aifw spec new|request-approval|archive`, `aifw impasse open` e `gh pr create`. Palavras como `if`, `then`, `do`, `!`, `{` e `(` antes do comando, atribuições, `timeout`, `uv run`, `python -m`, `.exe` e caminho são vistos; citar o comando numa busca, mensagem de commit ou corpo de heredoc, ou pedir `--help`/`-h`, não conta; sem leitura possível do comando, a regra não nega. O índice do `SKILL.md` manda ler `mudancas.md` antes de implementar, validar ou concluir qualquer mudança e `intake-impasse.md` antes de qualquer `aifw impasse`; o hook só nega os passos da tabela acima, a leitura nos demais casos é obrigação do agente. `pre_tool_use` chama as duas funções junto das outras negações, depois do congelamento do plano pendente. O motivo diz o arquivo e, se ele não existir, manda rodar `aifw claude enable`.
 
 ## Decisions
 
@@ -54,7 +54,7 @@ Os comandos casam no início de um trecho, com a expressão que o `aifw change a
 - **Marcar no `PreToolUse`.** O `PostToolUse` é assíncrono: a chamada seguinte poderia chegar antes da marca.
 - **A regra vale por agente.** O `aifw-executor` e o `aifw-quick` têm todas as ferramentas e a definição deles não cita PR, spec nem impasse; sem a trava, um deles abriria um PR sem os passos da Multica. A sessão e os subagentes dividem o `session_id`, por isso a leitura é marcada com o `agent_id`.
 - **Arquivo ausente nega com o comando de correção.** Liberar esconderia uma instalação pela metade.
-- **12.000 caracteres.** Cabe em 5.000 tokens com folga de até 2,4 caracteres por token; é estimativa, a contagem exata depende do tokenizador.
+- **12.000 caracteres na cópia instalada (11.700 no template).** Cabe em 5.000 tokens com folga de até 2,4 caracteres por token; é estimativa, a contagem exata depende do tokenizador.
 
 ## Risks and rollback
 
