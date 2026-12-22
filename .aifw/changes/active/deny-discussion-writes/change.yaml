@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: deny-discussion-writes
+  title: Escrita externa proibida vale para PR e comentário
+  level: L2
+  createdAt: '2026-12-22T17:00:02.951Z'
+summary: Com externalServices.writes denied, o hook nega também abrir e comentar PR ou issue no GitHub (PRAC-33).
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-22T17:04:01.081Z'
+  record: .aifw/changes/active/deny-discussion-writes/approval.md

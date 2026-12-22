@@ -1,0 +1,129 @@
+=== ANTES da correcao (5 falhas esperadas) ===
+============================= test session starts =============================
+platform win32 -- Python 3.14.8, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\DarkSquash\Documents\Projetos\aifw\.claude\worktrees\confident-mclean-131b53
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collected 20 items / 13 deselected / 7 selected
+
+tests_python\test_structure_leftovers.py .FFFFF.                         [100%]
+
+================================== FAILURES ===================================
+_ test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr create --title x --body y] _
+
+tmp_path = WindowsPath('C:/Users/DarkSquash/AppData/Local/Temp/pytest-of-DarkSquash/pytest-1246/test_writes_denied_denies_pr_a0')
+command = 'gh pr create --title x --body y'
+
+    @pytest.mark.parametrize("command", DISCUSSION_WRITES)
+    def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+        init(tmp_path)
+        for writes in ("allowlist", "human-approval"):
+            policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+            assert hook(tmp_path, "Bash", command=command) is None
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+        out = hook(tmp_path, "Bash", command=command)
+>       assert out["permissionDecision"] == "deny"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests_python\test_structure_leftovers.py:82: TypeError
+_ test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr comment 1 --body y] _
+
+tmp_path = WindowsPath('C:/Users/DarkSquash/AppData/Local/Temp/pytest-of-DarkSquash/pytest-1246/test_writes_denied_denies_pr_a1')
+command = 'gh pr comment 1 --body y'
+
+    @pytest.mark.parametrize("command", DISCUSSION_WRITES)
+    def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+        init(tmp_path)
+        for writes in ("allowlist", "human-approval"):
+            policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+            assert hook(tmp_path, "Bash", command=command) is None
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+        out = hook(tmp_path, "Bash", command=command)
+>       assert out["permissionDecision"] == "deny"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests_python\test_structure_leftovers.py:82: TypeError
+_ test_writes_denied_denies_pr_and_issue_writes_under_branches[gh issue comment 1 --body y] _
+
+tmp_path = WindowsPath('C:/Users/DarkSquash/AppData/Local/Temp/pytest-of-DarkSquash/pytest-1246/test_writes_denied_denies_pr_a2')
+command = 'gh issue comment 1 --body y'
+
+    @pytest.mark.parametrize("command", DISCUSSION_WRITES)
+    def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+        init(tmp_path)
+        for writes in ("allowlist", "human-approval"):
+            policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+            assert hook(tmp_path, "Bash", command=command) is None
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+        out = hook(tmp_path, "Bash", command=command)
+>       assert out["permissionDecision"] == "deny"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests_python\test_structure_leftovers.py:82: TypeError
+_ test_writes_denied_denies_pr_and_issue_writes_under_branches[gh api repos/o/r/issues/1/comments -f body=y] _
+
+tmp_path = WindowsPath('C:/Users/DarkSquash/AppData/Local/Temp/pytest-of-DarkSquash/pytest-1246/test_writes_denied_denies_pr_a3')
+command = 'gh api repos/o/r/issues/1/comments -f body=y'
+
+    @pytest.mark.parametrize("command", DISCUSSION_WRITES)
+    def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+        init(tmp_path)
+        for writes in ("allowlist", "human-approval"):
+            policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+            assert hook(tmp_path, "Bash", command=command) is None
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+        out = hook(tmp_path, "Bash", command=command)
+>       assert out["permissionDecision"] == "deny"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests_python\test_structure_leftovers.py:82: TypeError
+_ test_writes_denied_denies_pr_and_issue_writes_under_branches[curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x] _
+
+tmp_path = WindowsPath('C:/Users/DarkSquash/AppData/Local/Temp/pytest-of-DarkSquash/pytest-1246/test_writes_denied_denies_pr_a4')
+command = 'curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x'
+
+    @pytest.mark.parametrize("command", DISCUSSION_WRITES)
+    def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+        init(tmp_path)
+        for writes in ("allowlist", "human-approval"):
+            policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+            assert hook(tmp_path, "Bash", command=command) is None
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+        out = hook(tmp_path, "Bash", command=command)
+>       assert out["permissionDecision"] == "deny"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests_python\test_structure_leftovers.py:82: TypeError
+=========================== short test summary info ===========================
+FAILED tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr create --title x --body y]
+FAILED tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr comment 1 --body y]
+FAILED tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh issue comment 1 --body y]
+FAILED tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh api repos/o/r/issues/1/comments -f body=y]
+FAILED tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x]
+================= 5 failed, 2 passed, 13 deselected in 2.62s ==================
+
+=== DEPOIS da correcao ===
+============================= test session starts =============================
+platform win32 -- Python 3.14.8, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\DarkSquash\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\DarkSquash\Documents\Projetos\aifw\.claude\worktrees\confident-mclean-131b53
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 20 items / 13 deselected / 7 selected
+
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_allowlisted_and_unknown_services PASSED [ 14%]
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr create --title x --body y] PASSED [ 28%]
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh pr comment 1 --body y] PASSED [ 42%]
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh issue comment 1 --body y] PASSED [ 57%]
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[gh api repos/o/r/issues/1/comments -f body=y] PASSED [ 71%]
+tests_python/test_structure_leftovers.py::test_writes_denied_denies_pr_and_issue_writes_under_branches[curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x] PASSED [ 85%]
+tests_python/test_structure_leftovers.py::test_writes_denied_still_reads_pull_requests_under_branches PASSED [100%]
+
+====================== 7 passed, 13 deselected in 17.08s ======================
+
+=== test_structure_leftovers, test_agent_autonomy, test_fewer_prompts, test_hooks, test_shell: 487 passed; ruff check e ruff format --check: ok ===
