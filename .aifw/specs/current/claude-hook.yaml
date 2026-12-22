@@ -210,6 +210,33 @@ requirements:
     - O hook recebe Monitor com um push para a branch padrão, e a pessoa roda aifw claude check.
     then:
     - O push pede confirmação como no Bash e o check acusa o matcher desatualizado.
+- id: REQ-HOOK-REFERENCE-READ
+  strength: MUST
+  statement: 'O hook deve negar o passo cujo arquivo de apoio da skill aifw-workflow quem o executa, a sessão principal ou um subagente, não leu inteiro com a ferramenta Read desde o início ou desde a última compactação ou limpeza da conversa: chamar um revisor exige revisao.md; aifw spec new, request-approval e archive exigem mudancas.md; gh pr create exige multica.md quando o aifw.yaml tem spec.multica; aifw impasse open exige intake-impasse.md. O motivo deve citar o arquivo e o aifw claude enable para quando ele não existir.'
+  scenarios:
+  - id: SCN-HOOK-REFERENCE-COMPACT
+    given:
+    - Uma sessão que leu revisao.md.
+    when:
+    - O SessionStart chega com source compact, clear ou resume, e a sessão chama um revisor.
+    then:
+    - Com compact ou clear a chamada é negada até nova leitura; com resume ela passa.
+  - id: SCN-HOOK-REFERENCE-READ
+    given:
+    - Um projeto habilitado, com spec.multica, e uma sessão que não leu nenhum arquivo de apoio.
+    when:
+    - A sessão principal chama cada um dos passos, lê o arquivo citado e repete a chamada.
+    then:
+    - A primeira chamada é negada com o arquivo no motivo; a segunda não é negada por essa regra.
+    - Uma leitura com offset ou limit, ou feita por outro agente da mesma sessão, não libera o passo.
+    - Sem spec.multica, gh pr create não exige leitura; citar um desses comandos numa busca não é negado.
+  - id: SCN-HOOK-REFERENCE-SUBAGENT
+    given:
+    - Um subagente em execução, numa sessão principal que já leu os arquivos de apoio.
+    when:
+    - O subagente roda gh pr create, lê multica.md e repete.
+    then:
+    - A primeira chamada é negada; a segunda não é negada por essa regra.
 - id: REQ-HOOK-REPLY-WHILE-WAITING
   strength: MUST
   statement: Enquanto o plano de uma mudança espera a resposta da pessoa, o hook deve deixar passar as ferramentas que só falam com ela (mcp__hearthbot__*, AskUserQuestion, mcp__claude-code-remote__send_message) e continuar negando as demais.

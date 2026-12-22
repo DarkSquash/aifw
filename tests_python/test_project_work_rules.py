@@ -9,6 +9,7 @@ import yaml
 from aifw.claude import enable_project, projects_instructions
 from aifw.common import AifwError
 from aifw.workspace import load_manifest
+from test_skill_references import whole_skill
 
 ROOT = Path(__file__).resolve().parent.parent
 U1 = "00000000-0000-0000-0000-000000000001"
@@ -56,7 +57,7 @@ def test_multica_config_rejects(tmp_path, bad):
 def test_skill_rules(tmp_path):
     (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
     enable_project(tmp_path, graphify=False)
-    text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
     for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
                  "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
                  "aifw claude enable", "metadata.level: L3", "auto_fix", "set_monitor", "bind_pr",

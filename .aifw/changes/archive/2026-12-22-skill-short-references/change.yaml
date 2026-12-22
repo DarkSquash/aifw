@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: skill-short-references
+  title: Skill aifw-workflow curta, com arquivos de apoio de leitura obrigatória
+  level: L2
+  createdAt: '2026-12-22T14:36:03.848Z'
+summary: Reduz o SKILL.md a até 12 mil caracteres, move o detalhe para quatro arquivos em references/ e faz o hook negar o passo enquanto o arquivo dele não foi lido na sessão.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-22T14:41:18.127Z'
+  record: .aifw/changes/active/skill-short-references/approval.md
+archivedAt: '2026-12-22T19:38:06.387Z'

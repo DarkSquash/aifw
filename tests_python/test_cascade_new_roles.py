@@ -16,6 +16,7 @@ from aifw.claude import AGENTS
 from aifw.hook_roles import FREE_AGENTS, REVIEWERS
 from aifw.hooks import handle
 from aifw.shell import analyze
+from test_skill_references import whole_skill
 from test_workflows import init
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -350,7 +351,7 @@ def test_tester_template():
 
 
 def test_skill_documents_the_new_roles():
-    skill = (TEMPLATES / "skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    skill = whole_skill()
     for item in ("aifw-security", "aifw-tester", "Neon indisponível", "Merger", "docs/merger.md", "AIFW: "):
         assert item in skill, item
 
@@ -417,6 +418,6 @@ def test_qa_waits_for_validate_and_never_runs_the_suite_alone():
 
 
 def test_skill_briefs_exact_paths_and_not_the_suite():
-    text = (TEMPLATES / "skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    text = whole_skill()
     assert "caminho absoluto exato de cada arquivo" in text
     assert "o brief não pede a suíte" in text
