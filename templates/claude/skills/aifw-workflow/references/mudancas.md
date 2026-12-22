@@ -13,7 +13,7 @@ Em mudança de impacto L2 ou L3 (nível CRITICAL), depois de `aifw spec request-
 
 ## Classificação, spec e validação
 
-Código de saída 0 indica sucesso; 1 indica erro de entrada ou execução; 2 indica avaliação com bloqueio ou pendência, inclusive os erros `BLOCKED`, `APPROVAL_REQUIRED` e `IMPASSE_OPEN`. Inspecione o resultado antes de agir.
+Inspecione o resultado antes de agir.
 
 Nesta seção, nos comandos e na Constituição, L0–L3 é o impacto da mudança, isto é, o risco; não é a complexidade L1–L3 do avaliador (ADR-0048).
 
