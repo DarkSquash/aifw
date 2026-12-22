@@ -1,0 +1,26 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: gh-unknown-writes
+tasks:
+- id: TASK-GH-CLASSIFY
+  title: Classificar o gh por lista de leituras, com testes vistos falhar antes
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-AUTONOMY-GH-WRITES
+  paths:
+  - python/aifw/shell.py
+  - python/aifw/hooks.py
+  - tests_python/
+- id: TASK-GH-DOCS
+  title: ADR-0081, docs e CHANGELOG
+  status: pending
+  dependsOn:
+  - TASK-GH-CLASSIFY
+  requirementIds:
+  - REQ-AUTONOMY-GH-WRITES
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

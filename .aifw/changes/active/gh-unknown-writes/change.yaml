@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: gh-unknown-writes
+  title: Escritas do gh deixam de passar como leitura
+  level: L2
+  createdAt: '2026-12-22T17:06:09.154Z'
+summary: O hook só libera sem perguntar os comandos do gh que conhece como leitura; gist, secret e os demais pedem confirmação.
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-22T19:01:33.052Z'
+  record: .aifw/changes/active/gh-unknown-writes/approval.md

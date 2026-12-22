@@ -603,15 +603,57 @@ def git_requests(args):
     return [request("git-local" if sub in GIT_LOCAL else "opaque")]
 
 
+# curl options that take a value (`curl --help all`); `-h` is left out, it only prints help.
+CURL_VALUED = set("EKCbcdDFPHmoxUQreXYyzTuAwt")
+GH_API_VALUED = set("fFHqtpXx")
+
+
+def short_options(args, valued):
+    """([(letter, value)], indices of the words used) of the short options, also grouped (`-sXPOST`).
+
+    A letter that takes no value comes with "". Long options and plain words are skipped; the value
+    of a long option such as `--header X` is read as a word, which is enough to find a method or a body.
+    shortcut: curl's `--` and `-K file` stay unread, upgrade if a config file has to be followed.
+    """
+    found, used, i = [], set(), 0
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if len(word) < 2 or word[0] != "-" or word[1] == "-":
+            continue
+        used.add(i - 1)
+        for n, letter in enumerate(word[1:], 1):
+            if letter not in valued:
+                found.append((letter, ""))
+                continue
+            value = word[n + 1 :]
+            if not value and i < len(args):
+                value, i = args[i], i + 1
+                used.add(i - 1)
+            found.append((letter, value))
+            break
+    return found, used
+
+
 def http_request(name, args, allowlist):
     lowered = [a.lower() for a in args]
-    method = next(
-        (args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in {"-x", "--request", "-method"}), ""
+    words = {"--request", "-method", "--method"} | ({"-x"} if name != "curl" else set())
+    method = next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in words), "")
+    sends = any(a in {"-d", "-F", "-T"} for a in args)
+    if name == "curl":  # grouped (-sXPOST) or stuck (-dx) short options; -x is a proxy there
+        shorts, _ = short_options(args, CURL_VALUED)
+        method = method or next((v.upper() for letter, v in shorts if letter == "X"), "")
+        sends = any(letter in "dFT" for letter, _ in shorts)
+    glued = ("--request=", "--method=", "-method:")  # `--request=POST`, PowerShell `-Method:Post`
+    method = method or next(
+        (a.split("=", 1)[-1].split(":", 1)[-1].upper() for a in lowered if a.startswith(glued)), ""
     )
-    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
-    write = method in {"POST", "PUT", "PATCH", "DELETE"} or any(
-        a.startswith(("--data", "--form", "--upload-file", "--json", "--post-")) or a in {"-d", "-F", "-T"}
-        for a in args
+    write = (
+        sends
+        or method in {"POST", "PUT", "PATCH", "DELETE"}
+        or any(
+            a.startswith(("--data", "--form", "--upload-file", "--json", "--post-", "--body-")) for a in args
+        )
     )
     kind = "external-write" if write else "external-read"
     url = next(
@@ -645,30 +687,118 @@ def github_write(path):
     ]
 
 
+GH_API_LONG_VALUED = {
+    "--jq", "--template", "--header", "--preview", "--hostname", "--cache", "--method", "--field",
+    "--raw-field", "--input",
+}  # fmt: skip
+
+
 def gh_api(args):
     lowered = [a.lower() for a in args]
-    method = next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in {"-x", "--method"}), "")
+    shorts, used = short_options(args[1:], GH_API_VALUED)
+    method = next((v.upper() for letter, v in shorts if letter in "Xx"), "")
+    method = method or next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a == "--method"), "")
     method = method or next((a.split("=", 1)[1].upper() for a in lowered if a.startswith("--method=")), "")
-    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
-    fields = any(a in {"-f", "-F", "--field", "--raw-field", "--input"} for a in args) or any(
-        a.startswith(("--field=", "--raw-field=", "--input=")) for a in lowered
+    fields = any(letter in "fF" for letter, _ in shorts) or any(
+        a in {"--field", "--raw-field", "--input"} or a.startswith(("--field=", "--raw-field=", "--input="))
+        for a in lowered
     )
-    valued = {"-q", "--jq", "-t", "--template", "-H", "--header", "-p", "--preview", "--hostname", "--cache"}
-    valued |= {"-x", "-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
-    path, i = "", 1
-    while i < len(args):
-        if args[i] in valued:
-            i += 2
-            continue
-        if not args[i].startswith("-"):
-            path = re.sub(r"^https?://[^/]+", "", args[i])
-            break
-        i += 1
+    skipped = {i + 2 for i, a in enumerate(lowered[1:]) if a in GH_API_LONG_VALUED}  # indices in args
+    path = next(
+        (
+            re.sub(r"^https?://[^/]+", "", a)
+            for i, a in enumerate(args)
+            if i and not a.startswith("-") and i not in skipped and i - 1 not in used
+        ),
+        "",
+    )
     # A GraphQL query reads; only a mutation writes, and it can reach anything (merge, refs).
     query = path.strip("/").lower() == "graphql" and not any("mutation" in a for a in lowered)
     if method in {"GET", "HEAD"} or not (method or fields) or query:  # gh api posts when given fields
         return [request("external-read", service="github")]
     return github_write(path)
+
+
+# gh commands the hook knows to read; anything else of gh asks, aliases and extensions included (ADR-0081).
+GH_READ_TOP = {"search", "status", "browse", "co", "completion", "help", "version", "licenses"}
+GH_READ_SUB = {
+    "list", "ls", "view", "watch", "get", "check", "verify", "search", "download", "trusted-root", "logs",
+    "preview", "field-list", "item-list", "status", "browse",
+}  # fmt: skip
+GH_GROUPS = {
+    "gist", "secret", "variable", "run", "cache", "label", "ssh-key", "gpg-key", "ruleset", "project",
+    "codespace", "extension", "alias", "config", "org", "attestation", "agent-task", "skill", "discussion",
+    "preview",
+}  # fmt: skip
+GH_GROUP_ALIASES = {
+    "ext": "extension", "extensions": "extension", "skills": "skill", "cs": "codespace", "agent": "agent-task",
+    "agents": "agent-task", "agent-tasks": "agent-task", "at": "attestation", "rs": "ruleset",
+}  # fmt: skip
+
+
+def without_repo(args):
+    """The words without `-R X`, `-RX`, `--repo X` and `--repo=X` (`-r` is another option)."""
+    out, i = [], 0
+    while i < len(args):
+        word = args[i]
+        if word in {"-R", "--repo"}:
+            i += 1  # the value is the next word
+        elif not (word.startswith("--repo=") or (word.startswith("-R") and len(word) > 2)):
+            out.append(word)
+        i += 1
+    return out
+
+
+def gh_requests(args):
+    args = without_repo(args)
+    lowered = [a.lower() for a in args]
+    if not args or lowered[0] == "--version" or lowered[-1] == "--help":
+        return [request("read-only")]
+    group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
+    sub = lowered[1] if len(lowered) > 1 else ""
+    if group == "api":
+        return gh_api(args)
+    if group == "repo" and sub == "clone":
+        return [request("install")]
+    if group == "auth" and sub in {"token", "status"}:
+        shorts, _ = short_options(args[2:], set("h"))
+        shows = sub == "token" or "--show-token" in lowered or any(letter == "t" for letter, _ in shorts)
+        return [request("secret-read" if shows else "read-only")]
+    if group in {"pr", "release", "repo", "workflow", "issue"}:
+        if len(lowered) < 2:
+            return [request("read-only")]
+        read = sub in {"list", "view", "status", "checks", "diff", "download", "checkout"}
+        # Opening and discussing pull requests and issues is how branch work reaches the person.
+        branch_work = group in {"pr", "issue"}
+        discuss = branch_work and sub in {"create", "edit", "comment", "review", "ready", "close", "reopen"}
+        if read:
+            return [
+                request(
+                    "external-read",
+                    service="github",
+                    discussion=branch_work,
+                    beside_commit=branch_work and sub != "checkout",
+                )
+            ]
+        if discuss:
+            return [request("external-write", service="github", discussion=True, beside_commit=True)]
+        if group == "release":  # create, upload, edit and delete change what users download
+            return [request("publish", service="github")]
+        # merging, repository and workflow changes reach the default branch or settings
+        return [request("git-remote", service="github", protected=True)]
+    if group in GH_READ_TOP or (group in GH_GROUPS and sub in GH_READ_SUB):
+        return [request("read-only")]
+    if group == "gist" and sub in {"create", "new", "edit"}:  # a gist is published code
+        return [request("external-write", service="github"), request("publish", service="github")]
+    if (group, sub) in {("gist", "clone"), ("extension", "install"), ("extension", "upgrade")} or (
+        group == "skill" and sub in {"install", "update"}
+    ):
+        return [request("install")]
+    if (group, sub) in {("run", "rerun"), ("run", "cancel"), ("label", "create"), ("label", "edit")} or (
+        group == "discussion" and sub in {"create", "comment", "edit"}
+    ):
+        return [request("external-write", service="github")]
+    return github_write("")
 
 
 # What the hook treats as an AIFW file in text it cannot resolve (a glob, a variable, inline code).
@@ -964,35 +1094,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found += git_requests(args)
     elif name in FETCH_AND_RUN:
         found.append(request("install", package=package_name(args)))
-    elif name == "gh" and lowered[:2] == ["repo", "clone"]:
-        found.append(request("install"))
     elif name == "gh":
-        if lowered[:1] == ["api"]:
-            found += gh_api(args)
-        elif lowered[:1] in (["pr"], ["release"], ["repo"], ["workflow"], ["issue"]) and len(lowered) > 1:
-            read = lowered[1] in {"list", "view", "status", "checks", "diff", "download", "checkout"}
-            # Opening and discussing pull requests and issues is how branch work reaches the person.
-            branch_work = lowered[0] in {"pr", "issue"}
-            discuss = branch_work and lowered[1] in {
-                "create", "edit", "comment", "review", "ready", "close", "reopen",
-            }  # fmt: skip
-            if read:
-                found.append(
-                    request(
-                        "external-read",
-                        service="github",
-                        discussion=branch_work,
-                        beside_commit=branch_work and lowered[1] != "checkout",
-                    )
-                )
-            elif discuss:
-                found.append(request("external-write", service="github", discussion=True, beside_commit=True))
-            elif lowered[0] == "release":  # create, upload, edit and delete change what users download
-                found.append(request("publish", service="github"))
-            else:  # merging, repository and workflow changes reach the default branch or settings
-                found.append(request("git-remote", service="github", protected=True))
-        else:
-            found.append(request("read-only"))
+        found += gh_requests(args)
     elif name == "agy":
         # Antigravity CLI: headless in plan mode only reads and answers; any other mode may edit (ADR-0069).
         # every --mode/-m must say plan (a later one would win), and no flag may grant writes on top of it
@@ -1051,8 +1154,6 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     if secret := secret_use(name, args):
         # Showing the content is denied; naming the file (.gitignore, cp .env.example .env) only asks.
         found.append(request("secret-read", mention=secret == "mention"))
-    if name == "gh" and lowered[:2] == ["auth", "token"]:  # prints the GitHub token
-        found.append(request("secret-read"))
     # The approval subcommand as consecutive arguments; its help approves nothing.
     approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
     if name == "aifw" and approves and not {"-h", "--help"} & set(lowered):
