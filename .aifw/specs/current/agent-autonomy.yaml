@@ -141,7 +141,7 @@ requirements:
     - O hook nega as duas ações.
 - id: REQ-AUTONOMY-WRITES-DENIED
   strength: MUST
-  statement: Com externalServices.writes denied, escrever em qualquer serviço externo, da allowlist ou não, deve ser negado com o motivo da política.
+  statement: Com externalServices.writes denied, escrever em qualquer serviço externo, da allowlist ou não, deve ser negado com o motivo da política, inclusive abrir e comentar PR ou issue no GitHub com remoteMutation branches.
   scenarios:
   - id: SCN-AUTONOMY-WRITES-DENIED
     given:
@@ -150,3 +150,10 @@ requirements:
     - O agente faz um POST para o serviço da allowlist e para outro domínio.
     then:
     - Os dois são negados com policy-denies-external-write; nenhum vira pedido de confirmação.
+  - id: SCN-AUTONOMY-WRITES-DENIED-DISCUSSION
+    given:
+    - Um projeto com externalServices.writes denied e remoteMutation branches.
+    when:
+    - O agente roda gh pr create, gh pr comment, gh issue comment ou o POST equivalente por gh api ou curl, e depois gh pr view.
+    then:
+    - As escritas são negadas com policy-denies-external-write; a leitura passa.
