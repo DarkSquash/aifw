@@ -61,6 +61,36 @@ def test_writes_denied_denies_allowlisted_and_unknown_services(tmp_path):
         assert "policy-denies-external-write" in out["permissionDecisionReason"]
 
 
+DISCUSSION_WRITES = (
+    "gh pr create --title x --body y",
+    "gh pr comment 1 --body y",
+    "gh issue comment 1 --body y",
+    "gh issue create --title x --body y",
+    "gh api repos/o/r/issues/1/comments -f body=y",
+    "curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d x",
+)
+
+
+# SCN-AUTONOMY-WRITES-DENIED-DISCUSSION
+@pytest.mark.parametrize("command", DISCUSSION_WRITES)
+def test_writes_denied_denies_pr_and_issue_writes_under_branches(tmp_path, command):
+    init(tmp_path)
+    for writes in ("allowlist", "human-approval"):
+        policy(tmp_path, remoteMutation="branches", externalServices=dict(writes=writes))
+        assert hook(tmp_path, "Bash", command=command) is None
+    policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+    out = hook(tmp_path, "Bash", command=command)
+    assert out["permissionDecision"] == "deny"
+    assert "policy-denies-external-write" in out["permissionDecisionReason"]
+
+
+# SCN-AUTONOMY-WRITES-DENIED-DISCUSSION
+def test_writes_denied_still_reads_pull_requests_under_branches(tmp_path):
+    init(tmp_path)
+    policy(tmp_path, remoteMutation="branches", externalServices=dict(writes="denied"))
+    assert hook(tmp_path, "Bash", command="gh pr view 1") is None
+
+
 # SCN-AUTONOMY-CLASSIFICATION-UNKNOWN
 def test_data_classification_reads_unknown_as_restricted():
     assert common.data_classification({})[0] == "internal"

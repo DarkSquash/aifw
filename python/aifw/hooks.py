@@ -231,9 +231,10 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         kind in {"external-write", "external-read"}
         and item.get("discussion")
         and policy.get("remoteMutation") == "branches"
+        and policy.get("externalServices", {}).get("writes") != "denied"
         and classification not in {"confidential", "restricted"}
     ):
-        pass  # opening and discussing pull requests is how branch work reaches the person (ADR-0037)
+        pass  # PR work reaches the person (ADR-0037), unless writes are denied (ADR-0080)
     elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
         # Only deleting an AIFW file asks (ADR-0056); other destructive writes only freeze impasses.
         folder = Path(item.get("cwd") or root) / Path(item.get("workdir") or ".").expanduser()
