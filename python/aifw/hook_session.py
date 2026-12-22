@@ -35,10 +35,10 @@ UNREADABLE_STEPS = (
 
 def reference_steps(command):
     """The reference files that the simple commands of a shell line need read first (PRAC-30); a command that
-    is only quoted, a heredoc body or help (`--help`, `-h`) needs none. A line the shell reader cannot parse
-    does not release the step: the text, without heredoc bodies, is searched at any point, so a quoted mention
-    there can cost a needless read. Forms the hook does not see stay free: `bash -c '...'`, `gh pr new`,
-    `gh pr -R o/r create` and, in PowerShell, `$x = gh pr create`."""
+    is only quoted, a heredoc body or help (`--help`, `-h` not right after another option) needs none. A line
+    the shell reader cannot parse does not release the step: the text, without heredoc bodies, is searched at
+    any point, so a quoted mention there can cost a needless read. Forms the hook does not see stay free:
+    `bash -c '...'`, `gh pr new`, `gh pr -R o/r create` and, in PowerShell, `$x = gh pr create`."""
     commands = simple_commands(command)
     if commands is None:
         text = split_heredocs(command)[0]
@@ -46,7 +46,8 @@ def reference_steps(command):
     needed = []
     for name, args in commands:
         lowered = [a.lower() for a in args]
-        if {"-h", "--help"} & set(args):  # -H of gh is --head, not help
+        # -H of gh is --head, not help; after an option (`--title -h`) it is a value. `--draft -h` costs one read.
+        if any(a in ("-h", "--help") and not (i and args[i - 1].startswith("-")) for i, a in enumerate(args)):
             continue
         if name == "aifw" and lowered[:1] == ["spec"] and lowered[1:2] and lowered[1] in SPEC_STEPS:
             needed.append("mudancas.md")
