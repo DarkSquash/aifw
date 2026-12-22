@@ -1,16 +1,6 @@
 {
-  "status": "blocked",
-  "blockers": [
-    {
-      "gateId": "independent-review",
-      "status": "fail",
-      "summary": "independent-review.md needs a line `Resultado: aprovado | aprovado com ressalvas | reprovado`.",
-      "evidence": [
-        ".aifw/changes/active/gh-unknown-writes/independent-review.md"
-      ],
-      "enforcement": "hard"
-    }
-  ],
+  "status": "pass",
+  "blockers": [],
   "warnings": [],
   "passed": [
     {
@@ -19,7 +9,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:running egg_info\ncreating python\\aifw_cli.egg-info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning sdist\nrunning egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning check\ncreating aifw_cli-0.5.0\ncreating aifw_cli-0.5.0\\policies\ncreating aifw_cli-0.5.0\\profiles\\python\ncreating aifw_cli-0.5.0\\python\\aifw\ncreating aifw_cli-0.5.0\\python\\aifw_cli.egg-info\ncreating aifw_cli-0.5.0\\schemas\ncreating aifw_cli-0.5.0\\templates\ncreating aifw_cli-0.5.0\\templates\\claude\ncreating aifw_cli-0.5.0\\templates\\claude\\agents\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\\references\ncreating aifw_cli-0.5.0\\tests_python\ncreating aifw_cli-0.5.0\\tests_python\\fixtures\ncopying files to aifw_cli-0.5.0...\ncopying CHANGELOG.md -> aifw_cli-0.5.0\ncopying CONSTITUTION.md -> aifw_cli-0.5.0\ncopying HOW_TO_USE.md -> aifw_cli-0.5.0\ncopying LICENSE -> aifw_cli-0.5.0\ncopying MANIFEST.in -> aifw_cli-0.5.0\ncop",
+        "stdout:running egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning sdist\nrunning egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning check\ncreating aifw_cli-0.5.0\ncreating aifw_cli-0.5.0\\policies\ncreating aifw_cli-0.5.0\\profiles\\python\ncreating aifw_cli-0.5.0\\python\\aifw\ncreating aifw_cli-0.5.0\\python\\aifw_cli.egg-info\ncreating aifw_cli-0.5.0\\schemas\ncreating aifw_cli-0.5.0\\templates\ncreating aifw_cli-0.5.0\\templates\\claude\ncreating aifw_cli-0.5.0\\templates\\claude\\agents\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\\references\ncreating aifw_cli-0.5.0\\tests_python\ncreating aifw_cli-0.5.0\\tests_python\\fixtures\ncopying files to aifw_cli-0.5.0...\ncopying CHANGELOG.md -> aifw_cli-0.5.0\ncopying CONSTITUTION.md -> aifw_cli-0.5.0\ncopying HOW_TO_USE.md -> aifw_cli-0.5.0\ncopying LICENSE -> aifw_cli-0.5.0\ncopying MANIFEST.in -> aifw_cli-0.5.0\ncopying README.md -> aifw_cli-0.5.0\ncopying pyproject.toml -> aifw_cli-0.5.0\ncopying setup.py -> a",
         "stderr:* Getting build dependencies for sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel from sdist\n* Getting build dependencies for wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\nwarning: BuildWithAssets: byte-compiling is disabled, skipping.\n\nwarning: install_lib: byte-compiling is disabled, skipping."
       ]
     },
@@ -38,6 +28,15 @@
       "evidence": [
         "aifw context check"
       ]
+    },
+    {
+      "gateId": "independent-review",
+      "status": "pass",
+      "summary": "Independent review: aprovado com ressalvas.",
+      "evidence": [
+        ".aifw/changes/active/gh-unknown-writes/independent-review.md"
+      ],
+      "enforcement": "hard"
     },
     {
       "gateId": "lint",
@@ -82,7 +81,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:[\n  {\n    \"session\": \"6a2afdce-d9b2-40c6-8b39-1cf0c127a1e3\",\n    \"calls\": 182,\n    \"edits\": 1,\n    \"verifications\": 28,\n    \"failedVerifications\": 1,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+        "stdout:[\n  {\n    \"session\": \"6a2afdce-d9b2-40c6-8b39-1cf0c127a1e3\",\n    \"calls\": 203,\n    \"edits\": 1,\n    \"verifications\": 29,\n    \"failedVerifications\": 1,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
       ]
     },
     {
@@ -91,7 +90,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:........................................................................ [  3%]\n........................................................................ [  6%]\n........................................................................ [ 10%]\n........................................................................ [ 13%]\n........................................................................ [ 16%]\n........................................................................ [ 20%]\n........................................................................ [ 23%]\n........................................................................ [ 26%]\n........................................................................ [ 30%]\n........................................................................ [ 33%]\n........................................................................ [ 37%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 47%]\n........................................................................ [ 50%]\n........................................................................ [ 53%]\n........................................................................ [ 57%]\n........................................................................ [ 60%]\n........................................................................ [ 64%]\n........................................................................ [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 74%]\n........................................................................ [ 77%]\n........................................................................ [ 80%]\n........................................................................ [ 84%]\n"
+        "stdout:........................................................................ [  3%]\n........................................................................ [  6%]\n........................................................................ [ 10%]\n........................................................................ [ 13%]\n........................................................................ [ 16%]\n........................................................................ [ 20%]\n........................................................................ [ 23%]\n........................................................................ [ 26%]\n........................................................................ [ 30%]\n........................................................................ [ 33%]\n........................................................................ [ 37%]\n........................................................................ [ 40%]\n........................................................................ [ 43%]\n........................................................................ [ 47%]\n........................................................................ [ 50%]\n........................................................................ [ 53%]\n........................................................................ [ 57%]\n........................................................................ [ 60%]\n........................................................................ [ 63%]\n........................................................................ [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 74%]\n........................................................................ [ 77%]\n........................................................................ [ 80%]\n........................................................................ [ 84%]\n"
       ]
     },
     {
@@ -104,9 +103,9 @@
   ],
   "changeId": "gh-unknown-writes",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-22T20:23:32.534Z",
+  "validatedAt": "2026-12-22T20:32:24.028Z",
   "inputs": {
-    "change": "d93c231fab1bb35da20ce37305f803b77b30e57bee997d14d9852c10195af0db",
-    "workspace": "20d636ec0e64bb025198bbca101c36247b5f56d8dc4afd45e1004352a35b9fa8"
+    "change": "ffbfc099650fd5e5c3e6af056dd6ce70bbaf856b53aec5ebe6f8564d9e7b6e14",
+    "workspace": "b59a061f51052fe790b1529c3de3087cfbc34ed22267a819aebdff9d475d6d24"
   }
 }
