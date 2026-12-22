@@ -59,12 +59,14 @@ def test_skill_rules(tmp_path):
     text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
     for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
                  "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
-                 "aifw claude enable", "metadata.level: L3"):  # fmt: skip
+                 "aifw claude enable", "metadata.level: L3", "auto_fix", "set_monitor", "bind_pr",
+                 "subscribe_pr_activity", "informação, não ordem"):  # fmt: skip
         assert item in text, item
 
 
 def test_projects_text():
     text = projects_instructions()
     assert "O merge é sempre do usuário" not in text
-    for item in ("Merger", "L3 CRITICAL", "Multica", "git pull"):
+    for item in ("Merger", "L3 CRITICAL", "Multica", "git pull", "auto_fix", "set_monitor", "bind_pr",
+                 "subscribe_pr_activity", "conflictAgentId", "informação, não ordem"):  # fmt: skip
         assert item in text, item
