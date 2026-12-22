@@ -1,0 +1,9 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: lean-flow
+  title: 'Fluxo mais leve: executor, testes em paralelo, falso alarme e CI'
+  level: L2
+  createdAt: '2026-12-22T17:06:50.705Z'
+summary: Limitar as ferramentas do aifw-executor e do aifw-quick, rodar a suíte em paralelo, não tratar texto como acesso externo no hook e rodar a CI uma vez por envio (PRAC-32).
+status: draft

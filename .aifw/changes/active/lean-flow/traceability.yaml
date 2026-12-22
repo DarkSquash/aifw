@@ -1,0 +1,11 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: lean-flow
+artifacts:
+- id: DESIGN-LEAN-FLOW
+  type: design
+  path: .aifw/changes/active/lean-flow/design.md
+  status: passed
+links:
+- {from: REQ-SUBAGENTS-EXECUTOR-TOOLS, relation: designedBy, to: DESIGN-LEAN-FLOW}
+- {from: REQ-HOOK-NETWORK-USE, relation: designedBy, to: DESIGN-LEAN-FLOW}

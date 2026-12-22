@@ -1,0 +1,52 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: lean-flow
+tasks:
+- id: TASK-AGENT-TOOLS
+  title: Limitar as ferramentas do aifw-executor e do aifw-quick e medir o contexto inicial
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-EXECUTOR-TOOLS
+  paths:
+  - templates/claude/
+  - tests_python/
+- id: TASK-HOOK-TEXT
+  title: Ler o Python embutido com ast antes de procurar acesso externo
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-NETWORK-USE
+  paths:
+  - python/aifw/shell.py
+  - tests_python/
+- id: TASK-PARALLEL-CI
+  title: Suíte em paralelo no gate e na CI, e CI uma vez por envio
+  status: pending
+  dependsOn:
+  - TASK-HOOK-TEXT
+  requirementIds: []
+  paths:
+  - pyproject.toml
+  - uv.lock
+  - .aifw/gates.yaml
+  - .github/workflows/ci.yml
+  - tests_python/
+- id: TASK-DOCS
+  title: ADR, docs, CHANGELOG e gerados
+  status: pending
+  dependsOn:
+  - TASK-AGENT-TOOLS
+  - TASK-HOOK-TEXT
+  - TASK-PARALLEL-CI
+  requirementIds:
+  - REQ-SUBAGENTS-EXECUTOR-TOOLS
+  - REQ-HOOK-NETWORK-USE
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - README.md
+  - HOW_TO_USE.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml
+  - .aifw/generated/
