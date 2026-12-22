@@ -60,15 +60,15 @@ requirements:
     - A edição da sessão principal é negada pela orquestração; a do subagente pede confirmação como fora do plano.
 - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
   strength: MUST
-  statement: Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos (redirecionamento, rm, programa desconhecido) continua pedindo.
+  statement: Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos ou de código que o hook não lê (redirecionamento, rm, script, eval, programa desconhecido) deve ser negado, com o motivo dizendo para rodar o commit em chamada própria; ao lado de leitura ou escrita externa não liberada ou de segredo, o commit continua pedindo. Com commits ask, o commit sempre pede.
   scenarios:
   - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
     given:
-    - Um projeto com commits allow.
+    - Um projeto com commits allow, e outro com commits ask.
     when:
-    - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x" e "echo x > f && git commit -m x".
+    - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x", "echo x > f && git commit -m x" e "curl -s https://example.com && git commit -m x".
     then:
-    - Os dois primeiros não pedem; o terceiro pede ("creates or rewrites a commit").
+    - Com allow, os dois primeiros não pedem, o terceiro é negado com a orientação de separar e o quarto pede confirmação; com ask, o terceiro pede.
 - id: REQ-HOOK-CONTROL-NAMES
   strength: MUST
   statement: O núcleo fixo deve casar pelo caminho inteiro; change.yaml e approval.md só contam sob .aifw/changes/ (no shell, o nome com uma pasta fora de .aifw antes dele não conta; o nome sem pasta antes conta), um nome que apenas contém o de um arquivo do núcleo não conta, e um comando que só lê um caminho do núcleo não deve ser negado, com ou sem redirecionamento de erro.

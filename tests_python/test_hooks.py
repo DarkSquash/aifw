@@ -229,7 +229,7 @@ def test_commits_allowed_by_policy_run_unless_mixed(tmp_path):
     assert decision(tmp_path, "Bash", command="git push") == "ask"
     assert decision(tmp_path, "Bash", command="git commit -S -m x") is None  # a plain commit (ADR-0076)
     assert decision(tmp_path, "Bash", command="git add -A && git commit -m x") is None
-    assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") == "ask"
+    assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") == "deny"
 
 
 @pytest.mark.parametrize(

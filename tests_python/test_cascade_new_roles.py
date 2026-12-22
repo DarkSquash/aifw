@@ -244,7 +244,7 @@ def test_reviewer_runs_agy_only_in_plan_mode(project, agent):
 # SCN-ROLES-NEON-OK and SCN-ROLES-NEON-DOWN: the wrapper's command against a stand-in agy.
 def wrapper_command(name):
     """The agy command the wrapper template tells the subagent to run."""
-    block = re.search(r"```bash\n(timeout 300 agy [^\n]+)\n```", template(name))
+    block = re.search(r"```bash\n(timeout 600 agy [^\n]+)\n```", template(name))
     assert block, f"{name} has no agy command block"
     return block.group(1)
 
@@ -304,7 +304,8 @@ def test_wrapper_without_agy_is_unavailable(name, tmp_path):
     assert result.returncode != 0
     text = template(name)
     assert "Neon indisponível" in text
-    rule = text[text.index("Neon indisponível") - 400 : text.index("Neon indisponível") + 400]
+    at = text.index("## Neon indisponível")
+    rule = text[at : at + 800]
     assert "sem linha `Resultado" in rule or "sem nenhuma linha `Resultado" in rule
 
 
@@ -373,3 +374,49 @@ def test_external_model_is_a_valid_manifest_field(tmp_path):
     (tmp_path / "aifw.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     with pytest.raises(AifwError):
         load_manifest(tmp_path)
+
+
+# SCN-ROLES-NEON-PACKAGE and SCN-SUBAGENTS-QA-ONE-RUN (review-delays, ADR-0078)
+def wait_loop(name):
+    found = re.search(r"`(for i in \$\(seq 1 33\); do [^`]+; done)`", template(name))
+    assert found, f"{name} has no wait loop"
+    return found.group(1)
+
+
+@pytest.mark.parametrize("name", ["aifw-adversary", "aifw-security"])
+def test_wrapper_package_lists_exact_paths_and_forbids_commands(name):
+    text = template(name)
+    assert "caminho absoluto exato" in text and "Glob" in text and "nunca escreva padrão" in text
+    assert (
+        "Regras de leitura" in text
+        and "não rode comando" in text
+        and "não chame subagente" in text
+        and "não busque na web" in text
+    )
+    assert "timeout 600 agy" in text and "timeout 300" not in text and "320000" not in text
+    assert "timeout: 175000" in text and "código 124" not in text
+    assert "`exited with code 124`) não ganha nova tentativa" in text
+
+
+@pytest.mark.parametrize("name", ["aifw-adversary", "aifw-security", "aifw-qa"])
+def test_wait_loop_ends_when_the_process_exits_without_an_envelope(name, tmp_path):
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("bash not available")
+    out = tmp_path / "out.txt"
+    out.write_text("[exited with code 124]\n", encoding="utf-8")
+    loop = wait_loop(name).replace("<arquivo de saída>", out.as_posix())
+    assert f'"{out.as_posix()}"' in loop and "^\\[exited" in loop
+    result = subprocess.run([bash, "-c", loop], capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr  # a miss would sleep 33 x 5 s and hit the timeout
+
+
+def test_qa_waits_for_validate_and_never_runs_the_suite_alone():
+    text = template("aifw-qa")
+    assert "sleep` fixo" in text and "nem se o brief pedir" in text and "exited with code" in text
+
+
+def test_skill_briefs_exact_paths_and_not_the_suite():
+    text = (TEMPLATES / "skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    assert "caminho absoluto exato de cada arquivo" in text
+    assert "o brief não pede a suíte" in text
