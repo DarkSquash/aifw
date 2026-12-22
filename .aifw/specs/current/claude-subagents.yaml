@@ -87,6 +87,17 @@ requirements:
     then:
     - A edição de python/aifw/claude.py pela sessão é negada, citando o aifw-executor e o aifw-quick; as outras seguem.
     - Sem mudança aprovada ativa, ou com orchestration mode off, a sessão edita python/aifw/claude.py sem negação.
+- id: REQ-SUBAGENTS-QA-ONE-RUN
+  strength: MUST
+  statement: O aifw-qa deve rodar a suíte uma vez, pelo gate tests do aifw validate, mesmo que o brief peça a suíte avulsa, e esperar a saída com um laço que termina quando o processo sai, sem sleep fixo; a skill aifw-workflow deve proibir pedir a suíte no brief do aifw-qa.
+  scenarios:
+  - id: SCN-SUBAGENTS-QA-ONE-RUN
+    given:
+    - Um projeto cujo gate tests cobre o diff.
+    when:
+    - O template do aifw-qa e a skill aifw-workflow são lidos.
+    then:
+    - O template manda só o validate, com o laço de espera, e a skill manda não pedir a suíte no brief.
 - id: REQ-SUBAGENTS-REVIEW-FLOW
   strength: MUST
   statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
