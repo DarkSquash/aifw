@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-22T17:00:02.951Z'
 summary: Com externalServices.writes denied, o hook nega também abrir e comentar PR ou issue no GitHub (PRAC-33).
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-22T17:04:01.081Z'
