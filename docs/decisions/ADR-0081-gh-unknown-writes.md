@@ -12,7 +12,7 @@ O ramo `gh` de `shell.py` tratava como leitura todo comando fora de `api`, `pr`,
 
 ## Decisão
 
-- A classificação passa a ser uma lista de leituras, não de escritas: `search`, `status`, `browse`, `co`, `completion`, `help`, `version`, `licenses`, qualquer `--help` ou `-h` no fim do comando, um grupo sem subcomando (`gh gist`) e os subcomandos `list`, `ls`, `view`, `watch`, `get`, `check`, `verify`, `search`, `download`, `logs`, `status` e afins de um grupo embutido do gh (`gist`, `secret`, `run`, `project` e os demais; um grupo desconhecido, como uma extensão ou alias, pede). Comando novo do `gh`, alias e extensão pedem em vez de passar.
+- A classificação passa a ser uma lista de leituras, não de escritas: `search`, `status`, `browse`, `co`, `completion`, `help`, `version`, `licenses`, `--help` ou `-h` no fim do comando, só quando nenhuma opção vem antes dele (a opção anterior pode tomá-lo como valor), um grupo sem subcomando (`gh gist`) e os subcomandos `list`, `ls`, `view`, `watch`, `get`, `check`, `verify`, `search`, `download`, `logs`, `status` e afins de um grupo embutido do gh (`gist`, `secret`, `run`, `project` e os demais; um grupo desconhecido, como uma extensão ou alias, pede). Comando novo do `gh`, alias e extensão pedem em vez de passar.
 - `gh gist create|new|edit` é `external-write` do GitHub mais `publish`. `gh gist clone`, `extension install|upgrade` e `skill install|update` são `install`. `gh run rerun|cancel`, `label create|edit` e `discussion create|comment|edit` são `external-write` do GitHub e seguem `externalServices.writes`. O resto pede pelo mesmo par que `github_write` já usa para a API fora de discussão (`external-write` mais `git-remote` protegido).
 - `run rerun` segue a allowlist para o Auto-fix não parar à espera da pessoa. Reexecutar um workflow de deploy também roda sem pergunta, como antes.
 - `-R X`, `-RX`, `--repo X` e `--repo=X` saem antes de achar comando e subcomando; `-r` minúsculo não é repo. `auth token`, `auth status` com `-t` ou `--show-token` (com qualquer valor) e `config get` de uma chave com `token` (`oauth_token`) são leitura de segredo e negados. `gh discussion comment --delete` apaga o comentário e pede, como as demais exclusões. Os aliases oficiais dos grupos (`ext`, `cs`, `skills`, `agent`, `at`, `rs`) valem como o grupo.
@@ -24,7 +24,7 @@ O ramo `gh` de `shell.py` tratava como leitura todo comando fora de `api`, `pr`,
 
 - Uma leitura do `gh` fora da lista passa a pedir; a correção é incluí-la em `GH_READ_TOP` ou `GH_READ_SUB`. `gh repo autolink list`, `deploy-key list` e `read-file` já pediam e continuam pedindo.
 - Com `externalServices.writes: denied`, as escritas do `gh` são negadas; a instalação continua pedindo.
-- `gh --help`, `gh <comando> --help`, `-h` no fim e um grupo sem subcomando passam (só mostram ajuda), inclusive para comandos que escrevem.
+- `gh --help`, `gh <comando> --help`, `-h` no fim (sem outra opção antes) e um grupo sem subcomando passam (só mostram ajuda), inclusive para comandos que escrevem.
 - Não cobre abreviações de parâmetro do PowerShell (`-Me Post`), a escrita em PR e comentário com `denied` (ADR-0080) nem as ferramentas MCP do GitHub.
 
 ## Reversão

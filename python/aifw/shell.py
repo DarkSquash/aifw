@@ -675,7 +675,10 @@ def http_request(name, args, allowlist):
     if name == "curl":  # grouped (-sXPOST) or stuck (-dx) short options; -x is a proxy there
         shorts, _ = short_options(args, CURL_VALUED)
         method = method or next((v.upper() for letter, v in shorts if letter == "X"), "")
-        sends = any(letter in "dFT" for letter, _ in shorts)
+        sends = sends or any(letter in "dFT" for letter, _ in shorts)
+    # exact `-X POST` and `-XPOST`: a long option's value that looks like an option can swallow them above
+    method = method or next((args[i + 1].upper() for i, a in enumerate(args[:-1]) if a == "-X"), "")
+    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
     glued = ("--request=", "--method=", "-method:")  # `--request=POST`, PowerShell `-Method:Post`
     method = method or next(
         (a.split("=", 1)[-1].split(":", 1)[-1].upper() for a in lowered if a.startswith(glued)), ""
@@ -719,31 +722,29 @@ def github_write(path):
     ]
 
 
-GH_API_LONG_VALUED = {
-    "--jq", "--template", "--header", "--preview", "--hostname", "--cache", "--method", "--field",
-    "--raw-field", "--input",
-}  # fmt: skip
-
-
 def gh_api(args):
     lowered = [a.lower() for a in args]
-    shorts, used = short_options(args[1:], GH_API_VALUED)
-    method = next((v.upper() for letter, v in shorts if letter in "Xx"), "")
-    method = method or next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a == "--method"), "")
+    shorts, _ = short_options(args[1:], GH_API_VALUED)
+    # The exact forms come first: a long option's value that looks like an option can swallow the next word.
+    method = next((args[i + 1].upper() for i, a in enumerate(lowered[:-1]) if a in {"-x", "--method"}), "")
     method = method or next((a.split("=", 1)[1].upper() for a in lowered if a.startswith("--method=")), "")
-    fields = any(letter in "fF" for letter, _ in shorts) or any(
-        a in {"--field", "--raw-field", "--input"} or a.startswith(("--field=", "--raw-field=", "--input="))
-        for a in lowered
+    method = method or next((a[2:].upper() for a in args if a.startswith("-X") and len(a) > 2), "")
+    method = method or next((v.upper() for letter, v in shorts if letter in "Xx"), "")
+    fields = any(a in {"-f", "-F", "--field", "--raw-field", "--input"} for a in args) or any(
+        a.startswith(("--field=", "--raw-field=", "--input=")) for a in lowered
     )
-    skipped = {i + 2 for i, a in enumerate(lowered[1:]) if a in GH_API_LONG_VALUED}  # indices in args
-    path = next(
-        (
-            re.sub(r"^https?://[^/]+", "", a)
-            for i, a in enumerate(args)
-            if i and not a.startswith("-") and i not in skipped and i - 1 not in used
-        ),
-        "",
-    )
+    fields = fields or any(letter in "fF" for letter, _ in shorts)
+    valued = {"-q", "--jq", "-t", "--template", "-H", "--header", "-p", "--preview", "--hostname", "--cache"}
+    valued |= {"-x", "-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
+    path, i = "", 1
+    while i < len(args):
+        if args[i] in valued:
+            i += 2
+            continue
+        if not args[i].startswith("-"):
+            path = re.sub(r"^https?://[^/]+", "", args[i])
+            break
+        i += 1
     # A GraphQL query reads; only a mutation writes, and it can reach anything (merge, refs).
     query = path.strip("/").lower() == "graphql" and not any("mutation" in a for a in lowered)
     if method in {"GET", "HEAD"} or not (method or fields) or query:  # gh api posts when given fields
@@ -755,7 +756,7 @@ def gh_api(args):
 GH_READ_TOP = {"search", "status", "browse", "co", "completion", "help", "version", "licenses"}
 GH_READ_SUB = {
     "list", "ls", "view", "watch", "get", "check", "verify", "search", "download", "trusted-root", "logs",
-    "preview", "field-list", "item-list", "status", "browse",
+    "preview", "field-list", "item-list", "status",
 }  # fmt: skip
 GH_GROUPS = {
     "gist", "secret", "variable", "run", "cache", "label", "ssh-key", "gpg-key", "ruleset", "project",
@@ -782,14 +783,19 @@ def without_repo(args):
 
 
 def gh_requests(args):
-    args = without_repo(args)
+    raw, args = args, without_repo(args)
     lowered = [a.lower() for a in args]
-    if not args or lowered[0] == "--version" or lowered[-1] == "--help" or args[-1] == "-h":
+    if (
+        not args
+        or lowered[0] == "--version"
+        or (lowered[-1] == "--help" or args[-1] == "-h")
+        and not any(a.startswith("-") for a in args[:-1])
+    ):  # the word before a help flag may take it as value
         return [request("read-only")]
     group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
     sub = lowered[1] if len(lowered) > 1 else ""
     if group == "api":
-        return gh_api(args)
+        return gh_api(raw if raw[:1] == ["api"] else args)  # api has no -R: `-R -X` would hide the method
     if len(args) == 1 and (group in GH_GROUPS - {"preview"} or group == "auth"):
         return [request("read-only")]  # a bare group only prints its help
     if group == "repo" and sub == "clone":
