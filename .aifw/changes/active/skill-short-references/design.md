@@ -34,8 +34,8 @@ Uma tupla `SKILL_FILES` com `SKILL.md` e os quatro `references/*.md`. `enable`, 
 
 Em `hook_session.py`:
 
-- `note_reference(root, payload)`: numa chamada `Read` da sessão principal (sem `agent_type`), sem `offset` nem `limit`, de um arquivo que existe e cujo caminho termina em `.claude/skills/aifw-workflow/references/<nome>.md`, grava `{"tool": "Reference", "reference": "<nome>"}` no log da sessão. O sufixo basta porque, num worktree, a skill pode vir da pasta principal.
-- `unread_reference(root, payload)`: só para a sessão principal, descobre o arquivo que a chamada exige e devolve o motivo da negação quando ele não está no log depois do último `SessionStart` com `source` `compact` ou `clear`.
+- `note_reference(root, payload)`: numa chamada `Read` sem `offset` nem `limit`, de um arquivo que existe e cujo caminho termina em `.claude/skills/aifw-workflow/references/<nome>.md`, grava `{"tool": "Reference", "reference": "<nome>", "agent": "<agent_id>"}` no log da sessão (`agent` vazio na sessão principal). O sufixo basta porque, num worktree, a skill pode vir da pasta principal.
+- `unread_reference(root, payload)`: descobre o arquivo que a chamada exige e devolve o motivo da negação quando não há no log uma leitura dele com o mesmo `agent` depois do último `SessionStart` com `source` `compact` ou `clear`.
 - `session_start` passa a gravar o `source`.
 
 | Chamada | Arquivo |
@@ -52,6 +52,7 @@ Os comandos casam no início de um trecho, com a expressão que o `aifw change a
 - **Negar, não perguntar.** O agente resolve sozinho lendo o arquivo; perguntar gastaria a pessoa.
 - **Log da sessão, não um arquivo novo.** Já tem retenção, gravação simultânea e proteção.
 - **Marcar no `PreToolUse`.** O `PostToolUse` é assíncrono: a chamada seguinte poderia chegar antes da marca.
+- **A regra vale por agente.** O `aifw-executor` e o `aifw-quick` têm todas as ferramentas e a definição deles não cita PR, spec nem impasse; sem a trava, um deles abriria um PR sem os passos da Multica. A sessão e os subagentes dividem o `session_id`, por isso a leitura é marcada com o `agent_id`.
 - **Arquivo ausente nega com o comando de correção.** Liberar esconderia uma instalação pela metade.
 - **12.000 caracteres.** Cabe em 5.000 tokens com folga de até 2,4 caracteres por token; é estimativa, a contagem exata depende do tokenizador.
 
