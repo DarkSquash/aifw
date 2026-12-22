@@ -3,17 +3,33 @@ and the `aifw runs show` summary."""
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import re
 import time
 
 from .common import append_jsonl, git, git_lines, now, read_yaml
 from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
-from .hook_roles import ASSESS_COMMAND, save_verdict
+from .hook_roles import AIFW_COMMAND, ASSESS_COMMAND, REVIEWERS, save_verdict
 from .impasse import load_cases
 from .shell import runs_tests, verification_visible
 
 RUN_RETENTION_DAYS = 30
+REFERENCES = ("revisao", "mudancas", "multica", "intake-impasse")
+REFERENCE_PATH = re.compile(
+    rf"\.claude/skills/aifw-workflow/references/({'|'.join(REFERENCES)})\.md$",
+    re.IGNORECASE if os.name == "nt" else 0,
+)
+# Steps that need a reference file read first (PRAC-30); like ASSESS_COMMAND they match at the start of a segment.
+REFERENCE_STEPS = (
+    (
+        re.compile(AIFW_COMMAND + r"\s+spec\s+(?:new|request-approval|archive)\b", re.IGNORECASE),
+        "mudancas.md",
+    ),
+    (re.compile(AIFW_COMMAND + r"\s+impasse\s+open\b", re.IGNORECASE), "intake-impasse.md"),
+    (re.compile(r"(?:^|[;&|(\n])\s*gh\s+pr\s+create\b", re.IGNORECASE), "multica.md"),
+)
 
 
 def approval_owner(root, change_id):
@@ -76,6 +92,58 @@ def record(root, payload):
 def append(root, payload, entry):
     append_jsonl(run_log(root, payload), entry)
     return entry
+
+
+def note_reference(root, payload):
+    """A whole Read of a reference file of the aifw-workflow skill, kept per agent in the session log."""
+    tool_input = payload.get("tool_input") or {}
+    if payload.get("tool_name") != "Read" or "offset" in tool_input or "limit" in tool_input:
+        return
+    file = Path(payload.get("cwd") or root) / str(tool_input.get("file_path") or "")
+    match = REFERENCE_PATH.search(str(file).replace("\\", "/"))
+    if match and file.is_file():
+        name = f"{match[1].lower()}.md"
+        append(root, payload, dict(at=now(), tool="Reference", reference=name, agent=payload.get("agent_id")))
+
+
+def unread_reference(root, payload):
+    """Why this step is denied: the reference file it needs was not read by this agent since the last compact or clear."""
+    tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
+    needed = []
+    if tool in {"Agent", "Task"}:
+        needed = ["revisao.md"] if tool_input.get("subagent_type") in REVIEWERS else []
+    elif tool in SHELL_TOOLS:
+        command = str(tool_input.get("command") or "")
+        needed = [name for step, name in REFERENCE_STEPS if step.search(command)]
+        if "multica.md" in needed and not ((read_yaml(Path(root) / "aifw.yaml") or {}).get("spec") or {}).get(
+            "multica"
+        ):
+            needed.remove("multica.md")
+    if not needed:
+        return None
+    entries = read_log(run_log(root, payload))
+    start = max(
+        (
+            i
+            for i, e in enumerate(entries)
+            if e.get("tool") == "SessionStart" and e.get("source") in {"compact", "clear"}
+        ),
+        default=-1,
+    )
+    agent = payload.get("agent_id") or ""
+    seen = {
+        e.get("reference")
+        for e in entries[start + 1 :]
+        if e.get("tool") == "Reference" and (e.get("agent") or "") == agent
+    }
+    missing = [name for name in needed if name not in seen]
+    if not missing:
+        return None
+    files = ", ".join(f".claude/skills/aifw-workflow/references/{name}" for name in missing)
+    return (
+        f"leia inteiro com a ferramenta Read, antes deste passo: {files}; "
+        "se o arquivo não existir, rode `aifw claude enable` (ADR-0079)"
+    )
 
 
 def baseline(root):
@@ -238,7 +306,7 @@ def session_start(root, payload):
     for old in [*runs.glob("*.jsonl"), *runs.glob("verdicts/*.json")]:
         if time.time() - old.stat().st_mtime > RUN_RETENTION_DAYS * 86400:
             old.unlink()
-    entry = dict(at=now(), tool="SessionStart")
+    entry = dict(at=now(), tool="SessionStart", source=payload.get("source"))
     # resume, clear and compact restart the same session: a new baseline would forgive its unverified edits
     if not any(e.get("tree") is not None for e in read_log(run_log(root, payload))):
         entry.update(baseline(root))
