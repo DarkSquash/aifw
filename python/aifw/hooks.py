@@ -89,7 +89,10 @@ def git_output(root, *args):
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-PROTECTED_PUSH = "changes the default branch or the remote history; work goes through a branch"
+PROTECTED_PUSH = (
+    "changes the default branch, the remote history, or the account and settings on GitHub;"
+    " work goes through a branch"
+)
 
 
 def protected_push(root, item):
@@ -196,7 +199,7 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         findings.append(("deny", f"publishes the project's code outside the machine ({shown} data)"))
     elif kind == "publish":
         findings.append(
-            ("ask", "publishes a package to a registry; a published version cannot be taken back")
+            ("ask", "publishes a package, release or gist; what was published cannot be taken back")
         )
     elif kind == "install" and item.get("package") in policy.get("trustedPackages", []):
         pass  # a package the project chose to run without asking, such as ctx7

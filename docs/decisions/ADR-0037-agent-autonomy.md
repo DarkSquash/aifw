@@ -5,6 +5,7 @@
 - Impact: L3
 - Change: `agent-autonomy`
 - Emenda: a ADR-0074 trocou a regra do começo da resposta (item 1): só aprova a resposta feita inteira de aprovação.
+- Emenda: o ADR-0082 trocou a classificação do `gh`: só roda como leitura o que o hook conhece como leitura; o resto pede.
 - Supersedes: em parte ADR-0003 e ADR-0032 (ativação do roteamento), ADR-0020 e ADR-0022 (assinatura na aprovação de spec), ADR-0025 e ADR-0030 (push, escrita externa, delegação), ADR-0035 (juiz, removido) e ADR-0036 (ativação do avaliador)
 
 ## Contexto
