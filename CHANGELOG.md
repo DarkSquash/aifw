@@ -4,6 +4,7 @@
 
 ### Adicionado
 
+- Atualização automática no Windows (ADR-0081, PRAC-36): `scripts/update-local.ps1 -Install` troca a instalação para `git+https://github.com/DarkSquash/aifw@main` e registra a tarefa `aifw-update` (a cada 10 min, sem janela), que faz `uv tool upgrade aifw-cli`, avança a pasta principal por fast-forward e roda `aifw claude enable` quando a `origin/main` muda e nenhuma sessão gravou registro nos últimos 15 min; em outra branch só a instalação é atualizada. Falha vai ao log (`%LOCALAPPDATA%\aifw\update.log`) e avisa uma vez por commit. Migração: rode o `-Install` uma vez; o comando só funciona no Windows.
 - `spec.multica` no `aifw.yaml` (ADR-0071): a skill `aifw-workflow` e as instruções do Claude Projects trazem as regras de trabalho do projeto (issue em Em andamento e Em revisão, Merger, wakeup de conflito, idioma, push só por PR, lembrete pós-merge). Migração: um `aifw` instalado antigo recusa o `aifw.yaml` com `spec.multica` até rodar `uv tool install --force .` (ou atualizar a instalação).
 - `aifw claude enable --headroom on|off` (ADR-0066): liga ou desliga, por projeto, o proxy local headroom gravando `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` em `.claude/settings.local.json`, só com o `headroom` no PATH e o proxy respondendo em `/health`; sem a opção nada muda. `aifw claude check` avisa quando o headroom está ligado e o proxy não responde.
 

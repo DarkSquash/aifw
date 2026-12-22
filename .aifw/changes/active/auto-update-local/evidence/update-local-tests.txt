@@ -1,0 +1,32 @@
+# test_update_local.py e ruff, 2026-12-22 (revisado 3)
+$ python -m pytest tests_python/test_update_local.py -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.8, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\DarkSquash\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\DarkSquash\Documents\Projetos\aifw\.claude\worktrees\frosty-grothendieck-eca950
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 16 items
+
+tests_python/test_update_local.py::test_applies_the_new_commit_once PASSED [  6%]
+tests_python/test_update_local.py::test_waits_while_a_worktree_session_is_recent PASSED [ 12%]
+tests_python/test_update_local.py::test_other_branch_keeps_the_folder_and_completes_when_back_on_main PASSED [ 18%]
+tests_python/test_update_local.py::test_local_change_that_conflicts_stays_intact PASSED [ 25%]
+tests_python/test_update_local.py::test_uv_failure_is_retried_and_warned_once_per_commit PASSED [ 31%]
+tests_python/test_update_local.py::test_fetch_failure_only_goes_to_the_log PASSED [ 37%]
+tests_python/test_update_local.py::test_copy_of_the_script_is_renewed_after_a_merge PASSED [ 43%]
+tests_python/test_update_local.py::test_install_registers_the_task_and_installs_from_github PASSED [ 50%]
+tests_python/test_update_local.py::test_install_fails_when_the_task_cannot_be_registered PASSED [ 56%]
+tests_python/test_update_local.py::test_missing_uv_is_a_failure_not_a_success PASSED [ 62%]
+tests_python/test_update_local.py::test_install_refuses_a_worktree PASSED [ 68%]
+tests_python/test_update_local.py::test_copy_keeps_the_old_script_when_the_local_one_differs_from_origin PASSED [ 75%]
+tests_python/test_update_local.py::test_merge_never_overwrites_an_ignored_local_file PASSED [ 81%]
+tests_python/test_update_local.py::test_session_in_a_folder_with_brackets_postpones PASSED [ 87%]
+tests_python/test_update_local.py::test_folder_with_brackets_is_applied_to_the_end PASSED [ 93%]
+tests_python/test_update_local.py::test_install_registers_a_clean_absolute_root PASSED [100%]
+
+============================= 16 passed in 45.71s =============================
+$ python -m ruff check tests_python/test_update_local.py
+All checks passed!
+$ python -m ruff format --check tests_python/test_update_local.py
+1 file already formatted

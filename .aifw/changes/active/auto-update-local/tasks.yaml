@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: auto-update-local
+tasks:
+- id: TASK-PROBE
+  title: Testar uv tool upgrade a partir do git numa instalação isolada, com aifw-hook.exe em uso e a mesma versão
+  status: done
+  dependsOn: []
+  requirementIds: [REQ-LOCAL-UPDATE]
+  paths: [.aifw/changes/active/auto-update-local/]
+- id: TASK-SCRIPT
+  title: Escrever scripts/update-local.ps1 e os testes dos cinco cenários
+  status: done
+  dependsOn: [TASK-PROBE]
+  requirementIds: [REQ-LOCAL-UPDATE, REQ-LOCAL-UPDATE-PRESERVE]
+  paths: [scripts/update-local.ps1, tests_python/test_update_local.py]
+- id: TASK-DOCS
+  title: Documentar o uso, o ADR e o CHANGELOG
+  status: done
+  dependsOn: [TASK-SCRIPT]
+  requirementIds: [REQ-LOCAL-UPDATE, REQ-LOCAL-UPDATE-PRESERVE]
+  paths: [docs/claude-code.md, docs/decisions/ADR-0081-local-auto-update.md, CHANGELOG.md, .aifw/, PROJECT_MAP.md]
