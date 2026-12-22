@@ -38,7 +38,8 @@ def reference_steps(command):
     is only quoted, a heredoc body or help (`--help`, `-h` not right after another option) needs none. A line
     the shell reader cannot parse does not release the step: the text, without heredoc bodies, is searched at
     any point, so a quoted mention there can cost a needless read. Forms the hook does not see stay free:
-    `bash -c '...'`, `gh pr new`, `gh pr -R o/r create` and, in PowerShell, `$x = gh pr create`."""
+    `bash -c '...'`, `gh pr new`, `gh pr -R o/r create`, an empty expansion before `-h`
+    (`gh pr create --title $EMPTY -h`) and, in PowerShell, `$x = gh pr create`."""
     commands = simple_commands(command)
     if commands is None:
         text = split_heredocs(command)[0]
