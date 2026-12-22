@@ -34,6 +34,8 @@ def test_commit_beside_remote_or_read_only_work_runs(repo, command):  # noqa: F8
         "ruff check --fix . && git commit -m x",
         "ruff format . && git commit -m x",
         "somethingunknown && git commit -m x",
+        "python gen.py && git commit -m x",
+        'eval "$X" && git commit -m x',
     ],
 )
 def test_commit_beside_local_writes_is_denied_with_commits_allow(repo, command):  # noqa: F811
@@ -96,8 +98,22 @@ def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_proje
         "gh release download v1 -D .aifw && git commit -m x",
     ],
 )
-def test_commit_beside_a_download_into_the_tree_is_denied(repo, command):  # noqa: F811
-    assert pre(repo, "Bash", command=command) == "deny"
+def test_commit_beside_a_download_into_the_tree_asks(repo, command):  # noqa: F811
+    assert pre(repo, "Bash", command=command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "curl -s https://example.com && git commit -m x",
+        "gh api repos/o/r/pulls && git commit -m x",
+        "ls .env && git commit -m x",
+    ],
+)
+def test_commit_beside_external_or_secret_work_asks_about_the_commit(repo, command):  # noqa: F811
+    output = handle(dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command=command)))
+    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert "creates or rewrites a commit" in output["hookSpecificOutput"]["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize(
@@ -110,7 +126,7 @@ def test_commit_beside_a_download_into_the_tree_is_denied(repo, command):  # noq
 )
 def test_scp_and_rsync_into_the_project_ask_even_for_an_allowlisted_host(repo, command):  # noqa: F811
     set_allowlist(repo, ["linucao"])
-    assert pre(repo, "Bash", command=command) == ("deny" if "commit" in command else "ask")
+    assert pre(repo, "Bash", command=command) == "ask"
 
 
 def test_scp_to_an_allowlisted_host_runs(repo):  # noqa: F811

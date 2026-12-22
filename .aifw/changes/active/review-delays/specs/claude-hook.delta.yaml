@@ -8,13 +8,13 @@ operations:
   modified:
   - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
     strength: MUST
-    statement: 'Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos (redirecionamento, rm, programa desconhecido) deve ser negado, com o motivo dizendo para rodar o commit em chamada própria. Com commits ask, o commit continua pedindo.'
+    statement: 'Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos ou de código que o hook não lê (redirecionamento, rm, script, eval, programa desconhecido) deve ser negado, com o motivo dizendo para rodar o commit em chamada própria; ao lado de leitura ou escrita externa não liberada ou de segredo, o commit continua pedindo. Com commits ask, o commit sempre pede.'
     scenarios:
     - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
       given:
       - 'Um projeto com commits allow, e outro com commits ask.'
       when:
-      - 'O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x" e "echo x > f && git commit -m x".'
+      - 'O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x", "echo x > f && git commit -m x" e "curl -s https://example.com && git commit -m x".'
       then:
-      - 'Com allow, os dois primeiros não pedem e o terceiro é negado com a orientação de separar; com ask, o terceiro pede.'
+      - 'Com allow, os dois primeiros não pedem, o terceiro é negado com a orientação de separar e o quarto pede confirmação; com ask, o terceiro pede.'
   removed: []

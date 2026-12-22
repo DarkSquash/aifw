@@ -387,7 +387,12 @@ def wait_loop(name):
 def test_wrapper_package_lists_exact_paths_and_forbids_commands(name):
     text = template(name)
     assert "caminho absoluto exato" in text and "Glob" in text and "nunca escreva padrão" in text
-    assert "Regras de leitura" in text and "não rode comando" in text and "não busque na web" in text
+    assert (
+        "Regras de leitura" in text
+        and "não rode comando" in text
+        and "não chame subagente" in text
+        and "não busque na web" in text
+    )
     assert "timeout 600 agy" in text and "timeout 300" not in text and "320000" not in text
     assert "timeout: 175000" in text and "código 124" not in text
     assert "`exited with code 124`) não ganha nova tentativa" in text
@@ -401,6 +406,7 @@ def test_wait_loop_ends_when_the_process_exits_without_an_envelope(name, tmp_pat
     out = tmp_path / "out.txt"
     out.write_text("[exited with code 124]\n", encoding="utf-8")
     loop = wait_loop(name).replace("<arquivo de saída>", out.as_posix())
+    assert f'"{out.as_posix()}"' in loop and "^\\[exited" in loop
     result = subprocess.run([bash, "-c", loop], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr  # a miss would sleep 33 x 5 s and hit the timeout
 

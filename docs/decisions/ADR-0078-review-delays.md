@@ -17,11 +17,11 @@ A medição da PRAC-27 mostrou a revisão em 22 a 27 min por mudança, não em 1
 
 1. Revê a espera do [ADR-0073](ADR-0073-parallel-review-round.md). `aifw-security` e `aifw-adversary` listam no pacote cada arquivo com caminho absoluto exato (descoberto com Glob, sem padrão nem pasta) e levam o bloco "Regras de leitura": só ler arquivo e buscar texto, sem comando, subagente nem web, no máximo 10 arquivos extras. O `agy` roda com `timeout 600`; a espera é um laço de até 165 s por chamada (`timeout: 175000`) que termina com `"status"` ou `exited with code`, repetido até 4 vezes. Só `no output produced` ou resposta vazia ganha uma nova tentativa; tempo esgotado (código 124) vai direto para "Neon indisponível".
 2. O `aifw-qa` espera o `aifw validate --change` com o mesmo laço, sem `sleep` fixo, e não roda a suíte avulsa quando o gate `tests` a cobre, mesmo que o brief peça. A skill `aifw-workflow` manda o brief dos invólucros trazer o caminho exato de cada arquivo e não pedir a suíte ao `aifw-qa`.
-3. Revê o item de commit misto do [ADR-0072](ADR-0072-fewer-permission-prompts.md). Com `commits: allow`, o commit na mesma linha de escrita local (redirecionamento, `rm`, programa desconhecido) passa de `ask` para `deny`, com o motivo mandando rodar o `git commit` em chamada própria. Com `commits: ask` o commit continua pedindo. O que conta como misto não muda.
+3. Revê o item de commit misto do [ADR-0072](ADR-0072-fewer-permission-prompts.md). Com `commits: allow`, o commit na mesma linha de escrita local de arquivos (`filesystem-write`: redirecionamento, `rm`, programa desconhecido) ou de código que o hook não lê (`opaque`: script, `eval`) passa de `ask` para `deny`, com o motivo mandando rodar o `git commit` em chamada própria. Ao lado de leitura ou escrita externa fora das liberadas pelo ADR-0072 (`curl`, `gh api`, `ssh`, `scp`, `wget`, `gh pr checkout`, `gh release download`) ou de menção a segredo, continua `ask` com o texto de sempre; com `commits: ask` o commit sempre pede. O que conta como misto não muda.
 
 ## Consequências
 
-- Quem confirmava esse commit à mão passa a ver uma negação e refaz em duas chamadas. Nada que antes pedia passa a rodar sem pergunta.
+- Quem confirmava à mão o commit ao lado de escrita local ou de script passa a ver uma negação e refaz em duas chamadas. Os demais commits mistos seguem pedindo. Nada que antes pedia passa a rodar sem pergunta.
 - Uma revisão que estoura 600 s custa 10 min antes do fallback, contra até 10 min das duas tentativas de 300 s de antes.
 - O texto dos três subagentes e da skill mudou: rode `aifw claude enable` depois de atualizar.
 
