@@ -60,6 +60,17 @@ AGENTS = (
     "aifw-tester",
     "aifw-qa",
 )
+# The skill is a short SKILL.md plus files the hook makes the agent read before some steps; all five are installed alike.
+SKILL_FILES = tuple(
+    f"skills/aifw-workflow/{name}"
+    for name in (
+        "SKILL.md",
+        "references/revisao.md",
+        "references/mudancas.md",
+        "references/multica.md",
+        "references/intake-impasse.md",
+    )
+)
 # Roles of the cascade before ADR-0048; `enable` removes them, keeping an edited copy as .bak.
 OBSOLETE_AGENTS = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
 
@@ -305,9 +316,9 @@ def enable_project(root, graphify=True, headroom=None):
             changed.append(event)
     if changed:
         write_json(settings_file, settings)
-    skill_backup = install_template(
-        root, "templates/claude/skills/aifw-workflow/SKILL.md", ".claude/skills/aifw-workflow/SKILL.md"
-    )
+    skill_backup, *reference_backups = [
+        install_template(root, f"templates/claude/{file}", f".claude/{file}") for file in SKILL_FILES
+    ]
     agent_backups = [
         backup
         for name in AGENTS
@@ -325,6 +336,7 @@ def enable_project(root, graphify=True, headroom=None):
         settings=".claude/settings.json",
         skill=".claude/skills/aifw-workflow/SKILL.md",
         skillBackup=skill_backup,
+        referenceBackups=[backup for backup in reference_backups if backup],
         agents=[f".claude/agents/{n}.md" for n in AGENTS],
         agentBackups=agent_backups,
         agentsRemoved=removed,
@@ -360,7 +372,7 @@ def disable_project(root):
         else:
             settings_file.unlink()
     removed, kept = [], []
-    for target in [".claude/skills/aifw-workflow/SKILL.md"] + [f".claude/agents/{n}.md" for n in AGENTS]:
+    for target in [f".claude/{f}" for f in SKILL_FILES] + [f".claude/agents/{n}.md" for n in AGENTS]:
         path = project_path(root, target)
         if not path.is_file():
             continue
@@ -369,9 +381,11 @@ def disable_project(root):
             removed.append(target)
         else:
             kept.append(target)
-    skill_folder = project_path(root, ".claude/skills/aifw-workflow")
-    if skill_folder.is_dir() and not any(skill_folder.iterdir()):
-        skill_folder.rmdir()
+    # the empty references/ folder goes first, so the skill folder can be empty too
+    for folder in (".claude/skills/aifw-workflow/references", ".claude/skills/aifw-workflow"):
+        folder = project_path(root, folder)
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
     return dict(
         status="disabled",
         hooksChanged=changed,
@@ -392,15 +406,17 @@ def check_project(root, home=None):
     for event in HOOKS:
         if [e for e in hooks.get(event, []) if ours(e)] != entries_for(event):
             findings.append(f"hook {event} missing or outdated: run `aifw claude enable`")
-    skill = root / ".claude/skills/aifw-workflow/SKILL.md"
-    if not skill.is_file():
-        findings.append("project skill aifw-workflow missing: run `aifw claude enable`")
-    elif STAMP.format(__version__) not in skill.read_text(encoding="utf-8"):
-        findings.append(
-            f"project skill aifw-workflow is not from aifw {__version__}: run `aifw claude enable`"
+    for file in SKILL_FILES:
+        skill = root / f".claude/{file}"
+        label = "project skill aifw-workflow" + (
+            "" if file.endswith("/SKILL.md") else " file " + file.split("aifw-workflow/")[1]
         )
-    elif not current_copy(skill, "templates/claude/skills/aifw-workflow/SKILL.md"):
-        findings.append("project skill aifw-workflow differs from its template: run `aifw claude enable`")
+        if not skill.is_file():
+            findings.append(f"{label} missing: run `aifw claude enable`")
+        elif STAMP.format(__version__) not in skill.read_text(encoding="utf-8"):
+            findings.append(f"{label} is not from aifw {__version__}: run `aifw claude enable`")
+        elif not current_copy(skill, f"templates/claude/{file}"):
+            findings.append(f"{label} differs from its template: run `aifw claude enable`")
     for name in AGENTS:
         agent = root / f".claude/agents/{name}.md"
         if not agent.is_file():

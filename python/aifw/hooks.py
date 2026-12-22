@@ -28,10 +28,12 @@ from .hook_session import (
     append,
     approval_owner,
     awaiting_reply,
+    note_reference,
     post_tool_use,
     requested_here,
     session_start,
     stop,
+    unread_reference,
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
@@ -358,10 +360,17 @@ def pre_tool_use(root, payload):
                 ),
             )
         )
+    try:  # a failed note never changes the decision
+        note_reference(root, payload)
+    except Exception:  # noqa: BLE001
+        pass
     try:
         # A reviewer's write is denied before the policy is read, so a broken policy cannot soften it.
         reason = (
-            reviewer_change(root, payload) or session_edit(root, payload) or delegation_gap(root, payload)
+            reviewer_change(root, payload)
+            or session_edit(root, payload)
+            or delegation_gap(root, payload)
+            or unread_reference(root, payload)
         )
         result = (
             ("deny", [reason])
