@@ -1,0 +1,28 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: skill-short-references
+capability: claude-subagents
+title: Subagentes por papel
+operations:
+  added:
+  - id: REQ-SUBAGENTS-SKILL-FILES
+    strength: MUST
+    statement: 'A skill aifw-workflow deve ser um SKILL.md de no máximo 12.000 caracteres, com a cascata, as aprovações e um índice que diz qual arquivo ler antes de cada passo, mais references/revisao.md, mudancas.md, multica.md e intake-impasse.md; onde outro requisito diz a skill, vale o conjunto. O aifw claude enable, o check e o disable devem tratar cada arquivo como tratam o SKILL.md.'
+    scenarios:
+    - id: SCN-SUBAGENTS-SKILL-SIZE
+      given:
+      - 'O template da skill aifw-workflow.'
+      when:
+      - 'A suíte lê o SKILL.md e os arquivos de apoio.'
+      then:
+      - 'O SKILL.md tem no máximo 12.000 caracteres, traz as nove linhas da cascata e cita os quatro arquivos, que existem.'
+    - id: SCN-SUBAGENTS-SKILL-INSTALL
+      given:
+      - 'Um projeto com aifw.yaml.'
+      when:
+      - 'aifw claude enable roda; depois um arquivo de apoio some, outro é editado, e rodam check, enable e disable.'
+      then:
+      - 'O enable grava os cinco arquivos com o carimbo; o check acusa o ausente e o editado; o novo enable guarda o editado em .bak e o check passa.'
+      - 'O disable apaga os arquivos intactos e a pasta vazia, e mantém e lista um editado.'
+  modified: []
+  removed: []

@@ -1,0 +1,5 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: skill-short-references
+artifacts: []
+links: []

@@ -1,0 +1,43 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: skill-short-references
+tasks:
+- id: TASK-SKILL
+  title: Dividir o SKILL.md, instalar os arquivos de apoio (enable, check, disable) e gravar o mapa das regras
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-SKILL-FILES
+  paths:
+  - templates/claude/
+  - python/aifw/claude.py
+  - tests_python/
+- id: TASK-HOOK
+  title: Registrar a leitura e negar o passo sem ela
+  status: pending
+  dependsOn:
+  - TASK-SKILL
+  requirementIds:
+  - REQ-HOOK-REFERENCE-READ
+  paths:
+  - python/aifw/hooks.py
+  - python/aifw/hook_session.py
+  - python/aifw/hook_roles.py
+  - tests_python/
+- id: TASK-DOCS
+  title: ADR-0079, docs, CHANGELOG e gerados
+  status: pending
+  dependsOn:
+  - TASK-SKILL
+  - TASK-HOOK
+  requirementIds:
+  - REQ-SUBAGENTS-SKILL-FILES
+  - REQ-HOOK-REFERENCE-READ
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - README.md
+  - HOW_TO_USE.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml
+  - .aifw/generated/
