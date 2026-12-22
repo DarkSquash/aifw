@@ -210,6 +210,24 @@ requirements:
     - O hook recebe Monitor com um push para a branch padrão, e a pessoa roda aifw claude check.
     then:
     - O push pede confirmação como no Bash e o check acusa o matcher desatualizado.
+- id: REQ-HOOK-NETWORK-USE
+  strength: MUST
+  statement: O hook deve tratar código Python embutido como acesso externo quando ele importa ou usa uma biblioteca de rede, e não quando o nome dela só aparece em texto ou comentário. Código que ele não consegue ler, ou que roda outros programas, continua avaliado pelo texto inteiro.
+  scenarios:
+  - id: SCN-HOOK-NETWORK-IMPORT
+    given:
+    - Scripts Python embutidos que importam socket, urllib.request ou requests, e um com erro de sintaxe que cita socket.
+    when:
+    - O hook avalia cada comando.
+    then:
+    - Todos são classificados como escrita externa.
+  - id: SCN-HOOK-NETWORK-TEXT
+    given:
+    - Um script Python embutido que grava um arquivo com as palavras socket e requests no texto.
+    when:
+    - O hook avalia o comando.
+    then:
+    - O comando não é classificado como escrita externa.
 - id: REQ-HOOK-REFERENCE-READ
   strength: MUST
   statement: 'O hook deve negar o passo cujo arquivo de apoio da skill aifw-workflow quem o executa, a sessão principal ou um subagente, não leu inteiro com a ferramenta Read desde o início ou desde a última compactação ou limpeza da conversa: chamar um revisor exige revisao.md; aifw spec new, request-approval e archive exigem mudancas.md; gh pr create exige multica.md quando o aifw.yaml tem spec.multica; aifw impasse open exige intake-impasse.md. O motivo deve citar o arquivo e o aifw claude enable para quando ele não existir.'

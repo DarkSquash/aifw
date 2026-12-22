@@ -1,4 +1,0 @@
-pytest -q -n auto, Windows, 12 cpus
-run 1: exit 0, wall 65s, 2210 passed in 63.63s (0:01:03)
-run 2: exit 0, wall 70s, 2210 passed in 68.63s (0:01:08)
-run 3: exit 0, wall 102s, 2210 passed in 100.20s (0:01:40)

@@ -1,3 +1,0 @@
-pytest -q (serial), Windows, 12 cpus
-2210 passed in 296.04s (0:04:56)
-wall time: 4m57.5s
