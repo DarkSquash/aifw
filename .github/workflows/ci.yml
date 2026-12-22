@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -29,7 +30,7 @@ jobs:
       # argparse wraps usage lines differently before Python 3.13; the reference follows 3.13+.
       - if: runner.os == 'Linux'
         run: uv run --isolated --python 3.14 python scripts/generate_cli_reference.py --check
-      - run: uv run --no-sync python -m pytest -q
+      - run: uv run --no-sync python -m pytest -q -n auto
       - run: uv run --no-sync python -m build --no-isolation
       # bash expands the wheel's name on both systems; PowerShell would pass the * to uv as is.
       - shell: bash

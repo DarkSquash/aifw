@@ -16,7 +16,7 @@ aifw = "aifw.cli:main"
 aifw-hook = "aifw.hooks:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "build>=1.2,<2", "ruff>=0.12,<1", "setuptools>=75", "wheel>=0.45"]
+dev = ["pytest>=8,<10", "build>=1.2,<2", "ruff>=0.12,<1", "setuptools>=75", "wheel>=0.45", "pytest-xdist>=3.6,<4"]
 
 [tool.setuptools.packages.find]
 where = ["python"]
