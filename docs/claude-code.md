@@ -16,6 +16,23 @@ aifw claude install
 
 Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não está no PATH, rode `uv tool update-shell` e abra um terminal novo.
 
+## Atualização automática no Windows
+
+`scripts/update-local.ps1` mantém o `aifw` instalado e a pasta principal iguais à `main` do GitHub, sem rodar `git pull`, `uv tool install --force .` e `aifw claude enable` à mão (ADR-0081). Uma tarefa agendada `aifw-update`, do seu usuário e sem janela, roda a cada 10 minutos:
+
+- sem commit novo na `origin/main`, termina em segundos; sem internet, só grava no log;
+- com `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` alterado há menos de 15 minutos, espera a próxima rodada;
+- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main` e `aifw claude enable`. Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
+- falha: o `msg.exe` avisa uma vez por commit e a próxima rodada tenta de novo.
+
+Ligar (uma vez, na pasta principal do aifw, não numa worktree, e com as sessões paradas; troca a instalação para a `main` do GitHub e registra a tarefa):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\update-local.ps1 -Install
+```
+
+O log e o estado ficam em `%LOCALAPPDATA%\aifw` (`update.log`, `applied`, `notified` e a cópia do script que a tarefa roda). Para desligar: `Unregister-ScheduledTask -TaskName aifw-update -Confirm:$false`; para voltar à instalação local, `uv tool install --force .` na pasta do aifw, sem sessão aberta.
+
 ## Habilitar num projeto
 
 Abra o Claude Code na pasta do projeto e digite:
