@@ -7,6 +7,7 @@ import yaml
 
 from aifw import assessment
 from aifw.claude import AGENTS, OBSOLETE_AGENTS, check_project, enable_project
+from test_skill_references import whole_skill
 from test_workflows import init
 
 COMPLEXITY = {"L1": "simples", "L2": "moderada", "L3": "alta"}
@@ -174,7 +175,7 @@ def test_enable_removes_the_retired_roles(tmp_path):
 def test_skill_has_the_matrix_and_no_retired_role(tmp_path):
     init(tmp_path)
     enable_project(tmp_path)
-    text = (tmp_path / ".claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
     for path in PATHS:
         assert "| " + path.replace("-", " ") + " |" in text
     assert "model: opus" in text and not any(name in text for name in RETIRED)

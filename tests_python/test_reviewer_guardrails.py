@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from aifw.hooks import handle
+from test_skill_references import whole_skill
 from test_workflows import init
 
 REVIEWERS = ("aifw-security", "aifw-adversary", "aifw-tester", "aifw-qa")
@@ -140,5 +141,5 @@ def test_reviewer_templates():
     assert "Skill" not in adversary_tools
     assert "eixo Spec" in adversary
     assert "eixo Standards" in qa
-    skill = (TEMPLATES / "skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    skill = whole_skill()
     assert "eixo Spec" in skill and "eixo Standards" in skill

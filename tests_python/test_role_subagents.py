@@ -9,6 +9,7 @@ import yaml
 
 from aifw import __version__, assessment, claude
 from aifw.claude import AGENTS, HASH, STAMP, check_project, enable_project
+from test_skill_references import whole_skill
 from test_workflows import init
 
 EXPECTED = {
@@ -189,8 +190,6 @@ def test_path_context_names_the_subagents(path, risk, named):
 
 
 def test_workflow_skill_documents_the_subagents():
-    skill = (Path(__file__).parents[1] / "templates/claude/skills/aifw-workflow/SKILL.md").read_text(
-        encoding="utf-8"
-    )
+    skill = whole_skill()
     for item in (*AGENTS, "subagent_type", "terceira reprovação"):
         assert item in skill
