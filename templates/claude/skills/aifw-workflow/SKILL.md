@@ -5,7 +5,7 @@ description: Workflow do AIFW neste projeto, que já tem aifw.yaml. Usar ao plan
 
 # AIFW no Claude Code
 
-O núcleo Python é a ferramenta de governança: o Claude executa o trabalho; o AIFW valida documentos, estado e evidências. Siga as instruções universais de comunicação: respostas curtas, detalhes nos artefatos.
+Respostas curtas, detalhes nos artefatos.
 
 ## Arquivos de apoio
 
@@ -27,7 +27,7 @@ O que exige a aprovação do usuário (ADR-0037, ADR-0049 e ADR-0056):
 
 Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa (ADR-0049). Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
 
-- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta (a espera e a resposta da pessoa estão em "Pedido de aprovação" de `mudancas.md`);
+- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta. O hook nega qualquer ferramenta até a resposta; só a resposta feita inteira de aprovação ("sim", "aprovo") vale, qualquer outra cancela o pedido. Detalhe em `mudancas.md`;
 - instalar pacote, biblioteca, programa ou projeto novo;
 - excluir um arquivo do AIFW (`aifw.yaml`, `.aifw/`, `.claude/skills/aifw-*`, `.claude/agents/aifw-*`, ou uma pasta que os contenha, como `.` ou `.claude`); excluir outros arquivos do projeto não pede;
 - push para a branch padrão, force push, apagar branch remota, tags, merge de PR, deploy de produção e publicar pacote;
@@ -50,7 +50,7 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 - Depois de cada merge, lembre a pessoa de atualizar a cópia local: `git pull` e `aifw claude enable`; quando o projeto é o próprio aifw, também `uv tool install --force .` antes do `enable`.
 - Todo PR traz no corpo a linha `AIFW: <complexidade> <nível>` com a classificação do avaliador (ex.: `AIFW: L2 SAFE`); o Merger a lê quando o PR não tem `change.yaml` e, sem uma das duas, não mergeia.
 - O hook Stop impede concluir com código alterado depois da última verificação bem-sucedida: rode os testes ou `aifw validate`, ou diga explicitamente por que não se aplicam. Commitar depois da verificação não a dispensa: o código commitado também conta (ADR-0074). `aifw runs show --session latest` resume a sessão contra essas regras.
-- Nunca remova um gate nem altere o núcleo para obter verde. Um comando que falhou não é evidência de aprovação.
+- Nunca remova um gate nem altere o núcleo para obter verde. Um comando que falhou não é evidência de aprovação. Códigos de saída do `aifw`: 0 sucesso, 1 erro de entrada ou execução, 2 bloqueio ou pendência (`BLOCKED`, `APPROVAL_REQUIRED`, `IMPASSE_OPEN`).
 - Rode cada verificação sozinha ou ligada por `&&`: terminar com `| tail`, `; echo` ou `|| true` esconde a falha, e o hook não conta como verificada.
 
 ## Modelos por classe
@@ -90,6 +90,6 @@ Você, o agente principal, é o orquestrador e o planejador: planeja só em L2 C
 
 ## Limites da integração
 
-Esta skill não é um servidor MCP e não troca o modelo da sessão. Se a rota recomendada divergir do modelo atual e o trabalho não puder ser delegado, informe o usuário.
+Se a rota recomendada divergir do modelo atual e o trabalho não puder ser delegado, informe o usuário.
 
 Com o hook `aifw-hook` instalado, cada ação passa por `.aifw/permissions.yaml` e pelos impasses abertos: o Claude Code nega a ação ou pede confirmação ao usuário. Se o hook negar, não contorne: explique o motivo e o próximo passo. `aifw hook explain --command "<comando>"` (ou `--file <caminho>`) mostra a decisão e os motivos sem executar; as regras de sessão (orquestração, delegação, pedido pendente, leitura obrigatória) não entram nela. Edições nos arquivos de controle: o núcleo fixo (`.git/`, `.husky/`, `change.yaml`, `approval.md`, `.aifw/runs/`, `.aifw/impasses/`, `.claude/settings*`, `evidence/validation.json`) o hook nega sem perguntar, e só a pessoa o edita. Só a escrita real conta (citar o nome numa leitura, num heredoc ou num `git add` não conta). Comandos que o hook não lê (`eval`, `python -c`, scripts) rodam com `opaqueCode: allow`, mas seguem as regras acima: não use um script para instalar, publicar ou fazer push que pediria confirmação. Não escreva Charter, `change.yaml` ou registros de sessão à mão: use os comandos do aifw. Rode o `git commit` em chamada própria, separado de escritas de arquivo (redirecionamento, `rm`, scripts): com elas na mesma linha e `commits: allow`, o hook nega e manda separar (com leitura ou escrita externa não liberada, segredo, ou sem `allow`, ele pede confirmação); `git push` e `gh pr create` podem vir depois dele na mesma linha. Para transferir o trabalho a outra sessão, use a skill `handoff`.

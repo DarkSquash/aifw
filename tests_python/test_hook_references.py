@@ -131,6 +131,9 @@ def test_pr_create_needs_nothing_without_spec_multica(root):
         "aifw spec archive --help",
         "aifw spec new -h",
         "gh pr create --help",
+        "gh pr create -h",
+        "gh pr create --title x -h",
+        "aifw spec new --help",
         'git commit -m "docs: \\`aifw spec archive x\\` exige leitura"',
         'gh issue comment 3 --body "rode \\`gh pr create --fill\\`"',
         'grep -rn "\\`aifw impasse open --id\\`" docs',
@@ -161,6 +164,9 @@ def test_quoted_commands_are_not_denied(root, command):
         ('& "C:/x/aifw.exe" impasse open --id a', "intake-impasse.md"),
         ("AIFW_X=1 aifw spec request-approval x", "mudancas.md"),
         ("gh pr create -H feat -B main --title t --body b", "multica.md"),
+        ("gh pr create --title -h --body b", "multica.md"),  # -h is the value of the option
+        ("aifw spec new x --title t --summary -h", "mudancas.md"),
+        ("gh pr create --draft -h", "multica.md"),  # accepted: costs one needless read
         ("gh pr create `\n  --title t", "multica.md"),
         ("gh pr create `\n  --title t `\n  --body b `\n  --base main", "multica.md"),
         ("aifw spec new x `\n  --title t", "mudancas.md"),
