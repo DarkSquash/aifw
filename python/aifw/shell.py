@@ -747,7 +747,7 @@ def gh_api(args):
     # A GraphQL query reads; only a mutation writes, and it can reach anything (merge, refs).
     query = path.strip("/").lower() == "graphql" and not any("mutation" in a for a in lowered)
     # gh api posts when given fields, unless an exact GET says otherwise; a grouped GET alone does not.
-    writes = bool((exact | grouped) - {"GET", "HEAD", ""}) or (fields and not exact)
+    writes = bool((exact | grouped) - {"GET", "HEAD", ""}) or (fields and not exact & {"GET", "HEAD"})
     if query or not writes:
         return [request("external-read", service="github")]
     return github_write(path)

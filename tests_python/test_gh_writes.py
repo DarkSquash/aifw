@@ -49,6 +49,8 @@ ASKS = (
     "gh api repos/o/r/git/refs -f ref=x --jq -iXGET",
     "gh api repos/o/r/git/refs -f ref=x -iXGET -iXPOST",
     "gh api repos/o/r/git/refs -X GET -X DELETE",
+    "gh api repos/o/r/git/refs -f ref=x --jq --method=",
+    "gh api repos/o/r/git/refs -f ref=x --template --method=",
     "gh extension browse",
     "gh pr merge 1 --squash -t -h",
     "gh pr merge 1 --squash --subject --help",
