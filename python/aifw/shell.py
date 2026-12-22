@@ -790,7 +790,7 @@ def gh_requests(args):
     sub = lowered[1] if len(lowered) > 1 else ""
     if group == "api":
         return gh_api(args)
-    if len(args) == 1 and (group in GH_GROUPS - {"copilot", "preview"} or group == "auth"):
+    if len(args) == 1 and (group in GH_GROUPS - {"preview"} or group == "auth"):
         return [request("read-only")]  # a bare group only prints its help
     if group == "repo" and sub == "clone":
         return [request("install")]

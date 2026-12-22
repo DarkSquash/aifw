@@ -337,3 +337,9 @@ def test_reads_with_stuck_options_stay_reads(tmp_path, command):
     project(tmp_path)
     assert decision(tmp_path, "Bash", command=command) is None
     assert not analyze(command, ["github"])["mutation"]
+
+
+# SCN-AUTONOMY-GH-READS
+def test_a_github_write_beside_a_commit_is_still_mixed(tmp_path):
+    project(tmp_path)
+    assert decision(tmp_path, "Bash", command="gh run rerun 1 && git commit -m x") == "ask"
