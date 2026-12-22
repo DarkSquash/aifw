@@ -1,0 +1,61 @@
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert None == 'ask'
+tests_python\test_hook_gaps.py:87: AssertionError
+E       AssertionError: assert 'deny' is None
+tests_python\test_hook_gaps.py:93: AssertionError
+E       AssertionError: assert 'ask' is None
+tests_python\test_hook_gaps.py:93: AssertionError
+E       AssertionError: assert 'ask' is None
+tests_python\test_hook_gaps.py:93: AssertionError
+tests_python\test_hook_gaps.py:118: AssertionError
+tests_python\test_hook_gaps.py:118: AssertionError
+E       AssertionError: assert 'opaque' in ['read-only']
+tests_python\test_hook_gaps.py:128: AssertionError
+E       AssertionError: assert 'opaque' in ['read-only']
+tests_python\test_hook_gaps.py:128: AssertionError
+tests_python\test_hook_gaps.py:141: AssertionError
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo $(date)#b && gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo `date`#b && gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo $((1+2))#b && gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[cd ~/C\\ #/x && gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/$(cat id)#frag -d y]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment $(cat url.txt)#c-2 --delete]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$Q"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql $ARGS] - ...
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql "${args[@]}"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F owner=o "${QUERY_ARGS[@]}"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$(cat q.txt)"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='# busca\n'$Q]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='fragment F on User { login } '$Q]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql] - Assert...
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -X GET]
+FAILED tests_python/test_hook_gaps.py::test_gaps_run[cat cli/hosts.yml] - Ass...
+FAILED tests_python/test_hook_gaps.py::test_gaps_run[gh copilot --help] - Ass...
+FAILED tests_python/test_hook_gaps.py::test_gaps_run[gh environment --help]
+FAILED tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[Write-Output "ok"# don't\ngh pr merge 1\n# it's]
+FAILED tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[$x = $y# don't\ngh pr merge 1\n# it's]
+FAILED tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo PR#1 it\\'s ok\ngh pr merge 1\necho it\\'s done]
+FAILED tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo a#b it\\'s\ngh pr merge 1\necho it\\'s]
+FAILED tests_python/test_hook_gaps.py::test_writing_text_sees_a_control_file_written_on_the_swallowed_line
+23 failed, 51 passed in 12.26s

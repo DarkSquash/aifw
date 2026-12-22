@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-hash-and-gh-gaps
+  title: 'O # no meio da palavra não esconde comando do hook, e três falhas do gh'
+  level: L2
+  createdAt: '2026-12-22T23:08:33.525Z'
+summary: 'O hook lê o # como o shell, nega ler o hosts.yml do gh e pede confirmação para GraphQL vindo de arquivo e para -h depois de alias ou extensão.'
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-22T23:10:10.398Z'
+  record: .aifw/changes/active/hook-hash-and-gh-gaps/approval.md

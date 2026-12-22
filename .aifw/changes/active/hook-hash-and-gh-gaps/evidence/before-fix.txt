@@ -1,0 +1,20 @@
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo a#b && gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/x#frag -d y]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[curl -# -d x https://example.com]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment https://github.com/o/r/discussions/1#c-2 --delete]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo 'a'#b; gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[echo ${f#a/}; gh pr merge 1]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F query=@m.graphql]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --field=query=@m.graphql]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -Fquery=@m.graphql]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input m.json]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input=m.json]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$(cat m.graphql)"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$Q"]
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh land -h] - AssertionE...
+FAILED tests_python/test_hook_gaps.py::test_gaps_ask[gh land --help] - Assert...
+FAILED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/.config/gh/hosts.yml]
+FAILED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat "$APPDATA/GitHub CLI/hosts.yml"]
+FAILED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/AppData/Roaming/GitHub\\ CLI/hosts.yml]
+FAILED tests_python/test_hook_gaps.py::test_read_tool_on_hosts_yml_is_denied
+19 failed, 14 passed in 40.35s

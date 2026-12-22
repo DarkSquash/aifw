@@ -5,6 +5,7 @@
 - Impact: L2
 - Change: `gh-unknown-writes`, PRAC-34
 - Revê: a parte do `gh` do [ADR-0037](ADR-0037-agent-autonomy.md)
+- Emenda: o [ADR-0084](ADR-0084-hook-comment-and-gh-gaps.md) restringiu `--help` e `-h` ao que vem depois de um comando embutido do `gh`; depois de alias ou extensão pedem.
 
 ## Contexto
 

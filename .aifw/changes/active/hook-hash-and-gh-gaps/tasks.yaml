@@ -1,0 +1,32 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: hook-hash-and-gh-gaps
+tasks:
+- id: TASK-HOOK-GAPS
+  title: Corrigir as quatro falhas em shell.py, com testes que falham antes
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-COMMENT-START
+  - REQ-HOOK-GH-TOKEN-FILE
+  - REQ-HOOK-GRAPHQL-VISIBLE
+  - REQ-HOOK-GH-HELP-BUILTIN
+  paths:
+  - python/aifw/shell.py
+  - python/aifw/hook_control.py
+  - tests_python/
+- id: TASK-DOCS
+  title: ADR-0084, docs, CHANGELOG e gerados
+  status: done
+  dependsOn:
+  - TASK-HOOK-GAPS
+  requirementIds:
+  - REQ-HOOK-COMMENT-START
+  - REQ-HOOK-GH-TOKEN-FILE
+  - REQ-HOOK-GRAPHQL-VISIBLE
+  - REQ-HOOK-GH-HELP-BUILTIN
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

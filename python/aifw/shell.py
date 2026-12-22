@@ -22,7 +22,7 @@ TEST_RUNNERS = {
     "go": "test", "cargo": "test", "dotnet": "test", "mvn": "test", "gradle": "test", "gradlew": "test",
 }  # fmt: skip
 SECRET_FILE = re.compile(
-    r"(^|[\\/:])(\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^\\/]+\.(pem|key|p12|pfx|keystore|jks))$",
+    r"(^|[\\/:])(\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^\\/]+\.(pem|key|p12|pfx|keystore|jks)|(gh|github cli|(?-i:CLI))[\\/]+hosts\.ya?ml)$",
     re.I,
 )
 DESTRUCTIVE_SQL = re.compile(r"\b(drop\s+(table|database|schema)|truncate\s+table)\b", re.IGNORECASE)
@@ -313,8 +313,21 @@ def service_of(text, allowlist):
     )
 
 
-def lex(line):
-    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+class Lexer(shlex.shlex):
+    """shlex takes # as a comment anywhere; bash only at the start of a word (state "a" is inside one).
+
+    PowerShell also opens one after a closed string (`"ok"# note`), so `anywhere` gives the old reading.
+    """
+
+    anywhere = False
+    commenters = property(
+        lambda self: "#" if self.anywhere or self.state != "a" else "", lambda self, value: None
+    )
+
+
+def lex(line, anywhere=False):
+    lexer = Lexer(line, posix=True, punctuation_chars=True)
+    lexer.anywhere = anywhere
     lexer.whitespace_split = True
     lexer.escape = ""  # keep Windows paths such as C:\Users intact
     return list(lexer)
@@ -358,14 +371,14 @@ def heredoc_requests(words, body, quoted, allowlist, depth, cwd):
     return [r for code in embedded for r in analyze(code, allowlist, depth + 1, cwd)["requests"]]
 
 
-def logical_lines(command):
+def logical_lines(command, anywhere=False):
     """Physical lines joined across continuations and open quotes."""
     command = re.sub(r"(\\|`)\r?\n", " ", HARMLESS_REDIRECT.sub(" ", command))
     buffer, joined = "", 0
     for line in command.splitlines():
         buffer, joined = (f"{buffer}\n{line}", joined + 1) if buffer else (line, 0)
         try:
-            lex(buffer)
+            lex(buffer, anywhere)
         except ValueError:
             if joined > 200:
                 # Re-reading an ever longer open quote would outlast the hook timeout; treat it as unreadable.
@@ -377,13 +390,13 @@ def logical_lines(command):
         raise ValueError("unterminated quote")
 
 
-def segments(command):
+def segments(command, anywhere=False):
     """[(words, operator after)] for each simple command; the last operator is "". None if unreadable."""
     out = []
     try:
-        for line in logical_lines(command):
+        for line in logical_lines(command, anywhere):
             words = []
-            for token in lex(line):
+            for token in lex(line, anywhere):
                 if token in SEPARATORS:
                     out.append((words, token))
                     words = []
@@ -398,15 +411,31 @@ def segments(command):
     return out
 
 
+def glue_hash(text):
+    """`_` before a # glued to `)` or to an escaped separator: it is inside a word, not a comment."""
+    return re.sub(r"(?<=\))#|(?<=\\[ ;&|()<>])#", "_#", text)
+
+
+def readings(command):
+    """The bash reading of the command and, when `#` makes the old reading differ, that one too (None: unreadable)."""
+    first = segments(command)
+    if "#" not in command:
+        return [first]
+    second = segments(command, True)
+    return [first] if second == first else [first, second]
+
+
 EMBEDDED = "__aifw_embedded__"
 BLOCK = "__aifw_block__"
 
 
 def split_embedded(command):
     """Command text with embedded code replaced by a placeholder, plus each embedded body."""
-    out, bodies, quote, i = [], [], None, 0
+    out, bodies, quote, i, glued = [], [], None, 0, False
     while i < len(command):
         c = command[i]
+        after = glued  # the last thing written was a placeholder
+        glued = False
         if quote == "'":
             quote = None if c == "'" else quote
             out.append(c)
@@ -423,6 +452,7 @@ def split_embedded(command):
                 raise ValueError("unterminated backtick")
             bodies.append(command[i + 1 : end])
             out.append(f" {EMBEDDED} ")
+            glued = True
             i = end + 1
             continue
         process = command.startswith(("$(", "<(", ">("), i) and not command.startswith("$((", i)
@@ -440,10 +470,15 @@ def split_embedded(command):
             if process or any(ch.isspace() for ch in body.strip()) or ";" in body:
                 bodies.append(body)  # brace expansion such as {a,b} is not code
                 out.append(f" {EMBEDDED if process else BLOCK} ")
+                glued = True
             else:
                 out.append(command[i:j])
             i = j
             continue
+        # A # glued to a substitution, `))` or an escaped separator is inside a word, not a comment.
+        escaped = i > 1 and command[i - 1] in " ;&|()<>" and command[i - 2] == "\\"
+        if c == "#" and quote is None and (after or command[i - 2 : i] == "))" or escaped):
+            out.append("_")
         out.append(c)
         i += 1
     return "".join(out), bodies
@@ -543,11 +578,11 @@ def simple_commands(command):
         text, bodies = split_embedded(joined)
     except ValueError:
         return None
-    parts = segments(text)
-    if parts is None:
+    reads = readings(text)
+    if None in reads:
         return None
     found = []
-    for words, _ in parts:
+    for words, _ in (part for read in reads for part in read):
         while words and words[0] in LEADERS:
             words = words[1:]
         if words:
@@ -721,6 +756,20 @@ def github_write(path):
     ]
 
 
+GRAPHQL_QUERY = re.compile(r"(?:-\w*[fF]=?|--(?:raw-)?field=)?query=(.*)", re.DOTALL)
+
+
+def graphql_visible(query):
+    """True when nothing but `query`/`fragment` words, names and {...} or (...) blocks make up the text."""
+    query = re.sub(r'"(?:\\.|[^"\\])*"|#[^\n]*', "", query)
+    if "{" not in query:
+        return False
+    before = None
+    while before != query:
+        before, query = query, re.sub(r"\{[^{}]*\}|\([^()]*\)", "", query)
+    return EMBEDDED not in query and bool(re.fullmatch(r"\s*((query|fragment)\b[\w\s@,]*)?", query))
+
+
 def gh_api(args):
     lowered = [a.lower() for a in args]
     shorts, _ = short_options(args[1:], GH_API_VALUED)
@@ -744,11 +793,25 @@ def gh_api(args):
             path = re.sub(r"^https?://[^/]+", "", args[i])
             break
         i += 1
-    # A GraphQL query reads; only a mutation writes, and it can reach anything (merge, refs).
-    query = path.strip("/").lower() == "graphql" and not any("mutation" in a for a in lowered)
+    if path.strip("/").lower() == "graphql":
+        # A query reads; a mutation writes and can reach anything (merge, refs). The hook must see the text:
+        # a file, $(...) or $VAR could hold a mutation, so anything not fully written out asks.
+        queries = []
+        for i, a in enumerate(args):
+            if m := GRAPHQL_QUERY.fullmatch(a):
+                query = m[1]  # the reader splits a word at an escaped quote followed by a space
+                for more in args[i + 1 :]:
+                    if query.count("{") <= query.count("}"):
+                        break
+                    query += " " + more
+                queries.append(query)
+        mutation = any("mutation" in a or a.split("=", 1)[0] == "--input" for a in lowered)
+        if queries and not mutation and all(graphql_visible(q) for q in queries):
+            return [request("external-read", service="github")]
+        return github_write(path)
     # gh api posts when given fields, unless an exact GET says otherwise; a grouped GET alone does not.
     writes = bool((exact | grouped) - {"GET", "HEAD", ""}) or (fields and not exact & {"GET", "HEAD"})
-    if query or not writes:
+    if not writes:
         return [request("external-read", service="github")]
     return github_write(path)
 
@@ -768,6 +831,20 @@ GH_GROUP_ALIASES = {
     "ext": "extension", "extensions": "extension", "skills": "skill", "cs": "codespace", "agent": "agent-task",
     "agents": "agent-task", "agent-tasks": "agent-task", "at": "attestation", "rs": "ruleset",
 }  # fmt: skip
+
+
+# gh forbids aliases and extensions from shadowing these, except `co`, a default alias that can be redefined.
+GH_KNOWN = GH_READ_TOP | GH_GROUPS | {"api", "auth", "pr", "release", "repo", "workflow", "issue", "copilot"}
+GH_KNOWN |= {
+    "accessibility",
+    "actions",
+    "environment",
+    "exit-codes",
+    "formatting",
+    "mintty",
+    "reference",
+    "telemetry",
+}
 
 
 def without_repo(args):
@@ -791,6 +868,7 @@ def gh_requests(args):
         or lowered[0] == "--version"
         or (lowered[-1] == "--help" or args[-1] == "-h")
         and all(re.fullmatch(r"[a-z][a-z0-9-]*", a) for a in raw[:-1])
+        and (len(args) == 1 or GH_GROUP_ALIASES.get(args[0], args[0]) in GH_KNOWN)
     ):  # only plain names before the help flag: an option, even one hidden in $(...) or {-t,}, may take it
         return [request("read-only")]
     group = GH_GROUP_ALIASES.get(lowered[0], lowered[0])
@@ -1237,6 +1315,30 @@ def rank(item):
     return SEVERITY.index("destructive" if item.get("destructive") else item["kind"])
 
 
+def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
+    found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
+    workdir = ""
+    for words, operator in parts:
+        here = []
+        for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
+            text, quoted = heredocs.pop(0) if heredocs else ("", True)
+            here += heredoc_requests(words, text, quoted, allowlist, depth, cwd)
+        if previous not in {"|", "|&"} and quoted_literal(command, words):
+            here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
+        else:
+            here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
+        per_segment.append((words, here))
+        name, args = program(words)
+        if name in {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}:
+            workdir = join_dir(workdir, next((a for a in args if not a.startswith("-")), ""))
+        for r in here:
+            if "deletes" in r and workdir:
+                r["workdir"] = workdir  # relative targets are those of the folder the cd moved to
+        found += here
+        previous = operator
+    return found + indirect.rewritten(per_segment, operators, bodies, cwd)
+
+
 def analyze(command, allowlist=(), depth=0, cwd=None):
     """The most severe request in the command, with every request under "requests"."""
     whole = command
@@ -1245,33 +1347,18 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
         command, bodies = split_embedded(command)
     except ValueError:
         bodies, command = [], None
-    parts = segments(command) if command is not None and depth <= 3 else None
-    if parts is None:
+    reads = readings(command) if command is not None and depth <= 3 else [None]
+    if reads == [None]:
         found = [request("opaque")]
     else:
-        found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
-        workdir = ""
+        found = []
         for body in bodies:
             found += analyze(body, allowlist, depth + 1, cwd)["requests"]
-        for words, operator in parts:
-            here = []
-            for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
-                text, quoted = heredocs.pop(0) if heredocs else ("", True)
-                here += heredoc_requests(words, text, quoted, allowlist, depth, cwd)
-            if previous not in {"|", "|&"} and quoted_literal(command, words):
-                here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
-            else:
-                here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
-            per_segment.append((words, here))
-            name, args = program(words)
-            if name in {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}:
-                workdir = join_dir(workdir, next((a for a in args if not a.startswith("-")), ""))
-            for r in here:
-                if "deletes" in r and workdir:
-                    r["workdir"] = workdir  # relative targets are those of the folder the cd moved to
-            found += here
-            previous = operator
-        found += indirect.rewritten(per_segment, operators, bodies, cwd)
+        for parts in reads:  # each reading keeps its own state
+            if parts is None:
+                found.append(request("opaque"))
+                continue
+            found += reading_requests(parts, command, heredocs[:], bodies, allowlist, depth, cwd)
     found = found or [request("read-only")]
     if CLAUDE_SKIP_ENV.search(whole):  # the env may be set in another segment or outside a nested shell
         found = [dict(r, approval=True) if r.get("chrome_print") else r for r in found]
@@ -1280,6 +1367,7 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
         dominant,
         mutation=any(r["mutation"] for r in found),
         approval=any(r.get("approval") for r in found),
+        destructive=any(r.get("destructive") for r in found),
         forges=any(r.get("forges") for r in found),
         requests=found,
     )
