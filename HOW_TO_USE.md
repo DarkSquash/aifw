@@ -10,7 +10,7 @@ Na pasta do AIFW, com uv instalado:
 
 ```powershell
 uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q
+uv run --no-sync python -m pytest -q -n auto
 uv run --no-sync aifw --version
 ```
 
@@ -121,7 +121,7 @@ O navegador e o controle do computador já vêm no app desktop do Claude. Contex
 
 ```powershell
 uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q
+uv run --no-sync python -m pytest -q -n auto
 uv run --no-sync python scripts/generate_cli_reference.py --check
 uv run --no-sync python -m build --no-isolation
 ```
@@ -510,7 +510,7 @@ O agente descobre ou recomenda:
 
 ```powershell
 uv run --no-sync ruff check python tests_python scripts setup.py
-uv run --no-sync python -m pytest -q
+uv run --no-sync python -m pytest -q -n auto
 uv run --no-sync python -m build --no-isolation
 uv run --no-sync aifw map check
 ```

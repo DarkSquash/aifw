@@ -4,7 +4,7 @@ changeId: lean-flow
 tasks:
 - id: TASK-AGENT-TOOLS
   title: Limitar as ferramentas do aifw-executor e do aifw-quick e medir o contexto inicial
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-SUBAGENTS-EXECUTOR-TOOLS
@@ -13,7 +13,7 @@ tasks:
   - tests_python/
 - id: TASK-HOOK-TEXT
   title: Ler o Python embutido com ast antes de procurar acesso externo
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-HOOK-NETWORK-USE
@@ -22,7 +22,7 @@ tasks:
   - tests_python/
 - id: TASK-PARALLEL-CI
   title: Suíte em paralelo no gate e na CI, e CI uma vez por envio
-  status: pending
+  status: done
   dependsOn:
   - TASK-HOOK-TEXT
   requirementIds: []
@@ -34,7 +34,7 @@ tasks:
   - tests_python/
 - id: TASK-DOCS
   title: ADR, docs, CHANGELOG e gerados
-  status: pending
+  status: done
   dependsOn:
   - TASK-AGENT-TOOLS
   - TASK-HOOK-TEXT
