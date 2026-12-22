@@ -1,0 +1,37 @@
+# ADR-0079: Skill aifw-workflow curta, com arquivos de apoio de leitura obrigatória
+
+- Status: accepted
+- Date: 2026-12-22
+- Impact: L2
+- Change: `skill-short-references`, PRAC-30
+
+## Contexto
+
+Depois de compactar a conversa, o Claude Code devolve só os primeiros 5.000 tokens de cada skill. O `SKILL.md` do `aifw-workflow` tinha 27,5 mil caracteres: as regras do fim (revisão, limites do hook, impasse) sumiam sem aviso, e o agente seguia o fluxo sem elas.
+
+## Decisão
+
+1. O `SKILL.md` fica com no máximo 12.000 caracteres, com teste que falha acima disso. Traz a cascata, as aprovações, as regras de trabalho e um índice "Antes de ... leia ...", com o arquivo de cada passo.
+2. O detalhe vai para quatro arquivos em `references/`: `revisao.md`, `mudancas.md`, `multica.md` e `intake-impasse.md`. O texto muda de lugar e perde só a repetição; nenhuma regra é criada, afrouxada ou removida (`evidence/rule-map.md` do change lista onde cada uma ficou). `aifw claude enable`, `check` e `disable` tratam os cinco arquivos como tratavam o `SKILL.md`; o `enable` devolve também `referenceBackups`.
+3. O hook nega o passo cujo arquivo não foi lido, por agente: chamar um revisor exige `revisao.md`; `aifw spec new`, `request-approval` e `archive` exigem `mudancas.md`; `gh pr create` exige `multica.md` (só com `spec.multica` no `aifw.yaml`); `aifw impasse open` exige `intake-impasse.md`. O `PreToolUse` grava no log da sessão uma entrada `Reference` (com o `agent_id`) quando vê um `Read` do arquivo inteiro, sem `offset` nem `limit`. A leitura de um agente não libera outro da mesma sessão.
+4. `SessionStart` passa a gravar o `source`; com `compact` ou `clear` a leitura volta a ser exigida, com `resume` não.
+5. Arquivo ausente nega do mesmo jeito, e o motivo manda rodar `aifw claude enable`.
+
+## Alternativas recusadas
+
+- Várias skills: o `description` de cada uma entra no contexto o tempo todo e o agente decidiria sozinho quando carregar cada uma; o corte seria o mesmo, sem trava.
+- Só cortar o `SKILL.md`: perde regras que o hook não cobre.
+- Só instruir ("leia X antes de Y") sem trava: depois de compactar, a instrução some junto com o resto, que é o problema de origem.
+- Perguntar à pessoa em vez de negar: o agente resolve sozinho lendo o arquivo; perguntar gastaria a pessoa.
+
+## Consequências e limites
+
+- Uma negação e uma leitura por arquivo em cada sessão, e de novo depois de compactar ou limpar.
+- Projeto com o `aifw` atualizado e sem `aifw claude enable` tem o primeiro passo coberto negado, com o comando que corrige.
+- O hook prova a abertura do arquivo, não que o agente o entendeu ou o seguiu.
+- Sem trava: intake e adoção, e PR aberto por outra via que não `gh pr create`. A trava também não é configurável no `permissions.yaml`.
+- O 12.000 é estimativa: cabe em 5.000 tokens com folga até 2,4 caracteres por token; a contagem exata depende do tokenizador.
+
+## Reversão
+
+Reverter o commit, reinstalar o `aifw` e rodar `aifw claude enable`. As entradas `Reference` no log são ignoradas pela versão anterior; os `references/` ficam órfãos e `disable` os apaga se intactos.

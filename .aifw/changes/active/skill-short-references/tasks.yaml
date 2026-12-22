@@ -4,7 +4,7 @@ changeId: skill-short-references
 tasks:
 - id: TASK-SKILL
   title: Dividir o SKILL.md, instalar os arquivos de apoio (enable, check, disable) e gravar o mapa das regras
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-SUBAGENTS-SKILL-FILES
@@ -14,7 +14,7 @@ tasks:
   - tests_python/
 - id: TASK-HOOK
   title: Registrar a leitura e negar o passo sem ela
-  status: pending
+  status: done
   dependsOn:
   - TASK-SKILL
   requirementIds:
@@ -26,7 +26,7 @@ tasks:
   - tests_python/
 - id: TASK-DOCS
   title: ADR-0079, docs, CHANGELOG e gerados
-  status: pending
+  status: done
   dependsOn:
   - TASK-SKILL
   - TASK-HOOK

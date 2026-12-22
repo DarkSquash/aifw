@@ -149,3 +149,12 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 4. Em `spec.assessment.features`, só `tasks` vale; `impasse`, `intake` e `traceability` são ignorados e podem ser apagados. `aifw assess report|verdict --feature` só aceita `tasks`. `spec.assessment.mode` aceita `"on"` (com aspas); `shadow` continua valendo.
 5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
 6. Rode `aifw claude enable` para atualizar a skill.
+
+## Não lançado: skill com arquivos de apoio
+
+Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arquivos em `references/`, e o hook passa a exigir a leitura deles (ADR-0079). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Rode `aifw claude enable` em cada projeto. Sem isso, os arquivos não existem e o hook nega chamar um revisor, `aifw spec new|request-approval|archive`, `gh pr create` (com `spec.multica`) e `aifw impasse open`, com o comando que corrige no motivo.
+2. Uma cópia editada de qualquer um dos cinco arquivos vai para `<arquivo>.bak`; o `enable` lista as da pasta `references/` em `referenceBackups`. Regras que você acrescentou ao `SKILL.md` antigo precisam ser levadas ao arquivo certo.
+3. `aifw claude check` acusa o arquivo ausente ou diferente do template; `aifw claude disable` apaga os intactos e a pasta `references/` vazia.
+4. Abra uma nova sessão depois de habilitar.
