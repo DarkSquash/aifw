@@ -7,8 +7,10 @@ is read too. Code that the hook cannot read (eval, encoded commands, text piped 
 binary or a language it does not read) is reported as opaque.
 """
 
+import ast
 import re
 import shlex
+import warnings
 
 from . import indirect
 
@@ -1038,12 +1040,41 @@ def script_command(args):
     return None
 
 
+def python_names(code):
+    """Modules imported and names used by Python code, as text; None when the code cannot be read."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # ast.parse warns about odd escapes
+            tree = ast.parse(code)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    names = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names += [node.module or ""] + [f"{node.module}.{a.name}" for a in node.names]
+        elif isinstance(node, ast.Name):
+            names.append(node.id)
+        elif isinstance(node, ast.Attribute):
+            chain, base = [node.attr], node.value
+            while isinstance(base, ast.Attribute):
+                chain.append(base.attr)
+                base = base.value
+            if isinstance(base, ast.Name):
+                names.append(".".join([base.id, *reversed(chain)]))
+    return " ".join(names)
+
+
 def inline_script(name, code):
     """What inline Python or JavaScript can do, read from its text."""
     found = []
-    if RUNS_PROGRAMS.search(code):
+    runs = RUNS_PROGRAMS.search(code)
+    if runs:
         found.append(request("opaque"))
-    if NETWORK.search(code):
+    # Python that runs no programs is read by its imports and names, so a word in a string or comment is no network use.
+    names = python_names(code) if name in PYTHONS and not runs else None
+    if NETWORK.search(code if names is None else names):
         found.append(request("external-write", service="unknown"))  # can send data anywhere
     if WRITES.search(code):
         gone = bool(DELETES.search(code))

@@ -1,0 +1,42 @@
+import pytest
+
+from aifw.shell import analyze
+
+TEXT = "open('n.txt', 'w').write('socket and requests')"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f'python -c "{TEXT}"',
+        f"python - <<'E'\n{TEXT}\nE",
+        "python - <<'E'\n# requests and socket are mentioned here\nprint(1)\nE",
+        "python3 - <<'E'\nx = 'urllib.request'\nE",
+    ],
+)
+def test_network_names_in_text_or_comments_are_not_external(command):  # SCN-HOOK-NETWORK-TEXT
+    assert analyze(command)["kind"] in {"read-only", "filesystem-write"}
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import socket",
+        "import http.client",
+        "from urllib import request",
+        "from http import client",
+        "import urllib.request as u",
+        "import requests",
+        "x = urllib.request.urlopen(u)",
+        "def f(: socket",  # unreadable: whole text
+        "x = 'socket'; import importlib",  # RUNS_PROGRAMS matches: whole text (also opaque)
+    ],
+)
+def test_network_imports_and_uses_are_external(code):  # SCN-HOOK-NETWORK-IMPORT
+    for command in (f"python - <<'E'\n{code}\nE", f'python -c "{code}"'):
+        assert analyze(command)["kind"] in {"external-write", "opaque"}
+        assert any(r["kind"] == "external-write" for r in analyze(command)["requests"])
+
+
+def test_javascript_is_still_read_from_the_text():
+    assert analyze("node -e \"var s = 'requests'\"")["kind"] == "external-write"
