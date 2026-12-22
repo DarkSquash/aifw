@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: review-delays
+  title: 'Atrasos da revisão: Gemini, espera do QA e commit com escrita'
+  level: L2
+  createdAt: '2026-12-22T14:14:25.229Z'
+summary: Pacote do Gemini com caminhos exatos e sem comandos, espera em laço e suíte única no QA, e commit junto de escrita negado com orientação em vez de pedir confirmação (PRAC-29).
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-22T14:31:06.134Z'
+  record: .aifw/changes/active/review-delays/approval.md

@@ -1,0 +1,40 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: review-delays
+tasks:
+- id: TASK-REVIEWERS
+  title: Pacote e espera do Gemini, espera e suíte única do QA, e brief na skill
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ROLES-NEON-PACKAGE
+  - REQ-SUBAGENTS-QA-ONE-RUN
+  paths:
+  - templates/claude/
+  - tests_python/
+- id: TASK-COMMIT-DENY
+  title: Negar commit junto de escrita local com orientação de separar
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-COMMIT-BESIDE-REMOTE
+  paths:
+  - python/aifw/hooks.py
+  - tests_python/
+- id: TASK-DOCS
+  title: ADR-0078, docs, CHANGELOG e gerados
+  status: done
+  dependsOn:
+  - TASK-REVIEWERS
+  - TASK-COMMIT-DENY
+  requirementIds:
+  - REQ-ROLES-NEON-PACKAGE
+  - REQ-SUBAGENTS-QA-ONE-RUN
+  - REQ-HOOK-COMMIT-BESIDE-REMOTE
+  paths:
+  - docs/
+  - CHANGELOG.md
+  - README.md
+  - HOW_TO_USE.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

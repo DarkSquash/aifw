@@ -203,8 +203,16 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
             ("ask", "installs a package, program or new project; installs need the person's approval")
         )
     elif kind == "commit":
-        if policy.get("commits", "ask") != "allow" or item.get("mixed"):
+        if policy.get("commits", "ask") != "allow":
             findings.append(("ask", "creates or rewrites a commit; the person reviews every commit"))
+        elif item.get("mixed"):
+            findings.append(
+                (
+                    "deny",
+                    "the commit shares a line with a command that writes files; "
+                    "run `git commit` in its own call, after the writing command",
+                )
+            )
     elif kind == "mcp":
         servers = policy.get("mcpServers", {})
         if item["server"] in servers.get("deny", []):
@@ -267,7 +275,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
                 )
             )
     items = request.get("requests", [request])
-    # The control-file check reads git status before the command runs, so a commit beside other writes asks.
+    # The control-file check reads git status before the command runs, so a commit beside other writes is denied under `commits: allow` (asks otherwise).
     # A push is judged on its own, so `git commit -am x && git push` is not a commit beside other writes.
     # Pull-request and issue calls (gh pr create, not checkout) do not touch the tree, and the
     # filesystem-write that shell.py adds to a force push is judged with the push (ADR-0072).

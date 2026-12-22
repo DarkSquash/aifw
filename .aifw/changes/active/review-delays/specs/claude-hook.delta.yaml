@@ -1,0 +1,20 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: review-delays
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added: []
+  modified:
+  - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
+    strength: MUST
+    statement: 'Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos (redirecionamento, rm, programa desconhecido) deve ser negado, com o motivo dizendo para rodar o commit em chamada própria. Com commits ask, o commit continua pedindo.'
+    scenarios:
+    - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
+      given:
+      - 'Um projeto com commits allow, e outro com commits ask.'
+      when:
+      - 'O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "ruff check . && git commit -m x" e "echo x > f && git commit -m x".'
+      then:
+      - 'Com allow, os dois primeiros não pedem e o terceiro é negado com a orientação de separar; com ask, o terceiro pede.'
+  removed: []

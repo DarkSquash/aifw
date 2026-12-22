@@ -34,16 +34,23 @@ Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada s
 ## Passos
 
 1. Leia `spec.review.externalModel` no `aifw.yaml` da raiz; sem o campo, use `gemini-4-neon-high`.
-2. Escreva o pacote com a ferramenta Write (nunca heredoc nem redirecionamento no Bash) num arquivo `.md` numa pasta temporária fora do projeto: a seção "Papel do revisor" acima, o diff, a spec e os critérios recebidos, e o pedido de resposta em texto com, para cada achado, arquivo e linha, categoria do checklist, cenário de exploração e severidade, e depois as ressalvas. Só isso entra no pacote: nada de segredos, `.env` ou arquivos fora do diff.
-3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 300`:
+2. Escreva o pacote com a ferramenta Write (nunca heredoc nem redirecionamento no Bash) num arquivo `.md` numa pasta temporária fora do projeto: a seção "Papel do revisor" acima, o diff, a spec e os critérios recebidos, e o pedido de resposta em texto com, para cada achado, arquivo e linha, categoria do checklist, cenário de exploração e severidade, e depois as ressalvas. Só isso entra no pacote: nada de segredos, `.env` ou arquivos fora do diff. Quando o material já está em arquivo (diff grande, spec, proposta), o pacote pode referenciá-lo em vez de copiar, mas lista cada arquivo com o caminho absoluto exato, um por linha: descubra os nomes com a ferramenta Glob antes e nunca escreva padrão (`*.delta.yaml`) nem só a pasta. O motivo: com um padrão o Gemini roda um comando para listar, o modo plano nega e a execução termina sem resposta. O pacote leva também este bloco:
+
+```text
+Regras de leitura
+- Use só ler arquivo e buscar texto; não rode comando (nem para listar pasta), não chame subagente, não busque na web.
+- A lista de arquivos acima é completa; se algo faltar, diga na resposta e siga.
+- Leia primeiro o diff inteiro; abra outro arquivo do projeto só para confirmar um achado, no máximo 10.
+```
+3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 600`:
 
 ```bash
-timeout 300 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
+timeout 600 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
 ```
 
-   Espere com um laço curto e limitado sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 60); do grep -q '"status"' <arquivo de saída> && break; sleep 5; done`. O laço sai quando o envelope JSON completo (`"status"`) está no arquivo, não no primeiro byte (um aviso no stderr também cai ali), e dura até 300 s e o limite padrão da chamada Bash é 120 s: passe `timeout: 320000` nessa chamada.
+   Espere com um laço sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 33); do grep -qE '"status"|exited with code' <arquivo de saída> && break; sleep 5; done`, com `timeout: 175000` na chamada Bash. Se o laço sair sem achar, repita a mesma chamada, até 4 vezes. O porquê: uma chamada em primeiro plano de subagente vai para segundo plano aos 180 s, e a ferramenta grava `[exited with code N]` no arquivo quando o processo sai; o laço termina com o envelope JSON completo (`"status"`, não o primeiro byte: um aviso no stderr também cai ali) ou com a saída do processo.
 
-   Sem saída em 300 s, ou com `no output produced` (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez; falhando de novo, siga a seção abaixo. Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
+   Com `no output produced` ou resposta vazia (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez, uma só; falhando de novo, siga a seção abaixo. Tempo esgotado (`exited with code 124`) não ganha nova tentativa: vá direto para "Neon indisponível". Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
 
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado no código: abra o arquivo e a linha e confirme o caminho do dado; quando der, reproduza com um teste ou comando numa pasta temporária fora do projeto. Achado confirmado é provado; o que não se confirma vira ressalva, com o motivo.

@@ -1,6 +1,6 @@
 # ADR-0072: Menos pedidos de permissão do hook
 
-- Status: accepted
+- Status: accepted; o commit misto sob `commits: allow` passou a ser negado pelo [ADR-0078](ADR-0078-review-delays.md)
 - Date: 2026-12-18
 - Impact: L2
 - Change: `fewer-permission-prompts`
