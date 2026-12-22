@@ -169,7 +169,7 @@ def test_quoted_commands_are_not_denied(root, command):
         ('echo "$(aifw spec archive x)"', "mudancas.md"),
         ("echo `aifw spec archive x`", "mudancas.md"),
         ('echo "`aifw spec archive x`"', "mudancas.md"),
-        # unreadable text falls back to the start-of-segment match: a quote may cost a read, a step never skips it
+        # unreadable text: the command line is searched anywhere in the text
         ("aifw impasse open 'unterminated", "intake-impasse.md"),
         ("gh pr create --title 'Don'\\''t crash' --body b", "multica.md"),
         ('gh pr create --title t --body "say \\"don\'t\\" now"', "multica.md"),
