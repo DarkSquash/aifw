@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-22T19:24:10.184Z'
 summary: Uma tarefa agendada do Windows atualiza o aifw instalado quando a main muda, com as sessões paradas, sem trocar branch nem perder alterações locais (PRAC-36).
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-22T19:28:31.841Z'
