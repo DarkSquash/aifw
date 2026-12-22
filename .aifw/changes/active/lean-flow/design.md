@@ -17,6 +17,9 @@ O executor herda todas as ferramentas da sessão e começa com cerca de 66 mil t
 - Um PR só, depois das PRAC-30, PRAC-33 e PRAC-34, que mexem no hook. A implementação parte da `main` já com elas.
 - O executor perde os conectores MCP. Tarefa que precise de um fica com o agente principal ou com o subagente `aifw-tester`, no caso de tela.
 
+- `aifw claude enable` regerou `.claude/settings.json`: o matcher do hook passa a cobrir `Monitor`, como o template já pedia, e o executor agora declara essa ferramenta. O mesmo comando acrescentou `.claude/settings.local.json` ao `.gitignore`.
+- O classificador deriva L3 dos caminhos `.aifw/gates.yaml` (só o comando do gate `tests` muda) e aponta `ci.yml` como produção. A mudança foi aprovada e declarada como L2; pela dúvida de nível, o merge fica com a pessoa.
+
 ## Risks and rollback
 
 - Executor sem uma ferramenta de que precise: acrescentar o nome à lista.

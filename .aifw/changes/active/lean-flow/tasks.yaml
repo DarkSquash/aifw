@@ -11,6 +11,8 @@ tasks:
   paths:
   - templates/claude/
   - tests_python/
+  - .claude/settings.json
+  - .gitignore
 - id: TASK-HOOK-TEXT
   title: Ler o Python embutido com ast antes de procurar acesso externo
   status: done
