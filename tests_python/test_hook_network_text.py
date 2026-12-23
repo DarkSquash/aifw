@@ -51,6 +51,23 @@ def test_javascript_is_still_read_from_the_text():
         'cProfile.run("import requests")',
         'runpy.run_module("requests")',
         "page.evaluate(\"fetch('u')\")",
+        'import imaplib; m = imaplib.IMAP4_SSL("h"); m.fetch("1", "(RFC822)")',  # a call with a string argument
+        'import tornado.httpclient as t; t.HTTPClient().fetch("https://x")',
+        'import myapp; myapp.session().http.request("POST", u)',
+        'import urllib.request as u; u.urlopen(f"{u.Request(x)}")',  # an f-string keeps its expression
+        'x = f"{requests.get(u)}"',
+        'timeit.timeit("requests.post(u)")',
+        'pdb.run("import requests")',
+        'trace.Trace().run("import requests")',
+        'doctest.run_docstring_examples("requests.get(u)", g)',
+        'page.evaluate_handle("fetch(u)")',
+        'driver.execute_script("fetch(u)")',
+        'driver.execute_async_script("fetch(u)")',
+        'page.add_init_script("fetch(u)")',
+        'from os import system; system("curl x")  # requests',
+        'from os import popen; popen("curl x")  # requests',
+        'cProfile.run("x"); import requests',
+        'profile.run("import requests")',
     ],
 )
 def test_network_use_behind_calls_or_strings_still_asks(code):  # SCN-HOOK-NETWORK-IMPORT

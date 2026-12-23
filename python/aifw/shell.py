@@ -58,11 +58,14 @@ RUNS_PROGRAMS = re.compile(
     r"subprocess|os\.(system|popen|exec|spawn)|\bpty\b|child_process|exec(Sync|File)?\s*\(|spawn(Sync)?\s*\("
     r"|\beval\s*\(|\bexec\s*\(|__import__|importlib|ctypes|\bFunction\s*\("
 )
-# Python that runs code from a string: what it names is in the text, not in the syntax tree.
-RUNS_STRINGS = re.compile(r"\b(timeit|cProfile|runpy)\b|\.evaluate\s*\(")
+# Python that runs code from a string: what it names is in the string, so it is read whole.
+RUNS_STRINGS = re.compile(
+    r"\b(timeit|cProfile|profile|pdb|trace|runpy|doctest)\b"
+    r"|\.(evaluate|evaluate_handle|execute_script|execute_async_script|add_init_script)\s*\(|\b(system|popen)\s*\("
+)
 NETWORK = re.compile(
     r"\b(socket|urllib|http\.client|requests|httpx|aiohttp|smtplib|ftplib|axios|websocket)\b"
-    r"|\bfetch\s*\(|https?\.request|\bnet\.connect"
+    r"|\bfetch\s*\(|https?\.request|\bnet\.connect|from\s+http\s+import\s+client"
 )
 WRITES = re.compile(
     r"write_text|write_bytes|open\s*\([^)]*['\"][wax]|shutil|os\.(remove|unlink|rename|replace|mkdir|makedirs)"
@@ -1120,31 +1123,18 @@ def script_command(args):
     return None
 
 
-def python_names(code):
-    """Modules imported and names used by Python code, as text; None when the code cannot be read."""
+def python_code(code):
+    """Python code without the text of its strings (comments are dropped by the parser); None when unreadable."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # ast.parse warns about odd escapes
             tree = ast.parse(code)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
+                    node.value = type(node.value)()
+            return ast.unparse(tree)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
-    names = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names += [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            names += [node.module or ""] + [f"{node.module}.{a.name}" for a in node.names]
-        elif isinstance(node, ast.Name):
-            names.append(node.id)
-        elif isinstance(node, ast.Attribute):
-            names.append(node.attr)  # also when the base is a call or an index
-            chain, base = [node.attr], node.value
-            while isinstance(base, ast.Attribute):
-                chain.append(base.attr)
-                base = base.value
-            if isinstance(base, ast.Name):
-                names.append(".".join([base.id, *reversed(chain)]))
-    return " ".join(names)
 
 
 def inline_script(name, code):
@@ -1153,9 +1143,11 @@ def inline_script(name, code):
     runs = RUNS_PROGRAMS.search(code)
     if runs:
         found.append(request("opaque"))
-    # Python that runs no programs is read by its imports and names, so a word in a string or comment is no network use.
-    names = python_names(code) if name in PYTHONS and not runs and not RUNS_STRINGS.search(code) else None
-    if NETWORK.search(code if names is None else names):
+    # Python that runs no code from strings is read without its strings and comments: a word there is no network use.
+    read = code
+    if NETWORK.search(code) and name in PYTHONS and not runs and not RUNS_STRINGS.search(code):
+        read = python_code(code) or code
+    if NETWORK.search(read):
         found.append(request("external-write", service="unknown"))  # can send data anywhere
     if WRITES.search(code):
         gone = bool(DELETES.search(code))
