@@ -417,6 +417,15 @@ def test_qa_waits_for_validate_and_never_runs_the_suite_alone():
     assert "sleep` fixo" in text and "nem se o brief pedir" in text and "exited with code" in text
 
 
+# PRAC-38: the QA searches the whole project for in-force text the change made false
+def test_qa_searches_outside_the_diff_and_a_qa_failure_goes_back_to_the_qa():
+    text = template("aifw-qa")
+    assert "Grep no projeto todo" in text and "defeito provado e reprova" in text
+    assert "`## QA`, registre os termos procurados" in text and "Atenção ao atualizar" in text
+    rounds = (TEMPLATES / "skills/aifw-workflow/references/revisao.md").read_text(encoding="utf-8")
+    assert "a correção volta só a ele, e no perfil leve o `aifw-qa` é o único" in rounds
+
+
 def test_skill_briefs_exact_paths_and_not_the_suite():
     text = whole_skill()
     assert "caminho absoluto exato de cada arquivo" in text
