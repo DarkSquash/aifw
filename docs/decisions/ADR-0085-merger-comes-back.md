@@ -17,7 +17,7 @@ Depois de uma recusa, a sessão usou `rerun-task` na PRAC-38 e o Merger encerrou
 ## Decisão
 
 - Só instruções, sem código. O Craude lê o responsável da issue. Se for o Merger, tira a atribuição e atribui de novo, o que inicia a execução. Se for outro, não muda nada: a issue está com o usuário por recusa em correção, L3 CRITICAL ou dúvida de nível. Num impasse ou com testes falhando, atribui ao usuário. O texto fica em `docs/merger.md`, seção "Devolução pelo Craude", e é colado nas instruções do Craude.
-- A sessão, depois de enviar a correção de uma recusa, comenta o que corrigiu, põe a issue em Em revisão e a atribui ao `mergerAgentId`, sem `rerun-task`. Se a issue ainda está com o Merger, tira a atribuição antes, senão ele não acorda. Não devolve L3 CRITICAL, `metadata.level: L3` nem PR com dúvida de nível. Na terceira recusa do mesmo PR, para e pergunta à pessoa; conta pelos reviews de recusa do Merger no PR, não pela memória (`references/multica.md`).
+- A sessão, depois de enviar a correção de uma recusa, comenta o que corrigiu, põe a issue em Em revisão e a atribui ao `mergerAgentId`, sem `rerun-task`. Se a issue ainda está com o Merger, tira a atribuição antes, senão ele não acorda. Não devolve L3 CRITICAL, `metadata.level: L3` nem PR com dúvida de nível. Na terceira recusa do mesmo PR, para e pergunta à pessoa; conta os reviews do PR cujo corpo começa com `Merger: recusado`, seja qual for o estado ou o autor, não pela memória (`references/multica.md`).
 - O passo 4 do Merger diz que o Craude devolve a issue e que ele recomeça do passo 1.
 - Não há ciclo: o Craude só devolve depois de um conflito novo, o Merger não faz push, e a sessão para na terceira recusa.
 
@@ -29,6 +29,7 @@ Um wakeup do Merger por CI terminada. Rodaria o Opus a cada CI, inclusive a prim
 
 - As instruções vivas na Multica (Merger e Craude) são uma cópia: quando `docs/merger.md` muda, é preciso regravá-las com `multica agent update <id> --instructions`.
 - Se a segunda chamada do Craude falhar, a issue fica sem responsável: o passo manda repetir e, se persistir, atribuir ao usuário e comentar na issue.
+- O Merger e a sessão usam a mesma conta do GitHub, então o autor e o estado do review não distinguem uma recusa: todo review do Merger começa com `Merger: recusado`, `Merger: aprovado` ou `Merger: fica com o usuário` (passo 8 de `docs/merger.md`), e a sessão conta as recusas por esse prefixo.
 - O Merger passa a rodar uma vez a mais por conflito resolvido e por recusa corrigida.
 
 ## Reversão

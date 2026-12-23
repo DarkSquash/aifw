@@ -358,7 +358,7 @@ def test_skill_documents_the_new_roles():
 
 def test_merger_instructions():
     text = (ROOT / "docs/merger.md").read_text(encoding="utf-8")
-    for item in ("gh pr merge --squash", "change.yaml", "L3 CRITICAL", "checks", "Opus", ".aifw/changes/archive/",
+    for item in ("Merger: recusado", "Merger: aprovado", "Merger: fica com o usuário", "gh pr merge --squash", "change.yaml", "L3 CRITICAL", "checks", "Opus", ".aifw/changes/archive/",
                  "AIFW: ", "gh pr diff --name-only", "metadata.level: L3"):  # fmt: skip
         assert item in text, item
 
