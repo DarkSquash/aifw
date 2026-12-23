@@ -23,11 +23,11 @@ Ficam em `.claude/skills/aifw-workflow/references/`. Leia o arquivo inteiro com 
 3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
 4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em ciclo completo.
 
-O que exige a aprovação do usuário (ADR-0037, ADR-0049 e ADR-0056):
+O que exige a aprovação do usuário:
 
-Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa (ADR-0049). Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
+Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa. Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
 
-- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta. O hook nega qualquer ferramenta até a resposta; só a resposta feita inteira de aprovação ("sim", "aprovo") vale, qualquer outra cancela o pedido. Detalhe em `mudancas.md`;
+- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta. O hook nega qualquer ferramenta até a resposta; só a resposta feita inteira de aprovação ("sim", "aprovo") vale e aprova a mudança inteira; qualquer outra cancela o pedido, e comando de barra não aprova nem cancela. Detalhe em `mudancas.md`;
 - instalar pacote, biblioteca, programa ou projeto novo;
 - excluir um arquivo do AIFW (`aifw.yaml`, `.aifw/`, `.claude/skills/aifw-*`, `.claude/agents/aifw-*`, ou uma pasta que os contenha, como `.` ou `.claude`); excluir outros arquivos do projeto não pede;
 - push para a branch padrão, force push, apagar branch remota, tags, merge de PR, deploy de produção e publicar pacote;
@@ -38,7 +38,7 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 
 ## Aprovação humana e impasse
 
-- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar. Nunca tente contornar essa exigência.
+- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar. Nunca contorne isso.
 - Na primeira tentativa de correção que falhar, abra um caso: `aifw impasse open --id <slug> --impact <nível>`.
 
 ## Regras de trabalho
@@ -55,7 +55,7 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 
 ## Modelos por classe
 
-A classificação tem dois eixos (ADR-0048): a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois escolhem a cascata; importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`), L0–L3 é só o risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify`. Sem veredito da sessão, ou abaixo da cascata, o hook nega a delegação (ADR-0053): rode `aifw change assess --task "..." --diff` e delegue de novo.
+A classificação tem dois eixos: a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST = baixo, SAFE = médio, CRITICAL = alto ou crítico). Os dois escolhem a cascata; importância é só registrada. Nos comandos do framework (`--level`, `change.yaml`), L0–L3 é só o risco. Siga a classificação que o avaliador indicar; sem ela, use `change classify`. Sem veredito da sessão, ou abaixo da cascata, o hook nega a delegação (ADR-0053): rode `aifw change assess --task "..." --diff` e delegue de novo.
 
 Você, o agente principal, é o orquestrador e o planejador: planeja só em L2 CRITICAL e em L3, delega todo o trabalho e nunca implementa.
 
@@ -79,7 +79,7 @@ Você, o agente principal, é o orquestrador e o planejador: planeja só em L2 C
 | `aifw-security` | sonnet | high | invólucro do Neon: segurança do código, back e front |
 | `aifw-adversary` | sonnet | high | invólucro do Neon: tenta provar que a mudança está errada |
 | `aifw-tester` | sonnet | high | QA visual: sobe o app e grava prints |
-| `aifw-qa` | sonnet | high | confere critérios, evidências e documentação |
+| `aifw-qa` | sonnet | high | confere critérios, evidências, docs e textos falsos |
 
 - Para buscar no código ou fazer uma tarefa simples, use o `aifw-explorer` ou o `aifw-quick`. Delegue pelo nome (`subagent_type`). Não passe `model`, para valer o modelo da definição, exceto para subir (L3 CRITICAL, na tabela). Subir de modelo é sempre permitido; descer, nunca. A escolha não pede confirmação.
 - Onde a tabela diz que ninguém planeja (L1, L2 FAST e L2 SAFE), delegue a tarefa inteira: quem executa planeja a própria execução, e a revisão é a da tabela. Em L1 CRITICAL, escreva só um plano curto, para a aprovação.

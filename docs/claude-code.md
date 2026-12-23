@@ -211,7 +211,7 @@ O `aifw claude enable` instala sete subagentes por papel (ADR-0038, ADR-0048, AD
 | `aifw-security` | sonnet | high | invólucro do Neon: revisão de segurança do código, back e front |
 | `aifw-adversary` | sonnet | high | invólucro do Neon: tenta provar que a mudança está errada |
 | `aifw-tester` | sonnet | high | QA visual: sobe o app, testa as telas e grava prints |
-| `aifw-qa` | sonnet | high | revisão: confere critérios, evidências e documentação |
+| `aifw-qa` | sonnet | high | revisão: confere critérios, evidências, documentação e textos em vigor que a mudança tornou falsos |
 
 O planejador e orquestrador é o agente principal da conversa. A classificação (ADR-0048) tem a complexidade da tarefa (L1, L2, L3) e o nível, que é o risco (FAST, SAFE, CRITICAL: baixo, médio, alto ou crítico). O agente principal só orquestra e planeja, nunca implementa:
 - L1: sem etapa de planejamento; delega a tarefa inteira ao `aifw-quick` (FAST e SAFE) ou ao `aifw-executor` (CRITICAL). Revisão só por testes e gates.
