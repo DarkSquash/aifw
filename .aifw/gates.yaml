@@ -59,6 +59,8 @@ gates:
   - -m
   - pytest
   - -q
+  - -n
+  - auto
 - id: build
   enforcement: hard
   levels:

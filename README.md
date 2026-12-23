@@ -72,7 +72,7 @@ Requisitos: Python 3.11 ou superior. Com uv instalado, prepare o ambiente local:
 
 ```powershell
 uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q
+uv run --no-sync python -m pytest -q -n auto
 uv run --no-sync aifw --version
 ```
 

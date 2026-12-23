@@ -63,6 +63,17 @@ requirements:
     - O template muda e o enable roda de novo, com a cópia intacta, editada ou sem a linha de hash.
     then:
     - A cópia intacta é trocada sem .bak; a editada e a sem hash diferente do template vão para .bak; aifw claude check passa depois.
+- id: REQ-SUBAGENTS-EXECUTOR-TOOLS
+  strength: MUST
+  statement: Os subagentes aifw-executor e aifw-quick devem declarar só as ferramentas de leitura, edição, busca, shell, skill e acompanhamento de processo, sem Agent e sem conectores MCP.
+  scenarios:
+  - id: SCN-SUBAGENTS-EXECUTOR-TOOLS
+    given:
+    - Os templates aifw-executor.md e aifw-quick.md.
+    when:
+    - O frontmatter de cada um é lido.
+    then:
+    - A lista tools é Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor e TaskStop.
 - id: REQ-SUBAGENTS-INSTALL
   strength: MUST
   statement: O aifw claude enable deve instalar em .claude/agents os sete subagentes aifw-explorer (haiku, low, só leitura), aifw-quick (haiku, low), aifw-executor (sonnet, medium), aifw-security (sonnet, high), aifw-adversary (sonnet, high), aifw-tester (sonnet, high) e aifw-qa (sonnet, high), os revisores sem editar código, guardando antes a cópia editada, remover as cópias dos papéis aposentados aifw-planner, aifw-lead, aifw-worker e aifw-senior (guardando uma editada como .bak), e o aifw claude check deve acusar subagente ausente ou desatualizado e papel aposentado que reste. O aifw-security e o aifw-adversary são invólucros do modelo externo (ADR-0069) e sobem para opus quando ele está indisponível.
