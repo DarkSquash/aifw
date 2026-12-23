@@ -1374,18 +1374,18 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
 
 
 def runs_tests(command):
-    parts = segments(command) or []
-    return any(is_test(words) for words, _ in parts)
+    """True only when every reading is readable and has a test: a reading that hides one is no verification."""
+    return all(any(is_test(words) for words, _ in parts or []) for parts in readings(command))
 
 
 def verification_visible(command):
-    """False when the exit status of the last test command is hidden by a later | ; || or &."""
-    parts = segments(command)
-    if not parts:
-        return False
-    tests = [i for i, (words, _) in enumerate(parts) if is_test(words)]
-    if not tests:
-        return True
+    """False when the exit status of the last test command is hidden by a later | ; || or &, in any reading."""
     pipefail = "pipefail" in command
-    after = [operator for _, operator in parts[tests[-1] : -1]]
-    return all(op == "&&" or (op in {"|", "|&"} and pipefail) for op in after)
+    for parts in readings(command):
+        if not parts:
+            return False
+        tests = [i for i, (words, _) in enumerate(parts) if is_test(words)]
+        after = [operator for _, operator in parts[tests[-1] : -1]] if tests else []
+        if not all(op == "&&" or (op in {"|", "|&"} and pipefail) for op in after):
+            return False
+    return True

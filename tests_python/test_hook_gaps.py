@@ -152,24 +152,38 @@ def test_writing_text_sees_a_control_file_written_on_the_swallowed_line():
     assert ".aifw/permissions.yaml" in writing_text(command)
 
 
+@pytest.fixture
+def old_reading(monkeypatch):
+    """What the main branch saw: `#` a comment anywhere, and nothing else."""
+    from aifw import hook_control, shell
+
+    old = lambda command: [shell.segments(command, True)]  # noqa: E731
+    monkeypatch.setattr(shell, "readings", old)
+    monkeypatch.setattr(hook_control, "readings", old)
+
+
+def kinds(command):
+    return {r["kind"] for r in analyze(command, ["github"])["requests"]}
+
+
+# SCN-HOOK-HASH-IN-WORD
+def test_the_old_reading_really_differs(old_reading):
+    assert "git-remote" not in kinds("echo a#b && gh pr merge 1")
+
+
+# SCN-HOOK-HASH-IN-WORD
+def test_the_new_reading_sees_the_merge():
+    assert "git-remote" in kinds("echo a#b && gh pr merge 1")
+
+
 # SCN-HOOK-HASH-IN-WORD
 @pytest.mark.parametrize("command", ASK[:6] + POWERSHELL + tuple(RUN[:3]))
-def test_every_request_of_the_old_reading_is_still_made(command):
-    old = [r["kind"] for code in [command] for r in analyze_old(code)]
-    new = [r["kind"] for r in analyze(command, ["github"])["requests"]]
-    assert set(old) <= set(new)
-
-
-def analyze_old(command):
-    """What the main branch saw: `#` a comment anywhere."""
+def test_every_request_of_the_old_reading_is_still_made(command, monkeypatch):
+    new = kinds(command)
     from aifw import shell
 
-    original = shell.Lexer.anywhere
-    shell.Lexer.anywhere = True
-    try:
-        return analyze(command, ["github"])["requests"]
-    finally:
-        shell.Lexer.anywhere = original
+    monkeypatch.setattr(shell, "readings", lambda c: [shell.segments(c, True)])
+    assert kinds(command) <= new
 
 
 OLD_SHAPES = (
@@ -206,18 +220,16 @@ def test_a_frozen_impasse_still_denies_the_destructive_write(tmp_path, state, co
 
 
 # SCN-HOOK-HASH-IN-WORD
-def test_outside_an_impasse_the_decision_is_the_old_one(tmp_path):
-    from aifw import shell
-
+def test_outside_an_impasse_the_decision_is_the_old_one(tmp_path, monkeypatch):
     project(tmp_path)
     commands = ('Write-Output "ok"# don\'t\nrm -rf build', "rm -rf build", "ls # x")
     now = [decision(tmp_path, "Bash", command=c) for c in commands]
-    shell.Lexer.anywhere = True
-    try:
-        old = [decision(tmp_path, "Bash", command=c) for c in commands]
-    finally:
-        shell.Lexer.anywhere = False
-    assert now == old
+    from aifw import hook_control, shell
+
+    old = lambda command: [shell.segments(command, True)]  # noqa: E731
+    monkeypatch.setattr(shell, "readings", old)
+    monkeypatch.setattr(hook_control, "readings", old)
+    assert now == [decision(tmp_path, "Bash", command=c) for c in commands]
 
 
 # SCN-HOOK-HASH-IN-WORD
@@ -232,3 +244,35 @@ def test_outside_an_impasse_the_decision_is_the_old_one(tmp_path):
 def test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write(tmp_path, command):
     project(tmp_path)
     assert decision(tmp_path, "Bash", command=command) == "deny"
+
+
+# SCN-HOOK-HASH-IN-WORD
+@pytest.mark.parametrize("command", ('Write-Output "ok"# ; npm test', "echo it\\'s #\nnpm test\necho it\\'s"))
+def test_a_test_hidden_in_one_reading_is_no_verification(command):
+    from aifw.shell import runs_tests
+
+    assert not runs_tests(command)
+
+
+# SCN-HOOK-HASH-IN-WORD
+@pytest.mark.parametrize("command", ("python -m pytest -q", "pytest # nota"))
+def test_plain_test_runs_still_count(command):
+    from aifw.shell import runs_tests, verification_visible
+
+    assert runs_tests(command) and verification_visible(command)
+
+
+# SCN-HOOK-HASH-IN-WORD
+def test_a_piped_test_stays_hidden_with_a_comment():
+    from aifw.shell import runs_tests, verification_visible
+
+    assert runs_tests("pytest x | tail -3 # nota") and not verification_visible("pytest x | tail -3 # nota")
+
+
+# SCN-HOOK-HASH-IN-WORD
+def test_the_session_log_does_not_record_a_verification_for_it(tmp_path):
+    from aifw.hook_session import record
+
+    project(tmp_path)
+    payload = dict(session_id="s", tool_name="Bash", tool_input=dict(command='Write-Output "ok"# ; npm test'))
+    assert not record(tmp_path, payload)["verification"]
