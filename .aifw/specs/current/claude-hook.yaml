@@ -58,6 +58,24 @@ requirements:
     - A sessão principal edita um arquivo de código do projeto, e um subagente edita um arquivo de código.
     then:
     - A edição da sessão principal é negada pela orquestração; a do subagente pede confirmação como fora do plano.
+- id: REQ-HOOK-COMMENT-START
+  strength: MUST
+  statement: 'O hook deve tratar # como comentário só no começo de uma palavra; no meio dela, o resto da linha continua sendo avaliado.'
+  scenarios:
+  - id: SCN-HOOK-HASH-COMMENT
+    given:
+    - O mesmo projeto.
+    when:
+    - 'O agente roda ls # gh pr merge 1.'
+    then:
+    - O comando roda sem pergunta.
+  - id: SCN-HOOK-HASH-IN-WORD
+    given:
+    - Um projeto com externalServices.writes allowlist e só github na allowlist.
+    when:
+    - 'O agente roda echo a#b && gh pr merge 1, curl https://example.com/x#frag -d y, curl -# -d x https://example.com ou gh discussion comment com #c-2 na URL e --delete.'
+    then:
+    - Todos pedem confirmação.
 - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
   strength: MUST
   statement: Com commits allow, um commit na mesma linha de leituras ou escritas externas (gh pr create, gh pr view), de git push e de ruff check sem --fix ou ruff format --check/--diff não deve pedir confirmação; um commit na mesma linha de escrita local de arquivos ou de código que o hook não lê (redirecionamento, rm, script, eval, programa desconhecido) deve ser negado, com o motivo dizendo para rodar o commit em chamada própria; ao lado de leitura ou escrita externa não liberada ou de segredo, o commit continua pedindo. Com commits ask, o commit sempre pede.
@@ -147,6 +165,28 @@ requirements:
     then:
     - O primeiro devolve deny com o motivo, o segundo ask e o terceiro allow; o payload do arquivo dá a mesma decisão que a mesma chamada passada por opção.
     - Nenhum arquivo do projeto é criado ou alterado, e .aifw/runs/ continua igual.
+- id: REQ-HOOK-GH-HELP-BUILTIN
+  strength: MUST
+  statement: O hook só deve tratar -h ou --help no fim como ajuda do gh depois de um comando embutido do gh; depois de alias ou extensão deve pedir confirmação.
+  scenarios:
+  - id: SCN-HOOK-GH-HELP
+    given:
+    - O mesmo projeto e um alias land do gh.
+    when:
+    - O agente roda gh land -h, gh land --help, gh pr merge -h e gh --help.
+    then:
+    - Os dois primeiros pedem confirmação; os dois últimos rodam.
+- id: REQ-HOOK-GH-TOKEN-FILE
+  strength: MUST
+  statement: O hook deve tratar o hosts.yml da pasta de configuração do gh como arquivo de segredo.
+  scenarios:
+  - id: SCN-HOOK-GH-HOSTS
+    given:
+    - O hosts.yml em ~/.config/gh e em GitHub CLI no APPDATA, e um inventory/hosts.yml do projeto.
+    when:
+    - O agente lê cada um com cat.
+    then:
+    - Os dois primeiros são negados; o do projeto é lido.
 - id: REQ-HOOK-GIT-EXEC
   strength: MUST
   statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
@@ -181,6 +221,24 @@ requirements:
     then:
     - O primeiro pede confirmação por apagar arquivo do AIFW; o segundo pede confirmação pela instalação que o script faz.
     - Em Linux, /c/proj/.aifw é tratado como o caminho que é.
+- id: REQ-HOOK-GRAPHQL-VISIBLE
+  strength: MUST
+  statement: O hook só deve tratar gh api graphql como leitura quando a consulta está escrita no comando e não é uma mutação; consulta vinda de arquivo, substituição ou variável deve pedir confirmação.
+  scenarios:
+  - id: SCN-HOOK-GRAPHQL-FILE
+    given:
+    - O mesmo projeto com github na allowlist.
+    when:
+    - O agente roda gh api graphql com -F query=@m.graphql, com --input m.json ou com a consulta em $(cat m.graphql).
+    then:
+    - Todos pedem confirmação.
+  - id: SCN-HOOK-GRAPHQL-INLINE
+    given:
+    - O mesmo projeto.
+    when:
+    - O agente roda gh api graphql com query { viewer { login } } escrita no comando, com e sem variáveis.
+    then:
+    - O comando roda sem pergunta.
 - id: REQ-HOOK-LOG-INTEGRITY
   strength: MUST
   statement: Os logs JSONL da sessão e do avaliador devem aceitar gravações simultâneas sem perder nem misturar linhas, e uma linha que não é JSON deve ser pulada na leitura sem desligar o Stop, o avaliador nem aifw runs show.

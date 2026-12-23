@@ -11,7 +11,7 @@ import re
 
 from .common import gitbash_path, parse_yaml, read_yaml
 from .permissions import load_permission_policy
-from .shell import analyze, git_subcommand, program, segments, split_heredocs
+from .shell import analyze, git_subcommand, glue_hash, program, readings, split_heredocs
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
@@ -159,9 +159,10 @@ def writing_text(command, cwd=None):
     when something writes. An unreadable command stays whole.
     """
     kept, _ = split_heredocs(command)
-    parts = segments(kept)
-    if parts is None:
+    reads = readings(glue_hash(kept))
+    if None in reads:
         return command
+    parts = [part for read in reads for part in read]
     fmt = lambda ws: " ".join(f'"{w}"' if re.search(r"\s", w) else w for w in ws)  # noqa: E731
     groups, group, feed = [], [], None  # feed: the group a running `while read` loop reads from
     for words, op in parts:
