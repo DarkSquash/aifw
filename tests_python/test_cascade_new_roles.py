@@ -423,7 +423,7 @@ def test_qa_searches_outside_the_diff_and_a_qa_failure_goes_back_to_the_qa():
     assert "Grep no projeto todo" in text and "defeito provado e reprova" in text
     assert "`## QA`, registre os termos procurados" in text and "Atenção ao atualizar" in text
     rounds = (TEMPLATES / "skills/aifw-workflow/references/revisao.md").read_text(encoding="utf-8")
-    assert "quando o `aifw-qa` reprova, a correção volta só a ele" in rounds
+    assert "a correção volta só a ele, e no perfil leve o `aifw-qa` é o único" in rounds
 
 
 def test_skill_briefs_exact_paths_and_not_the_suite():

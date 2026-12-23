@@ -18,12 +18,12 @@ Ficam em `.claude/skills/aifw-workflow/references/`. Leia o arquivo inteiro com 
 
 ## Entrada e escopo
 
-1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando quando houver dúvida. Use o executável instalado, sem presumir caminho local nem Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, instalação desatualizada: avise o usuário.
+1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando quando houver dúvida. Use o executável instalado, sem presumir caminho local nem Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, instalação desatualizada: avise o usuário antes de seguir.
 2. Não reinicialize nem sobrescreva o control plane presente.
 3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
 4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em ciclo completo.
 
-O que exige a aprovação do usuário (ADR-0037, ADR-0049 e ADR-0056):
+O que exige a aprovação do usuário:
 
 Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa. Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
 
@@ -79,7 +79,7 @@ Você, o agente principal, é o orquestrador e o planejador: planeja só em L2 C
 | `aifw-security` | sonnet | high | invólucro do Neon: segurança do código, back e front |
 | `aifw-adversary` | sonnet | high | invólucro do Neon: tenta provar que a mudança está errada |
 | `aifw-tester` | sonnet | high | QA visual: sobe o app e grava prints |
-| `aifw-qa` | sonnet | high | confere critérios, evidências e documentação |
+| `aifw-qa` | sonnet | high | confere critérios, evidências, docs e textos falsos |
 
 - Para buscar no código ou fazer uma tarefa simples, use o `aifw-explorer` ou o `aifw-quick`. Delegue pelo nome (`subagent_type`). Não passe `model`, para valer o modelo da definição, exceto para subir (L3 CRITICAL, na tabela). Subir de modelo é sempre permitido; descer, nunca. A escolha não pede confirmação.
 - Onde a tabela diz que ninguém planeja (L1, L2 FAST e L2 SAFE), delegue a tarefa inteira: quem executa planeja a própria execução, e a revisão é a da tabela. Em L1 CRITICAL, escreva só um plano curto, para a aprovação.
