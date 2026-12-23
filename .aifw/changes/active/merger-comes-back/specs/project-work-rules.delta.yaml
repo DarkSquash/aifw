@@ -1,0 +1,34 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: merger-comes-back
+capability: project-work-rules
+title: Regras de trabalho do projeto
+operations:
+  added:
+  - id: REQ-WORK-MERGER-RETURN
+    strength: MUST
+    statement: Com spec.multica, a issue deve voltar ao Merger e iniciar nova execução quando o agente de conflitos resolve um conflito de um PR que estava com o Merger e quando a sessão envia a correção de uma recusa; uma issue que está com o usuário não deve ser passada ao Merger pelo agente de conflitos, e na terceira recusa do mesmo PR a sessão deve parar e perguntar à pessoa.
+    scenarios:
+    - id: SCN-WORK-RETURN-CONFLICT
+      given:
+      - Uma issue atribuída ao Merger, com a execução dele encerrada.
+      when:
+      - Os comandos de devolução do agente de conflitos rodam.
+      then:
+      - O Merger recebe uma nova execução.
+    - id: SCN-WORK-RETURN-USER
+      given:
+      - Uma issue atribuída ao usuário (L3 CRITICAL, dúvida de nível ou recusa em correção).
+      when:
+      - O agente de conflitos termina de resolver o conflito.
+      then:
+      - A issue continua com o usuário.
+    - id: SCN-WORK-RETURN-REFUSAL
+      given:
+      - A skill aifw-workflow instalada num projeto com spec.multica.
+      when:
+      - O Merger recusa o PR e a sessão envia a correção.
+      then:
+      - O texto manda pôr a issue em Em revisão e atribuí-la ao mergerAgentId, sem rerun-task, e parar na terceira recusa.
+  modified: []
+  removed: []

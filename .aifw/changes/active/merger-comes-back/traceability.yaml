@@ -1,0 +1,17 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: merger-comes-back
+artifacts:
+- {id: TEST-RETURN-TEXT, type: test, path: tests_python/test_project_work_rules.py, status: passed}
+- {id: TEST-RETURN-CRAUDE, type: test, path: tests_python/test_cascade_new_roles.py, status: passed}
+- {id: EVID-RETURN-LIVE, type: evidence, path: .aifw/changes/active/merger-comes-back/evidence/live-return.md, status: passed}
+- {id: EVID-RETURN-TESTS, type: evidence, path: .aifw/changes/active/merger-comes-back/evidence/tests.txt, status: passed}
+- {id: ADR-0085, type: adr, path: docs/decisions/ADR-0085-merger-comes-back.md, status: passed}
+links:
+- {from: REQ-WORK-MERGER-RETURN, relation: governedBy, to: ADR-0085}
+- {from: SCN-WORK-RETURN-CONFLICT, relation: verifiedBy, to: TEST-RETURN-CRAUDE}
+- {from: SCN-WORK-RETURN-CONFLICT, relation: provedBy, to: EVID-RETURN-LIVE}
+- {from: SCN-WORK-RETURN-USER, relation: verifiedBy, to: TEST-RETURN-CRAUDE}
+- {from: SCN-WORK-RETURN-USER, relation: provedBy, to: EVID-RETURN-LIVE}
+- {from: SCN-WORK-RETURN-REFUSAL, relation: verifiedBy, to: TEST-RETURN-TEXT}
+- {from: SCN-WORK-RETURN-REFUSAL, relation: provedBy, to: EVID-RETURN-TESTS}

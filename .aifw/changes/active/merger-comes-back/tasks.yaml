@@ -1,0 +1,26 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: merger-comes-back
+tasks:
+- id: TASK-RETURN-TEXTS
+  title: Textos do Merger, do Craude e da skill, ADR-0085, CHANGELOG e testes
+  status: done
+  dependsOn: []
+  requirementIds: [REQ-WORK-MERGER-RETURN]
+  paths:
+  - docs/merger.md
+  - docs/claude-code.md
+  - templates/claude/projects-instructions.md
+  - templates/claude/skills/aifw-workflow/SKILL.md
+  - docs/decisions/
+  - templates/claude/skills/aifw-workflow/references/multica.md
+  - tests_python/test_project_work_rules.py
+  - tests_python/test_cascade_new_roles.py
+  - CHANGELOG.md
+- id: TASK-RETURN-AGENTS
+  title: Gravar as instruções dos agentes na Multica e testar a devolução numa issue de teste
+  status: done
+  dependsOn: [TASK-RETURN-TEXTS]
+  requirementIds: [REQ-WORK-MERGER-RETURN]
+  paths:
+  - .aifw/changes/active/merger-comes-back/

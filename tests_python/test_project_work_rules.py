@@ -65,6 +65,18 @@ def test_skill_rules(tmp_path):
         assert item in text, item
 
 
+# SCN-WORK-RETURN-REFUSAL
+def test_skill_returns_refused_pr_to_merger(tmp_path):
+    (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
+    enable_project(tmp_path, graphify=False)
+    text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
+    skill = (ROOT / "templates/claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
+    assert "recusa do Merger corrigida: devolva a issue (`multica.md`)" in skill
+    for item in ("issue assign <ISSUE> --to-id <mergerAgentId>", "sem usar `rerun-task`", "terceira recusa",
+                 "Não devolva L3 CRITICAL, `metadata.level: L3`", "--unassign", "gh pr view <pr> --json reviews"):  # fmt: skip
+        assert item in text, item
+
+
 def test_projects_text():
     text = projects_instructions()
     assert "O merge é sempre do usuário" not in text

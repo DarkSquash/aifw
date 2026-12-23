@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: merger-comes-back
+  title: Merger volta sozinho ao PR
+  level: L2
+  createdAt: '2026-12-23T03:23:11.404Z'
+summary: Depois de um conflito resolvido ou de uma recusa corrigida, a issue volta ao Merger e inicia nova revisão, sem ciclo; L3 CRITICAL e dúvida de nível ficam com o usuário.
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-23T03:24:47.824Z'
+  record: .aifw/changes/active/merger-comes-back/approval.md
