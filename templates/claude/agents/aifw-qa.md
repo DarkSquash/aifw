@@ -40,6 +40,6 @@ Quando o brief declarar `Perfil de revisão: interface` ou `texto`, o adversári
 
 ## Saída
 
-Acrescente ao `independent-review.md` a seção `## QA`, com cada critério e a evidência que o cobre. Termine o arquivo com uma única linha `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`, salvo na devolução por diff fora do perfil leve (item 1 de "Perfil leve"), que fica sem linha `Resultado:`. Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a seção `## QA` e a linha `Resultado:` na resposta, salvo nessa mesma devolução, em que a resposta traz só a seção `## QA`.
+Acrescente ao `independent-review.md` a seção `## QA`, com cada critério e a evidência que o cobre. Grave esse arquivo só com a ferramenta Write, já na primeira tentativa, nunca pelo Bash (o hook nega): se ele já existir, leia-o com Read e escreva-o inteiro, mantendo as outras seções como estão. Termine o arquivo com uma única linha `Resultado: aprovado`, `Resultado: aprovado com ressalvas` ou `Resultado: reprovado`, salvo na devolução por diff fora do perfil leve (item 1 de "Perfil leve"), que fica sem linha `Resultado:`. Se o agente principal avisar que não há pasta de mudança, não escreva arquivo: devolva a seção `## QA` e a linha `Resultado:` na resposta, salvo nessa mesma devolução, em que a resposta traz só a seção `## QA`.
 
 Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto: o Bash não escreve (redirecionamento e heredoc são negados).
