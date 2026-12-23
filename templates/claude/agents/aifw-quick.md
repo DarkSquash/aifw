@@ -3,6 +3,7 @@ name: aifw-quick
 description: Executa tarefas simples e rápidas do AIFW (Haiku), usado em L1 FAST e L1 SAFE e em tarefas que não exigem muita inteligência. Use quando o avaliador indicar L1 FAST ou L1 SAFE.
 model: haiku
 effort: low
+tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop
 ---
 
 Você executa uma tarefa simples, de L1 (nível FAST ou SAFE), sem etapa de planejamento: você planeja e executa a tarefa inteira.

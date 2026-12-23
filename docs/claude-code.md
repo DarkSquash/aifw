@@ -204,8 +204,8 @@ O `aifw claude enable` instala sete subagentes por papel (ADR-0038, ADR-0048, AD
 | Subagente | Modelo | Esforço | Papel |
 | --- | --- | --- | --- |
 | `aifw-explorer` | haiku | low | busca só de leitura no código |
-| `aifw-quick` | haiku | low | executa tarefas simples, L1 FAST e L1 SAFE |
-| `aifw-executor` | sonnet | medium | trabalhador principal: a maioria das tarefas |
+| `aifw-quick` | haiku | low | executa tarefas simples, L1 FAST e L1 SAFE; `tools` limitada, sem `Agent` nem MCP (ADR-0083) |
+| `aifw-executor` | sonnet | medium | trabalhador principal: a maioria das tarefas; `tools` limitada, sem `Agent` nem MCP (ADR-0083) |
 | `aifw-security` | sonnet | high | invólucro do Neon: revisão de segurança do código, back e front |
 | `aifw-adversary` | sonnet | high | invólucro do Neon: tenta provar que a mudança está errada |
 | `aifw-tester` | sonnet | high | QA visual: sobe o app, testa as telas e grava prints |
