@@ -7,10 +7,8 @@ is read too. Code that the hook cannot read (eval, encoded commands, text piped 
 binary or a language it does not read) is reported as opaque.
 """
 
-import ast
 import re
 import shlex
-import warnings
 
 from . import indirect
 
@@ -58,11 +56,6 @@ RUNS_PROGRAMS = re.compile(
     r"subprocess|os\.(system|popen|exec|spawn)|\bpty\b|child_process|exec(Sync|File)?\s*\(|spawn(Sync)?\s*\("
     r"|\beval\s*\(|\bexec\s*\(|__import__|importlib|ctypes|\bFunction\s*\("
 )
-# Calls that only handle text. A list of harmless calls fails toward asking; a list of calls that run code never ends.
-TEXT_CALLS = {
-    "print", "write", "write_text", "replace", "count", "find", "startswith", "endswith", "search", "match", "findall",
-    "sub", "len",
-}  # fmt: skip
 NETWORK = re.compile(
     r"\b(socket|urllib|http\.client|requests|httpx|aiohttp|smtplib|ftplib|axios|websocket)\b"
     r"|\bfetch\s*\(|https?\.request|\bnet\.connect"
@@ -1123,70 +1116,12 @@ def script_command(args):
     return None
 
 
-def python_code(code):
-    """(code, imported names): Python code without comments and without the text of strings that only text calls,
-    comparisons or docstrings hold. Anything else keeps its strings, since a string can be code another call runs.
-    None when the code is unreadable.
-    """
-
-    def blank(
-        node, text, other
-    ):  # text: inside a text call's arguments or a comparison; other: inside any other call's
-        if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
-            if text and not other:
-                node.value = type(node.value)()
-            return
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
-            return blank(node.value, True, False)
-        if isinstance(node, ast.Compare):
-            text = True
-        if isinstance(node, ast.Call):
-            func = node.func
-            name = (
-                func.id
-                if isinstance(func, ast.Name)
-                else func.attr
-                if isinstance(func, ast.Attribute)
-                else None
-            )
-            blank(func, text, other)
-            for child in [*node.args, *node.keywords]:
-                blank(child, text or name in TEXT_CALLS, other or name not in TEXT_CALLS)
-            return
-        for child in ast.iter_child_nodes(node):
-            blank(child, text, other)
-
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # ast.parse warns about odd escapes
-            tree = ast.parse(code)
-            blank(tree, False, False)
-            names = [
-                f"{n.module}.{a.name}"
-                for n in ast.walk(tree)
-                if isinstance(n, ast.ImportFrom) and n.module
-                for a in n.names
-            ]
-            return ast.unparse(tree), names
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
-        return None
-
-
 def inline_script(name, code):
     """What inline Python or JavaScript can do, read from its text."""
     found = []
-    runs = RUNS_PROGRAMS.search(code)
-    if runs:
+    if RUNS_PROGRAMS.search(code):
         found.append(request("opaque"))
-    # Python that runs no programs is read without the strings and comments that are only text. The rewritten text can
-    # only loosen the decision (`x = http . client` becomes `http.client`), except for the names a `from` import takes.
-    read = python_code(code) if name in PYTHONS and not runs else None
-    if (
-        NETWORK.search(code)
-        and (read is None or NETWORK.search(read[0]))
-        or read
-        and "http.client" in read[1]
-    ):
+    if NETWORK.search(code):
         found.append(request("external-write", service="unknown"))  # can send data anywhere
     if WRITES.search(code):
         gone = bool(DELETES.search(code))
