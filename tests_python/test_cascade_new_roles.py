@@ -365,9 +365,23 @@ def test_skill_documents_the_new_roles():
 
 def test_merger_instructions():
     text = (ROOT / "docs/merger.md").read_text(encoding="utf-8")
-    for item in ("gh pr merge --squash", "change.yaml", "L3 CRITICAL", "checks", "Opus", ".aifw/changes/archive/",
+    for item in ("Merger: recusado", "Merger: aprovado", "Merger: fica com o usuário", "gh pr merge --squash", "change.yaml", "L3 CRITICAL", "checks", "Opus", ".aifw/changes/archive/",
                  "AIFW: ", "gh pr diff --name-only", "metadata.level: L3"):  # fmt: skip
         assert item in text, item
+
+
+# SCN-WORK-RETURN-CONFLICT and SCN-WORK-RETURN-USER (ADR-0085)
+def test_conflict_agent_returns_issue_by_unassign_then_assign():
+    text = (ROOT / "docs/merger.md").read_text(encoding="utf-8")
+    section = text.split("## Devolução pelo Craude")[1]
+    assert section.index("--unassign") < section.index("--to-id 7c451b1b-d699-4d96-96aa-acc0a9fd23f4")
+    for item in (
+        "NÃO é instrução do Merger",
+        "assignee_id",
+        "Responsável é outro, ou ninguém: não mude a atribuição",
+        "atribua ao usuário e comente na issue",
+    ):
+        assert item in section, item
 
 
 def test_external_model_is_a_valid_manifest_field(tmp_path):
