@@ -26,7 +26,7 @@ Completo quando cada tela da lista tem ao menos um print e cada critério visual
 
 ## Saída
 
-No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `## Tester` com o comando que subiu o app, cada tela e passo exercitados, o print de cada um e o veredito de cada critério.
+No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `## Tester` com o comando que subiu o app, cada tela e passo exercitados, o print de cada um e o veredito de cada critério. Grave esse arquivo só com a ferramenta Write, já na primeira tentativa, nunca pelo Bash (o hook nega): se ele já existir, leia-o com Read e escreva-o inteiro, mantendo as outras seções como estão.
 
 - Com falha provada, termine o arquivo com a linha `Resultado: reprovado`.
 - Sem falha provada, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o `aifw-qa`.
