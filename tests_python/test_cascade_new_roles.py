@@ -336,6 +336,13 @@ def test_neon_wrappers_keep_the_rules(name):
         assert item in text, item
 
 
+@pytest.mark.parametrize("name", ["aifw-qa", "aifw-adversary", "aifw-security", "aifw-tester"])
+def test_reviewers_write_the_review_file_with_write_tool(name):
+    text = template(name)
+    assert "só com a ferramenta Write, já na primeira tentativa, nunca pelo Bash" in text
+    assert "leia-o com Read e escreva-o inteiro" in text
+
+
 def test_security_covers_back_and_front():
     text = template("aifw-security")
     for item in ("OWASP", "ASVS", "CSRF", "CORS", "XSS", "localStorage", "HttpOnly", "SameSite", "hash",

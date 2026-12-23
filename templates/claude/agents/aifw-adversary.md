@@ -53,7 +53,7 @@ Com a instrução "revise você mesmo", pule os passos 1 a 4: faça você a revi
 
 ## Saída
 
-No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `## Adversário`, começando por `Modelo: <id>; conversation_id: <id>`, com o escopo revisado, cada achado (arquivo e linha, cenário, evidência da sua reprodução e severidade) e as ressalvas.
+No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `## Adversário`, começando por `Modelo: <id>; conversation_id: <id>`, com o escopo revisado, cada achado (arquivo e linha, cenário, evidência da sua reprodução e severidade) e as ressalvas. Grave esse arquivo só com a ferramenta Write, já na primeira tentativa, nunca pelo Bash (o hook nega): se ele já existir, leia-o com Read e escreva-o inteiro, mantendo as outras seções como estão.
 
 - Com achado provado, termine o arquivo com a linha `Resultado: reprovado`.
 - Sem achado provado, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o próximo revisor.
