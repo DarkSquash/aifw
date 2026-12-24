@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-24T21:44:18.261Z'
 summary: O intake cobre o projeto inteiro em sete áreas, em projeto novo ou existente, e só fica completo com o mapa escrito em docs/project-blueprint.md e aprovado junto com o Charter.
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-24T21:46:37.578Z'
   record: .aifw/changes/active/project-blueprint/approval.md
+archivedAt: '2026-12-24T23:35:22.977Z'
