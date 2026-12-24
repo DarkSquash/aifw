@@ -3,6 +3,7 @@
 
 import argparse
 import os
+from functools import partial
 from pathlib import Path
 import sys
 
@@ -489,10 +490,16 @@ def execute(args, root):
     if action == "validate":
         require(bool(args.level) != bool(args.change), "Use either --level or --change.")
         require(not args.write or args.change, "--write records evidence for a --change.")
+        from .hook_session import record_validation
+
         if args.change:
-            value = gates.validate_change_workspace(root, args.change, args.write)
+            level = specs.load_change(root, args.change)["metadata"]["level"]
+            command = f"aifw validate --change {args.change}"
+            run = partial(gates.validate_change_workspace, root, args.change, args.write)
         else:
-            value = gates.validate_workspace(root, args.level)
+            level, command = args.level, f"aifw validate --level {args.level}"
+            run = partial(gates.validate_workspace, root, args.level)
+        value = record_validation(root, command, level, run)
         return value, 2 if value["status"] == "blocked" else 0
     raise AifwError("MANIFEST_INVALID", f"Unknown command: {action}")
 
