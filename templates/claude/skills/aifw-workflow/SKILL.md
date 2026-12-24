@@ -38,7 +38,7 @@ O hook pede confirmação nesses casos. Commits (inclusive com arquivo de contro
 
 ## Aprovação humana e impasse
 
-- `adopt approve`, `intake approve`, `spec approve`, `impasse decide` e `assess verdict` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar. Nunca contorne isso.
+- `adopt approve`, `intake approve`, `spec approve` e `impasse decide` são aprovações humanas; `claude disable` e `impasse close` são comandos da pessoa. O CLI só os aceita no terminal da pessoa, com o id do projeto digitado por ela; no shell do agente eles falham e o hook os nega. Mostre o comando exato e peça para a pessoa rodar. Nunca contorne isso.
 - Na primeira tentativa de correção que falhar, abra um caso: `aifw impasse open --id <slug> --impact <nível>`.
 
 ## Regras de trabalho

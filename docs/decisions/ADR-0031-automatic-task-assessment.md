@@ -1,6 +1,6 @@
 # ADR-0031 — Avaliação automática das tarefas em modo sombra
 
-- Status: accepted
+- Status: accepted; o veredito da pessoa foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md)
 - Date: 2026-10-19
 - Impact: L2
 - Approved by: human:DarkSquash

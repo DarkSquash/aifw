@@ -1,6 +1,6 @@
 # ADR-0057: Remover aifw assess eval
 
-- Status: accepted
+- Status: accepted; o item 2 foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md)
 - Date: 2026-12-10
 - Impact: L2
 - Change: `remove-assess-eval`

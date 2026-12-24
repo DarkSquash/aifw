@@ -41,7 +41,7 @@ aifw spec new add-search `
 2. Adicione um ou mais `specs/*.delta.yaml`.
 3. Relacione cada requisito às tarefas em `tasks.yaml`.
 4. Registre testes e evidências reais em `traceability.yaml`.
-5. Execute:
+`spec status --set ready` e `spec archive` checam deltas e rastreabilidade e mostram código, mensagem e ids de cada bloqueio. Para ver o detalhe antes, há:
 
 ```powershell
 aifw spec validate add-search
@@ -55,6 +55,7 @@ Quando implementação, tarefas, cenários e evidências estiverem completos:
 
 ```powershell
 aifw spec status add-search --set ready
+aifw validate --change add-search --write
 aifw spec archive add-search
 ```
 

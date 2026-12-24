@@ -191,8 +191,8 @@ Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/res
 8. map build
 9. classificação L0-L3 da mudança
 10. spec new → delta → tasks → trace para mudanças proporcionais ao risco
-11. implementação, testes, spec validate/analyze e quality gates
-12. spec ready/archive, map check e documentação atualizada
+11. implementação, testes e quality gates
+12. spec status ready, validate --change --write, spec archive, map check e documentação atualizada
 ```
 
 Comandos típicos:
@@ -366,7 +366,10 @@ Grava uma decisão no Charter, validando o schema. Editar um Charter aprovado o 
 ```powershell
 aifw intake set --field problem --value "Reduzir o tempo de fechamento do caixa"
 aifw intake set --field scope.out --value "[relatórios fiscais]"
+aifw intake set --field documents --value "[{id: openapi, path: contracts/openapi.yaml}]"
 ```
+
+`documents` é a lista dos documentos que o projeto precisa (`c4`, `openapi`, `asyncapi`, `design-tokens`, `storybook`, `runbook`, `observability`); `[]` quer dizer nenhum. Veja [Project Intake](docs/project-intake.md).
 
 ### `aifw change classify --diff`
 
@@ -394,15 +397,11 @@ aifw template copy --name threat-model.md --change minha-mudanca
 aifw template copy --name runbook.md --output docs/runbooks/pagamentos.md
 ```
 
-### `aifw change assess` e `aifw assess`
+### `aifw change assess`
 
-Avaliador de tarefas (veja [Roteamento](docs/routing.md)). Para funcionar, o `aifw.yaml` precisa de `spec.assessment.mode: "on"` (com aspas: leitores YAML 1.1 leem `on` sem aspas como verdadeiro; `shadow`, o nome antigo, continua valendo) e de `openrouter` em `spec.externalAllowlist`, e a chave de API do OpenRouter precisa estar na variável `OPENROUTER_API_KEY`. Cada pedido seu com 5 palavras ou mais é avaliado sozinho, em segundo plano; `change assess` serve para avaliar à mão ou com o piso de risco do diff. Os vereditos são aprovações humanas, rodadas no seu terminal.
-
+Avaliador de tarefas (veja [Roteamento](docs/routing.md)). Para funcionar, o `aifw.yaml` precisa de `spec.assessment.mode: "on"` (com aspas: leitores YAML 1.1 leem `on` sem aspas como verdadeiro; `shadow`, o nome antigo, continua valendo) e de `openrouter` em `spec.externalAllowlist`, e a chave de API do OpenRouter precisa estar na variável `OPENROUTER_API_KEY`. Cada pedido seu com 5 palavras ou mais é avaliado sozinho, em segundo plano; `change assess` serve para avaliar à mão ou com o piso de risco do diff. 
 ```powershell
 aifw change assess --task "Adicionar validação de CEP no formulário" --diff
-aifw assess report
-aifw assess verdict --id 1,2,3 --agree --by "human:proprietario"
-aifw assess verdict --id 4 --value L2-SAFE --note "mexe em pagamento" --by "human:proprietario"
 ```
 
 `spec.assessment.features` tem um só recurso, `tasks` (padrão). Os nomes antigos `impasse`, `intake`, `traceability`, `decisions` e `context` são aceitos e ignorados (ADR-0076).
@@ -481,6 +480,7 @@ Você decide:
 - o que entra e o que fica fora;
 - restrições, dados, riscos e custos;
 - autonomia para Git, serviços, preview e produção;
+- quais documentos o projeto precisa;
 - preferências ou proibições técnicas que realmente existam;
 - aprovação de Charter, ADRs e mudanças críticas.
 

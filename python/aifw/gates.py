@@ -10,7 +10,18 @@ import signal
 import subprocess
 import sys
 
-from .common import AifwError, digest, file_state, human, now, read_yaml, require, validate, write_json
+from .common import (
+    AifwError,
+    digest,
+    file_state,
+    human,
+    now,
+    project_path,
+    read_yaml,
+    require,
+    validate,
+    write_json,
+)
 from .workspace import build_workspace_map, load_manifest
 
 
@@ -192,6 +203,35 @@ def run_gate_set(gates, level, root, run=run_command, builtins=None):
     return results
 
 
+def documents_result(root):
+    """Which documents the Charter lists are not there yet; a warning, never a failure to validate."""
+    from .intake import load_charter
+
+    try:
+        documents = load_charter(root).get("documents")
+    except (AifwError, OSError, ValueError):
+        problem = "The Project Charter could not be read."
+    else:
+        missing = []
+        for document in documents or []:
+            try:
+                found = project_path(root, document["path"]).exists()
+            except (AifwError, OSError, ValueError):
+                found = False
+            if not found:
+                missing.append(f"{document['id']} ({document['path']})")
+        if documents is None:
+            problem = "`documents` is not answered in the Charter; see `aifw intake status`."
+        else:
+            problem = f"Missing documents: {', '.join(missing)}." if missing else None
+    return dict(
+        gateId="project-documents",
+        status="warning" if problem else "pass",
+        summary=problem or "Every document listed in the Charter exists.",
+        evidence=[".aifw/charter.yaml"],
+    )
+
+
 def validate_workspace(root, level, run=run_command, approval=None, evidence=None):
     manifest = load_manifest(root)
     project_map = build_workspace_map(root)
@@ -233,6 +273,8 @@ def validate_workspace(root, level, run=run_command, approval=None, evidence=Non
             summary=summary,
             evidence=["aifw context check"],
         )
+    if "project-documents" in configured:
+        builtins["project-documents"] = documents_result(root)
     builtins.update(evidence or {})
     if "independent-review" in configured and "independent-review" not in builtins:
         builtins["independent-review"] = pending_reviews(root)

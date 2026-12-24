@@ -22,7 +22,6 @@ else:
 
 API = "aifw.dev/v1alpha1"
 SLUG = re.compile(r"^[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-FEATURES = ("tasks",)
 CLASSIFICATIONS = ("public", "internal", "confidential", "restricted")
 GITBASH_DRIVE = re.compile(r"/([A-Za-z])(/.*)?")
 

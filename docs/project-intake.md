@@ -14,8 +14,19 @@ O intake precisa entender, nesta ordem aproximada:
 6. **Dados e risco:** classificação, dados pessoais/sensíveis, retenção e consequências de erro.
 7. **Autonomia:** ações locais permitidas, Git remoto, serviços externos, previews e produção.
 8. **Preferências e proibições:** tecnologias obrigatórias ou vetadas, quando realmente existirem.
+9. **Documentos:** quais o projeto precisa (ver abaixo).
 
 Stack não é uma decisão obrigatória do usuário. Se não houver preferência, `technicalPreference.mode` permanece `agent-recommend`.
+
+## Documentos do projeto
+
+O campo `documents` do Charter é uma lista de `{id, path}`, com `id` entre `c4`, `openapi`, `asyncapi`, `design-tokens`, `storybook`, `runbook` e `observability`, cada um uma só vez, e `path` (arquivo ou pasta) dentro do projeto. `[]` quer dizer nenhum. Enquanto a chave falta, `aifw intake status` pergunta por ela e mostra em `found` os arquivos que já parecem ser cada documento; a entrevista recomenda a lista pelo tipo de projeto.
+
+```powershell
+aifw intake set --field documents --value "[{id: openapi, path: contracts/openapi.yaml}]"
+```
+
+O intake não cria os documentos: cada um é escrito na mudança que cria ou altera a parte dele. O gate `project-documents` avisa, sem bloquear, o que ainda não existe ([Quality gates](quality-gates.md)). O conteúdo não é conferido.
 
 ## O agente descobre
 
