@@ -1,6 +1,6 @@
 # ADR-0043: Métricas do avaliador e checagem de aninhamento
 
-- Status: accepted; o relatório que mostrava `criticalDemoted` foi revisto pelo [ADR-0087](ADR-0087-intake-documents.md)
+- Status: accepted; o relatório que mostrava `criticalDemoted` foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md)
 - Date: 2026-11-01
 - Impact: L2
 - Change: `assessor-metrics-nesting-check`

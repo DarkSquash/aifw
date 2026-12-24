@@ -31,4 +31,4 @@ operations:
       - aifw assess report falha com erro de uso.
   removed:
   - id: REQ-ASSESSOR-SHADOW-METRICS
-    reason: O relatório do avaliador sai (ADR-0087); o último veredito da pessoa é de 2026-10-22.
+    reason: O relatório do avaliador sai (ADR-0088); o último veredito da pessoa é de 2026-10-22.

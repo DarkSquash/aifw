@@ -48,6 +48,10 @@ def test_intake_asks_for_documents_with_the_files_found(tmp_path):  # SCN-AIFW-I
     assert question["found"] == {"openapi": ["docs/openapi.yaml"], "storybook": [".storybook/main.ts"]}
     intake.set_charter_field(tmp_path, "documents", [])
     assert intake.assess_intake(tmp_path)["ready"]
+    raw = r"[{id: openapi, path: 'contracts\openapi.yaml'}]"
+    intake.set_charter_field(tmp_path, "documents", intake.parse_charter_value("documents", raw))
+    # stored with `/`, so a Charter written on Windows still works on Linux
+    assert intake.load_charter(tmp_path)["documents"] == [OPENAPI]
 
 
 @pytest.mark.parametrize(

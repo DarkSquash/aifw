@@ -1,6 +1,6 @@
 # ADR-0023 — Avaliador de tarefas em modo sombra
 
-- Status: accepted; o veredito do item 5 foi revisto pelo [ADR-0087](ADR-0087-intake-documents.md)
+- Status: accepted; o veredito do item 5 foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md)
 - Date: 2026-10-17
 - Impact: L3
 - Approved by: human:DarkSquash

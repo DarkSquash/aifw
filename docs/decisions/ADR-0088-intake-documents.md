@@ -1,10 +1,10 @@
-# ADR-0087: Documentos do projeto no intake e corte de modelos e do relatório do avaliador
+# ADR-0088: Documentos do projeto no intake e corte de modelos e do relatório do avaliador
 
 - Status: accepted
 - Date: 2026-12-24
 - Impact: L2
 - Change: `intake-documents`, PRAC-53
-- Revê: [ADR-0076](ADR-0076-audit-cuts-decisions.md) (`assess report`, `assess verdict` e `criticalDemoted`), [ADR-0057](ADR-0057-remove-assess-eval.md) (item 2), [ADR-0023](ADR-0023-task-assessor-shadow.md) (item 5, vereditos), [ADR-0043](ADR-0043-assessor-metrics-and-nesting-check.md) (métrica `criticalDemoted` do relatório) e [ADR-0048](ADR-0048-classification-and-five-roles.md) (`assess verdict` no item 7)
+- Revê: [ADR-0076](ADR-0076-audit-cuts-decisions.md) (`assess report`, `assess verdict` e `criticalDemoted`), [ADR-0057](ADR-0057-remove-assess-eval.md) (item 2), [ADR-0023](ADR-0023-task-assessor-shadow.md) (item 5, vereditos), [ADR-0043](ADR-0043-assessor-metrics-and-nesting-check.md) (métrica `criticalDemoted` do relatório), [ADR-0031](ADR-0031-automatic-task-assessment.md) (o veredito da pessoa) e [ADR-0048](ADR-0048-classification-and-five-roles.md) (`assess verdict` no item 7)
 
 ## Contexto
 

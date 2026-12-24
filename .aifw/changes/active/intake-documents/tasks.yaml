@@ -33,7 +33,7 @@ tasks:
   - python/aifw/specs.py
   - tests_python/
 - id: TASK-TEXTS
-  title: Skills, docs, referência da CLI, CHANGELOG e ADR-0087
+  title: Skills, docs, referência da CLI, CHANGELOG e ADR-0088
   status: done
   dependsOn:
   - TASK-DOCUMENTS

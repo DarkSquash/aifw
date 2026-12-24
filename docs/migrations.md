@@ -152,7 +152,7 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 
 ## Não lançado: documentos no intake e cortes
 
-Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0087). Consulte o [CHANGELOG](../CHANGELOG.md).
+Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0088). Consulte o [CHANGELOG](../CHANGELOG.md).
 
 1. Atualize o `aifw` (`uv tool install --force .` ou a atualização automática) antes de responder `documents`, em toda máquina e CI que leia o projeto: uma versão antiga recusa o Charter com o campo.
 2. Rode `aifw claude install`, porque o comando global `/aifw` mudou, e `aifw claude enable` em cada projeto para atualizar a skill.

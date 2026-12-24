@@ -180,9 +180,9 @@ def set_charter_field(root, field, value):
         ids = [d["id"] for d in value]
         require(len(ids) == len(set(ids)), "Each document id can appear only once.")
         for document in value:
-            path = document["path"]
-            require(path.strip(), "A document path cannot be blank.")
-            # Also turns `\\` into `/`, so `..\\outside` cannot slip through on POSIX.
-            project_path(root, require_relative(path))
+            require(document["path"].strip(), "A document path cannot be blank.")
+            # Stored with `/`: a `\\` path written on Windows would not resolve on POSIX.
+            document["path"] = require_relative(document["path"])
+            project_path(root, document["path"])
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     return dict(field=field, reopened=reopened, **assess_charter(charter))

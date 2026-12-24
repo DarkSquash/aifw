@@ -118,7 +118,7 @@ python/aifw/       regras independentes de fornecedor
 schemas/           contratos JSON Schema 2020-12
 policies/          invariantes do framework
 profiles/          capacidades e stacks opcionais
-templates/         ADR, spec, plano, contratos e operações
+templates/         scaffold, ADR, deltas e tarefas, threat model, C4, contratos, design e operações
 docs/              arquitetura, políticas e decisões
 tests_python/      testes unitários e workflows ponta a ponta
 ```

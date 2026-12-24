@@ -11,7 +11,7 @@
 3. `python/aifw/gates.py`: builtin `project-documents`, só quando configurado, com `status` `pass` ou `warning` e a lista do que falta (ou "não respondido"). O caminho pode ser arquivo ou pasta. Vai com `enforcement: audit` em `templates/project-scaffold.json` e `profiles/python/gates.yaml`, níveis L1 a L3.
 4. `python/aifw/assessment.py` e `cli.py`: saem `record_verdicts`, `report`, `render_report`, `suggestion`, `cell`, `SHAPES`, o que só eles usam e os dois comandos. O registro em `shadow.jsonl` fica igual.
 5. `python/aifw/specs.py`: `update_status` monta os detalhes do `BLOCKED` com código, mensagem e ids.
-6. Apagar os sete modelos. Textos: `/aifw`, `aifw-workflow` (`SKILL.md`, `mudancas.md`, `intake-impasse.md`), `HOW_TO_USE.md`, `docs/`, referência da CLI gerada, CHANGELOG e ADR-0087.
+6. Apagar os sete modelos. Textos: `/aifw`, `aifw-workflow` (`SKILL.md`, `mudancas.md`, `intake-impasse.md`), `HOW_TO_USE.md`, `docs/`, referência da CLI gerada, CHANGELOG e ADR-0088.
 
 ## Decisions
 

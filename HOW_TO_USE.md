@@ -480,6 +480,7 @@ Você decide:
 - o que entra e o que fica fora;
 - restrições, dados, riscos e custos;
 - autonomia para Git, serviços, preview e produção;
+- quais documentos o projeto precisa;
 - preferências ou proibições técnicas que realmente existam;
 - aprovação de Charter, ADRs e mudanças críticas.
 

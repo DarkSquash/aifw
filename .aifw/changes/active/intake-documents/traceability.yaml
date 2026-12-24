@@ -18,9 +18,9 @@ artifacts:
   type: evidence
   path: .aifw/changes/active/intake-documents/evidence/tests.txt
   status: passed
-- id: ADR-0087
+- id: ADR-0088
   type: adr
-  path: docs/decisions/ADR-0087-intake-documents.md
+  path: docs/decisions/ADR-0088-intake-documents.md
   status: passed
 links:
 - from: SCN-AIFW-INTAKE-DOCUMENTS-ASK
