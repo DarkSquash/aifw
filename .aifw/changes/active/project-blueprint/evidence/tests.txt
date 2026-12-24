@@ -1,10 +1,12 @@
-uv run --no-sync python -m pytest -q -n auto (Windows, Python 3.11.16, codigo da worktree, 2026-12-24)
-2110 passed in 154.23s (0:02:34)
+.venv/Scripts/python -m pytest -q -n auto (Windows, codigo da worktree, depois do rebase sobre 4140ea0, 2026-12-24)
+2111 passed in 293.85s (0:04:53)
 exit 0
 
-Uma execucao anterior teve 2 falhas de tempo limite sob carga (test_gate_run::test_timeout_kills_the_process_tree_within_the_limit e
-test_indirect_code::test_scripts_calling_scripts_many_times_stay_fast): 2 failed, 2108 passed. Os dois passaram sozinhos (2 passed) e a suite inteira acima.
+A primeira execucao depois do rebase teve 1 falha de tempo limite sob carga
+(test_indirect_code::test_scripts_calling_scripts_many_times_stay_fast): 1 failed, 2110 passed in 195.90s, exit 1.
+O teste passou sozinho (1 passed in 29.42s) e a suite inteira acima.
 
+Verificacoes abaixo: anteriores ao rebase, nao repetidas nesta execucao.
 ruff check e ruff format --check (python tests_python scripts setup.py): limpos (93 arquivos)
 python 3.14 scripts/generate_cli_reference.py --check: exit 0
 python -m build --no-isolation: sdist e wheel 0.5.0 gerados

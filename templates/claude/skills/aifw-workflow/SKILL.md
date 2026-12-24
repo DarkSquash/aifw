@@ -18,7 +18,7 @@ Ficam em `.claude/skills/aifw-workflow/references/`. Leia o arquivo inteiro com 
 
 ## Entrada e escopo
 
-1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando quando houver dúvida. Use o executável instalado, sem presumir caminho local nem Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, instalação desatualizada: avise o usuário antes de seguir.
+1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando na dúvida. Use o executável instalado, sem presumir caminho local nem Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, instalação desatualizada: avise antes de seguir.
 2. Não reinicialize nem sobrescreva o control plane presente.
 3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml`, `docs/project-blueprint.md` (se existir) e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
 4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em ciclo completo. `projectType: new` sem `charterApproved`: não escreva código do produto; termine o intake. Projeto existente sem o mapa: só avise.
