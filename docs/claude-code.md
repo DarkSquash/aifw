@@ -89,7 +89,7 @@ Como o PreToolUse bloqueia quando falha, quem clonar um projeto habilitado preci
 
 ### Claude Projects
 
-O coordenador de um Claude Project não carrega o AIFW, então suas regras vêm das instruções do projeto. `aifw claude projects` imprime o texto padrão para colar nelas (coordenador só despacha threads; aprovação sempre dentro da thread; com `spec.multica` o Merger mergeia, exceto L3 CRITICAL, senão o merge é do usuário; Auto-fix ligado em todo PR aberto). Edite o texto se o projeto precisar de algo a mais.
+O coordenador de um Claude Project não carrega o AIFW, então suas regras vêm das instruções do projeto. `aifw claude projects` imprime o texto padrão para colar nelas (coordenador só despacha threads; aprovação sempre dentro da thread; com `spec.multica` o Merger mergeia, exceto L3 CRITICAL, senão o merge é do usuário; Auto-fix ligado e uma espera do merge em segundo plano em todo PR aberto). Edite o texto se o projeto precisar de algo a mais.
 
 ### PreToolUse
 

@@ -77,6 +77,16 @@ def test_skill_returns_refused_pr_to_merger(tmp_path):
         assert item in text, item
 
 
+def test_session_waits_for_the_merge_without_auto_fix():  # PRAC-57
+    skill = ROOT / "templates/claude/skills/aifw-workflow"
+    assert "Ele não avisa merge nem veredito" in (skill / "SKILL.md").read_text(encoding="utf-8")
+    multica = (skill / "references/multica.md").read_text(encoding="utf-8")
+    assert "com ou sem Auto-fix" in multica and "acorda o monitor" not in multica
+    script = multica.split("```bash\n")[1].split("```")[0]
+    assert "gh pr view" in script and 'startswith("Merger: aprovado")' in script
+    assert "espera com `gh pr view` em segundo plano" in projects_instructions()
+
+
 def test_session_resolves_conflict_and_conflict_agent_rechecks():  # ADR-0087
     skill = ROOT / "templates/claude/skills/aifw-workflow"
     assert "`git merge` dela (nunca rebase nem force push)" in (skill / "SKILL.md").read_text(
