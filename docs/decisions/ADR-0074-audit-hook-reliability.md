@@ -4,6 +4,7 @@
 - Date: 2026-12-18
 - Impact: L3
 - Change: `audit-hook-reliability`, PRAC-21
+- Emenda: o [ADR-0089](ADR-0089-reliable-verification.md) restringiu o que conta como verificação (teste em segundo plano não conta) e deixou de cobrar o código igual ao da branch padrão remota.
 
 ## Contexto
 

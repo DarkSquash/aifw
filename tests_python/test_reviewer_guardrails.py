@@ -53,6 +53,7 @@ ALLOWED = [
     ("Bash", dict(command="cmp a b")),
     ("Bash", dict(command="git reflog")),
     ("Bash", dict(command="aifw spec analyze x")),
+    ("Bash", dict(command='eval "$X"')),  # opaque code runs: the adversary probes with it
 ]
 
 
