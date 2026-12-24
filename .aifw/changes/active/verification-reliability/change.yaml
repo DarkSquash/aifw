@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-24T21:24:32.279Z'
 summary: O Stop e o resumo de sessão só contam teste que terminou bem, reconhecem mais executores, não cobram código vindo da main e não falham com o log travado (PRAC-50, itens 1, 3, 4 e 11).
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-24T21:39:52.740Z'
