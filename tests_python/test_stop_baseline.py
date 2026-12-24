@@ -193,3 +193,32 @@ def test_a_fast_forward_pull_is_not_charged(branch):
     upstream(branch, "lib.py", "x = 3\n")
     git(branch, "merge", "-q", "--ff-only", "origin/main")
     assert event(branch, "Stop") is None
+
+
+def test_an_amended_commit_stays_charged(branch):
+    event(branch, "SessionStart")
+    (branch / "only.py").write_text("y = 1\n")
+    save(branch, "api.py", "x = 2\n")
+    event(branch, "PostToolUse", **TESTS)  # the baseline holds the commit about to be replaced
+    (branch / "api.py").write_text("x = 1\n")
+    git(branch, "rm", "-q", "only.py")
+    git(branch, "commit", "-qa", "--amend", "--no-edit", "--allow-empty")
+    reason = event(branch, "Stop")["reason"]
+    assert "api.py" in reason and "only.py" in reason
+
+
+def test_a_dropped_commit_stays_charged(branch):
+    save(branch, "only.py", "y = 1\n")
+    event(branch, "SessionStart")
+    git(branch, "reset", "-q", "--hard", "HEAD~1")
+    assert "only.py" in event(branch, "Stop")["reason"]
+
+
+def test_a_rebase_charges_own_files_only(branch):
+    event(branch, "SessionStart")
+    save(branch, "api.py", "x = 2\n")
+    upstream(branch, "lib.py", "x = 3\n")
+    upstream(branch, "new.py", "z = 1\n")
+    git(branch, "rebase", "-q", "origin/main")
+    reason = event(branch, "Stop")["reason"]
+    assert "api.py" in reason and "lib.py" not in reason and "new.py" not in reason

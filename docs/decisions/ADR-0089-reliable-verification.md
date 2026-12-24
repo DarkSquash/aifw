@@ -19,8 +19,8 @@ A auditoria PRAC-50 reproduziu falhas no aviso de código não verificado:
 
 1. Teste lançado em segundo plano (`run_in_background` ou `backgroundTaskId` na resposta) grava `ok: null` e `background: true`, sem baseline. A mensagem do Stop explica.
 2. `aifw validate` terminado sem bloqueio, com nível acima de L0, grava a própria verificação no log da sessão de `CLAUDE_CODE_SESSION_ID`, com o estado do código de quando começou. O PostToolUse de um `validate` em primeiro plano repete essa baseline; se a linha junta outro teste, usa a do fim. Sem a variável, sem log da sessão ou com erro ao gravar, o comando não muda. Falha não é gravada: duas seguidas fariam o gate `session-conformance` reprovar o `validate` seguinte.
-3. O que conta como teste fica em `verifies`, usada só pelo log; `is_test`, que também decide permissões, não mudou. Contam os executores anteriores e `unittest`, `vitest`, `jest`, `mocha`, `playwright test`, `tox`, `nox`, `bun test`, `deno test`, `make test` e scripts `test:*`, também por `npx`, `pnpx` e `bunx`. Não contam ajuda, versão (também `-v` em `vitest`, `jest`, `make`, `mvn` e `gradle`), listagem de testes, execução simulada (`make -n`, `gradle --dry-run`) e `aifw validate` no nível L0, pelo `--level` ou pela mudança do `--change`.
-4. Arquivo que só aparece no diff de commits, limpo na árvore, igual ao de `refs/remotes/origin/HEAD` e sem commit próprio desde a baseline (fora de `origin/HEAD`) que o toque, não é cobrado. Voltar um arquivo ao conteúdo da branch padrão, ou apagar num commit um arquivo que só a branch tinha, continua cobrado. A comparação não usa o upstream da branch de trabalho: enviar código próprio sem testar não o libera.
+3. O que conta como teste fica em `verifies`, usada só pelo log; `is_test`, que também decide permissões, não mudou. Contam os executores anteriores e `unittest`, `vitest`, `jest`, `mocha`, `playwright test`, `tox`, `nox`, `bun test`, `deno test`, `make test` e scripts `test:*`, também por `npx`, `pnpx` e `bunx`. Não contam ajuda, versão (também `-v` em `vitest`, `jest`, `make`, `mvn` e `gradle`), listagem de testes, execução simulada (`make -n`, `gradle --dry-run`) e `aifw validate` no nível L0, pelo `--level` ou pela mudança do `--change`. Uma linha com `validate` de mudança L0 não conta, mesmo junto de outro teste.
+4. Arquivo que só aparece no diff de commits, limpo na árvore, igual ao de `refs/remotes/origin/HEAD` e sem commit próprio que o toque (`<baseline>...HEAD`, fora de `origin/HEAD`, o que inclui o commit trocado por `amend`, `reset` ou `rebase`), não é cobrado. Voltar um arquivo ao conteúdo da branch padrão, ou apagar num commit um arquivo que só a branch tinha, continua cobrado. A comparação não usa o upstream da branch de trabalho: enviar código próprio sem testar não o libera.
 5. A leitura do log espera a trava de outro processo por até 1 s, como a gravação.
 
 Alternativa descartada: ler o arquivo de saída do Claude Code para saber o resultado de um teste em segundo plano. O formato dele não é contrato.
@@ -30,6 +30,8 @@ Alternativa descartada: ler o arquivo de saída do Claude Code para saber o resu
 - `pytest` avulso em segundo plano não conta: rode em primeiro plano ou use `aifw validate`.
 - Sem `origin/HEAD`, o código que veio de um pull continua cobrado, como antes.
 - Commit próprio enviado direto à branch padrão é liberado, porque passa a fazer parte de `origin/HEAD`.
+- Depois de sair de uma branch com commits próprios fora de `origin/HEAD` (troca de branch, ou squash merge seguido de pull na padrão), os arquivos deles que mudaram são cobrados.
+- `pytest && aifw validate --change <L0>` não conta: rode o `pytest` sozinho.
 - O que só um commit de merge fez (uma resolução que ficou igual à branch padrão) não é cobrado.
 - Sem git, o Stop vale pela ordem no log: a entrada do `validate` libera também o que foi editado durante a execução.
 - Um alvo `make test` ou um script `test:*` vazio conta, como um `npm test` vazio.

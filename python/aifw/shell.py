@@ -1108,7 +1108,7 @@ NPX_RUNNERS = {"vitest", "jest", "mocha", "playwright"}
 # help, version or a listing of the tests
 NOT_A_RUN = {
     "--help", "-h", "--version", "-V", "--collect-only", "--co", "--fixtures", "--markers", "--list",
-    "--list-tests", "--listTests", "--showconfig", "--list-sessions",
+    "--list-tests", "--listTests", "--showconfig", "--showConfig", "--list-sessions",
 }  # fmt: skip
 # The same, for options that mean something else elsewhere: -v is only "verbose" in pytest, tox or go.
 MAKE_NOT_A_RUN = {"-v", "-n", "--dry-run", "--just-print"}
@@ -1431,9 +1431,10 @@ def runs_tests(command):
 
 
 def validate_runs(command):
-    """The arguments of each `aifw validate` of the line when nothing else in it runs tests; otherwise []."""
+    """The arguments of each `aifw validate` of the line, and whether nothing else in it runs tests."""
     runs = [program(words) for parts in readings(command) for words, _ in parts or [] if verifies(words)]
-    return [args for _, args in runs] if all(name == "aifw" for name, _ in runs) else []
+    found = [args for name, args in runs if name == "aifw"]
+    return found, bool(found) and len(found) == len(runs)
 
 
 def verification_visible(command):

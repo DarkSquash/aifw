@@ -106,6 +106,7 @@ def test_the_stop_reason_mentions_background_only_after_one(edited):
         "gradlew test -v",
         "tox l",
         "tox --showconfig",
+        "jest --showConfig",
         "nox --list-sessions",
         "make test -n",
         "make test --dry-run",
@@ -271,6 +272,22 @@ def test_validate_of_an_l0_change_does_not_verify(edited, monkeypatch, form):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s")
     assert cli.main(["validate", *form.split()]) == 0
     run(edited, f"aifw validate {form}")
+    assert "app.py" in event(edited, "Stop")["reason"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "pytest; aifw validate --change x",
+        "pytest || aifw validate --change x",
+        "pytest && aifw validate --change=x",
+    ],
+)
+def test_a_line_with_an_l0_validate_does_not_verify(edited, line):
+    specs.create_change(
+        edited, dict(id="x", title="X", summary="S", level="L0", createdAt="2026-12-24T00:00:00.000Z")
+    )
+    run(edited, line)
     assert "app.py" in event(edited, "Stop")["reason"]
 
 

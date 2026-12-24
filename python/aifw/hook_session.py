@@ -104,8 +104,9 @@ def record(root, payload):
     if tool in SHELL_TOOLS:
         raw = tool_input.get("command", "")
         command = redact(raw)[:300]
-        validates = validate_runs(raw)
-        idle = bool(validates) and all(l0_change(root, args) for args in validates)
+        validates, alone = validate_runs(raw)
+        # an L0 change anywhere in the line: its exit status may be the only one the line reports
+        idle = any(l0_change(root, args) for args in validates)
         entry.update(command=command, verification=runs_tests(raw) and not idle)
         response = payload.get("tool_response")
         launched = tool_input.get("run_in_background") or (
@@ -116,7 +117,7 @@ def record(root, payload):
         elif entry["verification"] and entry["ok"] and not verification_visible(raw):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
-            own = validate_entry(root, payload) if validates else None
+            own = validate_entry(root, payload) if alone else None
             entry.update({k: own[k] for k in ("tree", "head") if k in own} if own else baseline(root))
     elif tool in EDIT_TOOLS:
         path = edit_target(root, tool_input)
@@ -359,8 +360,9 @@ def stop(root, payload):
             names = ("--name-only", "--no-renames", "--relative")
             default = "refs/remotes/origin/HEAD"
             differ = git_lines(root, "diff", *names, default, "HEAD")
+            # three dots: a commit that amend or reset replaced is only reachable from the old head
             made = git_lines(
-                root, "log", "--no-merges", "--format=", *names, f"{last['head']}..HEAD", f"^{default}"
+                root, "log", "--no-merges", "--format=", *names, f"{last['head']}...HEAD", f"^{default}"
             )
             if differ is not None and made is not None:
                 pending = [p for p in pending if p not in arrived or p in differ or p in made]
