@@ -1,0 +1,28 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-headroom
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added: []
+  removed: []
+  modified:
+  - id: REQ-HOOK-DISABLE
+    strength: MUST
+    statement: 'aifw claude disable deve desfazer o enable: tirar os hooks do AIFW de todos os eventos do settings.json mantendo os da pessoa, apagar a skill e os subagentes cujo conteúdo confere com o carimbo, e manter e listar os editados, sem tocar em aifw.yaml, em .aifw/ nem em .claude/settings.local.json; é comando da pessoa, recusado pela CLI fora do terminal dela e negado pelo hook no shell do agente.'
+    scenarios:
+    - id: SCN-HOOK-DISABLE
+      given:
+      - Um projeto habilitado, com um hook da pessoa na mesma entrada Stop do AIFW, um subagente editado pela pessoa e um .claude/settings.local.json dela.
+      when:
+      - A pessoa roda aifw claude disable no terminal dela, e depois aifw claude enable.
+      then:
+      - Depois do disable não há comando aifw-hook em nenhum evento, o hook da pessoa continua, a skill e os subagentes intactos sumiram, o editado ficou e foi listado, e aifw.yaml, .aifw/ e .claude/settings.local.json estão iguais.
+      - Depois do enable, aifw claude check passa.
+    - id: SCN-HOOK-DISABLE-AGENT
+      given:
+      - Um projeto habilitado e uma sessão de agente.
+      when:
+      - O agente tenta rodar aifw claude disable, e a CLI é chamada sem terminal.
+      then:
+      - O hook nega a chamada como comando da pessoa, e a CLI sai com APPROVAL_REQUIRED sem alterar o settings.json.

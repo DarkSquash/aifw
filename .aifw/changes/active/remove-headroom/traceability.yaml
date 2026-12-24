@@ -1,0 +1,16 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: remove-headroom
+artifacts:
+- {id: TEST-HEADROOM-DISABLE, type: test, path: tests_python/test_structure_commands.py, status: passed}
+- {id: EVID-HEADROOM-TESTS, type: evidence, path: .aifw/changes/active/remove-headroom/evidence/tests.txt, status: passed}
+- {id: ADR-0086, type: adr, path: docs/decisions/ADR-0086-remove-headroom.md, status: passed}
+links:
+- {from: REQ-HOOK-DISABLE, relation: governedBy, to: ADR-0086}
+- {from: REQ-HEADROOM-CHECK, relation: governedBy, to: ADR-0086}
+- {from: REQ-HEADROOM-OFF, relation: governedBy, to: ADR-0086}
+- {from: REQ-HEADROOM-ON, relation: governedBy, to: ADR-0086}
+- {from: SCN-HOOK-DISABLE, relation: verifiedBy, to: TEST-HEADROOM-DISABLE}
+- {from: SCN-HOOK-DISABLE, relation: provedBy, to: EVID-HEADROOM-TESTS}
+- {from: SCN-HOOK-DISABLE-AGENT, relation: verifiedBy, to: TEST-HEADROOM-DISABLE}
+- {from: SCN-HOOK-DISABLE-AGENT, relation: provedBy, to: EVID-HEADROOM-TESTS}

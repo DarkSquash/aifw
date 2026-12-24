@@ -10,12 +10,6 @@ def no_real_graphify(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def no_real_headroom(monkeypatch):
-    """enable now probes the headroom proxy by default; never hit the developer's real proxy."""
-    monkeypatch.setattr("aifw.claude.headroom_up", lambda url: False)
-
-
-@pytest.fixture(autouse=True)
 def no_commit_signing(monkeypatch):
     """A global commit.gpgsign=true would ask for the GPG passphrase on every test commit."""
     for key, value in {

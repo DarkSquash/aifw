@@ -52,23 +52,11 @@ Se você editou um arquivo da skill ou um subagente, o `enable` guarda a sua ver
 Para desabilitar, rode `aifw claude disable` no seu terminal (ADR-0077). É comando da pessoa: como as aprovações, a CLI recusa no shell do agente, pede que você digite o id do projeto, e o hook o nega ao agente. Ele:
 
 - tira de `.claude/settings.json` os hooks do AIFW em todos os eventos e mantém os seus;
-- apaga os cinco arquivos da skill `aifw-workflow` (e a pasta `references/` vazia) e os subagentes `aifw-*` que ainda conferem com o carimbo; uma cópia que você editou fica e é listada em `kept`;
-- remove `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` do `env` de `.claude/settings.local.json`, quando têm os valores do AIFW (veja [Headroom](#headroom-ligado-por-padrão)).
+- apaga os cinco arquivos da skill `aifw-workflow` (e a pasta `references/` vazia) e os subagentes `aifw-*` que ainda conferem com o carimbo; uma cópia que você editou fica e é listada em `kept`.
 
-Não mexe em `aifw.yaml`, `.aifw/`, nas linhas do `.gitignore`, nas cópias `.bak` nem nos git hooks do graphify: para tirar esses, rode `graphify hook uninstall` (veja abaixo). Abra uma nova sessão depois. `aifw claude enable` restaura tudo.
+Não mexe em `aifw.yaml`, `.aifw/`, `.claude/settings.local.json`, nas linhas do `.gitignore`, nas cópias `.bak` nem nos git hooks do graphify: para tirar esses, rode `graphify hook uninstall` (veja abaixo). Abra uma nova sessão depois. `aifw claude enable` restaura tudo.
 
 Para não usar o graphify, rode `aifw claude enable --no-graphify`: vale só para aquela execução, e rodar o `enable` de novo sem a opção liga o graphify. Para desfazer o que já foi instalado, rode `graphify hook uninstall` (remove os hooks, o merge driver e a linha do `.gitattributes`) e apague `graphify-out/` e a linha do `.gitignore`. Com `core.hooksPath` definido, o `enable` não instala os hooks do graphify.
-
-## Headroom (ligado por padrão)
-
-O [headroom](https://github.com/chopratejas/headroom) é um proxy local que comprime o contexto das chamadas à API. `headroom wrap claude` só vale para o `claude` aberto no terminal, não para o app desktop; `aifw claude enable --headroom on` grava no projeto o que o app lê.
-
-1. Instale o headroom: `uv tool install --python 3.13 "headroom-ai[all]"`.
-2. Deixe o proxy rodando: `headroom proxy --port 8787` (ou o `headroom install apply` da ferramenta).
-3. `aifw claude enable` (ou `--headroom on`) grava `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` e `ENABLE_TOOL_SEARCH=true` no `env` de `.claude/settings.local.json` (local, no `.gitignore`), só com o `headroom` no PATH, o proxy respondendo em `/health` e sem outro valor de `ANTHROPIC_BASE_URL` ou `ENABLE_TOOL_SEARCH` no arquivo; caso contrário nada é gravado e o resultado (`headroom`) diz o motivo. Abra uma nova sessão depois.
-4. `aifw claude enable --headroom off` remove as duas chaves (só com os valores do AIFW). O próximo `aifw claude enable` sem a opção liga de novo, então passe `--headroom off` sempre que quiser mantê-lo desligado.
-
-Risco: com o headroom ligado e o proxy parado, toda chamada do Claude Code no projeto falha. `aifw claude check` avisa nesse caso. Porta fixa 8787. Decisão: [ADR-0066](decisions/ADR-0066-headroom-proxy.md) e [ADR-0070](decisions/ADR-0070-headroom-default-on.md).
 
 ## Multica (`spec.multica`)
 

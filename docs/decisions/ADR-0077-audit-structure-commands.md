@@ -1,6 +1,6 @@
 # ADR-0077: Estrutura do hook e comandos novos (auditoria geral, etapa 4)
 
-- Status: accepted; o limite sobre PR e comentário sob `writes: denied` foi revisto pelo [ADR-0080](ADR-0080-deny-discussion-writes.md)
+- Status: accepted; o limite sobre PR e comentário sob `writes: denied` foi revisto pelo [ADR-0080](ADR-0080-deny-discussion-writes.md); a parte do headroom do item 12 foi revista pelo [ADR-0086](ADR-0086-remove-headroom.md)
 - Date: 2026-12-20
 - Impact: L3
 - Change: `audit-structure-commands`, PRAC-24

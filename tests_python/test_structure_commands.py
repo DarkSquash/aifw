@@ -105,14 +105,14 @@ def enabled_with_user_changes(root):
     settings_file.write_text(json.dumps(settings), encoding="utf-8")
     edited = root / ".claude/agents/aifw-qa.md"
     edited.write_text(edited.read_text(encoding="utf-8") + "\nmy note\n", encoding="utf-8")
-    local = root / claude.HEADROOM_FILE
-    local.write_text(json.dumps(dict(env={**claude.HEADROOM_ENV, "MINE": "1"})), encoding="utf-8")
+    (root / ".claude/settings.local.json").write_text('{"env": {"MINE": "1"}}', encoding="utf-8")
     return notify
 
 
 # SCN-HOOK-DISABLE
 def test_disable_undoes_enable_and_keeps_what_the_person_wrote(project):
     notify = enabled_with_user_changes(project)
+    local = (project / ".claude/settings.local.json").read_bytes()
     kept_before = {p: v for p, v in snapshot(project).items() if p == "aifw.yaml" or p.startswith(".aifw/")}
     result = claude.disable_project(project)
     settings = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
@@ -122,9 +122,7 @@ def test_disable_undoes_enable_and_keeps_what_the_person_wrote(project):
     assert [p.name for p in (project / ".claude/agents").iterdir()] == ["aifw-qa.md"]
     assert result["kept"] == [".claude/agents/aifw-qa.md"]
     assert ".claude/skills/aifw-workflow/SKILL.md" in result["removed"]
-    assert json.loads((project / claude.HEADROOM_FILE).read_text(encoding="utf-8")) == dict(
-        env=dict(MINE="1")
-    )
+    assert (project / ".claude/settings.local.json").read_bytes() == local
     assert any("graphify hook uninstall" in step for step in result["manual"])
     assert {
         p: v for p, v in snapshot(project).items() if p == "aifw.yaml" or p.startswith(".aifw/")
@@ -132,6 +130,12 @@ def test_disable_undoes_enable_and_keeps_what_the_person_wrote(project):
     claude.enable_project(project)
     findings = claude.check_project(project, project / "home")["findings"]
     assert not [f for f in findings if f.startswith(("hook ", "subagent", "project skill"))]
+    assert (project / ".claude/settings.local.json").read_bytes() == local
+
+
+def test_enable_rejects_the_removed_headroom_option(capsys):
+    assert main(["claude", "enable", "--headroom", "on"]) == 1
+    assert "unrecognized arguments: --headroom" in capsys.readouterr().err
 
 
 def test_disable_refuses_a_malformed_settings_file(project):
