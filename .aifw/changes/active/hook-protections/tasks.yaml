@@ -1,0 +1,16 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: hook-protections
+tasks:
+- id: TASK-PROTECT-CODE
+  title: Os cinco pontos de código do desenho, com testes que falham antes e comparação em lote com a main
+  status: pending
+  dependsOn: []
+  requirementIds: [REQ-AUTONOMY-BRANCH-PUSH, REQ-AUTONOMY-SECRETS, REQ-HOOK-COMMENT-START, REQ-HOOK-PRODUCTION-DEPLOY]
+  paths: [python/aifw/shell.py, python/aifw/hooks.py, python/aifw/indirect.py, python/aifw/hook_session.py, tests_python/]
+- id: TASK-PROTECT-DOCS
+  title: ADR, emendas, documentação (inclusive MCP), CHANGELOG e gerados
+  status: pending
+  dependsOn: [TASK-PROTECT-CODE]
+  requirementIds: [REQ-AUTONOMY-BRANCH-PUSH, REQ-AUTONOMY-SECRETS, REQ-HOOK-COMMENT-START, REQ-HOOK-PRODUCTION-DEPLOY]
+  paths: [docs/, templates/claude/, README.md, HOW_TO_USE.md, CHANGELOG.md, PROJECT_MAP.md, .aifw/catalog.yaml]

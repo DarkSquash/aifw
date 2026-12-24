@@ -1,0 +1,55 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: hook-protections
+artifacts:
+- id: DESIGN-PROTECT
+  type: design
+  path: .aifw/changes/active/hook-protections/design.md
+  status: passed
+- id: TEST-PROTECT
+  type: test
+  path: tests_python/test_hook_protections.py
+  status: planned
+links:
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: designedBy
+  to: DESIGN-PROTECT
+- from: REQ-AUTONOMY-SECRETS
+  relation: designedBy
+  to: DESIGN-PROTECT
+- from: REQ-HOOK-COMMENT-START
+  relation: designedBy
+  to: DESIGN-PROTECT
+- from: REQ-HOOK-PRODUCTION-DEPLOY
+  relation: designedBy
+  to: DESIGN-PROTECT
+- from: SCN-AUTONOMY-BRANCH-PUSH
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-AUTONOMY-PUSH-AFTER-SWITCH
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-AUTONOMY-PUSH-WORK-BRANCH
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-AUTONOMY-SECRETS
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-AUTONOMY-SECRETS-HOME
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-HOOK-DEPLOY-ASKS
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-HOOK-DEPLOY-LOCAL
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-HOOK-HASH-COMMENT
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-HOOK-HASH-IN-WORD
+  relation: verifiedBy
+  to: TEST-PROTECT
+- from: SCN-HOOK-COMMENT-BACKSLASH
+  relation: verifiedBy
+  to: TEST-PROTECT

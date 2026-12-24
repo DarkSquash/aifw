@@ -1,0 +1,9 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-protections
+  title: 'Hook: push em outra branch ou pasta, segredos, deploys e comentário com barra'
+  level: L2
+  createdAt: '2026-12-24T23:32:09.047Z'
+summary: O hook passa a julgar o push pela branch e pasta em que ele roda, a negar mais arquivos e variáveis de segredo, a pedir em deploys que não conhecia e a ler a linha depois de um comentário terminado em barra (PRAC-50, itens 2, 5, 6, 7 e 8).
+status: draft

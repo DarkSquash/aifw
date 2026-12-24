@@ -1,0 +1,25 @@
+# Design — Proteções do hook
+
+## Context
+
+`protected_push` lê a branch atual na raiz do projeto antes de o comando rodar. `SECRET_FILE` e `deploy` são listas fixas. `logical_lines` junta `\` e quebra de linha antes de saber se estão num comentário. A PRAC-51 mexe em `shell.py` e `hooks.py`; esta mudança é implementada sobre a `main` depois do merge dela.
+
+## Approach
+
+1. **Push** (`shell.py` e `hooks.py`): `reading_requests` já acompanha o `cd`. Passa a anotar em cada push a pasta (`cd` mais `-C`) e a branch deixada pelo último `checkout` ou `switch` daquela pasta na linha: um nome, o nome criado por `-b`, `-B`, `-c` ou `-C`, ou desconhecida. `git checkout <nome>` só troca de branch quando o nome é uma branch local ou remota; senão é arquivo. `protected_push` roda o git nessa pasta e usa essa branch. Pasta que não se resolve: o destino explícito é comparado com a branch padrão do projeto; sem destino, pede.
+2. **Arquivos de segredo** (`SECRET_FILE`): nomes novos no mesmo padrão. O `.npmrc` conta só com `~`, `$HOME`, `%USERPROFILE%` ou caminho absoluto fora do projeto.
+3. **Variáveis de segredo**: `echo`, `printf`, `Write-Output`, `Write-Host` e a variável sozinha no PowerShell, quando a saída não vai para outro comando. Contam nomes terminados em `API_KEY`, `ACCESS_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `PASSWD`. `${X:+...}` e `${#X}` não mostram o valor.
+4. **Deploys** (`deploy`): uma tabela de programa e subcomandos, com as opções que tornam a chamada local ou simulada.
+5. **Comentário** (`logical_lines` e `simple_commands`): a junção de linhas passa por uma função só, que não junta quando a barra está depois de um `#` que abre comentário na leitura do bash.
+6. **MCP**: só documentação.
+
+## Decisions
+
+- ADR-0092 (0090 e 0091 já estão em uso por mudanças em andamento; conferir ao começar). Emenda ADR-0037, ADR-0072 e ADR-0084.
+- MCP fica fora do hook: ele não sabe se uma chamada lê ou escreve, e pedir em todas contraria a decisão da PRAC-51 de só pedir o que importa.
+
+## Risks and rollback
+
+- Uma branch com o nome de um arquivo pode ser lida como troca de branch; o efeito é julgar o push por ela.
+- Uma variável com nome de segredo que não é segredo deixa de ser mostrada; `${X:+sim}` confere se ela existe.
+- Rollback: reverter o commit do PR. Sem migração de dados.

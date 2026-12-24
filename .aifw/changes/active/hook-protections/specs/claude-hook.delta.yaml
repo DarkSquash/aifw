@@ -1,0 +1,52 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: hook-protections
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-PRODUCTION-DEPLOY
+    strength: MUST
+    statement: O hook deve pedir confirmação para os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não deve pedir na forma local ou simulada deles.
+    scenarios:
+    - id: SCN-HOOK-DEPLOY-ASKS
+      given:
+      - Um projeto com productionDeployment human-approval.
+      when:
+      - O agente roda wrangler deploy, npx wrangler deploy, supabase db push, railway up, prisma migrate deploy ou aws s3 rm --recursive.
+      then:
+      - Todos pedem confirmação.
+    - id: SCN-HOOK-DEPLOY-LOCAL
+      given:
+      - O mesmo projeto.
+      when:
+      - O agente roda wrangler deploy --dry-run, wrangler dev, supabase db reset ou aws s3 ls.
+      then:
+      - Nenhum pede confirmação por deploy.
+  modified:
+  - id: REQ-HOOK-COMMENT-START
+    strength: MUST
+    statement: 'O hook deve tratar # como comentário só no começo de uma palavra; no meio dela, o resto da linha continua sendo avaliado. Uma barra invertida no fim de um comentário não junta a linha seguinte.'
+    scenarios:
+    - id: SCN-HOOK-HASH-COMMENT
+      given:
+      - O mesmo projeto.
+      when:
+      - 'O agente roda ls # gh pr merge 1.'
+      then:
+      - O comando roda sem pergunta.
+    - id: SCN-HOOK-HASH-IN-WORD
+      given:
+      - Um projeto com externalServices.writes allowlist e só github na allowlist.
+      when:
+      - 'O agente roda echo a#b && gh pr merge 1, curl https://example.com/x#frag -d y, curl -# -d x https://example.com ou gh discussion comment com #c-2 na URL e --delete.'
+      then:
+      - Todos pedem confirmação.
+    - id: SCN-HOOK-COMMENT-BACKSLASH
+      given:
+      - O mesmo projeto.
+      when:
+      - 'O agente roda uma linha com ls # nota\ e, na linha seguinte, git push origin main.'
+      then:
+      - O push pede confirmação.
+  removed: []
