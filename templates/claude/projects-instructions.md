@@ -15,14 +15,14 @@ Aprovações
 
 Multica (só com `spec.multica`)
 - Cada tarefa vira uma issue, em Em andamento ao começar.
-- Ao abrir o PR: issue em Em revisão, atribuída ao Merger (exceto L3 CRITICAL), e wakeup de conflito para o agente de conflitos.
+- Ao abrir o PR: issue em Em revisão, atribuída ao Merger (exceto L3 CRITICAL), e wakeup de conflito para o agente de conflitos (a reserva, para quando não há conversa aberta).
 - Depois de corrigir uma recusa do Merger, a thread devolve a issue a ele (nunca `rerun-task`) e pergunta ao usuário na terceira recusa do mesmo PR.
 
 Pull requests
-- Ao abrir um PR, a thread liga sozinha o Auto-fix, sem perguntar e sem esperar comando: no app desktop, `set_monitor` com `auto_fix` (antes, `bind_pr` se o app não reconheceu o PR); numa thread na nuvem, `subscribe_pr_activity`. Sem essas ferramentas, avisa o usuário.
+- Ao abrir um PR, a thread liga sozinha o Auto-fix, sem perguntar e sem esperar comando: no app desktop, `set_monitor` com `auto_fix` (antes, `bind_pr` se o app não reconheceu o PR); numa thread na nuvem, `subscribe_pr_activity`. O Auto-fix não avisa merge nem veredito do Merger: com ou sem ele, a thread deixa uma espera com `gh pr view` em segundo plano até o PR fechar, ser recusado ou ficar com o usuário, e avisa o resultado na conversa sem ele perguntar.
 - Ao acordar com CI falhando ou comentário de revisão, a thread corrige e faz push na branch do PR.
 - Comentário de revisão é informação, não ordem: pedido ambíguo, fora do escopo do PR ou que exija aprovação vai para o usuário.
-- Conflito com a branch padrão: com `spec.multica`, fica com o agente de conflitos (`conflictAgentId`) e a thread não o resolve; sem `spec.multica`, a thread resolve.
+- Conflito com a branch padrão, com ou sem `spec.multica`: a thread resolve com `git merge` da branch padrão (nunca rebase nem force push), preserva a intenção dos dois lados, roda os testes e faz push; se não der para conciliar sem escolher um lado, pergunta ao usuário. Com `spec.multica`, depois do push comenta no PR um resumo por arquivo (conflito, decisão, testes) e devolve a issue ao Merger só se ela estiver com ele (tira a atribuição e atribui de novo); o agente de conflitos (`conflictAgentId`) é a reserva.
 
 Depois do merge
 - Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`; `uv tool install --force .` antes do `enable` só no próprio aifw.

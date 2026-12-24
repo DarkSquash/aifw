@@ -2,25 +2,24 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 45 comandos finais e suas opções.
+Esta referência contém 43 comandos finais e suas opções.
 
 ## `aifw --help`
 
 ```text
 usage: aifw [-h] [--version]
-            {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,hook,context,doctor,validate} ...
+            {init,intake,map,adopt,spec,change,secrets,template,runs,claude,impasse,hook,context,doctor,validate} ...
 
 AI Software Engineering Framework control plane (Python)
 
 positional arguments:
-  {init,intake,map,adopt,spec,change,assess,secrets,template,runs,claude,impasse,hook,context,doctor,validate}
+  {init,intake,map,adopt,spec,change,secrets,template,runs,claude,impasse,hook,context,doctor,validate}
     init                initialize a project control plane
     intake              Manage intake
     map                 Manage map
     adopt               Manage adopt
     spec                Manage spec
     change              Manage change
-    assess              Manage assess
     secrets             Manage secrets
     template            Manage template
     runs                Manage runs
@@ -395,43 +394,6 @@ options:
   --task TASK  task
   --diff       diff
   --base BASE  base
-```
-
-## `aifw assess report`
-
-```text
-usage: aifw assess report [-h] [--json] [--feature {tasks}]
-
-report recorded task assessments and your verdicts
-
-options:
-  -h, --help         show this help message and exit
-  --json             emit stable machine-readable JSON
-  --feature {tasks}  feature
-```
-
-## `aifw assess verdict`
-
-```text
-usage: aifw assess verdict [-h] [--json] [--feature {tasks}] --id ID [--agree]
-                           [--value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
-                           [--path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}]
-                           [--note NOTE] --by BY
-
-record whether you agree with recorded task assessments
-
-options:
-  -h, --help            show this help message and exit
-  --json                emit stable machine-readable JSON
-  --feature {tasks}     feature
-  --id ID               id
-  --agree               agree
-  --value {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
-                        value
-  --path {L1-FAST,L1-SAFE,L1-CRITICAL,L2-FAST,L2-SAFE,L2-CRITICAL,L3-FAST,L3-SAFE,L3-CRITICAL}
-                        path
-  --note NOTE           note
-  --by BY               by
 ```
 
 ## `aifw secrets scan`

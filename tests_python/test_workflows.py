@@ -70,6 +70,7 @@ def test_complete_charter_approval(tmp_path):
             productionDeploy="approval-required",
         ),
         unknowns=[],
+        documents=[],
     )
     write_yaml(tmp_path / ".aifw/charter.yaml", charter)
     approved = intake.approve_workspace(tmp_path, "human:test", AT)["charter"]
@@ -158,6 +159,7 @@ def test_editing_an_approved_charter_reopens_intake(tmp_path):
             productionDeploy="approval-required",
         ),
         unknowns=[],
+        documents=[],
     )
     write_yaml(tmp_path / ".aifw/charter.yaml", charter)
     status = intake.assess_intake(tmp_path)

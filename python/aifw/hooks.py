@@ -148,11 +148,12 @@ def deletes_root(root, cwd, targets):
     """The first deletion target that is the project root, one of its parents, or its whole `.aifw` or
     `.claude` folder, which hold the fixed core; "" when none is.
 
-    A glob or a variable cannot be resolved, so it does not count (ADR-0090).
+    `folder/*` counts as the folder. Another glob or a variable cannot be resolved and does not count
+    (ADR-0090).
     """
     base = Path(root).resolve()
     for target in targets:
-        word = target.strip("'\"").replace("\\", "/")
+        word = target.strip("'\"").replace("\\", "/").removesuffix("/*") or "/"
         if re.search(r"[*?\[{$%]", word):
             continue
         try:

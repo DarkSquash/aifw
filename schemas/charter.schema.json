@@ -53,6 +53,18 @@
         }
       }
     },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": { "enum": ["c4", "openapi", "asyncapi", "design-tokens", "storybook", "runbook", "observability"] },
+          "path": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "state": { "enum": ["draft", "approved"] },
     "approval": {
       "type": "object",

@@ -550,14 +550,24 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True, whe
     return dict(approved=change_id)
 
 
+def blocker_details(*reports):
+    """Each blocking finding once, whole, for the BLOCKED message."""
+    return list(
+        dict.fromkeys(
+            f"{f['code']}: {f['message']} [{', '.join(f['relatedIds'])}]"
+            for report in reports
+            for f in report["findings"]
+            if f["severity"] == "error"
+        )
+    )
+
+
 def update_status(root, change_id, status):
     require(status in {"active", "ready"}, "Invalid change status.")
     change = load_change(root, change_id)
     if status == "ready":
         validation, analysis = validate_change(root, change_id), analyze_change(root, change_id)
-        blockers = [
-            f["code"] for f in validation["findings"] + analysis["findings"] if f["severity"] == "error"
-        ]
+        blockers = blocker_details(validation, analysis)
         require(
             not blockers,
             "Change cannot become ready while validation or traceability has blockers.",
@@ -589,6 +599,7 @@ def archive_change(root, change_id, archived_at):
         validation["pass"] and analysis["pass"] and plan["pass"],
         "Archive has validation or traceability blockers.",
         "BLOCKED",
+        blocker_details(validation, analysis, plan),
     )
     _, _, tasks, _ = load_artifacts(root, change_id)
     require(

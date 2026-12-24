@@ -10,7 +10,7 @@ O regex `NETWORK` marca como escrita externa qualquer código que cite `socket` 
 2. `hooks.py`: escrita externa em localhost passa nas mesmas condições de escrita e dados. O commit só pede quando `commits` não é `allow`; o cálculo de `mixed`, `beside_write` e `beside_commit` sai.
 3. `hooks.py` e `permissions.schema.json`: chave opcional `installs` (`allow` por padrão, `ask` restaura), no molde de `changeScope`; `trustedPackages` só vale com `ask`. `shell.py`: `--force-with-lease` sem outro sinal de força marca a escrita destrutiva como `lease`, e `hooks.py` a ignora só com `remoteMutation: branches`, quando `protected_push` julga o destino. Desvio do plano inicial (tirar o item no `shell.py`): liberaria o push na branch padrão em projetos `autonomous`, fora do Scope.
    `shell.py`: o executor de pacote soma ao item `install` os itens do comando interno.
-4. `hooks.py`: `deletes_aifw` vira `deletes_root` e acha só a raiz do projeto, os pais dela e as pastas `.aifw` e `.claude` inteiras; `AIFW_PARENTS`, `AIFW_FILE` e o uso de `AIFW_TEXT` nas exclusões e em `inline_script` saem. O núcleo fixo segue negado por `control_target`.
+4. `hooks.py`: `deletes_aifw` vira `deletes_root` e acha só a raiz do projeto, os pais dela e as pastas `.aifw` e `.claude` inteiras (um alvo terminado em `/*` conta como a pasta); `AIFW_PARENTS`, `AIFW_FILE` e o uso de `AIFW_TEXT` nas exclusões e em `inline_script` saem. O núcleo fixo segue negado por `control_target`.
 5. A skill `aifw-workflow` deixa de mandar pedir aprovação para instalar e para excluir arquivo do AIFW; `trustedPackages` sai do `permissions.yaml` deste repositório.
 
 ## Decisions

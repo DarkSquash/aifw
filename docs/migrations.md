@@ -157,6 +157,24 @@ O hook deixa de pedir confirmação para instalar pacote, programa ou projeto (`
 1. Para continuar confirmando instalações, acrescente `installs: ask` a `.aifw/permissions.yaml`; `trustedPackages` só vale com ele. Um `aifw` antigo recusa a chave `installs`, então atualize a instalação antes.
 2. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`) e rode `aifw claude enable` em cada projeto.
 
+## Não lançado: documentos no intake e cortes
+
+Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0088). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .` ou a atualização automática) antes de responder `documents`, em toda máquina e CI que leia o projeto: uma versão antiga recusa o Charter com o campo.
+2. Rode `aifw claude install`, porque o comando global `/aifw` mudou, e `aifw claude enable` em cada projeto para atualizar a skill.
+3. `aifw intake status` passa a perguntar por `documents` mesmo em Charter já aprovado, que continua aprovado. Responder reabre o Charter: aprove-o de novo.
+4. Projetos já criados não ganham o gate sozinhos. Para ligá-lo, acrescente a `gates` em `.aifw/gates.yaml`:
+
+   ```yaml
+   - id: project-documents
+     enforcement: audit
+     levels: [L1, L2, L3]
+   ```
+
+5. `aifw assess report` e `aifw assess verdict` saem, sem substituto. As avaliações continuam em `.aifw/assessments/shadow.jsonl`; `verdicts.jsonl`, se existir, fica sem leitor.
+6. Saem os modelos `spec.md`, `technical-plan.md`, `constitution.md`, `capability-spec.yaml`, `project-charter.yaml`, `impasse.yaml` e `policy-set.yaml`. Cópias já feitas no projeto ficam como estão.
+
 ## Não lançado: skill com arquivos de apoio
 
 Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arquivos em `references/`, e o hook passa a exigir a leitura deles (ADR-0079). Consulte o [CHANGELOG](../CHANGELOG.md).

@@ -307,3 +307,15 @@ def test_deleting_the_folders_that_hold_the_fixed_core_asks(repo, command):
 )
 def test_deleting_inside_those_folders_runs(repo, command):
     assert ask(repo, command) is None
+
+
+@pytest.mark.parametrize("command", ["rm -rf .aifw/*", "rm -rf .claude/*", "rm -rf ./*", "rm -rf '.aifw'/*"])
+def test_emptying_the_project_or_those_folders_asks(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command", ["rm -rf src/*", "rm -rf *", "rm -rf .aifw*", "rm -rf .aifw/changes/*", "rm -rf ./*.log"]
+)
+def test_other_globs_run(repo, command):
+    assert ask(repo, command) is None

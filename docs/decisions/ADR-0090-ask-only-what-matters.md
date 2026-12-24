@@ -32,7 +32,7 @@ A pessoa quer confirmar só o que for muito importante. Nas transcrições, 241 
 ## Consequências
 
 - O executor cujo comando interno o hook não acha conta só como instalação.
-- Excluir por glob (`rm -rf .aifw/*`) ou por código (`shutil.rmtree('.aifw')`) não pede.
+- Um alvo terminado em `/*` conta como a pasta (`rm -rf .aifw/*`, `.claude/*` e `./*` na raiz pedem). Outros globs (`src/*`, `*` sozinho) e exclusão por código (`shutil.rmtree('.aifw')`) não pedem.
 - O hook não distingue citar um nome de rede de usá-lo.
 
 ## Alternativa descartada

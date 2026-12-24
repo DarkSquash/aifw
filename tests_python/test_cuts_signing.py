@@ -20,6 +20,7 @@ READY = dict(
         localGit=True, remoteGit="approval-required", previewDeploy=True, productionDeploy="approval-required"
     ),
     unknowns=[],
+    documents=[],
 )
 
 

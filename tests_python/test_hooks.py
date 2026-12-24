@@ -435,7 +435,7 @@ def test_external_read_of_sensitive_data_still_denies(tmp_path):
         ("rm .claude/agents/aifw-qa.md", None),
         ("rm -f .aifw/changes/active/x/tasks.yaml", None),
         ("find .aifw -name '*.tmp' -delete", None),
-        ("rm -rf .aifw/*", None),
+        ("rm -rf .aifw/*", "ask"),
         ("npm install left-pad", None),
         ("uv tool install --force .", None),
         ("git push --force origin work", "ask"),
