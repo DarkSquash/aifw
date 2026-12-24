@@ -1,6 +1,6 @@
 # ADR-0071: Regras de trabalho do projeto no AIFW
 
-- Status: accepted; a devolução da issue ao Merger foi acrescentada pelo [ADR-0085](ADR-0085-merger-comes-back.md)
+- Status: accepted; a devolução da issue ao Merger foi acrescentada pelo [ADR-0085](ADR-0085-merger-comes-back.md); quem resolve o conflito foi revisto pelo [ADR-0087](ADR-0087-session-resolves-conflict.md)
 - Date: 2026-12-18
 - Impact: L2
 - Change: `project-work-rules`
