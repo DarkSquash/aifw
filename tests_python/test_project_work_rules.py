@@ -77,6 +77,19 @@ def test_skill_returns_refused_pr_to_merger(tmp_path):
         assert item in text, item
 
 
+def test_session_resolves_conflict_and_conflict_agent_rechecks():  # ADR-0087
+    skill = ROOT / "templates/claude/skills/aifw-workflow"
+    assert "`git merge` dela (nunca rebase nem force push)" in (skill / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    multica = (skill / "references/multica.md").read_text(encoding="utf-8")
+    rule = multica.split("- Conflito com a branch padrão")[1].split("\n- ")[0]
+    assert "quem resolve é você" in rule and rule.index("--unassign") < rule.index("--to-id <mergerAgentId>")
+    assert "a thread resolve com `git merge`" in projects_instructions()
+    merger = (ROOT / "docs/merger.md").read_text(encoding="utf-8")
+    assert "--kind at --after 30m" in merger.split("## Rechecagem antes de resolver")[1].split("\n## ")[0]
+
+
 def test_projects_text():
     text = projects_instructions()
     assert "O merge é sempre do usuário" not in text
