@@ -16,6 +16,8 @@ O intake precisa entender, nesta ordem aproximada:
 8. **Preferências e proibições:** tecnologias obrigatórias ou vetadas, quando realmente existirem.
 9. **Documentos:** quais o projeto precisa (ver abaixo).
 
+Funcionalidades e ordem de entrega, arquitetura, padrões, integrações e publicação ficam no mapa do projeto (seção abaixo).
+
 Stack não é uma decisão obrigatória do usuário. Se não houver preferência, `technicalPreference.mode` permanece `agent-recommend`.
 
 ## Documentos do projeto

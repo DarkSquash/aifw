@@ -176,7 +176,7 @@ Projeto novo:
 aifw init --id novo-produto --name "Novo Produto"
 ```
 
-Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Só existe o profile `python`; para outras stacks, omita a flag.
+Se a stack ainda não foi decidida, omita `--python`. O agente pesquisa e recomenda uma opção na entrevista do intake, antes da aprovação do mapa. Só existe o profile `python`; para outras stacks, omita a flag.
 
 ## Fluxo recomendado após o `init`
 
