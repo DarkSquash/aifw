@@ -1,34 +1,6 @@
 {
-  "status": "blocked",
-  "blockers": [
-    {
-      "gateId": "cli-docs",
-      "enforcement": "hard",
-      "status": "fail",
-      "summary": "Command failed.",
-      "evidence": [
-        "stderr:CLI reference is stale. Run python scripts/generate_cli_reference.py."
-      ]
-    },
-    {
-      "gateId": "independent-review",
-      "status": "fail",
-      "summary": "Independent review: reprovado.",
-      "evidence": [
-        ".aifw/changes/active/project-blueprint/independent-review.md"
-      ],
-      "enforcement": "hard"
-    },
-    {
-      "gateId": "session-conformance",
-      "enforcement": "hard",
-      "status": "fail",
-      "summary": "Command failed.",
-      "evidence": [
-        "stdout:[\n  {\n    \"session\": \"8dd94fd4-cd0d-44dc-8082-c86dc6d63b2a\",\n    \"calls\": 191,\n    \"edits\": 17,\n    \"verifications\": 17,\n    \"failedVerifications\": 4,\n    \"findings\": [\n      \"a turn ended with unverified code despite the Stop warning: tests_python/test_project_work_rules.py\"\n    ],\n    \"notes\": [],\n    \"status\": \"warning\"\n  }\n]"
-      ]
-    }
-  ],
+  "status": "pass",
+  "blockers": [],
   "warnings": [],
   "passed": [
     {
@@ -42,6 +14,13 @@
       ]
     },
     {
+      "gateId": "cli-docs",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": []
+    },
+    {
       "gateId": "context-integrity",
       "enforcement": "hard",
       "status": "pass",
@@ -49,6 +28,15 @@
       "evidence": [
         "aifw context check"
       ]
+    },
+    {
+      "gateId": "independent-review",
+      "status": "pass",
+      "summary": "Independent review: aprovado com ressalvas.",
+      "evidence": [
+        ".aifw/changes/active/project-blueprint/independent-review.md"
+      ],
+      "enforcement": "hard"
     },
     {
       "gateId": "lint",
@@ -88,6 +76,15 @@
       ]
     },
     {
+      "gateId": "session-conformance",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:[\n  {\n    \"session\": \"8dd94fd4-cd0d-44dc-8082-c86dc6d63b2a\",\n    \"calls\": 213,\n    \"edits\": 17,\n    \"verifications\": 19,\n    \"failedVerifications\": 4,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+      ]
+    },
+    {
       "gateId": "tests",
       "enforcement": "hard",
       "status": "pass",
@@ -106,9 +103,9 @@
   ],
   "changeId": "project-blueprint",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-24T23:29:08.044Z",
+  "validatedAt": "2026-12-24T23:35:09.169Z",
   "inputs": {
-    "change": "9609de33e53abba5ceb3b7bf8ba1b0c4d0a2853b9787de3efa08565796820b6c",
-    "workspace": "0e91b3ce07440692cb0099e7bfde5f2892a7a2ea30886eacb5fa06601be77ceb"
+    "change": "d5d7016efc99e43a38be1aa0e3e7e302561cbcfcb93495927c9d01fe2ef46a30",
+    "workspace": "10ba4b0fdddc5776387838aceaa4dbb114174cf552412bc509670e507d6f1299"
   }
 }
