@@ -7,11 +7,11 @@ Parte da `main` com o PR da PRAC-53 (`documents` no Charter) já mergeado. `asse
 ## Approach
 
 1. `templates/project-blueprint.md`: sete títulos `##` fixos, cada um só com um comentário HTML que diz o que responder. A última seção traz no comentário o formato do ponto adiado: `- <ponto>: decidir antes de <momento>`.
-2. `python/aifw/intake.py`: `BLUEPRINT = "docs/project-blueprint.md"` e `assess_blueprint(root)`. As seções exigidas saem dos títulos `##` do modelo, para não duplicar a lista. Tira os comentários HTML e usa `specs.has_content` com o título, em minúsculas. Devolve o mesmo formato das outras avaliações (`id`, `owner`, `blockingHumanApproval: true`, `status`, `artifact`, `reason`, `nextAction`). Arquivo ilegível sai `invalid`, sem derrubar o comando, porque o hook de início de sessão o chama.
+2. `python/aifw/intake.py`: `BLUEPRINT = "docs/project-blueprint.md"` e `assess_blueprint(root)`. As seções exigidas saem dos títulos `##` do modelo, para não duplicar a lista. Tira os comentários HTML e separa o texto pelos títulos `##` exatos, sem diferenciar maiúsculas (`specs.has_content` procura por trecho e confundiria um subtítulo com uma seção). Seção com só subtítulos conta como vazia. Devolve o mesmo formato das outras avaliações (`id`, `owner`, `blockingHumanApproval: true`, `status`, `artifact`, `reason`, `nextAction`). Arquivo ilegível sai `invalid`, sem derrubar o comando, porque o hook de início de sessão o chama.
 3. `assess_intake` acrescenta a avaliação nos dois tipos de projeto e só sugere `intake approve` com o mapa `current`. `approve_workspace` exige o mapa antes de gravar; `approve_charter` continua sem ler o disco.
 4. `python/aifw/discovery.py`: o mapa entra em `GENERATED`.
 5. Skills: a entrevista fica descrita só em `references/intake-impasse.md`; `/aifw` aponta para ela nos dois caminhos. `SKILL.md` ganha a leitura do mapa e a regra do projeto novo; `mudancas.md`, a atualização do mapa e os pontos adiados.
-6. Docs: `project-intake.md`, `existing-project-adoption.md`, `HOW_TO_USE.md`, `migrations.md`, CHANGELOG, ADR-0089 (conferir o próximo número livre na hora) e referência da CLI, se mudar.
+6. Docs: `project-intake.md`, `existing-project-adoption.md`, `HOW_TO_USE.md`, `migrations.md`, CHANGELOG, ADR-0091 (0089 e 0090 estão reservados por outras mudanças) e referência da CLI, se mudar.
 
 ## Decisions
 

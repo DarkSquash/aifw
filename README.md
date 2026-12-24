@@ -109,7 +109,7 @@ aifw doctor
 
 A CLI não é uma interface que o usuário final precisa operar diariamente. Ela é o **plano de controle** usado pelo agente, pela CI e por automações para produzir resultados determinísticos. Humanos definem intenção e limites, respondem ao plano e aprovam decisões; o agente executa os comandos por trás do fluxo.
 
-No status do intake, `ready` significa que o Charter está pronto para aprovação humana e `complete` significa que o intake inteiro está concluído. Em projetos existentes, o baseline `brownfield-mapping` aparece em `agentAssessments`; o agente produz as evidências e o humano confirma apenas o que exige julgamento. A entrevista do intake usa a skill `grilling` e a revisão do diff usa a skill `code-review` contra os padrões documentados do repositório ([ADR-0013](docs/decisions/ADR-0013-skill-delegation.md)).
+No status do intake, `ready` significa que o Charter está pronto e `complete` significa que o intake inteiro está concluído; a aprovação exige também o mapa do projeto, docs/project-blueprint.md, que guarda o que foi decidido (o `PROJECT_MAP.md` é gerado e mostra o que existe). Em projetos existentes, o baseline `brownfield-mapping` aparece em `agentAssessments`; o agente produz as evidências e o humano confirma apenas o que exige julgamento. A entrevista do intake usa a skill `grilling` e a revisão do diff usa a skill `code-review` contra os padrões documentados do repositório ([ADR-0013](docs/decisions/ADR-0013-skill-delegation.md)).
 
 ## Estrutura
 

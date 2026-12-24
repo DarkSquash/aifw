@@ -13,7 +13,7 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `spec request-approval` | marca a mudança L2/L3 como aguardando a resposta da pessoa ao plano no chat (ADR-0037) |
 | `spec approve` | vincula aprovação humana e registro interno a L3, pelo terminal da pessoa |
 | `intake status` | mostra decisões humanas e avaliações técnicas do agente |
-| `intake approve` | persiste aprovação e atualiza propósito/mapa |
+| `intake approve` | exige o mapa do projeto preenchido, persiste a aprovação e atualiza propósito/PROJECT_MAP |
 | `map build/check` | compila/verifica PROJECT_MAP |
 | `change classify` | explica L0–L3, artefatos e a complexidade sugerida |
 | `validate` | roda gates do nível informado |

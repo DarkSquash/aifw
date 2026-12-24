@@ -6,7 +6,9 @@ import re
 
 from .common import AifwError, git_lines, read_json, read_yaml
 
-GENERATED = {"docs/architecture/discovered.md"}  # written by `adopt apply`: output, not a fact
+BLUEPRINT = "docs/project-blueprint.md"
+# Not facts about the code: the `adopt apply` output, and the intake document with what was decided.
+GENERATED = {"docs/architecture/discovered.md", BLUEPRINT}
 
 
 def inventory(root):

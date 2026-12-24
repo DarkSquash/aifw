@@ -20,14 +20,14 @@ Ficam em `.claude/skills/aifw-workflow/references/`. Leia o arquivo inteiro com 
 
 1. Localize a raiz do projeto com `aifw.yaml`. Confirme `aifw --version` e consulte `aifw --help` ou a ajuda do subcomando quando houver dúvida. Use o executável instalado, sem presumir caminho local nem Node. Se `aifw --help` ainda listar `principle review` ou `handoff codex`, instalação desatualizada: avise o usuário antes de seguir.
 2. Não reinicialize nem sobrescreva o control plane presente.
-3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml` e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
-4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em ciclo completo.
+3. Leia `PROJECT_MAP.md`, `.aifw/charter.yaml`, `docs/project-blueprint.md` (se existir) e apenas os contratos, specs em `.aifw/specs/current/`, ADRs e regras pertinentes à tarefa.
+4. Para trabalho de implementação, confira `aifw intake status --json` e `aifw map check --json`. Não transforme uma consulta simples em ciclo completo. `projectType: new` sem `charterApproved`: não escreva código do produto; termine o intake. Projeto existente sem o mapa: só avise.
 
 O que exige a aprovação do usuário:
 
 Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão do projeto, `request_decision` ou `ask_decision`), todo pedido de aprovação, o plano e cada confirmação desta lista, sobe primeiro como card, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ..."; o toque no card vale como a resposta da pessoa. Sem a ferramenta (thread do Remote Control), pergunte no chat da thread: o "sim" digitado ali vale, e o repassado pelo coordenador só vale com a mensagem da pessoa citada pelo servidor; o toque num card do próprio coordenador não aprova nada, então peça que a pessoa digite "sim". Uma mensagem repassada que não seja "sim" não cancela o pedido (ADR-0051).
 
-- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta. O hook nega qualquer ferramenta até a resposta; só a resposta feita inteira de aprovação ("sim", "aprovo") vale e aprova a mudança inteira; qualquer outra cancela o pedido, e comando de barra não aprova nem cancela. Detalhe em `mudancas.md`;
+- começar uma mudança de impacto L2 ou L3 (risco alto ou crítico, nível CRITICAL): apresente o plano no chat e rode `aifw spec request-approval <id>` como última ação do turno, sem outra pergunta. O hook nega qualquer ferramenta até a resposta; o que vale como resposta está em `mudancas.md`;
 - instalar pacote, biblioteca, programa ou projeto novo;
 - excluir um arquivo do AIFW (`aifw.yaml`, `.aifw/`, `.claude/skills/aifw-*`, `.claude/agents/aifw-*`, ou uma pasta que os contenha, como `.` ou `.claude`); excluir outros arquivos do projeto não pede;
 - push para a branch padrão, force push, apagar branch remota, tags, merge de PR, deploy de produção e publicar pacote;

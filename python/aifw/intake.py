@@ -19,7 +19,7 @@ from .common import (
     write_yaml,
 )
 from .context import require_relative
-from .discovery import project_files
+from .discovery import BLUEPRINT, project_files
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
 PROMPTS = {
@@ -74,12 +74,55 @@ def load_charter(root):
     return validate(read_yaml(Path(root) / ".aifw/charter.yaml"), "charter.schema.json")
 
 
+def blueprint_sections(text):
+    """`##` heading (casefold) to whether it has text of its own; comments and subtitles are not text."""
+    parts = re.split(r"(?m)^##[ \t]+(.+?)[ \t]*$", re.sub(r"(?s)<!--.*?-->", "", text))
+    sections = {}
+    for title, body in zip(parts[1::2], parts[2::2]):
+        filled = any(line.strip() and not line.lstrip().startswith("#") for line in body.splitlines())
+        sections[title.casefold()] = filled or sections.get(title.casefold(), False)
+    return sections
+
+
+def assess_blueprint(root):
+    result = dict(
+        id="project-blueprint",
+        owner="agent",
+        blockingHumanApproval=True,
+        status="current",
+        artifact=BLUEPRINT,
+    )
+    fill = f"Fill the missing sections in {BLUEPRINT}."
+    try:
+        # utf-8-sig: Windows editors add a BOM, which would hide a heading on the first line.
+        text = (Path(root) / BLUEPRINT).read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return dict(
+            result,
+            status="pending",
+            reason="The project blueprint does not exist.",
+            nextAction=f"aifw template copy --name project-blueprint.md --output {BLUEPRINT}",
+        )
+    except (OSError, UnicodeDecodeError):
+        # never raise: the session start hook calls this
+        return dict(result, status="invalid", reason=f"{BLUEPRINT} cannot be read.", nextAction=fill)
+    sections = blueprint_sections(text)
+    template = (assets() / "templates/project-blueprint.md").read_text(encoding="utf-8")
+    required = re.findall(r"(?m)^##[ \t]+(.+?)[ \t]*$", template)
+    if missing := [title for title in required if not sections.get(title.casefold())]:
+        reason = f"Missing or empty blueprint sections: {'; '.join(missing)}."
+        return dict(result, status="invalid", reason=reason, nextAction=fill)
+    return dict(result, reason="Every blueprint section is filled.")
+
+
 def assess_intake(root):
     charter = load_charter(root)
     assessment = assess_charter(charter)
     agents = []
     if charter["projectType"] == "existing":
         agents.append(assess_adoption(root))
+    blueprint = assess_blueprint(root)
+    agents.append(blueprint)
     for question in assessment["questions"]:
         if question["field"] == "documents":
             files = project_files(root)
@@ -95,7 +138,7 @@ def assess_intake(root):
         complete=assessment["ready"] and approved and all(a["status"] == "current" for a in agents),
         agentAssessments=agents,
     )
-    if assessment["ready"] and not approved:
+    if assessment["ready"] and not approved and blueprint["status"] == "current":
         result["nextAction"] = "aifw intake approve --by human:<identity>"
     return result
 
@@ -125,6 +168,8 @@ def approve_charter(charter, by, at):
 
 def approve_workspace(root, by, at):
     charter = approve_charter(load_charter(root), by, at)
+    blueprint = assess_blueprint(root)
+    require(blueprint["status"] == "current", blueprint["reason"], "NOT_READY")
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     catalog = load_catalog(root)
     catalog["project"]["purpose"] = charter["problem"]
