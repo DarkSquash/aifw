@@ -1,0 +1,34 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: project-blueprint
+capability: aifw-control-plane
+title: AIFW control plane
+operations:
+  added:
+  - id: REQ-AIFW-INTAKE-BLUEPRINT
+    strength: MUST
+    statement: O intake, em projeto novo ou existente, só deve ficar completo e aceitar a aprovação do Charter com docs/project-blueprint.md presente e as sete seções do modelo preenchidas, dizendo quais faltam.
+    scenarios:
+    - id: SCN-AIFW-INTAKE-BLUEPRINT-STATUS
+      given:
+      - Um projeto novo e um existente, com o Charter pronto.
+      when:
+      - intake status roda sem o mapa, com o modelo recém-copiado, com uma seção vazia e com todas preenchidas.
+      then:
+      - A avaliação project-blueprint sai pending, invalid com as sete seções, invalid só com a vazia e current.
+    - id: SCN-AIFW-INTAKE-BLUEPRINT-APPROVE
+      given:
+      - Um Charter pronto sem o mapa preenchido.
+      when:
+      - A pessoa roda intake approve, preenche o mapa e roda de novo.
+      then:
+      - A primeira falha com NOT_READY sem alterar o Charter; a segunda aprova.
+    - id: SCN-AIFW-INTAKE-BLUEPRINT-LEGACY
+      given:
+      - Um projeto com o Charter e a adoção aprovados antes desta regra.
+      when:
+      - intake status roda antes e depois de o mapa ser escrito.
+      then:
+      - charterApproved continua verdadeiro, só o mapa deixa o intake incompleto e a adoção não fica stale por causa dele.
+  modified: []
+  removed: []

@@ -1,0 +1,18 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: project-blueprint
+artifacts:
+- id: TEST-BLUEPRINT
+  type: test
+  path: tests_python/test_intake_blueprint.py
+  status: planned
+links:
+- from: SCN-AIFW-INTAKE-BLUEPRINT-STATUS
+  relation: verifiedBy
+  to: TEST-BLUEPRINT
+- from: SCN-AIFW-INTAKE-BLUEPRINT-APPROVE
+  relation: verifiedBy
+  to: TEST-BLUEPRINT
+- from: SCN-AIFW-INTAKE-BLUEPRINT-LEGACY
+  relation: verifiedBy
+  to: TEST-BLUEPRINT
