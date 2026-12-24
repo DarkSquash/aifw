@@ -99,7 +99,9 @@ def create_parser():
     option(init, "--primary", default="windows", choices=["windows", "wsl", "linux"])
     option(init, "--targets", default="windows,wsl,linux-ci")
     command("intake status", "show missing human decisions and technical assessments")
-    approval(command("intake approve", "persist human approval of a ready charter"))
+    approval(
+        command("intake approve", "persist human approval of a ready charter and a filled project blueprint")
+    )
     leaf = command("intake set", "record one Charter decision; editing an approved Charter reopens it")
     option(leaf, "--field", required=True)
     option(leaf, "--value", required=True)

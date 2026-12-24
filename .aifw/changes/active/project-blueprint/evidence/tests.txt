@@ -1,15 +1,15 @@
-.venv/Scripts/python -m pytest -q -n auto (Windows, codigo da worktree, depois do rebase sobre 4140ea0, 2026-12-24)
-2111 passed in 293.85s (0:04:53)
+.venv/Scripts/python -m pytest -q -n auto (Windows, codigo da worktree, depois das correcoes da revisao 1,
+sobre o rebase em 4140ea0; git fetch sem commits novos em origin/main, 2026-12-24)
+2120 passed in 69.57s (0:01:09)
 exit 0
 
-A primeira execucao depois do rebase teve 1 falha de tempo limite sob carga
-(test_indirect_code::test_scripts_calling_scripts_many_times_stay_fast): 1 failed, 2110 passed in 195.90s, exit 1.
-O teste passou sozinho (1 passed in 29.42s) e a suite inteira acima.
+Teste primeiro: tests_python/test_intake_blueprint.py antes da correcao deu 6 failed, 15 passed.
 
-Verificacoes abaixo: anteriores ao rebase, nao repetidas nesta execucao.
-ruff check e ruff format --check (python tests_python scripts setup.py): limpos (93 arquivos)
-python 3.14 scripts/generate_cli_reference.py --check: exit 0
-python -m build --no-isolation: sdist e wheel 0.5.0 gerados
-scripts/verify_wheel.py, com o wheel instalado: status pass, 6 comandos
+Na mesma arvore, depois das correcoes:
+.venv/Scripts/python -m ruff check .: All checks passed
+.venv/Scripts/python -m ruff format --check .: 244 files already formatted
+uv run --isolated --python 3.14 python scripts/generate_cli_reference.py --check: exit 0
+.venv/Scripts/python -m build --no-isolation: sdist e wheel 0.5.0 gerados
+scripts/verify_wheel.py, com o wheel instalado em venv separada (scratchpad): status pass, 6 comandos
 aifw map check: current; aifw context check: pass
 aifw spec validate e spec analyze project-blueprint: sem achados

@@ -12,6 +12,7 @@ tasks:
   - templates/project-blueprint.md
   - python/aifw/intake.py
   - python/aifw/discovery.py
+  - python/aifw/cli.py
   - scripts/verify_wheel.py
   - tests_python/
 - id: TASK-TEXTS

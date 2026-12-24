@@ -76,10 +76,15 @@ def load_charter(root):
 
 def blueprint_sections(text):
     """`##` heading (casefold) to whether it has text of its own; comments and subtitles are not text."""
-    parts = re.split(r"(?m)^##[ \t]+(.+?)[ \t]*$", re.sub(r"(?s)<!--.*?-->", "", text))
+    text = re.sub(r"(?s)<!--.*?-->", "", text)
+    # a fenced block is text, and a heading inside it is no heading
+    text = re.sub(r"(?ms)^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[^\n]*", "code", text)
+    parts = re.split(r"(?m)^(##?)[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", text)
     sections = {}
-    for title, body in zip(parts[1::2], parts[2::2]):
-        filled = any(line.strip() and not line.lstrip().startswith("#") for line in body.splitlines())
+    for level, title, body in zip(parts[1::3], parts[2::3], parts[3::3]):
+        if level == "#":
+            continue
+        filled = any(line.strip() and not re.match(r"\s*#{1,6}(\s|$)", line) for line in body.splitlines())
         sections[title.casefold()] = filled or sections.get(title.casefold(), False)
     return sections
 

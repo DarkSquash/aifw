@@ -62,6 +62,45 @@ def test_a_section_without_text_is_empty(tmp_path, body):
     assert missing(tmp_path) == ["Dados"]
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "```\n## Outra\n```\n",
+        "~~~md\n# Título\n```\n~~~\n",
+        "#42 decidir antes da v1\n",
+        "#0055FF é a cor principal.\n",
+    ],
+)
+def test_code_and_a_hash_without_space_are_text(tmp_path, body):
+    init(tmp_path)
+    write_blueprint(tmp_path, empty="Dados", body=body)
+    assert assessment(tmp_path)["status"] == "current"
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~"])
+def test_a_heading_inside_a_fence_is_no_section(tmp_path, fence):
+    init(tmp_path)
+    write_blueprint(tmp_path)
+    path = tmp_path / intake.BLUEPRINT
+    text = path.read_text(encoding="utf-8").replace("## Dados\n", f"{fence}\n## Dados\n{fence}\n")
+    path.write_text(text, encoding="utf-8")
+    assert missing(tmp_path) == ["Dados"]
+
+
+def test_a_level_one_title_ends_the_section(tmp_path):
+    init(tmp_path)
+    write_blueprint(tmp_path, empty=SECTIONS[-1], body="# Anexo\ntexto do anexo\n")
+    assert missing(tmp_path) == [SECTIONS[-1]]
+
+
+def test_a_closed_heading_counts(tmp_path):
+    init(tmp_path)
+    write_blueprint(tmp_path)
+    path = tmp_path / intake.BLUEPRINT
+    path.write_text(path.read_text(encoding="utf-8").replace("## Dados\n", "## Dados ##\n"), encoding="utf-8")
+    assert assessment(tmp_path)["status"] == "current"
+
+
 def test_a_subtitle_with_a_section_name_does_not_count(tmp_path):
     init(tmp_path)
     write_blueprint(tmp_path)
@@ -90,12 +129,14 @@ def test_an_unreadable_blueprint_is_invalid_not_an_error(tmp_path, content):
     assert assessment(tmp_path)["status"] == "invalid"
 
 
-def test_approval_needs_the_blueprint(tmp_path):  # SCN-AIFW-INTAKE-BLUEPRINT-APPROVE
+@pytest.mark.parametrize("empty, reason", [(None, "does not exist"), ("Padrões", "Padrões")])
+def test_approval_needs_the_blueprint(tmp_path, empty, reason):  # SCN-AIFW-INTAKE-BLUEPRINT-APPROVE
     init(tmp_path)
     answered(tmp_path, documents=[])
-    write_blueprint(tmp_path, empty="Padrões")
+    if empty:
+        write_blueprint(tmp_path, empty=empty)
     before = (tmp_path / ".aifw/charter.yaml").read_bytes()
-    with pytest.raises(AifwError, match="Padrões") as error:
+    with pytest.raises(AifwError, match=reason) as error:
         intake.approve_workspace(tmp_path, "human:me", AT)
     assert error.value.code == "NOT_READY"
     assert (tmp_path / ".aifw/charter.yaml").read_bytes() == before

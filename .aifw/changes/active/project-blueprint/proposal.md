@@ -16,7 +16,7 @@ Hoje o intake cobra problema, público, resultado, escopo, dados, autonomia e, d
 
 ## Non-goals
 
-- Trava no hook: a regra do projeto novo fica nas skills e na resposta do `intake status`.
+- Trava no hook: a regra do projeto novo fica nas skills.
 - Julgar a qualidade das respostas: o comando só vê seção vazia (ADR-0076).
 - Reabrir a aprovação a cada edição do mapa: ele é um documento vivo, com histórico no git.
 - Corrigir no código as contradições achadas na entrevista: elas viram mudanças próprias.

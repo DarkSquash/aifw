@@ -66,7 +66,7 @@ O intake também acompanha tarefas que pertencem ao agente, sem transformá-las 
 
 `aifw intake status` separa dois conceitos:
 
-- `ready`: as decisões humanas estão suficientes para aprovar o Charter;
+- `ready`: as decisões do Charter estão prontas; a aprovação exige também o mapa do projeto preenchido;
 - `complete`: o Charter está aprovado e inalterado desde a aprovação (`charterApproved`), e todas as avaliações técnicas obrigatórias do intake estão atuais. Editar um Charter aprovado exige aprová-lo de novo.
 
 Cada item em `agentAssessments` declara responsável, estado (`pending`, `current`, `stale` ou `invalid`), artefato e próxima ação. Uma avaliação pendente não inventa uma nova decisão humana e mantém o intake incompleto. Só `project-blueprint` impede também a aprovação do Charter.

@@ -4,7 +4,7 @@ Lido no intake e na adoção, e antes de qualquer `aifw impasse` (`open`, `attem
 
 ## Intake e adoção
 
-- Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa Charter pronto para aprovação; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
+- Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa que as decisões do Charter estão prontas, e a aprovação exige também o mapa do projeto preenchido; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
 - Para projeto existente sem baseline atual, `aifw adopt analyze --json` descobre fatos. Dentro da adoção autorizada, `adopt analyze --write` e `adopt apply` persistem candidatos para revisão.
 - Não deduza responsabilidade, owner ou relação de runtime apenas por nomes de arquivos. Solicite julgamento humano somente sobre decisões que ainda não estejam resolvidas.
 - O intake termina com duas coisas aprovadas juntas: o Charter e o mapa do projeto, `docs/project-blueprint.md`, que guarda o que foi decidido (o `PROJECT_MAP.md` é gerado e mostra o que existe).
