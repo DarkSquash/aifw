@@ -155,7 +155,7 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0087). Consulte o [CHANGELOG](../CHANGELOG.md).
 
 1. Atualize o `aifw` (`uv tool install --force .` ou a atualização automática) antes de responder `documents`, em toda máquina e CI que leia o projeto: uma versão antiga recusa o Charter com o campo.
-2. Rode `aifw claude enable` para atualizar as skills.
+2. Rode `aifw claude install`, porque o comando global `/aifw` mudou, e `aifw claude enable` em cada projeto para atualizar a skill.
 3. `aifw intake status` passa a perguntar por `documents` mesmo em Charter já aprovado, que continua aprovado. Responder reabre o Charter: aprove-o de novo.
 4. Projetos já criados não ganham o gate sozinhos. Para ligá-lo, acrescente a `gates` em `.aifw/gates.yaml`:
 

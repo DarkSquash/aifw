@@ -1,2 +1,2 @@
-uv run python -m pytest -q -n auto (Windows, 2026-12-24)
-2090 passed in 94.60s (0:01:34)
+uv run python -m pytest -q -n auto (Windows, 2026-12-24, apos a rodada 1 da revisao)
+2097 passed in 128.64s (0:02:08)

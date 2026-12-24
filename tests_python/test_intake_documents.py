@@ -57,12 +57,19 @@ def test_intake_asks_for_documents_with_the_files_found(tmp_path):  # SCN-AIFW-I
         "[{id: openapi, path: a.yaml}, {id: openapi, path: b.yaml}]",
         "[{id: openapi}]",
         "[{id: openapi, path: ../outside.yaml}]",
+        "[{id: openapi, path: '..\\outside.yaml'}]",
+        "[{id: openapi, path: '   '}]",
+        "[{id: openapi, path: /etc/openapi.yaml}]",
+        "[{id: openapi, path: 'C:/openapi.yaml'}]",
+        "[{id: openapi, path: '\\\\host\\openapi.yaml'}]",
+        "[{id: openapi, path: INSIDE}]",
         "openapi",
         "{id: openapi, path: a.yaml}",
     ],
 )
 def test_invalid_documents_are_refused_without_writing(tmp_path, raw):  # SCN-AIFW-INTAKE-DOCUMENTS-INVALID
     init(tmp_path)
+    raw = raw.replace("INSIDE", (tmp_path / "a.yaml").as_posix())  # absolute, though inside
     before = (tmp_path / ".aifw/charter.yaml").read_bytes()
     with pytest.raises(AifwError):
         intake.set_charter_field(tmp_path, "documents", intake.parse_charter_value("documents", raw))
@@ -117,6 +124,18 @@ def test_ready_shows_each_blocker(tmp_path, monkeypatch, capsys):  # SCN-AIFW-RE
     assert main(["spec", "status", "check", "--set", "ready"]) == 2
     error = capsys.readouterr().err
     assert "- SCENARIO_WITHOUT_VERIFICATION: Scenario has no passed test verification. [SCN-NEW]" in error
+
+
+def test_archive_shows_each_blocker(tmp_path, monkeypatch, capsys):  # SCN-AIFW-READY-MESSAGES
+    init(tmp_path)
+    base = change(tmp_path)
+    delta(base, "search", added=[requirement("REQ-NEW", "SCN-NEW")])
+    write_yaml(base / "change.yaml", dict(read_yaml(base / "change.yaml"), status="ready"))
+    monkeypatch.chdir(tmp_path)
+    assert main(["spec", "archive", "check"]) == 2
+    error = capsys.readouterr().err
+    line = "- SCENARIO_WITHOUT_VERIFICATION: Scenario has no passed test verification. [SCN-NEW]"
+    assert error.count(line) == 1
 
 
 def test_only_the_used_templates_remain():

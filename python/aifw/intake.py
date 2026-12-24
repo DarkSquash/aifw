@@ -18,6 +18,7 @@ from .common import (
     validate,
     write_yaml,
 )
+from .context import require_relative
 from .discovery import project_files
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
@@ -179,6 +180,9 @@ def set_charter_field(root, field, value):
         ids = [d["id"] for d in value]
         require(len(ids) == len(set(ids)), "Each document id can appear only once.")
         for document in value:
-            project_path(root, document["path"])
+            path = document["path"]
+            require(path.strip(), "A document path cannot be blank.")
+            # Also turns `\\` into `/`, so `..\\outside` cannot slip through on POSIX.
+            project_path(root, require_relative(path))
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     return dict(field=field, reopened=reopened, **assess_charter(charter))
