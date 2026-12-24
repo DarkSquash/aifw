@@ -16,6 +16,8 @@ O intake precisa entender, nesta ordem aproximada:
 8. **Preferências e proibições:** tecnologias obrigatórias ou vetadas, quando realmente existirem.
 9. **Documentos:** quais o projeto precisa (ver abaixo).
 
+Funcionalidades e ordem de entrega, arquitetura, padrões, integrações e publicação ficam no mapa do projeto (seção abaixo).
+
 Stack não é uma decisão obrigatória do usuário. Se não houver preferência, `technicalPreference.mode` permanece `agent-recommend`.
 
 ## Documentos do projeto
@@ -27,6 +29,18 @@ aifw intake set --field documents --value "[{id: openapi, path: contracts/openap
 ```
 
 O intake não cria os documentos: cada um é escrito na mudança que cria ou altera a parte dele. O gate `project-documents` avisa, sem bloquear, o que ainda não existe ([Quality gates](quality-gates.md)). O conteúdo não é conferido.
+
+## Mapa do projeto
+
+docs/project-blueprint.md guarda o que foi decidido no começo, em projeto novo ou existente. O `PROJECT_MAP.md` é outra coisa: é gerado e mostra o que existe. O modelo tem sete seções: Produto; Funcionalidades e ordem de entrega; Dados; Tecnologia e arquitetura; Padrões; Integrações, ambientes e publicação; Riscos e dúvidas em aberto.
+
+```powershell
+aifw template copy --name project-blueprint.md --output docs/project-blueprint.md
+```
+
+Toda seção precisa de texto próprio: "Não se aplica" vale, seção vazia ou só com subtítulos não. O conteúdo não é julgado. `aifw intake approve` exige o mapa preenchido, e a aprovação vale para o Charter e o mapa. Depois, o mapa é um documento vivo: a mudança que altera uma decisão dele o atualiza, sem nova aprovação. Um ponto pode ficar para depois como `- <ponto>: decidir antes de <momento>`; o que impede começar vai em `unknowns` do Charter com `blocking: true`.
+
+Em projeto novo, o agente não escreve código do produto antes da aprovação; em projeto existente, a falta do mapa é só aviso. São regras das skills: o hook não as impõe.
 
 ## O agente descobre
 
@@ -44,24 +58,24 @@ Em projeto novo, ele pesquisa opções compatíveis com as decisões humanas e a
 
 ## Entrevista
 
-A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). As perguntas retornadas por `aifw intake status` formam a fronteira inicial: o agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
+A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). Ela cobre as perguntas de `aifw intake status` e as sete seções do mapa; em projeto existente, o agente lê o código antes, preenche o que já está decidido e pergunta o que falta ou se contradiz. O agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
 
 `intake status` só confere se cada campo está preenchido: "a definir" passa. Nenhum modelo avalia as respostas (ADR-0076); julgar se uma resposta é vaga cabe à entrevista.
 
 ## Avaliações técnicas do agente
 
-O intake também acompanha tarefas que pertencem ao agente, sem transformá-las em perguntas para o usuário. Em `projectType: existing`, `brownfield-mapping` é obrigatório: discovery factual, aplicação como candidatos e confirmação humana entram no mesmo `intake status`. A revisão de princípios não faz parte do intake; ela acontece sobre o código, pela skill `code-review`, contra os padrões documentados do repositório.
+O intake também acompanha tarefas que pertencem ao agente, sem transformá-las em perguntas do Charter. `project-blueprint` vale para todo projeto: `pending` sem o arquivo, `invalid` com as seções ausentes ou vazias, `current` com todas preenchidas. Em `projectType: existing`, `brownfield-mapping` é obrigatório: discovery factual, aplicação como candidatos e confirmação humana entram no mesmo `intake status`. A revisão de princípios não faz parte do intake; ela acontece sobre o código, pela skill `code-review`, contra os padrões documentados do repositório.
 
 `aifw intake status` separa dois conceitos:
 
-- `ready`: as decisões humanas estão suficientes para aprovar o Charter;
+- `ready`: as decisões do Charter estão prontas; a aprovação exige também o mapa do projeto preenchido;
 - `complete`: o Charter está aprovado e inalterado desde a aprovação (`charterApproved`), e todas as avaliações técnicas obrigatórias do intake estão atuais. Editar um Charter aprovado exige aprová-lo de novo.
 
-Cada item em `agentAssessments` declara responsável, estado (`pending`, `current`, `stale` ou `invalid`), artefato e próxima ação. Uma avaliação técnica pendente não inventa uma nova decisão humana nem impede a aprovação do Charter; ela mantém o intake incompleto até o agente persistir evidência reproduzível.
+Cada item em `agentAssessments` declara responsável, estado (`pending`, `current`, `stale` ou `invalid`), artefato e próxima ação. Uma avaliação pendente não inventa uma nova decisão humana e mantém o intake incompleto. Só `project-blueprint` impede também a aprovação do Charter.
 
 ## Estados
 
-O Charter começa `draft`. `aifw intake status` retorna perguntas faltantes, unknowns bloqueantes e avaliações técnicas do agente. Aprovação só é possível quando as decisões humanas estão prontas; ela registra humano, instante e digest do conteúdo.
+O Charter começa `draft`. `aifw intake status` retorna perguntas faltantes, unknowns bloqueantes e avaliações técnicas do agente. Aprovação só é possível quando as decisões humanas estão prontas e o mapa está `current`; ela registra humano, instante e digest do conteúdo.
 
 ```text
 draft → ready → human approval → approved ─┐

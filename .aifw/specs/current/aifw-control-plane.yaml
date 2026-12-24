@@ -192,6 +192,31 @@ requirements:
     - aifw init --existing roda no primeiro, e aifw init e aifw claude enable no segundo.
     then:
     - O primeiro conclui e o README fica igual; o segundo falha nomeando o .gitignore e nenhum arquivo é criado.
+- id: REQ-AIFW-INTAKE-BLUEPRINT
+  strength: MUST
+  statement: O intake, em projeto novo ou existente, só deve ficar completo e aceitar a aprovação do Charter com docs/project-blueprint.md presente e as sete seções do modelo preenchidas, dizendo quais faltam.
+  scenarios:
+  - id: SCN-AIFW-INTAKE-BLUEPRINT-APPROVE
+    given:
+    - Um Charter pronto sem o mapa preenchido.
+    when:
+    - A pessoa roda intake approve, preenche o mapa e roda de novo.
+    then:
+    - A primeira falha com NOT_READY sem alterar o Charter; a segunda aprova.
+  - id: SCN-AIFW-INTAKE-BLUEPRINT-LEGACY
+    given:
+    - Um projeto com o Charter e a adoção aprovados antes desta regra.
+    when:
+    - intake status roda antes e depois de o mapa ser escrito.
+    then:
+    - charterApproved continua verdadeiro, só o mapa deixa o intake incompleto e a adoção não fica stale por causa dele.
+  - id: SCN-AIFW-INTAKE-BLUEPRINT-STATUS
+    given:
+    - Um projeto novo e um existente, com o Charter pronto.
+    when:
+    - intake status roda sem o mapa, com o modelo recém-copiado, com uma seção vazia e com todas preenchidas.
+    then:
+    - A avaliação project-blueprint sai pending, invalid com as sete seções, invalid só com a vazia e current.
 - id: REQ-AIFW-INTAKE-DOCUMENTS
   strength: MUST
   statement: O intake deve perguntar quais documentos o projeto precisa enquanto o Charter não tem a chave documents, mostrar os arquivos que já parecem ser cada documento, aceitar lista vazia como nenhum e recusar id desconhecido ou repetido, item sem caminho e caminho fora do projeto.

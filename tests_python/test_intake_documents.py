@@ -152,6 +152,7 @@ def test_only_the_used_templates_remain():
         "design-tokens.json",
         "observability.md",
         "openapi.yaml",
+        "project-blueprint.md",
         "runbook.md",
         "storybook.md",
         "threat-model.md",

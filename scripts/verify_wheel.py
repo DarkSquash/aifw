@@ -57,6 +57,7 @@ def verify():
 
         assert Path(aifw.__file__).is_relative_to(Path(sys.prefix))
         assert (assets() / "templates/project-scaffold.json").is_file()
+        assert (assets() / "templates/project-blueprint.md").is_file()
         assert (assets() / "schemas/project-manifest.schema.json").is_file()
         print(
             json.dumps(
