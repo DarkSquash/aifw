@@ -127,6 +127,7 @@ def test_intake_set_records_and_reopens(tmp_path):
         ("scope.in", ["Core"]),
         ("scope.out", ["Extra"]),
         ("dataClassification", "public"),
+        ("documents", []),
         (
             "autonomy",
             dict(

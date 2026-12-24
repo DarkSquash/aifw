@@ -129,6 +129,15 @@
         ]
       },
       {
+        "id": "project-documents",
+        "enforcement": "audit",
+        "levels": [
+          "L1",
+          "L2",
+          "L3"
+        ]
+      },
+      {
         "id": "independent-review",
         "enforcement": "hard",
         "levels": [

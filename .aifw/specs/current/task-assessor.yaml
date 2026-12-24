@@ -103,17 +103,15 @@ requirements:
     - O hook de pedidos deixa de ser async, o hook do juiz sai, e aifw claude check só acusa diferença antes disso.
 - id: REQ-ASSESSOR-LEGACY-DECISIONS
   strength: MUST
-  statement: Um aifw.yaml que ainda lista decisions em spec.assessment.features deve continuar válido e carregando sem erro, e a entrada não deve ligar nenhuma avaliação nem lembrete; os comandos assess que recebem uma feature devem recusar decisions.
+  statement: Um aifw.yaml que ainda lista decisions em spec.assessment.features deve continuar válido e carregando sem erro, e a entrada não deve ligar nenhuma avaliação nem lembrete.
   scenarios:
   - id: SCN-ASSESSOR-LEGACY-DECISIONS
     given:
     - Um projeto com AIFW cujo aifw.yaml lista tasks e decisions em spec.assessment.features.
     when:
     - O manifesto é validado, a configuração do avaliador é carregada e os lembretes de início de sessão são montados.
-    - A pessoa roda assess verdict com --feature decisions.
     then:
     - A validação e o carregamento passam sem erro, e nenhum lembrete cita decisions.
-    - Os dois comandos recusam o valor decisions.
 - id: REQ-ASSESSOR-PATH
   strength: MUST
   statement: Com o recurso tasks ligado, cada pedido da pessoa deve chegar ao agente com o caminho de execução, sem ativação, e uma falha do serviço não deve bloquear o pedido.
@@ -154,21 +152,9 @@ requirements:
     - O contexto do avaliador é montado.
     then:
     - O primeiro lista só o aifw-security; o segundo lista aifw-security, aifw-adversary e aifw-qa.
-- id: REQ-ASSESSOR-SHADOW-METRICS
-  strength: MUST
-  statement: O relatório da sombra deve medir o caminho pela complexidade e manter o nome criticalDemoted, que lista os pedidos em que a pessoa deu um caminho de complexidade L3 e o modelo sugeriu um caminho de complexidade menor; o texto do relatório chama a métrica de complexidade L3 rebaixada.
-  scenarios:
-  - id: SCN-ASSESSOR-SHADOW-METRICS
-    given:
-    - Um veredito L3-CRITICAL da pessoa sobre uma sugestão de complexidade L1.
-    when:
-    - O relatório da sombra roda.
-    then:
-    - O resumo do relatório traz criticalDemoted com o id do pedido.
-    - O texto do relatório cita a complexidade L3 rebaixada.
 - id: REQ-ASSESSOR-TASKS-ONLY
   strength: MUST
-  statement: 'O avaliador deve ter só o recurso tasks: aifw impasse attempt, aifw intake status e aifw spec analyze não chamam o serviço nem trazem a chave assessment; um aifw.yaml que ainda lista impasse, intake ou traceability em spec.assessment.features continua válido e a entrada é ignorada; spec.assessment.mode aceita on, com shadow como sinônimo; o relatório não traz critério de ativação.'
+  statement: 'O avaliador deve ter só o recurso tasks e só o comando change assess: aifw impasse attempt, aifw intake status e aifw spec analyze não chamam o serviço nem trazem a chave assessment; um aifw.yaml que ainda lista impasse, intake ou traceability em spec.assessment.features continua válido e a entrada é ignorada; spec.assessment.mode aceita on, com shadow como sinônimo; assess report e assess verdict não existem.'
   scenarios:
   - id: SCN-ASSESSOR-TASKS-ONLY
     given:
@@ -176,8 +162,8 @@ requirements:
     when:
     - A pessoa roda aifw impasse attempt, aifw intake status, aifw spec analyze e aifw assess report, e envia um pedido.
     then:
-    - Só o pedido chama o serviço; os três comandos respondem sem a chave assessment.
-    - O relatório não tem criteria nem criteriaMet e mantém criticalDemoted; aifw assess report --feature intake é recusado.
+    - Só o pedido chama o serviço; os três primeiros comandos respondem sem a chave assessment.
+    - aifw assess report falha com erro de uso.
 - id: REQ-ASSESSOR-VERDICT-KEEP
   strength: MUST
   statement: Dentro de uma sessão, o veredito gravado pelo hook de pedidos nunca deve descer; cada eixo (complexidade e nível) fica com o maior valor, o avaliador indisponível não apaga um veredito gravado, o contexto avisa quando o anterior foi mantido, e só aifw change assess rodado pela sessão substitui o veredito. A mensagem que aprova um plano pendente não é avaliada.

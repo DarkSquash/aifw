@@ -3,8 +3,7 @@
 It asks the Decider through OpenRouter for the risk, importance and complexity of a request, turns
 them into a path by a fixed rule (complexity L1/L2/L3 and level FAST/SAFE/CRITICAL, ADR-0048) and
 writes it to a local log; facts from the git diff set a floor for risk that the model cannot lower.
-With the assessor on, each request reaches the agent with its path (ADR-0036, ADR-0037); a person may
-record whether they agree with any assessment.
+With the assessor on, each request reaches the agent with its path (ADR-0036, ADR-0037).
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -16,14 +15,13 @@ import time
 import urllib.error
 import urllib.request
 
-from .common import FEATURES, AifwError, data_classification, git, now, read_yaml, require
+from .common import AifwError, data_classification, git, now, read_yaml, require
 from .common import append_jsonl as append
 from .common import read_jsonl as read_lines
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
-LOGS = {"tasks": (".aifw/assessments/shadow.jsonl", ".aifw/assessments/verdicts.jsonl")}
-SHADOW_LOG, VERDICTS = LOGS["tasks"]
+SHADOW_LOG = ".aifw/assessments/shadow.jsonl"
 MIN_TASK_WORDS = 5  # shorter prompts are replies, not tasks, and are not assessed automatically
 # Messages the session receives without the person typing them: subagent reports, notices from
 # other sessions, background tasks and hooks, and the brief of a session another one started.
@@ -45,7 +43,6 @@ COMPLEXITY = ["trivial", "simples", "moderada", "alta"]
 COMPLEXITY_LEVELS = ["L1", "L2", "L3"]
 RISK_LEVELS = ["FAST", "SAFE", "CRITICAL"]
 PATHS = [f"{c}-{r}" for c in COMPLEXITY_LEVELS for r in RISK_LEVELS]
-VALUES = {"tasks": PATHS}
 QUESTIONS = {
     "risk": dict(
         type="choice",
@@ -381,7 +378,7 @@ def assess(root, task, use_diff=False, base=None, call=ask, source="manual"):
     if use_diff and (triggers := diff_triggers(root, base)) is not None:
         record["triggers"] = triggers
     record["path"] = path_for(final_risk, record["importance"]["value"], record["complexity"]["value"])
-    return dict(status="recorded", recorded=True, **store(root, "tasks", record))
+    return dict(status="recorded", recorded=True, **store(root, record))
 
 
 def active(root, feature="tasks"):
@@ -440,146 +437,9 @@ def kept_context(path, new=None):
     return text
 
 
-def store(root, feature, record):
-    log = Path(root) / LOGS[feature][0]
+def store(root, record):
+    log = Path(root) / SHADOW_LOG
     # The highest id, not the line count: a skipped bad line must not repeat an id.
     record["id"] = max((e.get("id", 0) for e in read_lines(log)), default=0) + 1
     append(log, record)
     return record
-
-
-def suggestion(feature, entry):
-    """What the model suggested for this entry, in the vocabulary of its verdicts."""
-    return entry["path"]
-
-
-def record_verdicts(root, ids, by, value=None, note="", feature="tasks"):
-    """The person's view on recorded assessments: agree with the suggestion, or name the right answer."""
-    require(feature in FEATURES, f"--feature must be one of {', '.join(FEATURES)}.")
-    log, verdicts = LOGS[feature]
-    entries = {e["id"]: e for e in read_lines(Path(root) / log)}
-    missing = sorted(set(ids) - set(entries))
-    require(not missing, f"No recorded {feature} assessment with id {missing}.", "NOT_READY")
-    choices = VALUES[feature]
-    require(value is None or value in choices, f"The answer must be one of {', '.join(choices)}.")
-    written = []
-    for assessment_id in ids:
-        verdict = dict(
-            id=assessment_id,
-            value=value or suggestion(feature, entries[assessment_id]),
-            by=by,
-            at=now(),
-            note=note,
-        )
-        append(Path(root) / verdicts, verdict)
-        written.append(verdict)
-    return dict(status="recorded", feature=feature, verdicts=written)
-
-
-def report(root, feature="tasks"):
-    """Every assessment with the person's latest verdict."""
-    require(feature in FEATURES, f"--feature must be one of {', '.join(FEATURES)}.")
-    log, verdict_log = LOGS[feature]
-    # Automatic messages recorded before the hook ignored them are not requests; ids stay as recorded.
-    entries = [
-        e
-        for e in read_lines(Path(root) / log)
-        if e.get("source") != "prompt" or is_request(e.get("task", ""))
-    ]
-    verdicts = {v["id"]: v for v in read_lines(Path(root) / verdict_log)}
-    rows = [dict(e, suggestion=suggestion(feature, e), verdict=verdicts.get(e["id"])) for e in entries]
-    judged = [r for r in rows if r["verdict"]]
-    agreed = [r for r in judged if r["verdict"]["value"] == r["suggestion"]]
-    # O veredito da pessoa é de caminho; só a complexidade L3 rebaixada conta, o risco tem o piso do diff.
-    demoted = [
-        r
-        for r in judged
-        if r["verdict"]["value"] in PATHS
-        and r["suggestion"] in PATHS
-        and split_path(r["verdict"]["value"])[0] == "L3"
-        and split_path(r["suggestion"])[0] != "L3"
-    ]
-    agreement = len(agreed) / len(judged) if judged else 0
-    return dict(
-        feature=feature,
-        questions=SHAPES[feature]["questions"],
-        rule=SHAPES[feature]["rule"],
-        rows=rows,
-        summary=dict(
-            assessments=len(rows),
-            judged=len(judged),
-            agreement=round(agreement, 3),
-            criticalDemoted=[r["id"] for r in demoted],
-            cost=round(sum(r.get("cost", 0) for r in rows), 6),
-            active=active(root, feature),
-        ),
-    )
-
-
-def cell(text, size=90):
-    return text.replace("|", "/").replace("\n", " ")[:size]
-
-
-def render_report(value):
-    """The report as Markdown, in the same shape as the manual review."""
-    s, feature = value["summary"], value["feature"]
-    shape = SHAPES[feature]
-    title = shape["title"]
-    lines = [
-        f"# {title}: relatório",
-        "",
-        f"- Avaliações: {s['assessments']}",
-        f"- Com seu veredito: {s['judged']}",
-        f"- Concordância: {s['agreement']:.0%}",
-        f"- Complexidade L3 rebaixada: {len(s['criticalDemoted'])} {s['criticalDemoted'] or ''}".rstrip(),
-        f"- Modo ativo: {'sim' if s.get('active') else 'não'}",
-        f"- Custo total: US$ {s['cost']:.6f}",
-        "",
-        "## Perguntas",
-        "",
-    ]
-    for question in value["questions"].values():
-        options = question["criteria"]
-        items = options.items() if isinstance(options, dict) else (o.split(": ", 1) for o in options)
-        lines.append(f"**{question['instructions']}**")
-        lines += [f"- {name}: {text}" for name, text in items]
-        lines.append("")
-    lines += ["## Regra", ""]
-    lines += [f"- {name}: {text}" for name, text in value["rule"].items()]
-    lines += ["", "## Avaliações", ""]
-    lines += ["| " + " | ".join(shape["columns"]) + " |", "|" + " --- |" * len(shape["columns"])]
-    for r in value["rows"]:
-        verdict = r["verdict"]
-        mark = (
-            "" if not verdict else ("concorda" if verdict["value"] == r["suggestion"] else verdict["value"])
-        )
-        lines.append("| " + " | ".join([*shape["row"](r), mark or "pendente"]) + " |")
-    example = shape["example"]
-    lines += [
-        "",
-        f"Para registrar: `aifw assess verdict --feature {feature} --id 1,2,3 --agree --by human:<nome>` "
-        f"ou `aifw assess verdict --feature {feature} --id 4 {example} --by human:<nome>`, no seu terminal.",
-    ]
-    return "\n".join(lines) + "\n"
-
-
-# How each feature appears in the report: questions, rule, table columns and one row per assessment.
-SHAPES = {
-    "tasks": dict(
-        title="Avaliador de tarefas",
-        questions=QUESTIONS,
-        rule=PATH_RULE,
-        columns=["#", "Pedido", "Risco (confiança)", "Piso do diff", "Importância", "Complexidade", "Caminho"]
-        + ["Seu veredito"],
-        row=lambda r: [
-            str(r["id"]),
-            cell(r["task"]),
-            f"{r['risk']['value']} ({r['risk']['confidence']:.0%})",
-            r["floor"]["level"] or "—",
-            r["importance"]["value"],
-            r["complexity"]["value"],
-            r["path"],
-        ],
-        example="--value L2-SAFE",
-    ),
-}

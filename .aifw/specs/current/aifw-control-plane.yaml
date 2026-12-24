@@ -96,6 +96,17 @@ requirements:
     - aifw doctor roda.
     then:
     - Nenhum processo wsl.exe é iniciado e o relatório não tem a chave wsl.
+- id: REQ-AIFW-DOCUMENTS-GATE
+  strength: MUST
+  statement: Quando o gate project-documents está configurado, o validate deve avisar, sem bloquear, quais documentos do Charter ainda não existem; projetos novos e o profile python nascem com o gate em audit.
+  scenarios:
+  - id: SCN-AIFW-DOCUMENTS-GATE
+    given:
+    - Um projeto novo cujo Charter lista openapi num arquivo que não existe, e um projeto sem o gate.
+    when:
+    - validate roda nos dois e, no primeiro, de novo depois de o arquivo ser criado.
+    then:
+    - No primeiro, o gate sai em warnings citando openapi e o caminho, sem blocker dele, e depois passa; no segundo, o gate não aparece.
 - id: REQ-AIFW-EXIT-BLOCKED
   strength: MUST
   statement: Um bloqueio verificado (mudança não pronta, validação com bloqueio ou desatualizada, aprovação ausente, impasse congelado) deve sair com código 2; erro de entrada ou de uso deve sair com 1.
@@ -181,6 +192,31 @@ requirements:
     - aifw init --existing roda no primeiro, e aifw init e aifw claude enable no segundo.
     then:
     - O primeiro conclui e o README fica igual; o segundo falha nomeando o .gitignore e nenhum arquivo é criado.
+- id: REQ-AIFW-INTAKE-DOCUMENTS
+  strength: MUST
+  statement: O intake deve perguntar quais documentos o projeto precisa enquanto o Charter não tem a chave documents, mostrar os arquivos que já parecem ser cada documento, aceitar lista vazia como nenhum e recusar id desconhecido ou repetido, item sem caminho e caminho fora do projeto.
+  scenarios:
+  - id: SCN-AIFW-INTAKE-DOCUMENTS-ASK
+    given:
+    - Um projeto existente com docs/openapi.yaml e .storybook/main.ts e um Charter sem documents, com os outros campos preenchidos.
+    when:
+    - intake status roda antes e depois de gravar documents com lista vazia.
+    then:
+    - Antes, o Charter não está pronto e a pergunta traz os dois arquivos em found; depois, está pronto.
+  - id: SCN-AIFW-INTAKE-DOCUMENTS-INVALID
+    given:
+    - Um Charter em rascunho.
+    when:
+    - intake set grava documents com id desconhecido, id repetido, item sem path ou caminho fora do projeto.
+    then:
+    - Cada valor é recusado e o Charter não muda.
+  - id: SCN-AIFW-INTAKE-DOCUMENTS-LEGACY
+    given:
+    - Um Charter aprovado sem a chave documents.
+    when:
+    - intake status roda.
+    then:
+    - charterApproved continua verdadeiro e a única pergunta é documents.
 - id: REQ-AIFW-INTAKE-TEXT
   strength: MUST
   statement: O intake set deve gravar o valor de um campo de texto como a pessoa escreveu, sem interpretar o texto como YAML.
@@ -303,6 +339,17 @@ requirements:
     - comandos de criação, resolução, catálogos e avaliações são executados
     then:
     - o pacote fornece seus recursos e conclui os comandos em Python
+- id: REQ-AIFW-READY-MESSAGES
+  strength: MUST
+  statement: O spec status com --set ready e o spec archive bloqueados devem mostrar o código, a mensagem e os ids de cada achado que bloqueia, sem repetir.
+  scenarios:
+  - id: SCN-AIFW-READY-MESSAGES
+    given:
+    - Uma mudança com um cenário sem verificação.
+    when:
+    - spec status --set ready roda e, com a mudança marcada ready, spec archive roda.
+    then:
+    - Os dois saem com 2 e citam SCENARIO_WITHOUT_VERIFICATION, a mensagem e o id do cenário.
 - id: REQ-AIFW-REVIEW-HARD-DEFAULT
   strength: MUST
   statement: O scaffold e o profile python devem criar o gate independent-review com enforcement hard, de modo que uma revisão reprovada ou sem a linha Resultado bloqueie a validação e o archive num projeto novo.

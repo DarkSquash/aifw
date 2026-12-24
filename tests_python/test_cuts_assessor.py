@@ -9,7 +9,7 @@ import pytest
 
 from aifw import assessment, intake, specs
 from aifw.cli import create_parser, execute
-from aifw.common import API, AifwError, FEATURES, read_yaml, validate, write_yaml
+from aifw.common import API, AifwError, read_yaml, validate, write_yaml
 from aifw.hooks import handle
 from test_assessment import fake, set_spec
 from test_workflows import AT, init
@@ -54,10 +54,6 @@ def prompt(root, text):
 # SCN-ASSESSOR-TASKS-ONLY
 
 
-def test_only_tasks_is_a_feature():
-    assert FEATURES == ("tasks",)
-
-
 def test_the_three_commands_never_call_the_service(project, calls):
     run(project, "impasse", "open", "--id", "login", "--impact", "L2")
     for n in (1, 2):
@@ -90,20 +86,11 @@ def test_the_three_commands_never_call_the_service(project, calls):
     assert calls  # the person's request still reaches the service
 
 
-def test_report_refuses_the_cut_features_and_has_no_activation_criteria(project, calls):
-    for feature in ("impasse", "intake", "traceability"):
-        with pytest.raises(AifwError):
-            create_parser().parse_args(["assess", "report", "--feature", feature])
-        with pytest.raises(AifwError):
-            assessment.report(project, feature)
-        with pytest.raises(AifwError):
-            assessment.record_verdicts(project, [1], "human:me", feature=feature)
-    prompt(project, TASK)
-    value, _ = run(project, "assess", "report")
-    assert "criteria" not in value["summary"] and "criteriaMet" not in value["summary"]
-    assert value["summary"]["criticalDemoted"] == []
-    text = assessment.render_report(value)
-    assert "ativação" not in text and "meta:" not in text
+@pytest.mark.parametrize("command", [["report"], ["verdict", "--id", "1", "--agree", "--by", "human:me"]])
+def test_assess_report_and_verdict_are_gone(command):
+    with pytest.raises(AifwError) as error:
+        create_parser().parse_args(["assess", *command])
+    assert error.value.code == "MANIFEST_INVALID"
 
 
 @pytest.mark.parametrize(("mode", "on"), [("on", True), ("shadow", True), ("off", False)])
@@ -119,7 +106,6 @@ def test_mode_on_and_shadow_turn_the_assessor_on(project, mode, on):
 def test_a_manifest_with_the_old_feature_names_stays_valid(project):
     validate(read_yaml(project / "aifw.yaml"), "project-manifest.schema.json")
     assert assessment.enabled(project, "tasks")
-    assert set(assessment.LOGS) == {"tasks"}
 
 
 def test_this_repository_uses_mode_on_and_only_tasks():

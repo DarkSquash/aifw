@@ -9,10 +9,8 @@ import sys
 
 from . import __version__
 
-from .assessment import PATHS
 from .shell import APPROVALS
 from .common import (
-    FEATURES,
     AifwError,
     find_root,
     json_text,
@@ -152,30 +150,6 @@ def create_parser():
     option(leaf, "--task", required=True)
     option(leaf, "--diff", action="store_true")
     option(leaf, "--base")
-    leaf = command("assess report", "report recorded task assessments and your verdicts")
-    option(
-        leaf,
-        "--feature",
-        default="tasks",
-        choices=FEATURES,
-    )
-    leaf = command("assess verdict", "record whether you agree with recorded task assessments")
-    option(
-        leaf,
-        "--feature",
-        default="tasks",
-        choices=FEATURES,
-    )
-    option(leaf, "--id", required=True)
-    option(leaf, "--agree", action="store_true")
-    option(
-        leaf,
-        "--value",
-        choices=PATHS,
-    )
-    option(leaf, "--path", choices=PATHS)
-    option(leaf, "--note")
-    option(leaf, "--by", required=True)
     leaf = command("secrets scan", "find secrets in project files; reports locations, never values")
     option(leaf, "--history", action="store_true")
     command("template list", "list document templates")
@@ -419,21 +393,6 @@ def execute(args, root):
         from .assessment import assess
 
         return assess(root, args.task, args.diff, args.base), 0
-    if action == "assess report":
-        from .assessment import render_report, report
-
-        value = report(root, args.feature)
-        return (value if args.json else render_report(value)), 0
-    if action == "assess verdict":
-        from .assessment import record_verdicts
-
-        answer = args.value or args.path  # --path stays as the tasks spelling
-        require(args.agree != bool(answer), "Use either --agree or --value.")
-        try:
-            ids = [int(item) for item in comma_list(args.id)]
-        except ValueError as error:
-            raise AifwError("MANIFEST_INVALID", "--id takes assessment numbers, such as 1,2,3.") from error
-        return record_verdicts(root, ids, args.by, answer, args.note or "", feature=args.feature), 0
     if action == "change classify":
         signals = {}
         for flag in SIGNALS:
