@@ -1294,7 +1294,7 @@ RUNNER_SUBCOMMANDS = {
 # Runner options known to take no value; after any other one, the next word may be its value.
 RUNNER_FLAGS = {
     "-y", "--yes", "-q", "--quiet", "--no-install", "--no", "--bun", "--silent", "-s", "--verbose", "-v",
-    "--offline", "--isolated", "--no-cache", "--prefer-offline",
+    "--offline", "--isolated", "--no-cache", "--prefer-offline", "--",
 }  # fmt: skip
 # Packages whose program has another name.
 PACKAGE_PROGRAMS = {"firebase-tools": "firebase", "netlify-cli": "netlify"}
@@ -1327,8 +1327,6 @@ def runner_commands(name, args):
     while i < len(args):
         word = args[i]
         i += 1
-        if word == "--":
-            return [*found, args[i:]] if i < len(args) else found
         if word.startswith("-"):
             option, equals, value = word.partition("=")
             if name not in {"uv", "uvx", "pipx"} and option in {"-c", "--call"}:
