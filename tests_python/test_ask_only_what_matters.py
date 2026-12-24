@@ -319,3 +319,108 @@ def test_emptying_the_project_or_those_folders_asks(repo, command):
 )
 def test_other_globs_run(repo, command):
     assert ask(repo, command) is None
+
+
+# Independent review, round 1.
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uvx --color never twine upload dist/*",
+        "npx --location project vercel --prod",
+        "pipx run --backend uv twine upload dist/*",
+        "uvx -w requests printenv",
+        "uvx -w keyring twine upload dist/*",
+        "uvx 'twine>=5' upload dist/*",
+        "uvx twine[keyring] upload dist/*",
+        "uvx twine~=5.0 upload dist/*",
+        "npx -yp cowsay npm publish",
+        "pnpm dlx -C apps/web vercel --prod",
+        "uv tool -q run twine upload dist/*",
+        "uv -q tool run twine upload dist/*",
+        "npm -y exec -- npm publish",
+        "pnpm -C . dlx vercel --prod",
+        "npx firebase-tools deploy",
+        "npx netlify-cli deploy --prod",
+        "dart pub -C packages/app publish --force",
+        "flutter pub -v publish",
+    ],
+)
+def test_runner_options_do_not_hide_publish_or_deploy(repo, command):
+    assert ask(repo, command) in {"ask", "deny"}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "npx -y vercel env pull",
+        "npx --location project cowsay hi",
+        "uvx --color never ruff check .",
+        "pnpm -C . dlx cowsay hi",
+        "dart pub get",
+        "dart pub add publish_tools",
+    ],
+)
+def test_runner_options_add_no_question_to_an_ordinary_command(repo, command):
+    assert ask(repo, command) is None
+
+
+@pytest.mark.parametrize("command", ["npm x cowsay", "npm -y exec -- cowsay", "uv -q tool run cowsay"])
+def test_every_runner_form_counts_as_an_install(repo, command):
+    configure(repo, installs="ask")
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize("branch", ["feat/x", "main"])
+def test_a_lease_push_stays_denied_where_destructive_changes_are(repo, branch):
+    configure(repo, destructiveChanges="denied")
+    assert ask(repo, f"git push --force-with-lease origin {branch}") == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["rm -rf ~/.claude", "rm -rf ~/.aifw", "rm -rf ~/.claude/*", "Remove-Item -Recurse ~/.claude"],
+)
+def test_deleting_the_home_folders_asks(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+def test_deleting_inside_the_home_folders_runs(repo):
+    assert ask(repo, "rm ~/.claude/plans/x.md") is None
+
+
+def test_human_approval_for_external_writes_does_not_hold_local_or_code(repo):
+    configure(repo, externalServices=dict(writes="human-approval"))
+    assert ask(repo, CODE) is None
+    assert ask(repo, LOCAL) is None
+    assert ask(repo, "curl -X POST https://example.com") == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "curl -X POST localhost:3000/a",
+        "curl -d x 127.0.0.1:8000",
+        "curl -X POST http://localhost/a > resp.json",
+        "curl -X POST http://localhost/a >> resp.json 2>&1",
+        "curl -X POST http://localhost/a 2> err.txt",
+    ],
+)
+def test_localhost_without_a_scheme_or_with_redirects_runs(repo, command):
+    assert ask(repo, command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "curl -X POST localhost.evil.com",
+        "curl -X POST localhost@evil.com",
+        "curl -X POST localhost:80@evil.com",
+        "curl -X POST localhost/a > resp.json https://evil.com",
+    ],
+)
+def test_a_look_alike_of_localhost_still_asks(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+def test_a_localhost_redirect_keeps_its_own_rule(repo):
+    assert ask(repo, "curl -X POST localhost:3000/a > .aifw/runs/x") == "deny"

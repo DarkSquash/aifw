@@ -86,7 +86,7 @@ REMOTE_SHELL = {"ssh", "scp", "sftp", "rsync"}
 # Installs of packages, programs or new projects, which `installs: ask` confirms (ADR-0090);
 # `uv sync` only restores what uv.lock already pins.
 INSTALL = {
-    "npm": {"install", "i", "ci", "add", "create", "exec"}, "pnpm": {"install", "i", "add", "create", "dlx"},
+    "npm": {"install", "i", "ci", "add", "create", "exec", "x"}, "pnpm": {"install", "i", "add", "create", "dlx"},
     "yarn": {"install", "add", "create", "dlx"}, "bun": {"install", "i", "add", "create", "x"},
     "pip": {"install"}, "pip3": {"install"}, "uv": {"add", "pip", "tool"}, "pipx": {"install", "run"},
     "poetry": {"add", "install"}, "conda": {"install", "create"}, "cargo": {"add", "install"},
@@ -742,7 +742,7 @@ def http_request(name, args, allowlist):
     return [request(kind, service=service_of(" ".join(args), allowlist), local=local)]
 
 
-LOCAL_URL = re.compile(r"https?://(localhost|127\.0\.0\.1)(:\d+)?([/?#]\S*)?", re.IGNORECASE)
+LOCAL_URL = re.compile(r"(https?://)?(localhost|127\.0\.0\.1)(:\d+)?([/?#]\S*)?", re.IGNORECASE)
 # The only options a localhost request may carry; anything else (a proxy, --resolve, -L, -K) asks.
 CURL_LOCAL_FLAGS = {
     "--silent",
@@ -770,6 +770,11 @@ def local_only(name, args):
     while i < len(args):
         word = args[i]
         i += 1
+        if word and set(word) <= set("<>&|"):
+            i += 1  # a redirect and its target have their own rule
+            continue
+        if word.isdigit() and args[i : i + 1] and args[i].startswith(">"):
+            continue  # the 2 of `2> err.txt`
         if not word.startswith("-"):
             urls.append(word)
             continue
@@ -1144,6 +1149,58 @@ def is_test(words):
     return first is None or lowered[:1] == [first] or lowered[:2] in (["run", "test"], ["run", first])
 
 
+# What the session log counts as a test run (ADR-0089), beyond is_test, which also decides permissions.
+# The value is the first argument that makes the call a test run, if one is needed.
+LOG_RUNNERS = {
+    "unittest": None, "vitest": None, "jest": None, "mocha": None, "tox": None, "nox": None,
+    "playwright": "test", "bun": "test", "deno": "test", "make": "test", "gmake": "test",
+    "mingw32-make": "test",
+}  # fmt: skip
+NPX_RUNNERS = {"vitest", "jest", "mocha", "playwright"}
+# help, version or a listing of the tests
+NOT_A_RUN = {
+    "--help", "-h", "--version", "-V", "--collect-only", "--co", "--fixtures", "--markers", "--list",
+    "--list-tests", "--listTests", "--showconfig", "--showConfig", "--list-sessions",
+}  # fmt: skip
+# The same, for options that mean something else elsewhere: -v is only "verbose" in pytest, tox or go.
+MAKE_NOT_A_RUN = {"-v", "-n", "--dry-run", "--just-print"}
+NOT_A_RUN_FOR = {
+    "vitest": {"-v"}, "jest": {"-v"}, "mvn": {"-v"}, "tox": {"-l"}, "nox": {"-l"},
+    "make": MAKE_NOT_A_RUN, "gmake": MAKE_NOT_A_RUN, "mingw32-make": MAKE_NOT_A_RUN,
+    "gradle": {"-v", "-m", "--dry-run"}, "gradlew": {"-v", "-m", "--dry-run"},
+}  # fmt: skip
+
+
+def verifies(words):
+    """The command runs tests or `aifw validate`, so its success counts in the session log."""
+    name, args = program(words)
+    # mvn -V prints the version and goes on with the build
+    if (NOT_A_RUN - ({"-V"} if name in {"mvn", "mvnw"} else set())) & set(args):
+        return False
+    if name in {"npx", "pnpx", "bunx"}:
+        package = package_name(args)
+        if package not in NPX_RUNNERS:
+            return False
+        target = next(i for i, a in enumerate(args) if not a.startswith("-"))
+        name, args = package, args[target + 1 :]
+    lowered = [a.lower() for a in args]
+    listing = (name == "vitest" and lowered[:1] == ["list"]) or (
+        name == "tox" and lowered[:1] in (["list"], ["l"])
+    )
+    if listing or NOT_A_RUN_FOR.get(name, set()) & set(args):
+        return False
+    if name == "aifw" and ("--level=l0" in lowered or ("--level", "l0") in zip(lowered, lowered[1:])):
+        return False  # L0 runs no test gate
+    if name in {"npm", "pnpm", "yarn", "bun"}:
+        # only npm needs `run` to reach a script
+        script = lowered[1:2] if lowered[:1] == ["run"] else [] if name == "npm" else lowered[:1]
+        if script and (script[0].startswith("test:") or (name == "bun" and lowered[:2] == ["run", "test"])):
+            return True
+    if name in LOG_RUNNERS:
+        return LOG_RUNNERS[name] is None or lowered[:1] == [LOG_RUNNERS[name]]
+    return is_test(words)
+
+
 def inline_code(name, args, lowered):
     index = next((i for i, a in enumerate(lowered[:-1]) if a in INLINE), None)
     if index is None:
@@ -1231,50 +1288,63 @@ def package_name(args):
 
 # The subcommand with which a package manager runs a command it downloads, besides npx and friends.
 RUNNER_SUBCOMMANDS = {
-    "npm": ("exec", "x"), "pnpm": ("dlx",), "yarn": ("dlx",), "bun": ("x",), "pipx": ("run",), "uv": ("tool", "run"),
+    "npm": ({"exec", "x"},), "pnpm": ({"dlx"},), "yarn": ({"dlx"},), "bun": ({"x"},), "pipx": ({"run"},),
+    "uv": ({"tool"}, {"run"}),
 }  # fmt: skip
-# Runner options whose next word is a value, not the command.
-NODE_RUNNER_VALUES = {
-    "-p", "--package", "--registry", "--cache", "--userconfig", "--prefix", "-w", "--workspace", "--loglevel",
-    "--reporter", "--allow-build",
+# Runner options known to take no value; after any other one, the next word may be its value.
+RUNNER_FLAGS = {
+    "-y", "--yes", "-q", "--quiet", "--no-install", "--no", "--bun", "--silent", "-s", "--verbose", "-v",
+    "--offline", "--isolated", "--no-cache", "--prefer-offline",
 }  # fmt: skip
-PYTHON_RUNNER_VALUES = {
-    "--from", "--spec", "--with", "--with-editable", "--with-requirements", "-p", "--python", "-c",
-    "--constraints", "--overrides", "--index", "--index-url", "--default-index", "--extra-index-url",
-    "--env-file", "--directory", "--project", "--cache-dir", "--python-preference", "--pip-args",
-}  # fmt: skip
+# Packages whose program has another name.
+PACKAGE_PROGRAMS = {"firebase-tools": "firebase", "netlify-cli": "netlify"}
 
 
-def runner_command(name, args):
-    """What a package runner runs: its words, a shell string (`npx -c "..."`), or None when not found."""
+def unsure_option(word):
+    return word.startswith("-") and "=" not in word and word not in RUNNER_FLAGS
+
+
+def runner_commands(name, args):
+    """What a package runner may run: word lists, or shell strings (`npx -c "..."`); None for no runner.
+
+    The hook does not list every option: a word after an unknown one is a candidate and so is the next,
+    and each is judged as the direct command.
+    """
+    i = 0
     if name not in FETCH_AND_RUN:
         head = RUNNER_SUBCOMMANDS.get(name)
         if head is None:
             return None
-        if name == "uv":
-            if tuple(a.lower() for a in args[:2]) != head:
+        for token in head:  # found behind global options and their values: `pnpm -C . dlx`
+            while i < len(args) and args[i].lower() not in token:
+                if not (args[i].startswith("-") or (i and unsure_option(args[i - 1]))):
+                    return None
+                i += 1
+            if i == len(args):
                 return None
-            args = args[2:]
+            i += 1
+    found, unsure = [], False
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if word == "--":
+            return [*found, args[i:]] if i < len(args) else found
+        if word.startswith("-"):
+            option, equals, value = word.partition("=")
+            if name not in {"uv", "uvx", "pipx"} and option in {"-c", "--call"}:
+                return [*found, value if equals else " ".join(args[i : i + 1])]
+            unsure = unsure_option(word)
+            continue
+        if " " in word:
+            found.append(word)
         else:
-            if not args or args[0].lower() not in head:
-                return None
-            args = args[1:]
-    python = name in {"uv", "uvx", "pipx"}
-    values = PYTHON_RUNNER_VALUES if python else NODE_RUNNER_VALUES
-    i = 0
-    while i < len(args) and args[i].startswith("-"):
-        option, equals, value = args[i].partition("=")
-        if not python and option in {"-c", "--call"}:
-            return value if equals else " ".join(args[i + 1 : i + 2])
-        i += 2 if option in values and not equals else 1
-        if option == "--":
+            # `vercel@latest`, `twine>=5` and `twine[x]` name vercel and twine; a scope's @ stays.
+            package = re.sub(r"(?<=.)[@=<>~!\[].*$", "", word)
+            found.append([PACKAGE_PROGRAMS.get(package, package), *args[i:]])
+        if not unsure:
             break
-    if i >= len(args):
-        return None
-    if " " in args[i]:
-        return args[i]  # `pnpm dlx -c "a && b"`
-    # `vercel@latest` and `twine==5` are vercel and twine; the @ that opens a scope stays.
-    return [re.sub(r"(?<=.)(@|==).*$", "", args[i]), *args[i + 1 :]]
+        unsure = False
+    return found
 
 
 def segment_requests(words, piped, allowlist, depth, cwd=None):
@@ -1338,6 +1408,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     elif (
         (name in PUBLISH and PUBLISH[name] in lowered[:2])
         or build_publishes(name, args)
+        # `dart pub -C app publish`: options may sit between the two words
+        or (name in {"dart", "flutter"} and "pub" in lowered and "publish" in lowered[lowered.index("pub") :])
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push
     ):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
@@ -1370,11 +1442,14 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
     # The install item does not hide what the runner runs: it is judged like the direct command.
-    if inner := runner_command(name, args):
-        if isinstance(inner, str):
-            found += analyze(inner, allowlist, depth + 1, cwd)["requests"]
-        else:
-            found += segment_requests(inner, piped, allowlist, depth + 1, cwd)
+    if (commands := runner_commands(name, args)) is not None:
+        if not any(r["kind"] == "install" for r in found):
+            found.append(request("install"))  # `npm -y exec`, behind a global option
+        for inner in commands:
+            if isinstance(inner, str):
+                found += analyze(inner, allowlist, depth + 1, cwd)["requests"]
+            else:
+                found += segment_requests(inner, piped, allowlist, depth + 1, cwd)
     if DESTRUCTIVE_SQL.search(text):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):
@@ -1476,7 +1551,14 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
 
 def runs_tests(command):
     """True only when every reading is readable and has a test: a reading that hides one is no verification."""
-    return all(any(is_test(words) for words, _ in parts or []) for parts in readings(command))
+    return all(any(verifies(words) for words, _ in parts or []) for parts in readings(command))
+
+
+def validate_runs(command):
+    """The arguments of each `aifw validate` of the line, and whether nothing else in it runs tests."""
+    runs = [program(words) for parts in readings(command) for words, _ in parts or [] if verifies(words)]
+    found = [args for name, args in runs if name == "aifw"]
+    return found, bool(found) and len(found) == len(runs)
 
 
 def verification_visible(command):
@@ -1485,7 +1567,7 @@ def verification_visible(command):
     for parts in readings(command):
         if not parts:
             return False
-        tests = [i for i, (words, _) in enumerate(parts) if is_test(words)]
+        tests = [i for i, (words, _) in enumerate(parts) if verifies(words)]
         after = [operator for _, operator in parts[tests[-1] : -1]] if tests else []
         if not all(op == "&&" or (op in {"|", "|&"} and pipefail) for op in after):
             return False

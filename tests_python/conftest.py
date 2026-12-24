@@ -22,6 +22,12 @@ def no_commit_signing(monkeypatch):
         monkeypatch.setenv(key, value)
 
 
+@pytest.fixture(autouse=True)
+def no_session_id(monkeypatch):
+    """aifw validate would record itself in the log of the session that runs the suite."""
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+
+
 @pytest.fixture(scope="session")
 def repo_template(tmp_path_factory):
     """Built once: the git commands cost more than the tests; each test gets its own copy."""

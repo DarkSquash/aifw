@@ -11,7 +11,7 @@ A pessoa quer confirmar só o que for muito importante. Nas transcrições, 241 
 - Instalar pacote, programa ou projeto (`npm install`, `uv tool install`, `uvx`, `git clone`) não pede, em todos os projetos; `installs: ask` no `permissions.yaml` restaura o pedido.
 - `git push --force-with-lease` para branch de trabalho não pede.
 - Commit na mesma linha de outros comandos não pede nem é negado (com `commits: allow`).
-- Excluir arquivos do AIFW não pede. Só pede excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras.
+- Excluir arquivos do AIFW não pede. Só pede excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras, do projeto ou da home.
 - O que um executor de pacote (`npx`, `uvx`, `npm exec`, `pnpm dlx` e afins) roda é julgado como o comando direto.
 
 ## Non-goals

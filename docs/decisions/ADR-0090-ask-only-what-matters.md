@@ -14,12 +14,12 @@ A pessoa quer confirmar só o que for muito importante. Nas transcrições, 241 
 
 - Com `opaqueCode: allow`, um nome de rede em código Python ou JavaScript não pede.
 - Escrita HTTP cujos destinos são todos `localhost` ou `127.0.0.1` não pede. Opção que o hook não conhece (proxy, `--resolve`, `--connect-to`, `-L`, `-K`) mantém o pedido.
-- Nos dois casos, `externalServices.writes: denied` e dados `confidential` ou `restricted` continuam valendo.
+- Nos dois casos, só `externalServices.writes: denied` (com `human-approval` também passam) e dados `confidential` ou `restricted` continuam valendo.
 - Instalar pacote, programa ou projeto e `git clone` não pedem. A chave opcional `installs` (`allow` por padrão, `ask` restaura) controla; `trustedPackages` só vale com `ask`.
-- `git push --force-with-lease` sem outro sinal de força não pede numa branch de trabalho com `remoteMutation: branches`; o destino segue julgado pelas regras de push.
+- `git push --force-with-lease` sem outro sinal de força não pede numa branch de trabalho com `remoteMutation: branches`; o destino segue julgado pelas regras de push. Com `destructiveChanges: denied` continua negado.
 - Com `commits: allow`, o commit não pede nem é negado pelos outros comandos da linha; cada um segue a própria regra.
-- Das exclusões, só pedem a da pasta raiz do projeto, a de uma que a contenha e a das pastas `.aifw` e `.claude` inteiras, que guardam o núcleo fixo. O núcleo fixo citado diretamente continua negado.
-- Executor de pacote (`npx`, `uvx`, `npm exec`, `pnpm dlx`, `yarn dlx`, `bun x`, `pipx run`, `uv tool run`) não esconde o que roda: o comando interno é julgado como o direto, então publicação, deploy e merge continuam pedindo. `wrangler deploy` passa a contar como deploy.
+- Das exclusões, só pedem a da pasta raiz do projeto, a de uma que a contenha e a das pastas `.aifw` e `.claude` inteiras, do projeto (guardam o núcleo fixo) e da home. O núcleo fixo citado diretamente continua negado.
+- Executor de pacote (`npx`, `uvx`, `npm exec`, `pnpm dlx`, `yarn dlx`, `bun x`, `pipx run`, `uv tool run`) não esconde o que roda: o comando interno é julgado como o direto, então publicação, deploy e merge continuam pedindo. Como o hook não conhece toda opção, a palavra depois de uma opção desconhecida é candidata e a seguinte também; cada candidata é julgada e os itens somam. `firebase-tools` e `netlify-cli` valem como `firebase` e `netlify`. `wrangler deploy` passa a contar como deploy.
 - `--force-with-lease` sozinho segue marcado como escrita destrutiva (`lease`), e só é liberado com `remoteMutation: branches`, que julga o destino. Tirar a marca liberaria o push na branch padrão em projetos `autonomous`.
 
 ## Riscos aceitos pela pessoa
@@ -32,6 +32,7 @@ A pessoa quer confirmar só o que for muito importante. Nas transcrições, 241 
 ## Consequências
 
 - O executor cujo comando interno o hook não acha conta só como instalação.
+- Exclusão por variável, glob composto ou filtro (`find -name '*'`) não é vista.
 - Um alvo terminado em `/*` conta como a pasta (`rm -rf .aifw/*`, `.claude/*` e `./*` na raiz pedem). Outros globs (`src/*`, `*` sozinho) e exclusão por código (`shutil.rmtree('.aifw')`) não pedem.
 - O hook não distingue citar um nome de rede de usá-lo.
 

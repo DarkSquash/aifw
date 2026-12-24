@@ -145,13 +145,14 @@ def protected_push(root, item):
 
 
 def deletes_root(root, cwd, targets):
-    """The first deletion target that is the project root, one of its parents, or its whole `.aifw` or
-    `.claude` folder, which hold the fixed core; "" when none is.
+    """The first deletion target that is the project root, one of its parents, or a whole `.aifw` or
+    `.claude` folder of the project or of the home; "" when none is.
 
     `folder/*` counts as the folder. Another glob or a variable cannot be resolved and does not count
     (ADR-0090).
     """
     base = Path(root).resolve()
+    whole = {folder / name for folder in (base, Path.home().resolve()) for name in (".aifw", ".claude")}
     for target in targets:
         word = target.strip("'\"").replace("\\", "/").removesuffix("/*") or "/"
         if re.search(r"[*?\[{$%]", word):
@@ -161,7 +162,7 @@ def deletes_root(root, cwd, targets):
             path = (path if path.is_absolute() else Path(cwd) / path).resolve()
         except (OSError, RuntimeError):
             continue
-        if base.is_relative_to(path) or path in (base / ".aifw", base / ".claude"):
+        if base.is_relative_to(path) or path in whole:
             return target
     return ""
 
@@ -233,7 +234,11 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         and (item.get("local") or (item.get("code") and policy.get("opaqueCode", "ask") == "allow"))
     ):
         pass  # this machine, or a network name in code the project lets run (ADR-0090)
-    elif item.get("lease") and policy.get("remoteMutation") == "branches":
+    elif (
+        item.get("lease")
+        and policy.get("remoteMutation") == "branches"
+        and policy.get("destructiveChanges") != "denied"
+    ):
         pass  # `--force-with-lease` alone: `protected_push` judges where it lands (ADR-0090)
     elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
         # Only deleting the project or its .aifw or .claude folder asks (ADR-0090); other destructive writes only freeze impasses.
