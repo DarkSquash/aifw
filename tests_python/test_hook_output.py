@@ -35,7 +35,7 @@ def pre_bytes(root, tool, **tool_input):
     ("tool", "tool_input", "decision", "text"),
     [
         ("Edit", dict(file_path=".claude/settings.json"), "deny", "não pelo agente"),
-        ("Bash", dict(command="rm -rf .aifw/notas→velhas"), "ask", None),
+        ("Bash", dict(command="rm -rf notas→velhas/.."), "ask", None),
     ],
 )
 def test_hook_writes_utf8_whatever_the_system_encoding(tmp_path, tool, tool_input, decision, text):

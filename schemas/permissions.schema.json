@@ -169,6 +169,14 @@
         "allow"
       ]
     },
+    "installs": {
+      "description": "Installing packages, programs or projects runs by default; \"ask\" restores the confirmation, except for trustedPackages (ADR-0090).",
+      "default": "allow",
+      "enum": [
+        "allow",
+        "ask"
+      ]
+    },
     "trustedPackages": {
       "type": "array",
       "uniqueItems": true,

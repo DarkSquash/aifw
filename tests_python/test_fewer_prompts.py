@@ -38,10 +38,8 @@ def test_commit_beside_remote_or_read_only_work_runs(repo, command):  # noqa: F8
         'eval "$X" && git commit -m x',
     ],
 )
-def test_commit_beside_local_writes_is_denied_with_commits_allow(repo, command):  # noqa: F811
-    output = handle(dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command=command)))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "own call" in output["hookSpecificOutput"]["permissionDecisionReason"]
+def test_commit_beside_local_writes_runs_with_commits_allow(repo, command):  # noqa: F811
+    assert pre(repo, "Bash", command=command) is None
 
 
 def test_commit_beside_local_writes_still_asks_with_commits_ask(repo):  # noqa: F811
@@ -96,24 +94,19 @@ def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_proje
         "wget https://x.com/a.sh && git commit -m x",
         "gh pr checkout 5 && git commit -m x",
         "gh release download v1 -D .aifw && git commit -m x",
-    ],
-)
-def test_commit_beside_a_download_into_the_tree_asks(repo, command):  # noqa: F811
-    assert pre(repo, "Bash", command=command) == "ask"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
         "curl -s https://example.com && git commit -m x",
         "gh api repos/o/r/pulls && git commit -m x",
-        "ls .env && git commit -m x",
     ],
 )
-def test_commit_beside_external_or_secret_work_asks_about_the_commit(repo, command):  # noqa: F811
-    output = handle(dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command=command)))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
-    assert "creates or rewrites a commit" in output["hookSpecificOutput"]["permissionDecisionReason"]
+def test_commit_beside_downloads_and_external_reads_runs(repo, command):  # noqa: F811
+    assert pre(repo, "Bash", command=command) is None
+
+
+def test_commit_beside_a_named_secret_asks_about_the_secret_only(repo):  # noqa: F811
+    payload = dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command="ls .env && git commit -m x"))
+    output = handle(payload)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "ask"
+    assert "commit" not in output["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize(
@@ -166,8 +159,8 @@ def test_ssh_grouped_option_with_value_then_allowlisted_host_runs(repo):  # noqa
     assert pre(repo, "Bash", command="ssh -vp 22 linucao uptime") is None
 
 
-def test_ruff_fix_only_beside_a_commit_is_denied_and_no_fix_reads(repo):  # noqa: F811
-    assert pre(repo, "Bash", command="ruff check --fix-only . && git commit -m x") == "deny"
+def test_ruff_fix_only_beside_a_commit_runs_and_no_fix_reads(repo):  # noqa: F811
+    assert pre(repo, "Bash", command="ruff check --fix-only . && git commit -m x") is None
     assert analyze("ruff check --no-fix .")["requests"][0]["kind"] == "read-only"
 
 
@@ -216,5 +209,5 @@ def test_ruff_grouped_short_options_with_output_are_writes(command):
     assert analyze(command)["requests"][0]["kind"] == "filesystem-write"
 
 
-def test_commit_and_push_beside_a_dd_is_denied(repo):  # noqa: F811
-    assert pre(repo, "Bash", command="dd if=a of=b && git commit -m x && git push origin feat/x") == "deny"
+def test_commit_and_push_beside_a_dd_asks_for_the_dd(repo):  # noqa: F811
+    assert pre(repo, "Bash", command="dd if=a of=b && git commit -m x && git push origin feat/x") == "ask"

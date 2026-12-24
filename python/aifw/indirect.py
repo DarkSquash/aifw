@@ -18,7 +18,7 @@ from .common import git, gitbash_path
 
 SCRIPT_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts")
 SHELL_SUFFIXES = (".sh", ".bash", ".zsh", ".ps1", ".psm1", ".bat", ".cmd")
-# Installs put tools here, and an install needs the person; the hook runs them without reading.
+# Installs put tools here; the hook runs them without reading.
 INSTALLED_TOOLS = {".venv", "venv", "node_modules", ".tox"}
 ACTIVATE_SCRIPTS = {
     "activate",

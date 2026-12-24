@@ -1,0 +1,62 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: ask-only-what-matters
+artifacts:
+- id: TEST-ASK-ONLY
+  type: test
+  path: tests_python/test_ask_only_what_matters.py
+  status: passed
+- id: EVIDENCE-SUITE
+  type: evidence
+  path: .aifw/changes/active/ask-only-what-matters/evidence/tests.txt
+  status: passed
+- id: ADR-0090
+  type: adr
+  path: docs/decisions/ADR-0090-ask-only-what-matters.md
+  status: passed
+links:
+- from: REQ-SUBAGENTS-DEFINITIONS-CONTROL
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-SUBAGENTS-DEFINITIONS-CONTROL
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-SUBAGENTS-DEFINITIONS-CONTROL
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: REQ-HOOK-ASK-DELETE-INSTALL
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-HOOK-ASK-DELETE-INSTALL
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-HOOK-ASK-DELETE-INSTALL
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: REQ-HOOK-COMMIT-BESIDE-REMOTE
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-HOOK-COMMIT-BESIDE-REMOTE
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-HOOK-COMMIT-BESIDE-REMOTE
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: REQ-HOOK-CODE-NETWORK
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-HOOK-CODE-NETWORK
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-HOOK-CODE-NETWORK
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: REQ-HOOK-DISPOSABLE-WORK
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-HOOK-DISPOSABLE-WORK
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-HOOK-DISPOSABLE-WORK
+  relation: provedBy
+  to: EVIDENCE-SUITE

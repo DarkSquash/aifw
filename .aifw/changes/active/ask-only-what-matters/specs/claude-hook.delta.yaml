@@ -1,0 +1,74 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: ask-only-what-matters
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-CODE-NETWORK
+    strength: MUST
+    statement: Com opaqueCode allow, escrita externa liberada e dados que não sejam confidential nem restricted, um nome de rede (socket, requests, fetch) em código Python ou JavaScript embutido ou em arquivo não deve pedir confirmação; nos demais casos o hook decide como antes. As outras ações achadas no mesmo código ou na mesma linha mantêm a própria regra.
+    scenarios:
+    - id: SCN-HOOK-CODE-NETWORK
+      given:
+      - Um projeto com opaqueCode allow, outro com opaqueCode ask, outro com externalServices.writes denied e outro com dados confidential.
+      when:
+      - O hook avalia um python com heredoc que cita requests, e curl -X POST https://example.com.
+      then:
+      - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
+  - id: REQ-HOOK-DISPOSABLE-WORK
+    strength: MUST
+    statement: git push --force-with-lease para uma branch de trabalho e escrita HTTP em localhost ou 127.0.0.1 não devem pedir confirmação; os mesmos comandos fora desses limites continuam pedindo.
+    scenarios:
+    - id: SCN-HOOK-DISPOSABLE-WORK
+      given:
+      - Um projeto com remoteMutation branches.
+      when:
+      - O hook avalia git push --force-with-lease origin feat/x e curl -X POST http://localhost:3000/a; depois git push --force origin feat/x, git push --force-with-lease origin main, git push origin --delete feat/x e curl -X POST https://example.com.
+      then:
+      - Os dois primeiros passam; os quatro seguintes pedem.
+  modified:
+  - id: REQ-HOOK-ASK-DELETE-INSTALL
+    strength: MUST
+    statement: O hook deve pedir confirmação só para excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, e as ações remotas irreversíveis (push na branch padrão, force push sem --force-with-lease, apagar branch remota, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem, assinatura e arquivo de segredos citado). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
+    scenarios:
+    - id: SCN-HOOK-ASK-DELETE-INSTALL
+      given:
+      - Os comandos rm aifw.yaml, Remove-Item -Recurse .aifw, git rm .claude/skills/aifw-workflow/SKILL.md, rm -rf ., npm install left-pad, uv tool install --force ., rm docs/x.md, Remove-Item -Recurse build, git clean -fd e git reset --hard.
+      when:
+      - O hook avalia cada um.
+      then:
+      - Só rm -rf . e Remove-Item -Recurse .aifw pedem confirmação; as outras exclusões e as duas instalações não pedem. Com installs ask, as instalações pedem.
+    - id: SCN-HOOK-HARD-CORE-DENY
+      given:
+      - O agente edita .claude/settings.json, escreve em .aifw/runs/x e edita approval.md de uma mudança.
+      when:
+      - O hook avalia cada ação.
+      then:
+      - Cada uma é negada sem pedir confirmação, com o motivo de que a pessoa edita esses arquivos.
+    - id: SCN-HOOK-PS-READS
+      given:
+      - O comando git fetch -q origin; git status -sb | Select-Object -First 3; Get-Content .claude/settings.json; "---x"; Get-Content x | Select-String -Pattern y.
+      when:
+      - O hook avalia o comando no PowerShell.
+      then:
+      - Não pede nem nega por arquivo de controle.
+    - id: SCN-HOOK-QUIET-CONTROL
+      given:
+      - Sem mudança aprovada, o agente edita aifw.yaml, .aifw/permissions.yaml e .claude/skills/aifw-workflow/SKILL.md, roda sed -i s/a/b/ aifw.yaml, commita com aifw.yaml alterado e faz WebFetch num domínio fora da allowlist.
+      when:
+      - O hook avalia cada ação.
+      then:
+      - Nenhuma pede confirmação.
+  - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
+    strength: MUST
+    statement: Com commits allow, um commit não deve pedir confirmação nem ser negado por causa dos outros comandos da linha; cada um dos outros comandos segue a própria regra. Com commits ask, o commit sempre pede.
+    scenarios:
+    - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
+      given:
+      - Um projeto com commits allow, e outro com commits ask.
+      when:
+      - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "echo x > f && git commit -m x", "curl -s https://example.com && git commit -m x" e "git commit -m x && git push origin main".
+      then:
+      - Com allow, os três primeiros passam e o quarto pede pelo push na branch padrão; com ask, todos pedem.
+  removed: []

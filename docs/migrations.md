@@ -150,6 +150,13 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
 6. Rode `aifw claude enable` para atualizar a skill.
 
+## Não lançado: o hook pede menos
+
+O hook deixa de pedir confirmação para instalar pacote, programa ou projeto (`git clone` incluído), para excluir arquivo do AIFW, para escrita em localhost, para nome de rede em código Python ou JavaScript (com `opaqueCode: allow`), para `git push --force-with-lease` numa branch de trabalho (com `remoteMutation: branches`) e para commit na mesma linha de outros comandos (com `commits: allow`) (ADR-0090). Excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras continua pedindo, e o que um executor de pacote roda (`npx vercel --prod`) é julgado como o comando direto.
+
+1. Para continuar confirmando instalações, acrescente `installs: ask` a `.aifw/permissions.yaml`; `trustedPackages` só vale com ele. Um `aifw` antigo recusa a chave `installs`, então atualize a instalação antes.
+2. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`) e rode `aifw claude enable` em cada projeto.
+
 ## Não lançado: skill com arquivos de apoio
 
 Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arquivos em `references/`, e o hook passa a exigir a leitura deles (ADR-0079). Consulte o [CHANGELOG](../CHANGELOG.md).

@@ -125,8 +125,10 @@ def test_gist_writes_are_publication(tmp_path, command):
         "gh repo clone o/r",
     ),
 )
-def test_installs_ask_even_when_writes_are_denied(tmp_path, command):
+def test_installs_follow_the_installs_key_even_when_writes_are_denied(tmp_path, command):
     project(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) is None
+    policy(tmp_path, installs="ask")
     assert decision(tmp_path, "Bash", command=command) == "ask"
     policy(tmp_path, externalServices=dict(writes="denied"))
     assert decision(tmp_path, "Bash", command=command) == "ask"
@@ -364,9 +366,12 @@ def test_reads_with_stuck_options_stay_reads(tmp_path, command):
 
 
 # SCN-AUTONOMY-GH-WRITES
-def test_a_github_write_beside_a_commit_is_still_mixed(tmp_path):
+def test_a_github_write_beside_a_commit_follows_its_own_rule(tmp_path):
+    command = "gh run rerun 1 && git commit -m x"
     project(tmp_path)
-    assert decision(tmp_path, "Bash", command="gh run rerun 1 && git commit -m x") == "ask"
+    assert decision(tmp_path, "Bash", command=command) is None
+    project(tmp_path, allowlist=())
+    assert decision(tmp_path, "Bash", command=command) == "ask"
 
 
 # SCN-AUTONOMY-WRITE-FLAG-FORMS

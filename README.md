@@ -11,11 +11,11 @@ O núcleo é independente do agente. O host de referência é o Claude Code, int
 | Pede | Não pede |
 | --- | --- |
 | plano de uma mudança L2/L3, uma vez, respondido no chat ("sim") | commits |
-| instalar pacote, biblioteca, programa ou projeto | push para branch de trabalho, PR e comentário em PR (com `externalServices.writes: denied`, PR e comentário são negados) |
-| push para a branch padrão, tags, force push, apagar branch remota, merge de PR | escrita em serviço da allowlist do projeto |
+| instalar pacote, programa ou projeto, só com `installs: ask` | push para branch de trabalho, PR e comentário em PR (com `externalServices.writes: denied`, PR e comentário são negados) |
+| push para a branch padrão, tags, force push sem `--force-with-lease`, apagar branch remota, merge de PR | escrita em serviço da allowlist do projeto |
 | escrever em serviço fora da allowlist (e incluir um domínio novo nela) | delegar trabalho a subagentes (haiku/sonnet/opus) |
-| publicar pacote ou release, deploy de produção, excluir arquivo do AIFW (`aifw.yaml`, `.aifw/`, skill e subagentes) | código opaco (`python -c`, scripts), se o projeto liberar |
-| impasse, Charter, adoção e decisões de arquitetura | deploy de preview, editar arquivos de controle, excluir outros arquivos do projeto, ler serviço fora da allowlist |
+| publicar pacote ou release, deploy de produção, excluir a pasta raiz do projeto, uma que a contenha ou `.aifw` e `.claude` inteiras | código opaco (`python -c`, scripts), se o projeto liberar |
+| impasse, Charter, adoção e decisões de arquitetura | deploy de preview, editar arquivos de controle, excluir outros arquivos (os do AIFW também), ler serviço fora da allowlist, instalar e `git clone`, `--force-with-lease` em branch de trabalho, escrita em localhost |
 
 Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 
