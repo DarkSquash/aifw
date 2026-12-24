@@ -1,6 +1,6 @@
 # ADR-0070: Headroom ligado por padrão no `aifw claude enable`
 
-- Status: accepted
+- Status: superseded by [ADR-0086](ADR-0086-remove-headroom.md)
 - Date: 2026-12-18
 - Impact: L1
 - Change: `headroom-default-on`

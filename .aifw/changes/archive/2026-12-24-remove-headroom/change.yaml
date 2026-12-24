@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: remove-headroom
+  title: Remover o headroom do aifw
+  level: L2
+  createdAt: '2026-12-23T05:25:37.216Z'
+summary: Tira do aifw a integração com o proxy headroom (opção --headroom, aviso do claude check, limpeza no disable), que o app do Claude não usa; o histórico fica.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-24T14:34:48.946Z'
+  record: .aifw/changes/active/remove-headroom/approval.md
+archivedAt: '2026-12-24T15:05:03.718Z'

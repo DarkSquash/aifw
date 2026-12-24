@@ -421,7 +421,7 @@ Mostra o que falta para o Claude Code operar o AIFW no projeto. `aifw doctor` in
 
 ### `aifw claude disable`
 
-Desfaz o `aifw claude enable` no `.claude/` do projeto: hooks do AIFW, skill e subagentes intactos e as chaves do headroom. Cópias que você editou ficam e são listadas; `aifw.yaml`, `.aifw/`, `.gitignore` e os git hooks do graphify não mudam. Só roda no seu terminal, com o id do projeto digitado por você. Detalhes em [Claude Code](docs/claude-code.md).
+Desfaz o `aifw claude enable` no `.claude/` do projeto: hooks do AIFW, skill e subagentes intactos. Cópias que você editou ficam e são listadas; `aifw.yaml`, `.aifw/`, `.gitignore` e os git hooks do graphify não mudam. Só roda no seu terminal, com o id do projeto digitado por você. Detalhes em [Claude Code](docs/claude-code.md).
 
 ### `aifw hook explain`
 

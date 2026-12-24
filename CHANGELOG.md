@@ -86,6 +86,7 @@
 
 ### Removido
 
+- Integração com o headroom (ADR-0086, PRAC-45; substitui ADR-0066 e ADR-0070): saem a opção `aifw claude enable --headroom`, a gravação e a remoção das chaves pelo `enable` e pelo `disable` e o aviso do `aifw claude check`. O app do Claude ignora as chaves e o proxy não recebeu nenhuma chamada do Claude em `/v1/messages`. Se restarem `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` e `ENABLE_TOOL_SEARCH=true` no `env` de `.claude/settings.local.json`, apague as duas à mão. Atenção ao atualizar: rode `aifw claude install` (o comando global `/aifw` mudou); `--headroom` passa a falhar como opção desconhecida.
 - `aifw context select` e o recurso `context` do avaliador em modo sombra (ADR-0065): `select_context`, `review_context` e as entradas `context` de relatório e vereditos saem; `context index`, `context check` e o gate `context-integrity` ficam. `context` em `spec.assessment.features` é ignorado e `assess --feature context` é recusado.
 - Workflow `.github/workflows/resolve-conflicts.yml` e a capability `github-claude-action` (ADR-0064; substitui o ADR-0059): a resolução de conflitos passou para um agente externo. O secret `ANTHROPIC_API_KEY` e o app do Claude no GitHub deixam de ser usados e podem ser revogados.
 - Perfis `flutter-mobile` e `web-ts` e flags `--flutter` e `--web` do `aifw init` (ADR-0060; substitui o ADR-0004 e emenda o ADR-0006): só `--python` permanece; `spec.profiles` com um perfil inexistente falha em `resolve` com erro claro, antes de gravar a política.

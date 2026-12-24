@@ -186,7 +186,6 @@ def create_parser():
     command("claude install", "install the /aifw command in ~/.claude (it activates nothing by itself)")
     leaf = command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder")
     option(leaf, "--no-graphify", action="store_true")
-    option(leaf, "--headroom", choices=["on", "off"], default="on")
     command("claude disable", "remove the AIFW hooks, skill and subagents from this project's .claude folder")
     command("claude check", "report what Claude Code still needs to run AIFW in this project")
     command(
@@ -472,7 +471,7 @@ def execute(args, root):
             return claude.projects_instructions(), 0
         if action == "claude disable":
             return claude.disable_project(root), 0
-        return claude.enable_project(root, graphify=not args.no_graphify, headroom=args.headroom), 0
+        return claude.enable_project(root, graphify=not args.no_graphify), 0
     if action.startswith("impasse "):
         from . import impasse
 

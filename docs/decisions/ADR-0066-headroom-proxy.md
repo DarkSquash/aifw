@@ -1,6 +1,6 @@
 # ADR-0066: Headroom opcional no `aifw claude enable`
 
-- Status: accepted; item 1 revisto pelo [ADR-0070](ADR-0070-headroom-default-on.md)
+- Status: superseded by [ADR-0086](ADR-0086-remove-headroom.md)
 - Date: 2026-12-16
 - Impact: L2
 - Change: `headroom-proxy`
