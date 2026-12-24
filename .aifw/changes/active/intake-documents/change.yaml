@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-24T21:11:15.043Z'
 summary: O intake define quais documentos o projeto precisa e a validação avisa o que falta; saem sete modelos sem uso, assess report e assess verdict, e as checagens repetidas do fechamento de mudança.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-24T21:14:42.287Z'
