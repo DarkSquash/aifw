@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from pathlib import Path
+import re
 
 from .brownfield import assess_adoption
 from .common import (
@@ -9,6 +10,7 @@ from .common import (
     digest,
     human,
     parse_yaml,
+    project_path,
     read_json,
     read_yaml,
     require,
@@ -16,6 +18,7 @@ from .common import (
     validate,
     write_yaml,
 )
+from .discovery import project_files
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
 PROMPTS = {
@@ -26,6 +29,22 @@ PROMPTS = {
     "scope.out": "O que explicitamente não faz parte desta entrega?",
     "dataClassification": "Que classificação possuem os dados envolvidos?",
     "autonomy": "Quais ações o agente pode executar sem nova aprovação?",
+    "documents": "Quais documentos o projeto precisa? Lista de {id, path}; [] para nenhum.",
+}
+
+# Narrow on purpose: an auth tokens.ts is no design token, and the scaffold's folder READMEs are no document.
+DOCUMENT_PATTERNS = {
+    name: re.compile(r"(^|/)(" + pattern + r")$", re.IGNORECASE)
+    for name, pattern in {
+        "c4": r"c4([-_.][\w.-]*)?\.(md|puml|mmd|dsl)|[\w-]+\.c4|c4/[^/]+\.(puml|mmd|dsl|md)|workspace\.dsl",
+        "openapi": r"([\w-]+[-.])?(openapi|swagger)\.(ya?ml|json)",
+        "asyncapi": r"([\w-]+[-.])?asyncapi\.(ya?ml|json)",
+        "design-tokens": r"design[-_]?tokens(\.[\w-]+)*\.(json|ya?ml|js|ts|css|scss)"
+        r"|design[-_]tokens/[^/]+\.(json|ya?ml)|[\w-]+\.tokens\.json",
+        "storybook": r"\.storybook/main\.(js|cjs|mjs|ts|tsx)",
+        "runbook": r"runbook[\w-]*\.md|runbooks/(?!readme\.md$)[^/]+\.md",
+        "observability": r"observability[\w-]*\.(md|ya?ml)|observability/(?!readme\.md$)[^/]+\.(md|ya?ml|json)",
+    }.items()
 }
 
 
@@ -39,7 +58,7 @@ def assess_charter(charter):
     for key in ("in", "out"):
         if not charter["scope"][key]:
             missing.append("scope." + key)
-    for key in ("dataClassification", "autonomy"):
+    for key in ("dataClassification", "autonomy", "documents"):
         if key not in charter:
             missing.append(key)
     unknowns = sorted(u["id"] for u in charter["unknowns"] if u["blocking"])
@@ -60,6 +79,14 @@ def assess_intake(root):
     agents = []
     if charter["projectType"] == "existing":
         agents.append(assess_adoption(root))
+    for question in assessment["questions"]:
+        if question["field"] == "documents":
+            files = project_files(root)
+            question["found"] = {
+                name: hits
+                for name, pattern in DOCUMENT_PATTERNS.items()
+                if (hits := [f for f in files if pattern.search(f)])
+            }
     approved = charter_approved(charter)
     result = dict(
         assessment,
@@ -113,6 +140,7 @@ EDITABLE_FIELDS = {
     "constraints",
     "dataClassification",
     "autonomy",
+    "documents",
     "technicalPreference",
     "unknowns",
 }
@@ -147,5 +175,10 @@ def set_charter_field(root, field, value):
         charter["state"] = "draft"
         charter.pop("approval", None)
     validate(charter, "charter.schema.json")
+    if field == "documents":
+        ids = [d["id"] for d in value]
+        require(len(ids) == len(set(ids)), "Each document id can appear only once.")
+        for document in value:
+            project_path(root, document["path"])
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     return dict(field=field, reopened=reopened, **assess_charter(charter))

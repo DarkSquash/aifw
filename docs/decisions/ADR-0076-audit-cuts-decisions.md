@@ -1,6 +1,6 @@
 # ADR-0076: Cortes e decisões (auditoria geral, etapa 3)
 
-- Status: accepted
+- Status: accepted; o que ficou de `assess report` e `assess verdict` foi revisto pelo [ADR-0087](ADR-0087-intake-documents.md)
 - Date: 2026-12-20
 - Impact: L2
 - Change: `audit-cuts-decisions`, PRAC-23

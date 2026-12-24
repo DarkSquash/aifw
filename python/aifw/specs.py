@@ -556,7 +556,9 @@ def update_status(root, change_id, status):
     if status == "ready":
         validation, analysis = validate_change(root, change_id), analyze_change(root, change_id)
         blockers = [
-            f["code"] for f in validation["findings"] + analysis["findings"] if f["severity"] == "error"
+            f"{f['code']}: {f['message']} [{', '.join(f['relatedIds'])}]"
+            for f in validation["findings"] + analysis["findings"]
+            if f["severity"] == "error"
         ]
         require(
             not blockers,

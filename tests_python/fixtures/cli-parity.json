@@ -35,6 +35,11 @@
         {
           "field": "autonomy",
           "prompt": "Quais ações o agente pode executar sem nova aprovação?"
+        },
+        {
+          "field": "documents",
+          "prompt": "Quais documentos o projeto precisa? Lista de {id, path}; [] para nenhum.",
+          "found": {}
         }
       ],
       "blockingUnknownIds": [],

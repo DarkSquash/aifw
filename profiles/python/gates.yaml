@@ -28,6 +28,9 @@ gates:
     enforcement: hard
     levels: [L2, L3]
     command: [aifw, runs, show, --session, latest]
+  - id: project-documents
+    enforcement: audit
+    levels: [L1, L2, L3]
   - id: independent-review
     enforcement: hard
     levels: [L2, L3]

@@ -3,7 +3,7 @@
 import pytest
 
 from aifw import assessment
-from aifw.assessment import active, assess, record_verdicts
+from aifw.assessment import active
 from aifw.claude import check_project, enable_project
 from aifw.common import AifwError, read_json, write_json
 from aifw.hooks import handle
@@ -84,13 +84,6 @@ def test_delegating_below_the_verdict_is_denied(project, monkeypatch):
     assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "deny"  # ADR-0053
     payload["tool_input"] = dict(model="opus")
     assert handle(payload) is None
-
-
-def test_verdicts_stay_as_quality_tracking(project):
-    for _ in range(3):
-        assess(project, "tarefa", call=fake())
-    record_verdicts(project, [1, 2, 3], "human:me")
-    assert active(project)
 
 
 def test_the_prompt_hook_waits_for_the_agent(project):

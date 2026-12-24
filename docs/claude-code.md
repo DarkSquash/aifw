@@ -157,7 +157,7 @@ Mudanças L2 e L3 são aprovadas no chat (ADR-0037, ADR-0044). O agente apresent
 
 O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que já pedem confirmação por conta própria.
 
-Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`, `assess verdict`) e os comandos da pessoa `claude disable` e `impasse close` (ADR-0077) só funcionam no terminal dela:
+Os outros comandos de aprovação (`intake approve`, `adopt approve`, `spec approve`, `impasse decide`) e os comandos da pessoa `claude disable` e `impasse close` (ADR-0077) só funcionam no terminal dela:
 
 - o CLI recusa quando roda no shell do agente: sem janela de console no Windows, sem `/dev/tty` nos outros sistemas, ou com `CLAUDECODE=1`; a recusa sai com código 2 (`APPROVAL_REQUIRED`). No Windows, rode no PowerShell ou no Windows Terminal: a janela do Git Bash não serve;
 - antes de gravar, pede que a pessoa digite o id do projeto.

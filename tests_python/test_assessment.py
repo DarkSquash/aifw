@@ -4,8 +4,7 @@ import subprocess
 import pytest
 
 from aifw import assessment
-from aifw.assessment import COMPLEXITY, IMPORTANCE, assess, path_for, record_verdicts, render_report, report
-from aifw.cli import create_parser, execute
+from aifw.assessment import COMPLEXITY, IMPORTANCE, assess, path_for
 from aifw.common import AifwError, read_yaml, write_yaml
 from aifw.hooks import handle
 from test_hardening import GIT
@@ -68,56 +67,6 @@ def test_records_in_shadow_and_the_diff_sets_a_risk_floor(project):
     second = assess(project, "Ajuste trivial", use_diff=True, call=fake("L0", "baixa", "trivial"))
     assert second["risk"]["value"] == "L0" and second["floor"]["level"] == "L2"
     assert second["finalRisk"] == "L2" and second["path"] == "L1-CRITICAL" and second["id"] == 2
-
-
-def test_verdicts_feed_the_report(project):
-    for risk in ("L0", "L1", "L1"):
-        assess(project, f"tarefa {risk}", call=fake(risk))
-    record_verdicts(project, [1, 2], "human:me")
-    record_verdicts(project, [3], "human:me", value="L3-CRITICAL", note="mexe em produção")
-    summary = report(project)["summary"]
-    assert summary["judged"] == 3 and summary["agreement"] == pytest.approx(0.667, abs=0.001)
-    assert summary["criticalDemoted"] == [3]
-    text = render_report(report(project))
-    assert "| 1 | tarefa L0 |" in text and "concorda" in text and "L3-CRITICAL" in text
-    assert "Complexidade L3 rebaixada: 1" in text
-    with pytest.raises(AifwError):
-        record_verdicts(project, [9], "human:me")
-
-
-def test_report_skips_automatic_messages_recorded_before_the_filter(project):
-    assess(project, '<agent-message from="a1"> relatório do subagente revisor', call=fake(), source="prompt")
-    assess(project, "Adicionar paginação na listagem de mudanças", call=fake(), source="prompt")
-    rows = report(project)["rows"]
-    assert [r["id"] for r in rows] == [2] and report(project)["summary"]["assessments"] == 1
-
-
-def test_verdicts_are_human_approvals(project):
-    assess(project, "tarefa", call=fake())
-    args = create_parser().parse_args(["assess", "verdict", "--id", "1", "--agree", "--by", "human:me"])
-    with pytest.raises(AifwError) as error:
-        execute(args, project)
-    assert error.value.code == "APPROVAL_REQUIRED"
-    payload = dict(
-        cwd=str(project),
-        tool_name="Bash",
-        tool_input=dict(command="aifw assess verdict --id 1 --agree --by human:me"),
-    )
-    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "deny"
-    edit = dict(
-        cwd=str(project), tool_name="Edit", tool_input=dict(file_path=".aifw/assessments/verdicts.jsonl")
-    )
-    assert handle(edit) is None  # only the fixed core is denied (ADR-0056)
-
-
-def test_session_start_never_announces_the_report(project):
-    # The tasks assessor is always active (ADR-0037): its verdicts are optional and announced nowhere.
-    log = project / assessment.SHADOW_LOG
-    log.parent.mkdir(parents=True)
-    entry = dict(id=0, task="t", path="L1-SAFE", risk=dict(value="L1", confidence=1.0), cost=0)
-    log.write_text("".join(json.dumps(dict(entry, id=i)) + "\n" for i in range(1, 51)), encoding="utf-8")
-    start = handle(dict(cwd=str(project), hook_event_name="SessionStart", session_id="s"))
-    assert "aifw assess report" not in start["hookSpecificOutput"]["additionalContext"]
 
 
 def test_service_failure_is_reported_not_recorded(project, monkeypatch):

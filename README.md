@@ -37,7 +37,6 @@ Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
 - integração com o Claude Code ativada por projeto (`/aifw new|adopt`), com skill de fluxo e tabela de modelos por complexidade (L1–L3) e nível (FAST/SAFE/CRITICAL) sempre ligada, e subagentes por papel com modelo e esforço fixos: o agente principal orquestra e planeja, o rápido (Haiku, em L1 FAST e SAFE) e o executor (Sonnet, no resto) trabalham, e a revisão tem o QA e, em L2 CRITICAL, L3 SAFE e L3 CRITICAL, antes dele o adversário, com o security e o tester por gatilho (código sensível e UI no diff), mais o explorador (sete papéis; ADR-0048, ADR-0069);
 - hooks que aplicam permissões, impasses e arquivos de controle a cada ação, leem os comandos de shell como um shell (inclusive scripts, `package.json` e `Makefile` que o comando executa), gravam a aprovação do plano a partir da sua resposta no chat e impedem concluir com código não verificado;
 - avaliador de tarefas que classifica cada pedido (risco, importância, complexidade) e entrega ao agente o caminho (complexidade L1, L2 ou L3 e nível FAST, SAFE ou CRITICAL), com piso de risco vindo do diff;
-- relatório do avaliador com vereditos humanos;
 - validação por mudança (`validate --change`) exigida pelo archive, secret scan e resumo das sessões (`runs show`);
 - testes de conformidade comportamental do agente;
 - seleção direta de stack no `init` por `--python`, validada antes de qualquer arquivo ser criado;

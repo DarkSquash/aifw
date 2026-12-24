@@ -1,6 +1,6 @@
 # ADR-0048: Classificação L1/L2/L3 por FAST/SAFE/CRITICAL e orquestração com cinco papéis
 
-- Status: accepted
+- Status: accepted; o item 7 sobre `assess verdict` foi revisto pelo [ADR-0087](ADR-0087-intake-documents.md)
 - Date: 2026-11-29
 - Impact: L3
 - Supersedes: ADR-0042 (cascata por complexidade, papéis planner, lead, worker e senior)
