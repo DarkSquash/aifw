@@ -1,2 +1,0 @@
-uv run python -m pytest -q -n auto (Windows, 2026-12-24, apos o merge da main e os achados do QA)
-2098 passed in 125.83s (0:02:05)
