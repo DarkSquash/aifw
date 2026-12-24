@@ -69,7 +69,7 @@ operations:
       - O Stop bloqueia, como sem a trava.
   - id: REQ-HOOK-STOP-BASELINE
     strength: MUST
-    statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação. Código commitado que está igual na branch padrão remota não é cobrado.
+    statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação. Código commitado que veio da branch padrão remota, sem commit próprio que o toque, não é cobrado.
     scenarios:
     - id: SCN-HOOK-STOP-COMMITTED
       given:

@@ -94,6 +94,24 @@ def test_the_stop_reason_mentions_background_only_after_one(edited):
         "tox -l",
         "tox list",
         "cargo test -- --list",
+        "vitest -v",
+        "npx vitest -v",
+        "jest -v",
+        "npx jest -v",
+        "make test -v",
+        "gmake test -v",
+        "mingw32-make test -v",
+        "mvn test -v",
+        "gradle test -v",
+        "gradlew test -v",
+        "tox l",
+        "tox --showconfig",
+        "nox --list-sessions",
+        "make test -n",
+        "make test --dry-run",
+        "make test --just-print",
+        "gradle test --dry-run",
+        "gradlew test -m",
     ],
 )
 def test_a_command_that_runs_no_test_does_not_verify(edited, command):
@@ -137,6 +155,11 @@ def test_a_command_that_runs_no_test_does_not_verify(edited, command):
         "aifw validate --change x",
         "mvn test -V",
         "pytest -l",
+        "python -m unittest -v",
+        "tox -v",
+        "nox -v",
+        "go test -v ./...",
+        "pytest -m unit",
     ],
 )
 def test_a_test_runner_that_passes_verifies(edited, command):
@@ -237,6 +260,18 @@ def test_a_log_that_cannot_be_written_changes_nothing(edited, monkeypatch, capsy
     assert validate(edited, monkeypatch, status) == code
     out = capsys.readouterr()
     assert status in out.out and "no space" not in out.out + out.err
+
+
+@pytest.mark.parametrize("form", ["--change x", "--change=x"])
+def test_validate_of_an_l0_change_does_not_verify(edited, monkeypatch, form):
+    specs.create_change(
+        edited, dict(id="x", title="X", summary="S", level="L0", createdAt="2026-12-24T00:00:00.000Z")
+    )
+    monkeypatch.chdir(edited)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s")
+    assert cli.main(["validate", *form.split()]) == 0
+    run(edited, f"aifw validate {form}")
+    assert "app.py" in event(edited, "Stop")["reason"]
 
 
 # SCN-HOOK-LOG-LOCKED

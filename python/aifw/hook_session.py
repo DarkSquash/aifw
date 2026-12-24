@@ -13,7 +13,7 @@ from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
 from .hook_roles import ASSESS_COMMAND, REVIEWERS, save_verdict
 from .impasse import load_cases
-from .shell import only_validates, runs_tests, simple_commands, split_heredocs, verification_visible
+from .shell import runs_tests, simple_commands, split_heredocs, validate_runs, verification_visible
 
 RUN_RETENTION_DAYS = 30
 REFERENCES = ("revisao", "mudancas", "multica", "intake-impasse")
@@ -104,7 +104,9 @@ def record(root, payload):
     if tool in SHELL_TOOLS:
         raw = tool_input.get("command", "")
         command = redact(raw)[:300]
-        entry.update(command=command, verification=runs_tests(raw))
+        validates = validate_runs(raw)
+        idle = bool(validates) and all(l0_change(root, args) for args in validates)
+        entry.update(command=command, verification=runs_tests(raw) and not idle)
         response = payload.get("tool_response")
         launched = tool_input.get("run_in_background") or (
             isinstance(response, dict) and response.get("backgroundTaskId")
@@ -114,13 +116,25 @@ def record(root, payload):
         elif entry["verification"] and entry["ok"] and not verification_visible(raw):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
-            own = validate_entry(root, payload) if only_validates(raw) else None
+            own = validate_entry(root, payload) if validates else None
             entry.update({k: own[k] for k in ("tree", "head") if k in own} if own else baseline(root))
     elif tool in EDIT_TOOLS:
         path = edit_target(root, tool_input)
         inside = path.is_relative_to(Path(root).resolve())
         entry["file"] = path.relative_to(Path(root).resolve()).as_posix() if inside else "<outside project>"
     return append(root, payload, entry)
+
+
+def l0_change(root, args):
+    """Whether `aifw validate` was given an active L0 change, whose level runs no test gate."""
+    from .specs import change_dir
+
+    given = next((b for a, b in zip(args, args[1:]) if a == "--change"), None)
+    given = next((a.split("=", 1)[1] for a in args if a.startswith("--change=")), given)
+    try:
+        return read_yaml(change_dir(root, given) / "change.yaml")["metadata"]["level"] == "L0"
+    except Exception:  # noqa: BLE001 - no --change or an unreadable change counts as before
+        return False
 
 
 def validate_entry(root, payload):
@@ -337,15 +351,19 @@ def stop(root, payload):
             for p in set(tree) | set(current) | set(committed or ())
             if code_path(p) and tree.get(p) != file_hash(root, p)
         )
-        # Clean files that only the commits changed may have come with a pull: what equals the default
-        # branch is not this session's to test. The working branch's upstream would forgive a mere push.
+        # Clean files that only the commits changed may have come with a pull: those are not this session's
+        # to test, unless an own commit touched them or they differ from the default branch. The working
+        # branch's upstream would forgive a mere push.
         arrived = set(committed or ()) - set(tree) - set(current)
         if arrived.intersection(pending):
-            own = git_lines(
-                root, "diff", "--name-only", "--no-renames", "--relative", "refs/remotes/origin/HEAD", "HEAD"
+            names = ("--name-only", "--no-renames", "--relative")
+            default = "refs/remotes/origin/HEAD"
+            differ = git_lines(root, "diff", *names, default, "HEAD")
+            made = git_lines(
+                root, "log", "--no-merges", "--format=", *names, f"{last['head']}..HEAD", f"^{default}"
             )
-            if own is not None:
-                pending = [p for p in pending if p not in arrived or p in own]
+            if differ is not None and made is not None:
+                pending = [p for p in pending if p not in arrived or p in differ or p in made]
 
     else:
         pending = unverified_edits(entries)

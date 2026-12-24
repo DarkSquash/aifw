@@ -1,4 +1,4 @@
-origin/main 020eb48ce1f1e071a799a71da39c617e7b84a9e4 x branch (working tree)
+origin/main eb780e097c2565c84b9e0dde3274c31e0be9516a x branch (working tree)
 hooks.evaluate + shell.analyze requests, Bash and PowerShell
 cases: 538; distinct commands: 269; decisions: {'no objection': 272, 'deny': 8, 'ask': 258}
 differences: 0

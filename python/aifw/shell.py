@@ -1108,7 +1108,14 @@ NPX_RUNNERS = {"vitest", "jest", "mocha", "playwright"}
 # help, version or a listing of the tests
 NOT_A_RUN = {
     "--help", "-h", "--version", "-V", "--collect-only", "--co", "--fixtures", "--markers", "--list",
-    "--list-tests", "--listTests",
+    "--list-tests", "--listTests", "--showconfig", "--list-sessions",
+}  # fmt: skip
+# The same, for options that mean something else elsewhere: -v is only "verbose" in pytest, tox or go.
+MAKE_NOT_A_RUN = {"-v", "-n", "--dry-run", "--just-print"}
+NOT_A_RUN_FOR = {
+    "vitest": {"-v"}, "jest": {"-v"}, "mvn": {"-v"}, "tox": {"-l"}, "nox": {"-l"},
+    "make": MAKE_NOT_A_RUN, "gmake": MAKE_NOT_A_RUN, "mingw32-make": MAKE_NOT_A_RUN,
+    "gradle": {"-v", "-m", "--dry-run"}, "gradlew": {"-v", "-m", "--dry-run"},
 }  # fmt: skip
 
 
@@ -1125,12 +1132,10 @@ def verifies(words):
         target = next(i for i, a in enumerate(args) if not a.startswith("-"))
         name, args = package, args[target + 1 :]
     lowered = [a.lower() for a in args]
-    listing = (
-        (name == "vitest" and lowered[:1] == ["list"])
-        or (name == "tox" and lowered[:1] == ["list"])
-        or (name in {"tox", "nox"} and "-l" in args)  # in pytest -l is --showlocals
+    listing = (name == "vitest" and lowered[:1] == ["list"]) or (
+        name == "tox" and lowered[:1] in (["list"], ["l"])
     )
-    if listing:
+    if listing or NOT_A_RUN_FOR.get(name, set()) & set(args):
         return False
     if name == "aifw" and ("--level=l0" in lowered or ("--level", "l0") in zip(lowered, lowered[1:])):
         return False  # L0 runs no test gate
@@ -1425,10 +1430,10 @@ def runs_tests(command):
     return all(any(verifies(words) for words, _ in parts or []) for parts in readings(command))
 
 
-def only_validates(command):
-    """Every test run of the line is `aifw validate`, which writes its own entry in the session log."""
-    runs = [words for parts in readings(command) for words, _ in parts or [] if verifies(words)]
-    return bool(runs) and all(program(words)[0] == "aifw" for words in runs)
+def validate_runs(command):
+    """The arguments of each `aifw validate` of the line when nothing else in it runs tests; otherwise []."""
+    runs = [program(words) for parts in readings(command) for words, _ in parts or [] if verifies(words)]
+    return [args for _, args in runs] if all(name == "aifw" for name, _ in runs) else []
 
 
 def verification_visible(command):
