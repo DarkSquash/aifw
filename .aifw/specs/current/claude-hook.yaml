@@ -47,6 +47,24 @@ requirements:
     - O hook avalia cada ação.
     then:
     - Nenhuma pede confirmação.
+- id: REQ-HOOK-BACKGROUND-VERIFICATION
+  strength: MUST
+  statement: Um teste lançado em segundo plano não deve contar como verificação no lançamento; aifw validate com nível acima de L0 que termina sem bloqueio dentro de uma sessão do Claude Code deve gravar a verificação no log dela, com o estado do código de quando começou.
+  scenarios:
+  - id: SCN-HOOK-BACKGROUND-LAUNCH
+    given:
+    - Uma sessão com código editado.
+    when:
+    - Um pytest é lançado em segundo plano, a pedido ou movido pelo Claude Code, e o hook recebe Stop.
+    then:
+    - O Stop bloqueia e explica que teste em segundo plano não conta.
+  - id: SCN-HOOK-VALIDATE-RECORDS
+    given:
+    - Uma sessão com código editado e aifw validate em execução.
+    when:
+    - O comando termina sem bloqueio.
+    then:
+    - O Stop passa para o código que existia no início, cobra o que foi editado durante a execução, e um validate com bloqueio não grava nada.
 - id: REQ-HOOK-BROKEN-PLAN
   strength: MUST
   statement: Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração e para o escopo, com plano vazio.
@@ -241,7 +259,7 @@ requirements:
     - O comando roda sem pergunta.
 - id: REQ-HOOK-LOG-INTEGRITY
   strength: MUST
-  statement: Os logs JSONL da sessão e do avaliador devem aceitar gravações simultâneas sem perder nem misturar linhas, e uma linha que não é JSON deve ser pulada na leitura sem desligar o Stop, o avaliador nem aifw runs show.
+  statement: Os logs JSONL da sessão e do avaliador devem aceitar gravações simultâneas sem perder nem misturar linhas, e uma linha que não é JSON deve ser pulada na leitura sem desligar o Stop, o avaliador nem aifw runs show. A leitura deve esperar até 1 s pela trava de outro processo.
   scenarios:
   - id: SCN-HOOK-LOG-BAD-LINE
     given:
@@ -257,6 +275,13 @@ requirements:
     - O log é lido depois de todos terminarem.
     then:
     - As 1600 entradas são lidas e nenhuma linha está corrompida.
+  - id: SCN-HOOK-LOG-LOCKED
+    given:
+    - Código não verificado e o log travado por outro processo por menos de 1 s.
+    when:
+    - O hook recebe Stop.
+    then:
+    - O Stop bloqueia, como sem a trava.
 - id: REQ-HOOK-MONITOR
   strength: MUST
   statement: O comando da ferramenta Monitor deve passar pelas mesmas regras de shell do Bash, aifw claude enable deve instalar o matcher que a inclui, e aifw claude check deve acusar o matcher antigo.
@@ -341,7 +366,7 @@ requirements:
     - Os dois primeiros não pedem; o terceiro pede.
 - id: REQ-HOOK-STOP-BASELINE
   strength: MUST
-  statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação.
+  statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação. Código commitado que veio da branch padrão remota, sem commit próprio que o toque, não é cobrado.
   scenarios:
   - id: SCN-HOOK-STOP-COMMITTED
     given:
@@ -357,6 +382,13 @@ requirements:
     - O hook recebe Stop.
     then:
     - O Stop bloqueia.
+  - id: SCN-HOOK-STOP-PULL
+    given:
+    - Uma sessão sem edição própria.
+    when:
+    - Um git pull traz código da branch padrão e o hook recebe Stop.
+    then:
+    - O Stop passa; um commit próprio, mesmo já enviado à branch de trabalho, continua cobrado.
   - id: SCN-HOOK-STOP-SUBFOLDER
     given:
     - Um projeto AIFW numa subpasta do repositório git, com um arquivo de código já modificado antes da verificação.
@@ -375,6 +407,24 @@ requirements:
     - O agente roda npm, pnpm, yarn ou bun com esse script, ou make.
     then:
     - O hook pede confirmação, e npm test continua contando como verificação.
+- id: REQ-HOOK-TEST-RECOGNITION
+  strength: MUST
+  statement: O log da sessão só deve contar como verificação um comando que roda testes, reconhecendo os executores comuns de Python e JavaScript, tox, nox e make test, também por npx; ajuda, versão, listagem de testes e aifw validate no nível L0 não contam, e esse reconhecimento não muda nenhuma decisão de permissão.
+  scenarios:
+  - id: SCN-HOOK-TEST-NOT-RUN
+    given:
+    - Uma sessão com código editado.
+    when:
+    - Rodam pytest --version, pytest --collect-only ou aifw validate --level L0.
+    then:
+    - O Stop continua bloqueando.
+  - id: SCN-HOOK-TEST-RUNNERS
+    given:
+    - Uma sessão com código editado.
+    when:
+    - Passa python -m unittest, npx vitest run, npm run test:unit, bun test, tox ou make test.
+    then:
+    - O Stop passa, e a decisão do hook para cada comando é a mesma de antes.
 - id: REQ-HOOK-UNREADABLE-CODE
   strength: MUST
   statement: O hook deve tratar como código ilegível o arquivo que não sabe ler, o que ainda não existe e o que o mesmo comando altera.
