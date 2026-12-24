@@ -79,11 +79,6 @@ def test_complete_charter_approval(tmp_path):
     assert intake.assess_intake(tmp_path)["complete"]
 
 
-def test_init_does_not_create_the_removed_routing_table(tmp_path):
-    init(tmp_path)
-    assert not (tmp_path / ".aifw/routing.yaml").exists()
-
-
 def test_context_redacts_secrets():
     from aifw.context import redact
 

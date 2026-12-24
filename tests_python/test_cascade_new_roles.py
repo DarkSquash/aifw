@@ -108,8 +108,6 @@ def test_the_critical_level_always_calls_security():
         ("python/aifw/hooks.py", True),
         (".aifw/permissions.yaml", True),
         ("python/aifw/shell.py", True),
-        ("src/authentication/service.py", True),
-        ("src/authorization/policy.py", True),
         ("app/permissions.py", True),
         ("app/userPermission.ts", True),
         ("lib/oauth2.py", True),

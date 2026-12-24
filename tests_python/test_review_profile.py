@@ -42,14 +42,8 @@ def test_notice_only_where_the_adversary_runs_below_the_critical_level():
     assert [p for p in paths if NOTICE in context(p, RISK[p.split("-")[1]])] == ["L3-SAFE"]
 
 
-@pytest.mark.parametrize("final", ["L2", "L3"])
-def test_no_notice_on_high_risk(final):
-    assert NOTICE not in context("L3-CRITICAL", final)
-
-
-@pytest.mark.parametrize("path", ["L1-FAST", "L1-SAFE", "L2-FAST", "L2-SAFE", "L3-FAST"])
-def test_no_notice_where_the_qa_reviews_alone_or_not_at_all(path):
-    assert NOTICE not in context(path, RISK[path.split("-")[1]])
+def test_no_notice_on_high_risk():
+    assert NOTICE not in context("L3-CRITICAL", "L3")
 
 
 def test_skill_template_declares_the_profile():

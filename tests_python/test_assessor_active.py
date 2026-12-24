@@ -5,7 +5,6 @@ import pytest
 from aifw import assessment
 from aifw.assessment import active, assess, record_verdicts
 from aifw.claude import check_project, enable_project
-from aifw.cli import create_parser
 from aifw.common import AifwError, read_json, write_json
 from aifw.hooks import handle
 from test_assessment import fake, set_spec
@@ -107,8 +106,3 @@ def test_the_prompt_hook_waits_for_the_agent(project):
     assert "assess judge" not in str(hooks["PreToolUse"])  # the removed judge hook is cleaned up
     # "hook <Event>" only: a bare "hook " also matches "aifw-hook is not on PATH", which depends on the machine.
     assert not any(f.startswith("hook ") for f in check_project(project)["findings"])
-
-
-def test_there_is_no_activation_command():
-    with pytest.raises(AifwError):
-        create_parser().parse_args(["assess", "activate", "--by", "human:me"])

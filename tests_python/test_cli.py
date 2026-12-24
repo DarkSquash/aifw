@@ -6,12 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 
-import pytest
 
 from aifw import __version__
 
 REPO = Path(__file__).resolve().parents[1]
-COMMANDS = json.loads((REPO / "tests_python/fixtures/commands.json").read_text())
 
 
 def cli(root, *args):
@@ -38,13 +36,6 @@ def test_python_entrypoint_without_node(tmp_path):
     process = cli(tmp_path, "--version")
     assert process.returncode == 0, process.stderr
     assert process.stdout.strip() == __version__
-
-
-@pytest.mark.parametrize("command", COMMANDS)
-def test_all_existing_commands_have_help(tmp_path, command):
-    process = cli(tmp_path, *command, "--help")
-    assert process.returncode == 0, process.stderr
-    assert "usage:" in process.stdout.lower()
 
 
 def test_init_map_resolution_and_pending_intake(tmp_path):

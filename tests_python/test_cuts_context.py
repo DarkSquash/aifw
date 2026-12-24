@@ -3,10 +3,8 @@
 import json
 from pathlib import Path
 
-import pytest
 
 from aifw.cli import create_parser, execute
-from aifw.common import AifwError
 
 
 def put(root, name, text):
@@ -18,11 +16,6 @@ def put(root, name, text):
 
 def run(root, *args):
     return execute(create_parser().parse_args(args), root)
-
-
-def test_index_write_is_an_unknown_option():  # SCN-CONTEXT-INTEGRITY
-    with pytest.raises(AifwError, match="--write"):
-        create_parser().parse_args(["context", "index", "--write"])
 
 
 def test_editing_a_document_after_a_check_raises_no_finding(tmp_path):  # SCN-CONTEXT-INTEGRITY

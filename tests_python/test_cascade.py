@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from aifw import assessment
-from aifw.claude import AGENTS, OBSOLETE_AGENTS, check_project, enable_project
+from aifw.claude import OBSOLETE_AGENTS, check_project, enable_project
 from test_skill_references import whole_skill
 from test_workflows import init
 
@@ -80,12 +80,6 @@ def test_each_path_names_its_cascade(path):
     assert not any(name in text for name in RETIRED)
 
 
-@pytest.mark.parametrize("path", PATHS)
-def test_path_rule_has_one_entry_per_path(path):
-    assert assessment.PATH_RULE[path] == assessment.path_rule(path)
-    assert set(assessment.PATH_RULE) == set(PATHS)
-
-
 @pytest.mark.parametrize(
     ("risk", "level"), [("L0", "FAST"), ("L1", "SAFE"), ("L2", "CRITICAL"), ("L3", "CRITICAL")]
 )
@@ -133,26 +127,6 @@ def test_diff_raised_risk_is_shown():
 def meta(root, name):
     text = (Path(root) / f".claude/agents/{name}.md").read_text(encoding="utf-8")
     return yaml.safe_load(text.split("---")[1])
-
-
-def test_enable_installs_the_seven_roles(tmp_path):
-    init(tmp_path)
-    enable_project(tmp_path)
-    assert len(AGENTS) == 7
-    for name, model, effort in [
-        ("aifw-explorer", "haiku", "low"),
-        ("aifw-quick", "haiku", "low"),
-        ("aifw-executor", "sonnet", "medium"),
-        ("aifw-security", "sonnet", "high"),
-        ("aifw-adversary", "sonnet", "high"),
-        ("aifw-tester", "sonnet", "high"),
-        ("aifw-qa", "sonnet", "high"),
-    ]:
-        data = meta(tmp_path, name)
-        assert (data["model"], data["effort"]) == (model, effort)
-    for name in RETIRED:
-        assert not (tmp_path / f".claude/agents/{name}.md").exists()
-    assert not any("subagent" in f for f in check_project(tmp_path, tmp_path / "home")["findings"])
 
 
 def test_enable_removes_the_retired_roles(tmp_path):

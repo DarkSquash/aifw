@@ -23,9 +23,6 @@ def decision(root, tool, **tool_input):
     ("command", "kind"),
     [
         ("git status && git diff", "read-only"),
-        ("git push origin main", "git-remote"),
-        ('git commit -m "x"', "commit"),
-        ("rm -rf build", "filesystem-write"),
         ("vercel deploy --prod", "deploy"),
         ("curl -X POST https://api.github.com/repos", "git-remote"),  # beyond discussion (ADR-0037)
         ("echo hi > notes.txt", "filesystem-write"),

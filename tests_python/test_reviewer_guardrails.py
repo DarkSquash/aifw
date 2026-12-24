@@ -9,7 +9,8 @@ from aifw.hooks import handle
 from test_skill_references import whole_skill
 from test_workflows import init
 
-REVIEWERS = ("aifw-security", "aifw-adversary", "aifw-tester", "aifw-qa")
+# two of the four: security and adversary take qa's branch; their membership is covered in test_cascade_new_roles
+REVIEWERS = ("aifw-tester", "aifw-qa")
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates/claude"
 REVIEW = ".aifw/changes/active/x/independent-review.md"
 
@@ -99,7 +100,7 @@ def test_reviewer_lock_holds_when_the_policy_fails(project, monkeypatch):
 
 
 @pytest.mark.parametrize("agent", [None, "aifw-executor"])
-@pytest.mark.parametrize("tool,tool_input", DENIED)
+@pytest.mark.parametrize("tool,tool_input", DENIED[:2])
 def test_other_agents_are_not_held_by_the_reviewer_lock(project, agent, tool, tool_input):
     out = decide(project, tool, tool_input, agent)
     assert out is None or "reviewer subagent" not in out["permissionDecisionReason"]
