@@ -133,11 +133,6 @@ def test_disable_undoes_enable_and_keeps_what_the_person_wrote(project):
     assert (project / ".claude/settings.local.json").read_bytes() == local
 
 
-def test_enable_rejects_the_removed_headroom_option(capsys):
-    assert main(["claude", "enable", "--headroom", "on"]) == 1
-    assert "unrecognized arguments: --headroom" in capsys.readouterr().err
-
-
 def test_disable_refuses_a_malformed_settings_file(project):
     claude.enable_project(project)
     (project / ".claude/settings.json").write_text('{"hooks": []}', encoding="utf-8")

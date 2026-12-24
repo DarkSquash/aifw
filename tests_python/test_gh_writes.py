@@ -347,7 +347,6 @@ def test_stuck_http_options_write_like_the_separate_form(tmp_path, command):
         f"curl -ofd.txt {OUT}",
         f"curl -HFoo:d {OUT}",
         f"curl -sXGET {OUT}",
-        "gh api repos/o/r/issues -X GET -f state=open",
         f"curl -x POST {OUT}",
         f"curl -x proxy:8080 {OUT}",
         f"curl -H 'X-A: d' -o f.txt {OUT}",

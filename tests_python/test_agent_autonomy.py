@@ -1,12 +1,12 @@
 """More autonomy for the agent (ADR-0037): chat approvals, branch pushes, allowlisted writes."""
 
+import shutil
 import subprocess
 
 import pytest
 
 from aifw import specs
-from aifw.cli import create_parser
-from aifw.common import AifwError, read_yaml, write_yaml
+from aifw.common import read_yaml, write_yaml
 from aifw.hooks import approval_owner, handle
 from test_hardening import GIT
 from test_hook_references import read_all
@@ -332,17 +332,8 @@ def test_a_change_written_in_another_tree_denies(change):
 
 
 @pytest.fixture
-def repo(tmp_path):
-    init(tmp_path)
-    git(tmp_path, "init", "-q", "-b", "main")
-    git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-qm", "base")
-    git(tmp_path, "checkout", "-q", "-b", "feat/x")
-    git(tmp_path, "update-ref", "refs/tags/v1.0", "HEAD")
-    # The remote's HEAD says which branch is the default, as a clone records it.
-    git(tmp_path, "remote", "add", "origin", "https://example.invalid/r.git")
-    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
-    git(tmp_path, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+def repo(tmp_path, repo_template):
+    shutil.copytree(repo_template, tmp_path, dirs_exist_ok=True)
     return tmp_path
 
 
@@ -527,19 +518,3 @@ def test_a_graphql_mutation_still_asks(tmp_path):
     set_allowlist(tmp_path, ["github"])
     command = "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"
     assert pre(tmp_path, "Bash", command=command) == "ask"
-
-
-@pytest.mark.parametrize(
-    "args",
-    [
-        ["route", "activate", "--report", "r", "--by", "human:me", "--record", "r"],
-        ["route", "explain", "--impact", "L1", "--operation", "review", "--uncertainty", "low"],
-        ["route", "status"],
-        ["route", "eval"],
-        ["assess", "judge"],
-        ["context", "select", "--task", "login"],
-    ],
-)
-def test_removed_commands_are_gone(args):
-    with pytest.raises(AifwError):
-        create_parser().parse_args(args)

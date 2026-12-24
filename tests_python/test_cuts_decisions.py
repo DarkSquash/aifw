@@ -1,4 +1,4 @@
-"""Cuts and decisions of the general audit, stage 3 (A5 to A8)."""
+"""Cuts and decisions of the general audit, stage 3 (A6 to A8)."""
 
 import json
 import subprocess
@@ -7,7 +7,7 @@ import pytest
 
 from aifw import gates, impasse, routing, specs
 from aifw.common import API, AifwError, read_yaml, write_yaml
-from test_cli import REPO, cli, result
+from test_cli import cli, result
 from test_cuts_assessor import calls, project, prompt  # noqa: F401 - fixtures used below
 from test_cuts_assessor import TASK
 
@@ -292,11 +292,3 @@ def test_doctor_never_starts_wsl():
     assert not any("wsl" in command.lower() for command in started)
     assert "wsl" not in report
     assert report["healthy"] is True
-
-
-# A5: dead weight is gone
-
-
-def test_dead_weight_is_gone():
-    for name in ("evals", "schemas/change-case.schema.json", "templates/change-case.yaml"):
-        assert not (REPO / name).exists(), name

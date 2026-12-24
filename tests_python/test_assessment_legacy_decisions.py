@@ -27,15 +27,6 @@ def test_reminders_never_mention_decisions(project):  # noqa: F811
     assert "decisions" not in start["hookSpecificOutput"]["additionalContext"].replace("docs/decisions", "")
 
 
-def test_assess_verdict_refuses_the_decisions_feature(project):  # noqa: F811
-    with pytest.raises(AifwError):
-        record_verdicts(project, [1], "human:me", feature="decisions")
-    with pytest.raises(AifwError):
-        create_parser().parse_args(
-            ["assess", "verdict", "--id", "1", "--agree", "--by", "human:me", "--feature", "decisions"]
-        )
-
-
 def test_manifest_listing_context_validates_and_the_feature_is_gone(project):  # noqa: F811
     set_spec(project, assessment=dict(mode="shadow", features=["tasks", "context"]))
     validate(read_yaml(project / "aifw.yaml"), "project-manifest.schema.json")

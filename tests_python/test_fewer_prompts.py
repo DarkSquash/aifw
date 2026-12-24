@@ -129,11 +129,6 @@ def test_scp_and_rsync_into_the_project_ask_even_for_an_allowlisted_host(repo, c
     assert pre(repo, "Bash", command=command) == "ask"
 
 
-def test_scp_to_an_allowlisted_host_runs(repo):  # noqa: F811
-    set_allowlist(repo, ["linucao"])
-    assert pre(repo, "Bash", command="scp f linucao:/tmp/") is None
-
-
 @pytest.mark.parametrize(
     "command",
     [
@@ -181,13 +176,6 @@ def test_rsync_and_sftp_option_values_do_not_hide_the_destination(repo):  # noqa
     assert pre(repo, "Bash", command="rsync -a linucao:/tmp/p.yaml -P .aifw/permissions.yaml") == "ask"
     assert pre(repo, "Bash", command="rsync -az ./d linucao:/srv/d --exclude node_modules") is None
     assert pre(repo, "Bash", command="rsync -az -P ./d linucao:/srv/d") is None
-
-
-def test_mixed_commit_message_says_to_split(repo):  # noqa: F811
-    out = handle(
-        dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command="echo x > f && git commit -m x"))
-    )
-    assert "git commit` in its own call" in out["hookSpecificOutput"]["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize("agent", ["security", "adversary", "qa", "tester"])

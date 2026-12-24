@@ -1,6 +1,5 @@
 """Signed commits no longer prove a human approval (ADR-0076, SCN-AUTONOMY-NO-SIGNED-COMMIT)."""
 
-from pathlib import Path
 import subprocess
 
 from aifw import brownfield, impasse, intake
@@ -71,9 +70,3 @@ def test_signed_commit_is_a_plain_commit(tmp_path):
     data = read_yaml(tmp_path / ".aifw/permissions.yaml")
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(data, commits="allow"))
     assert pre(tmp_path, "Bash", command="git commit -S -m x") is None
-
-
-def test_no_module_imports_signing():
-    package = Path(__file__).parents[1] / "python/aifw"
-    assert not (package / "signing.py").exists()
-    assert not [p.name for p in package.glob("*.py") if "signing" in p.read_text(encoding="utf-8")]

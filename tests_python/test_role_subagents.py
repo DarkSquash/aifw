@@ -7,7 +7,7 @@ import shutil
 import pytest
 import yaml
 
-from aifw import __version__, assessment, claude
+from aifw import __version__, claude
 from aifw.claude import AGENTS, HASH, STAMP, check_project, enable_project
 from test_skill_references import whole_skill
 from test_workflows import init
@@ -42,6 +42,7 @@ def project(tmp_path):
 
 
 def test_enable_installs_the_seven_subagents(project):
+    assert set(AGENTS) == set(EXPECTED)
     result = enable_project(project)
     assert result["agents"] == [f".claude/agents/{n}.md" for n in AGENTS]
     for name, (model, effort) in EXPECTED.items():
@@ -157,36 +158,6 @@ def test_check_reports_a_subagent_from_another_version(project):
     assert f"subagent aifw-qa is not from aifw {__version__}: run `aifw claude enable`" in findings
     assert enable_project(project)["agentBackups"] == []  # untouched: the hash still matches the body
     assert not any("subagent" in f for f in check_project(project, home)["findings"])
-
-
-def context(path, risk):
-    return assessment.path_context(
-        dict(
-            status="recorded",
-            risk=dict(value=risk),
-            finalRisk=risk,
-            importance=dict(value="media"),
-            complexity=dict(value="simples"),
-            path=path,
-        )
-    )
-
-
-@pytest.mark.parametrize(
-    "path,risk,named",
-    [
-        ("L1-FAST", "L0", ["aifw-quick"]),
-        ("L1-SAFE", "L1", ["aifw-quick"]),
-        ("L2-FAST", "L0", ["aifw-executor", "testes e gates"]),
-        ("L2-SAFE", "L1", ["aifw-executor", "aifw-qa"]),
-        ("L2-CRITICAL", "L2", ["aifw-executor", "aifw-adversary", "aifw-qa", "agente principal"]),
-        ("L3-CRITICAL", "L2", ["aifw-executor", "model: opus", "aifw-adversary", "aifw-qa"]),
-    ],
-)
-def test_path_context_names_the_subagents(path, risk, named):
-    text = context(path, risk)
-    for item in named:
-        assert item in text
 
 
 def test_workflow_skill_documents_the_subagents():

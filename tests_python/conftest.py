@@ -22,6 +22,26 @@ def no_commit_signing(monkeypatch):
         monkeypatch.setenv(key, value)
 
 
+@pytest.fixture(scope="session")
+def repo_template(tmp_path_factory):
+    """Built once: the git commands cost more than the tests; each test gets its own copy."""
+    from test_agent_autonomy import git  # here: test modules load after conftest
+    from test_workflows import init
+
+    tmp_path = tmp_path_factory.mktemp("repo")
+    init(tmp_path)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "base")
+    git(tmp_path, "checkout", "-q", "-b", "feat/x")
+    git(tmp_path, "update-ref", "refs/tags/v1.0", "HEAD")
+    # The remote's HEAD says which branch is the default, as a clone records it.
+    git(tmp_path, "remote", "add", "origin", "https://example.invalid/r.git")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(tmp_path, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    return tmp_path
+
+
 if sys.platform == "win32":
     import ctypes
     import msvcrt

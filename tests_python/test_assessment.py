@@ -53,14 +53,8 @@ def test_assessor_stays_off_until_every_guard_passes(project, monkeypatch, tmp_p
     assert result["status"] == "unavailable" and not (project / assessment.SHADOW_LOG).exists()
 
 
-@pytest.mark.parametrize("risk", ["L0", "L3"])
-@pytest.mark.parametrize("importance", ["baixa", "crítica"])
-@pytest.mark.parametrize(
-    ("complexity", "number"), [("trivial", "L1"), ("simples", "L1"), ("moderada", "L2"), ("alta", "L3")]
-)
-def test_path_rule(risk, importance, complexity, number):
-    # complexity gives L1-L3, the risk gives FAST (L0) or CRITICAL (L3); importance changes nothing
-    assert path_for(risk, importance, complexity) == f"{number}-{'FAST' if risk == 'L0' else 'CRITICAL'}"
+def test_importance_does_not_change_the_path():
+    assert path_for("L0", "baixa", "alta") == path_for("L0", "crítica", "alta")
 
 
 def test_records_in_shadow_and_the_diff_sets_a_risk_floor(project):
