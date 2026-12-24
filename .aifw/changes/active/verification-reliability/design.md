@@ -14,7 +14,7 @@
 
 ## Decisions
 
-- ADR-0088, que emenda o ADR-0074 na contagem de verificações.
+- ADR-0089, que emenda o ADR-0074 na contagem de verificações.
 - Só `aifw validate` se registra sozinho: um `pytest` avulso em segundo plano exigiria ler o arquivo de saída do Claude Code, cujo formato não é contrato.
 
 ## Risks and rollback

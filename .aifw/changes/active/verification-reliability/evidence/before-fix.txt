@@ -1,0 +1,57 @@
+bringing up nodes...
+bringing up nodes...
+
+F...FFFFFFFF.F..F.FFFFFF.F.FFF...FFFF.FFFF.F...F.FFF.FFFF....F....F..... [ 44%]
+....F............F........................F.............F............... [ 88%]
+.......F.F...F.F.F                                                       [100%]
+=========================== short test summary info ===========================
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[jest]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[tox]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[python -m unittest]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --fixtures]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --version]
+FAILED tests_python/test_verification.py::test_a_background_test_does_not_verify[launch0-Bash]
+FAILED tests_python/test_verification.py::test_a_background_test_does_not_verify[launch1-PowerShell]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[aifw validate --level=L0]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest -V]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[mocha]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[nox -s unit]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[uv run python -m unittest discover -s tests]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --collect-only]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --help]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[aifw validate --help]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --markers]
+FAILED tests_python/test_verification.py::test_a_background_test_does_not_verify[launch0-PowerShell]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[bun test]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[vitest run]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[playwright test]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[aifw validate --level L0]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest --co -q]
+FAILED tests_python/test_verification.py::test_a_background_test_does_not_verify[launch1-Bash]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[deno test]
+FAILED tests_python/test_verification.py::test_a_command_that_runs_no_test_does_not_verify[pytest -h]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[bun run test]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[pnpx mocha]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[npm run test:unit]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[yarn run test:unit]
+FAILED tests_python/test_verification.py::test_validate_records_its_own_verification[warning]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[make test]
+FAILED tests_python/test_verification.py::test_validate_of_a_change_records_too
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[bunx playwright test]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[npx vitest run]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[pnpm test:unit]
+FAILED tests_python/test_verification.py::test_stop_waits_for_a_locked_log - ...
+FAILED tests_python/test_verification.py::test_a_lock_past_the_limit_still_raises
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[bun test:unit]
+FAILED tests_python/test_verification.py::test_the_session_id_cannot_leave_the_runs_folder
+FAILED tests_python/test_verification.py::test_a_hidden_exit_status_of_a_new_runner_does_not_verify
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[gmake test]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[npx --yes jest@29]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[bun run test:unit]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[pnpm run test:unit]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[mingw32-make test]
+FAILED tests_python/test_verification.py::test_validate_records_its_own_verification[pass]
+FAILED tests_python/test_verification.py::test_a_test_runner_that_passes_verifies[yarn test:unit]
+FAILED tests_python/test_stop_baseline.py::test_code_pulled_from_the_default_branch_is_not_charged[.]
+FAILED tests_python/test_stop_baseline.py::test_code_pulled_from_the_default_branch_is_not_charged[svc]
+49 failed, 113 passed in 76.31s (0:01:16)

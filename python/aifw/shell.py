@@ -1097,6 +1097,53 @@ def is_test(words):
     return first is None or lowered[:1] == [first] or lowered[:2] in (["run", "test"], ["run", first])
 
 
+# What the session log counts as a test run (ADR-0089), beyond is_test, which also decides permissions.
+# The value is the first argument that makes the call a test run, if one is needed.
+LOG_RUNNERS = {
+    "unittest": None, "vitest": None, "jest": None, "mocha": None, "tox": None, "nox": None,
+    "playwright": "test", "bun": "test", "deno": "test", "make": "test", "gmake": "test",
+    "mingw32-make": "test",
+}  # fmt: skip
+NPX_RUNNERS = {"vitest", "jest", "mocha", "playwright"}
+# help, version or a listing of the tests
+NOT_A_RUN = {
+    "--help", "-h", "--version", "-V", "--collect-only", "--co", "--fixtures", "--markers", "--list",
+    "--list-tests", "--listTests",
+}  # fmt: skip
+
+
+def verifies(words):
+    """The command runs tests or `aifw validate`, so its success counts in the session log."""
+    name, args = program(words)
+    # mvn -V prints the version and goes on with the build
+    if (NOT_A_RUN - ({"-V"} if name in {"mvn", "mvnw"} else set())) & set(args):
+        return False
+    if name in {"npx", "pnpx", "bunx"}:
+        package = package_name(args)
+        if package not in NPX_RUNNERS:
+            return False
+        target = next(i for i, a in enumerate(args) if not a.startswith("-"))
+        name, args = package, args[target + 1 :]
+    lowered = [a.lower() for a in args]
+    listing = (
+        (name == "vitest" and lowered[:1] == ["list"])
+        or (name == "tox" and lowered[:1] == ["list"])
+        or (name in {"tox", "nox"} and "-l" in args)  # in pytest -l is --showlocals
+    )
+    if listing:
+        return False
+    if name == "aifw" and ("--level=l0" in lowered or ("--level", "l0") in zip(lowered, lowered[1:])):
+        return False  # L0 runs no test gate
+    if name in {"npm", "pnpm", "yarn", "bun"}:
+        # only npm needs `run` to reach a script
+        script = lowered[1:2] if lowered[:1] == ["run"] else [] if name == "npm" else lowered[:1]
+        if script and (script[0].startswith("test:") or (name == "bun" and lowered[:2] == ["run", "test"])):
+            return True
+    if name in LOG_RUNNERS:
+        return LOG_RUNNERS[name] is None or lowered[:1] == [LOG_RUNNERS[name]]
+    return is_test(words)
+
+
 def inline_code(name, args, lowered):
     index = next((i for i, a in enumerate(lowered[:-1]) if a in INLINE), None)
     if index is None:
@@ -1375,7 +1422,13 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
 
 def runs_tests(command):
     """True only when every reading is readable and has a test: a reading that hides one is no verification."""
-    return all(any(is_test(words) for words, _ in parts or []) for parts in readings(command))
+    return all(any(verifies(words) for words, _ in parts or []) for parts in readings(command))
+
+
+def only_validates(command):
+    """Every test run of the line is `aifw validate`, which writes its own entry in the session log."""
+    runs = [words for parts in readings(command) for words, _ in parts or [] if verifies(words)]
+    return bool(runs) and all(program(words)[0] == "aifw" for words in runs)
 
 
 def verification_visible(command):
@@ -1384,7 +1437,7 @@ def verification_visible(command):
     for parts in readings(command):
         if not parts:
             return False
-        tests = [i for i, (words, _) in enumerate(parts) if is_test(words)]
+        tests = [i for i, (words, _) in enumerate(parts) if verifies(words)]
         after = [operator for _, operator in parts[tests[-1] : -1]] if tests else []
         if not all(op == "&&" or (op in {"|", "|&"} and pipefail) for op in after):
             return False

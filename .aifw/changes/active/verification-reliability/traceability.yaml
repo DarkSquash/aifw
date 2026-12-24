@@ -3,14 +3,14 @@ kind: ChangeTraceability
 changeId: verification-reliability
 artifacts:
 - {id: DESIGN-VERIFY, type: design, path: .aifw/changes/active/verification-reliability/design.md, status: passed}
-- {id: TEST-VERIFY, type: test, path: tests_python/test_verification.py, status: planned}
-- {id: TEST-STOP, type: test, path: tests_python/test_stop_baseline.py, status: planned}
-- {id: TEST-JSONL, type: test, path: tests_python/test_jsonl.py, status: planned}
-- {id: ADR-0088, type: adr, path: docs/decisions/ADR-0088-reliable-verification.md, status: planned}
+- {id: TEST-VERIFY, type: test, path: tests_python/test_verification.py, status: passed}
+- {id: TEST-STOP, type: test, path: tests_python/test_stop_baseline.py, status: passed}
+- {id: TEST-JSONL, type: test, path: tests_python/test_jsonl.py, status: passed}
+- {id: ADR-0089, type: adr, path: docs/decisions/ADR-0089-reliable-verification.md, status: passed}
 links:
 - {from: REQ-HOOK-BACKGROUND-VERIFICATION, relation: designedBy, to: DESIGN-VERIFY}
 - {from: REQ-HOOK-TEST-RECOGNITION, relation: designedBy, to: DESIGN-VERIFY}
-- {from: REQ-HOOK-BACKGROUND-VERIFICATION, relation: governedBy, to: ADR-0088}
+- {from: REQ-HOOK-BACKGROUND-VERIFICATION, relation: governedBy, to: ADR-0089}
 - {from: SCN-HOOK-BACKGROUND-LAUNCH, relation: verifiedBy, to: TEST-VERIFY}
 - {from: SCN-HOOK-VALIDATE-RECORDS, relation: verifiedBy, to: TEST-VERIFY}
 - {from: SCN-HOOK-TEST-NOT-RUN, relation: verifiedBy, to: TEST-VERIFY}

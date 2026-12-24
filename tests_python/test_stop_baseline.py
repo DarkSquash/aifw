@@ -3,6 +3,8 @@
 from pathlib import Path
 import subprocess
 
+import pytest
+
 from test_hardening import GIT, commit, event
 from test_workflows import init
 
@@ -90,3 +92,39 @@ def test_stop_waits_while_the_plan_awaits_the_reply(tmp_path):
     owner.parent.mkdir(parents=True)
     owner.write_text("s")
     assert event(tmp_path, "Stop") is None
+
+
+def ref(root, name):
+    subprocess.run(GIT + ["update-ref", f"refs/remotes/origin/{name}", "HEAD"], cwd=root, check=True)
+
+
+@pytest.mark.parametrize("folder", [".", "svc"])
+def test_code_pulled_from_the_default_branch_is_not_charged(tmp_path, folder):
+    """SCN-HOOK-STOP-PULL"""
+    project = tmp_path / folder
+    project.mkdir(exist_ok=True)
+    init(project)
+    (project / "app.py").write_text("x = 1\n")
+    commit(tmp_path)
+    ref(tmp_path, "main")
+    subprocess.run(
+        GIT + ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
+        cwd=tmp_path,
+        check=True,
+    )
+    event(project, "SessionStart")
+    # what a pull brings: a commit that origin/HEAD also has
+    (project / "app.py").write_text("x = 2\n")
+    (project / "new.py").write_text("y = 1\n")
+    commit(tmp_path)
+    ref(tmp_path, "main")
+    assert event(project, "Stop") is None
+    # an own commit stays charged, even after a push to the working branch
+    (project / "own.py").write_text("z = 1\n")
+    commit(tmp_path)
+    ref(tmp_path, "feat/x")
+    reason = event(project, "Stop")["reason"]
+    assert "own.py" in reason and "app.py" not in reason and "new.py" not in reason
+    # and so does an edit of pulled code
+    (project / "new.py").write_text("y = 2\n")
+    assert "new.py" in event(project, "Stop")["reason"]

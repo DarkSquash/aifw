@@ -117,13 +117,21 @@ def append_jsonl(file, entry):
                 msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
 
 
-def read_jsonl(file):
+def read_jsonl(file, wait=1.0):
     """Objects of a JSON-lines file; splits on \\n only (U+2028 and U+0085 live inside values) and skips bad lines."""
     file = Path(file)
     if not file.is_file():
         return []
-    entries = []
-    for line in file.read_text(encoding="utf-8", errors="replace").split("\n"):
+    entries, deadline = [], time.monotonic() + wait
+    while True:
+        try:
+            text = file.read_text(encoding="utf-8", errors="replace")
+            break
+        except PermissionError:  # Windows: a writer's lock also blocks readers, for as long as append waits
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.005)
+    for line in text.split("\n"):
         try:
             value = json.loads(line)
         except ValueError:

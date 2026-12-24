@@ -13,7 +13,7 @@ from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
 from .hook_roles import ASSESS_COMMAND, REVIEWERS, save_verdict
 from .impasse import load_cases
-from .shell import runs_tests, simple_commands, split_heredocs, verification_visible
+from .shell import only_validates, runs_tests, simple_commands, split_heredocs, verification_visible
 
 RUN_RETENTION_DAYS = 30
 REFERENCES = ("revisao", "mudancas", "multica", "intake-impasse")
@@ -105,10 +105,17 @@ def record(root, payload):
         raw = tool_input.get("command", "")
         command = redact(raw)[:300]
         entry.update(command=command, verification=runs_tests(raw))
-        if entry["verification"] and entry["ok"] and not verification_visible(raw):
+        response = payload.get("tool_response")
+        launched = tool_input.get("run_in_background") or (
+            isinstance(response, dict) and response.get("backgroundTaskId")
+        )
+        if entry["verification"] and entry["ok"] and launched:
+            entry.update(ok=None, background=True)  # the response arrives before any exit status
+        elif entry["verification"] and entry["ok"] and not verification_visible(raw):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
-            entry.update(baseline(root))
+            own = validate_entry(root, payload) if only_validates(raw) else None
+            entry.update({k: own[k] for k in ("tree", "head") if k in own} if own else baseline(root))
     elif tool in EDIT_TOOLS:
         path = edit_target(root, tool_input)
         inside = path.is_relative_to(Path(root).resolve())
@@ -116,9 +123,38 @@ def record(root, payload):
     return append(root, payload, entry)
 
 
+def validate_entry(root, payload):
+    """The entry `aifw validate` wrote, when it holds the newest baseline: it saw the code when the gates
+    started, and this PostToolUse would forgive what was edited while they ran."""
+    entries = read_log(run_log(root, payload))
+    last = next((e for e in reversed(entries) if e.get("tree") is not None), None)
+    return last if last and last.get("tool") == "Validate" else None
+
+
 def append(root, payload, entry):
     append_jsonl(run_log(root, payload), entry)
     return entry
+
+
+def record_validation(root, command, level, run):
+    """Run `aifw validate` and let it record itself in the session log: a background launch reports no exit
+    status to the hook. The baseline is the code as it was when the gates started (ADR-0089). A failure is
+    not recorded: two in a row would make the session-conformance gate fail the next run."""
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    log, seen = run_log(root, dict(session_id=session)), None
+    if session and level != "L0" and log.is_file():
+        try:
+            seen = baseline(root)
+        except Exception:  # noqa: BLE001 - recording never changes what validate reports
+            pass
+    report = run()
+    if seen is not None and report["status"] != "blocked":
+        entry = dict(at=now(), tool="Validate", command=command, ok=True, verification=True, **seen)
+        try:
+            append_jsonl(log, entry)
+        except Exception:  # noqa: BLE001 - same
+            pass
+    return report
 
 
 def note_reference(root, payload):
@@ -301,6 +337,15 @@ def stop(root, payload):
             for p in set(tree) | set(current) | set(committed or ())
             if code_path(p) and tree.get(p) != file_hash(root, p)
         )
+        # Clean files that only the commits changed may have come with a pull: what equals the default
+        # branch is not this session's to test. The working branch's upstream would forgive a mere push.
+        arrived = set(committed or ()) - set(tree) - set(current)
+        if arrived.intersection(pending):
+            own = git_lines(
+                root, "diff", "--name-only", "--no-renames", "--relative", "refs/remotes/origin/HEAD", "HEAD"
+            )
+            if own is not None:
+                pending = [p for p in pending if p not in arrived or p in own]
 
     else:
         pending = unverified_edits(entries)
@@ -311,6 +356,7 @@ def stop(root, payload):
         append(root, payload, dict(at=now(), tool="Stop", unverified=pending[:20]))
         return None
     masked = any(e.get("masked") for e in entries)
+    background = any(e.get("background") for e in entries)
     return dict(
         decision="block",
         reason=(
@@ -320,6 +366,12 @@ def stop(root, payload):
             + (
                 " A test command ending in | ; || or & hides its exit status; run it on its own or with && only."
                 if masked
+                else ""
+            )
+            + (
+                " A test started in the background does not count at launch; run it in the foreground or"
+                " use `aifw validate`, which records its own result."
+                if background
                 else ""
             )
         ),
