@@ -7,3 +7,7 @@ metadata:
   createdAt: '2026-12-24T23:32:09.047Z'
 summary: O hook passa a julgar o push pela branch e pasta em que ele roda, a negar mais arquivos e variáveis de segredo, a pedir em deploys que não conhecia e a ler a linha depois de um comentário terminado em barra (PRAC-50, itens 2, 5, 6, 7 e 8).
 status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-24T23:34:41.559Z'
+  record: .aifw/changes/active/hook-protections/approval.md

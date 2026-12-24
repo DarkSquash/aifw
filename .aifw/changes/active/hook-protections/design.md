@@ -15,7 +15,7 @@
 
 ## Decisions
 
-- ADR-0092 (0090 e 0091 já estão em uso por mudanças em andamento; conferir ao começar). Emenda ADR-0037, ADR-0072 e ADR-0084.
+- ADR-0093 (0090 a 0092 estão reservados por outras mudanças). Emenda ADR-0037, ADR-0072 e ADR-0084.
 - MCP fica fora do hook: ele não sabe se uma chamada lê ou escreve, e pedir em todas contraria a decisão da PRAC-51 de só pedir o que importa.
 
 ## Risks and rollback
