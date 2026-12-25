@@ -23,12 +23,18 @@ TEST_RUNNERS = {
     "pytest": None, "npm": "test", "pnpm": "test", "yarn": "test", "flutter": "test", "dart": "test",
     "go": "test", "cargo": "test", "dotnet": "test", "mvn": "test", "gradle": "test", "gradlew": "test",
 }  # fmt: skip
+KEY_FILES = (  # what the secret-scan gate refuses in a repository
+    r"\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)"
+    r"|[^\\/]+\.(pem|key|p12|pfx|keystore|jks)|(gh|github cli|(?-i:CLI))[\\/]+hosts\.ya?ml"
+)
+KEY_FILE = re.compile(rf"(^|[\\/:])({KEY_FILES})$", re.I)
+# The hook also keeps the agent out of the credentials of other tools.
 SECRET_FILE = re.compile(
-    r"(^|[\\/:])(\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^\\/]+\.(pem|key|p12|pfx|keystore|jks)|(gh|github cli|(?-i:CLI))[\\/]+hosts\.ya?ml"
+    rf"(^|[\\/:])({KEY_FILES}"
     r"|[._]netrc|\.pypirc|\.git-credentials|\.aws[\\/]+credentials|\.claude[\\/]+\.credentials\.json"
     r"|\.docker[\\/]+config\.json"
     # a project's .npmrc is usually committed without a secret; the person's own holds the token
-    r"|(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$\{?env:USERPROFILE\}?)[\\/]+\.npmrc)$",
+    r"|(~|\$\{?HOME\}?|%USERPROFILE%|\$\{?(env:)?USERPROFILE\}?)[\\/]+\.npmrc)$",
     re.I,
 )
 # Variables that by their name hold a secret; `${X:+...}` and `${#X}` do not show the value.
@@ -183,19 +189,76 @@ def secret_file(word, cwd=None):
     return path.is_absolute() and not path.resolve().is_relative_to(Path(find_root(cwd) or cwd).resolve())
 
 
-def prints_secret(words, command):
+# A quoted string, a comment, an escaped character, a separator or a bracket of the raw command text.
+SHOWN_TOKENS = re.compile(
+    r"""(?P<quoted>"(?:\\[\s\S]|`[\s\S]|[^"\\`])*"|'[^']*')|(?P<comment>(?<![^\s;&|()<>])#[^\n]*)"""
+    r"""|(?P<escaped>\\[\s\S]|`\$)|(?P<separator>&&|\|\||\|&|(?<![<>])&(?![>&])|(?<!>)\||[;\n])"""
+    r"""|(?P<open>[({])|(?P<close>[)}])|[^\\`"'#&|;\n(){}<>]+|[\s\S]"""
+)
+SUBSTITUTION = re.compile(r"\$\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)")
+EMPTINESS_TEST = re.compile(r"IsNullOr\w+\s*\([^()]*\)", re.IGNORECASE)
+
+
+def raw_commands(text):
+    """[(text of each command, the separator after it)], outside quotes, comments and brackets."""
+    found, current, depth = [], "", 0
+    for token in SHOWN_TOKENS.finditer(text):
+        if token["comment"]:
+            continue
+        if token["open"]:
+            depth += 1
+        elif token["close"]:
+            depth = max(depth - 1, 0)
+        elif token["separator"] and not depth:
+            found.append((current, token[0]))
+            current = ""
+            continue
+        current += token[0]
+    return [*found, (current, "")]
+
+
+def shows_secret(text):
     """echo, printf, their PowerShell forms or a lone `$env:NAME` putting a secret variable on the screen."""
-    while words and words[0] in LEADERS:
-        words = words[1:]
-    name, args = program(words)
-    if len(words) == 1 and words[0].lower().startswith(("$env:", "${env:")):
-        args = words if SHOWN_VARIABLE.fullmatch(words[0]) else []
-    elif name not in PRINTERS:
-        return False
-    if any(w in REDIRECTS and words[i - 1] != "2" for i, w in enumerate(words)):
-        return False  # written to a file, not shown
-    live = re.sub(r"""\\\$|'[^']*'|("(?:\\.|[^"\\])*")""", lambda m: m[1] or "", command)
-    return any(m[0] in live for a in args for m in SHOWN_VARIABLE.finditer(a))
+    for command, after in raw_commands(text):
+        command = command.strip()
+        while command and (first := command.split(maxsplit=1))[0] in LEADERS:
+            command = first[1] if len(first) > 1 else ""
+        if after in {"|", "|&"} or not command:
+            continue  # another program reads the output
+        if command.startswith("(") and command.endswith(")"):
+            if shows_secret(command[1:-1]):
+                return True
+            continue
+        lone = command[1:-1] if command[:1] == command[-1:] == '"' else command
+        if (
+            command != lone
+            and re.search(r"\$\{?env:", lone, re.IGNORECASE)
+            or lone.lower().startswith(("$env:", "${env:"))
+        ):
+            # PowerShell prints a string that stands alone, and a variable that stands alone
+            if (command != lone or SHOWN_VARIABLE.fullmatch(lone)) and SHOWN_VARIABLE.search(
+                re.sub(r"`\$", "", lone)
+            ):
+                return True
+            continue
+        if program(command.split())[0] not in PRINTERS:
+            continue
+        # what expands: no single quotes or escapes; a redirect outside any quote hides stdout
+        live, bare = "", ""
+        for token in SHOWN_TOKENS.finditer(command):
+            if token["escaped"] or token["comment"] or (token["quoted"] or "").startswith("'"):
+                continue
+            live += re.sub(r"\\.|`\$", "", token[0]) if token["quoted"] else token[0]
+            bare += "" if token["quoted"] else token[0]
+        if re.search(r"(?<![2-9>])(&>|1?>)(?!&\d)|\*>", bare):
+            continue
+        live = EMPTINESS_TEST.sub("", live)
+        # a substitution shows only what its own command prints
+        if SHOWN_VARIABLE.search(SUBSTITUTION.sub("", live)):
+            return True
+        if any(shows_secret(body) for body in SUBSTITUTION.findall(live)):
+            return True
+    return False
 
 
 def git_subcommand(args):
@@ -1130,7 +1193,9 @@ def deploy(name, args):
 # options that keep the call local or simulated. Reads never match.
 DEPLOYS = {
     "wrangler": (
-        r"\b(deploy|publish|rollback|delete|secret (put|delete|bulk))\b|\bd1 (execute|migrations apply)\b.* --remote",
+        r"^(deploy|publish|rollback|delete)\b|^(pages |versions )?(deploy|rollback)\b|^(pages |versions )?secret (put|delete|bulk)\b"
+        r"|^pages (project|deployment) delete\b|^deployments rollback\b|^d1 (execute|migrations apply)\b.* --remote"
+        r"|^(d1|queues|r2 bucket|kv[ :]namespace) delete\b|^(r2 object|kv[ :]key|kv bulk) (put|delete)\b.* --remote",
         {"--dry-run", "--local"},
     ),
     "railway": (r"^(up|deploy|redeploy|down|delete)\b", set()),
@@ -1141,32 +1206,35 @@ DEPLOYS = {
     ),
     "prisma": (r"^migrate deploy\b", set()),
     "aws": (
-        r"^s3 (rm|rb)\b|^s3 (sync|cp) \S+ s3://|^s3 mv (\S+ )?s3://"
+        r"^s3 (rm|rb)\b|^s3 (sync|cp) (\S+ )+s3://|^s3 mv (\S+ )*s3://"
         r"|^(?!s3 )\S+ (deploy|execute-change-set|create-(stack|deployment|invalidation)"
         r"|(delete|terminate|remove|deregister|destroy|put)(-\S+)?|update(-(?!kubeconfig)\S+)?)( |$)",
         {"--dryrun", "--dry-run"},
     ),
     "az": (
-        r"^(?!(config|extension|bicep|account|cache)\b)(\S+ )*?"
+        r"^(?!(config|extension|bicep|account|cache|repos|boards|devops|pipelines)\b)(\S+ )*?"
         r"(deploy|delete|delete-batch|create|update|up|upload|upload-batch|sync|purge|swap|stop|restart)( |$)",
         set(),
     ),
     "heroku": (
-        r"^([\w-]+:)*(destroy|set|unset|reset|rollback|release|promote|scale|restart|stop|deploy|delete"
+        r"^(?!local\b)([\w-]+:)*(destroy|set|unset|reset|rollback|release|promote|scale|restart|stop|deploy|delete"
         r"|remove|add|create|upgrade|push|copy|run)(:\S+)?( |$)",
         set(),
     ),
     "eas": (r"^(submit|update|deploy)( |$)|^(update|channel):(delete|edit|republish)|--auto-submit", set()),
     "pulumi": (r"^(up|update|destroy)\b", set()),
     "cdk": (r"^(deploy|destroy)\b", set()),
-    "serverless": (r"^(deploy|remove|rollback)\b", {"--nodeploy"}),
+    "serverless": (r"^(deploy(?! list)|remove|rollback)\b", {"--nodeploy"}),
 }
-DEPLOYS["sls"] = DEPLOYS["serverless"]
 REMOTE_OPTIONS = {"--remote", "--linked", "--db-url", "--auto-submit"}
 # Options whose next word is a value, so it is not read as the subcommand.
 DEPLOY_VALUE_OPTIONS = {
     "-a", "--app", "-c", "--config", "-e", "--env", "--profile", "--region", "--output", "--endpoint-url",
     "--query", "--subscription", "--workdir", "--schema", "--cwd", "--stage", "--stack", "-s",
+    "--acl", "--exclude", "--include", "--content-type", "--content-encoding", "--content-disposition",
+    "--content-language", "--cache-control", "--expires", "--metadata", "--metadata-directive",
+    "--storage-class", "--sse-kms-key-id", "--grants", "--website-redirect", "--expected-size",
+    "--source-region", "--page-size", "--cli-read-timeout", "--cli-connect-timeout", "--ca-bundle",
 }  # fmt: skip
 
 
@@ -1174,11 +1242,14 @@ def changes_production(name, lowered):
     pattern, local = DEPLOYS[name]
     if any(a in {"--help", "-h"} or a.removesuffix("=true") in local for a in lowered):
         return None
+    for option, value in zip(lowered, [*lowered[1:], ""]):
+        if option.startswith("--endpoint-url") and LOCAL_URL.fullmatch(option.partition("=")[2] or value):
+            return None
     words, remote, i = [], [], 0
     while i < len(lowered):
         word = lowered[i]
         i += 2 if word in DEPLOY_VALUE_OPTIONS else 1
-        if word.startswith("-"):
+        if word.startswith("-") and word != "-":  # `-` is stdin, a source
             option = word.split("=", 1)[0]
             remote += [option] if option in REMOTE_OPTIONS else []
             if name == "az" and words:
@@ -1629,6 +1700,7 @@ def join_dir(current, target):
     return f"{current}/{target}" if current else target
 
 
+TOPLEVEL = "git rev-parse --show-toplevel"
 CHANGES_FOLDER = {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}
 UNREADABLE_PATH = re.compile(rf"[$`%*?{{}}\[]|{EMBEDDED}|{BLOCK}")
 
@@ -1668,9 +1740,14 @@ def branch_switch(sub, rest):
     """
     words = []
     for word in rest:
-        if word == ")" or (word and set(word) <= set("<>&|")):
+        if word and set(word) <= set("()<>&|"):
+            if ">" in word and words and words[-1].isdigit():
+                words.pop()  # the 2 of `2> err.txt`
             break
         words.append(word)
+    while "--conflict" in words:  # its value is no branch
+        at = words.index("--conflict")
+        del words[at : at + 2]
     if "--" in words:
         if words[words.index("--") + 1 :]:
             return None  # files
@@ -1749,8 +1826,10 @@ def rank(item):
 def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
     found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
     workdir = ""
-    # For pushes: every (folder, branch changes) the next command may run in.
-    places, subshells = [("", ())], []
+    # For pushes, a place is (folder, branch changes). `seen` has every place the line passed through;
+    # `current` is what the next command runs in, trusted only along a chain of `&&`.
+    seen = current = [("", ())]
+    subshells, snapshots, used = [], [], 0
     for words, operator in parts:
         here = []
         for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
@@ -1760,17 +1839,26 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
         else:
             here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
-        if operator not in {"|", "|&"} and prints_secret(words, command):
-            here.append(request("secret-read", shown=True))
-        lead = words
+        lead, negated = words, False
+        brackets = "".join(w for w in words if set(w) <= set("();<>|&"))
+        # entering or leaving a subshell, a block or an `if` ends what `&&` proves
+        if (
+            (words[0] in LEADERS | {"fi", "done", "esac"})
+            or "(" in brackets
+            or any(BLOCK in w for w in words)
+        ):
+            current = seen
+        if "(" in brackets:
+            subshells += [[folder for folder, _ in seen]] * brackets.count("(")
         while lead and lead[0] in LEADERS:
-            if lead[0] == "(":
-                subshells.append(places)
+            negated = negated or lead[0] == "!"
             lead = lead[1:]
-        closed = 0
-        while lead and lead[-1] == ")":
-            lead, closed = lead[:-1], closed + 1
-        here = spread(here, places)
+        first = used
+        for word in words:
+            for _ in range(word.count(EMBEDDED) + word.count(BLOCK)):
+                snapshots.append(seen)
+                used += 1
+        here = spread(here, current)
         per_segment.append((words, here))
         name, args = program(lead)
         moved = None
@@ -1778,35 +1866,50 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             sub, at = git_subcommand(args)
             if sub in {"checkout", "switch"} and (switched := branch_switch(sub, args[at + 1 :])):
                 there = git_folder(args[:at])
-                moved = [(f, (*seen, (join_folder(f, there), *switched))) for f, seen in places]
+                moved = [(f, (*done, (join_folder(f, there), *switched))) for f, done in current]
         elif name in CHANGES_FOLDER:
             operands = [a for a in args if a == "-" or not a.startswith("-") and a.lower() != "/d"]
             target = operands[0] if operands else "~"
-            target = None if target == "-" else readable(target)
-            moved = [(join_folder(f, target), seen) for f, seen in places]
+            # `cd "$(git rev-parse --show-toplevel)"` stays in the same working tree
+            if target.strip() == EMBEDDED and first < len(bodies) and bodies[first].strip() == TOPLEVEL:
+                target = ""
+            else:
+                target = None if target == "-" else readable(target)
+            moved = [(join_folder(f, target), done) for f, done in current]
         elif name in {"popd", "pop-location"}:
-            moved = [(None, seen) for _, seen in places]
-        if moved:  # only `&&` proves the change worked; otherwise the old place stays possible
-            places = distinct(moved if operator == "&&" else places + moved)
-        for _ in range(closed):
+            current = seen  # back to a folder the line was already in
+        if moved:
+            seen = distinct(seen + moved)
+            # after `||`, `!` or in a pipe the change may not have happened
+            current = seen if negated or previous in {"||", "|", "|&"} else distinct(moved)
+        for _ in range(brackets.count(")")):
             if subshells:  # a subshell gives the folder back, never the branch
                 outer = subshells.pop()
-                places = distinct([(f, seen) for f, _ in outer for _, seen in places])
+                seen = current = distinct([(f, done) for f in outer for _, done in seen])
+        if operator != "&&":
+            current = seen
         name, args = program(words)
         if name in CHANGES_FOLDER:
             workdir = join_dir(workdir, next((a for a in args if not a.startswith("-")), ""))
+        elif workdir and name in SHOWS_CONTENT:
+            npmrc = [a for a in args if not a.startswith("-") and a.lower().endswith(".npmrc")]
+            if any(secret_file(join_dir(workdir, a), cwd) for a in npmrc):
+                here.append(request("secret-read"))
         for r in here:
             if "deletes" in r and workdir:
                 r["workdir"] = workdir  # relative targets are those of the folder the cd moved to
         found += here
         previous = operator
-    return found + indirect.rewritten(per_segment, operators, bodies, cwd), places
+    if used != len(bodies):  # a block the lexer dropped: judge every block wherever the line went
+        snapshots = [seen] * len(bodies)
+    return found + indirect.rewritten(per_segment, operators, bodies, cwd), snapshots
 
 
 def analyze(command, allowlist=(), depth=0, cwd=None):
     """The most severe request in the command, with every request under "requests"."""
     whole = command
     command, heredocs = split_heredocs(command)
+    text = command
     try:
         command, bodies = split_embedded(command)
     except ValueError:
@@ -1815,21 +1918,23 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
     if reads == [None]:
         found = [request("opaque")]
     else:
-        found, inner, state = [], [], None
+        found, inner, places = [], [], [[] for _ in bodies]
         for body in bodies:
             judged = analyze(body, allowlist, depth + 1, cwd)["requests"]
             if f"({body})" in whole or f"`{body}`" in whole:  # a substitution captures what it prints
                 judged = [r for r in judged if not r.get("shown")]
-            inner += judged
+            inner.append(judged)
         for parts in reads:  # each reading keeps its own state
             if parts is None:
                 found.append(request("opaque"))
                 continue
-            seen, end = reading_requests(parts, command, heredocs[:], bodies, allowlist, depth, cwd)
+            seen, snapshots = reading_requests(parts, command, heredocs[:], bodies, allowlist, depth, cwd)
             found += seen
-            state = state or end
-        # A block runs where the line leaves it: `git checkout main; if ($?) { git push }`.
-        found = (spread(inner, state) if state else inner) + found
+            places = [known + new for known, new in zip(places, snapshots)]
+        # A block runs where the line stands when it appears: `git checkout main; if ($?) { git push }`.
+        found = [r for judged, at in zip(inner, places) for r in spread(judged, at or [("", ())])] + found
+        if shows_secret(text):
+            found.append(request("secret-read", shown=True))
     found = found or [request("read-only")]
     if CLAUDE_SKIP_ENV.search(whole):  # the env may be set in another segment or outside a nested shell
         found = [dict(r, approval=True) if r.get("chrome_print") else r for r in found]

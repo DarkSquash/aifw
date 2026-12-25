@@ -12,9 +12,9 @@ A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deix
 
 ## Decisão
 
-- O push é julgado na pasta (`cd`, `git -C`) e na branch (`checkout`, `switch`) em que vai rodar. Uma troca só substitui o lugar anterior quando ligada por `&&`; com `;`, quebra de linha ou `||`, o push é julgado nos dois lugares. Sem saber a pasta ou a branch, só roda com destino explícito de branch de trabalho.
-- São negados `.netrc`, `_netrc`, `.pypirc`, `.git-credentials`, `.aws/credentials`, `.claude/.credentials.json`, `.docker/config.json` e o `.npmrc` dado por `~`, `$HOME`, `%USERPROFILE%` ou caminho absoluto fora do projeto.
-- É negado mostrar na tela variável terminada em `API_KEY`, `ACCESS_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `PASSWD`.
+- O push é julgado na pasta (`cd`, `git -C`) e na branch (`checkout`, `switch`) em que vai rodar. Uma troca só vale sozinha para um push ligado a ela por uma corrente só de `&&`, no mesmo nível e que não venha depois de `||`, `|` ou `!`; fora disso o push é julgado em todos os lugares por onde a linha passou, inclusive o inicial. Subshell fechada devolve a pasta, e um bloco é julgado pelos lugares de quando aparece. Sem saber a pasta ou a branch, só roda com destino explícito de branch de trabalho.
+- São negados `.netrc`, `_netrc`, `.pypirc`, `.git-credentials`, `.aws/credentials`, `.claude/.credentials.json`, `.docker/config.json` e o `.npmrc` dado por `~`, `$HOME`, `%USERPROFILE%` ou caminho absoluto fora do projeto. O gate de segredos do `aifw validate` continua com a lista de antes.
+- É negado mostrar na tela (também dentro de texto ou substituição que o próprio comando imprime) variável terminada em `API_KEY`, `ACCESS_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `PASSWD`.
 - Uma tabela lista o que muda produção em Wrangler, Railway, Supabase remoto, Prisma, AWS, Azure, Heroku, EAS, Pulumi, CDK e Serverless; a forma local, simulada ou de leitura não pede.
 - A junção de linhas é uma só e não junta depois de um comentário do bash.
 - MCP fica fora do hook: o controle é `mcpServers.deny` e `mcpServers.ask`.
@@ -31,7 +31,9 @@ A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deix
 - `gh pr checkout`, e um `checkout` dentro de um bloco ou de `bash -c` com o push fora dele, não são acompanhados.
 - Push em script ou `package.json` de outra pasta (`npm --prefix`) é julgado pela pasta da linha.
 - No bash, só variável em maiúsculas conta.
-- A tabela de deploys não cobre toda ferramenta nem toda operação.
+- A tabela de deploys não cobre toda ferramenta nem toda operação; `sls`, apelido do Serverless, ficou fora porque no PowerShell é o `Select-String`.
+- `git worktree add <pasta> -b y && cd <pasta> && git push -u origin HEAD` pede: a pasta ainda não existe quando o hook lê a linha.
+- Um `.npmrc` relativo só é reconhecido depois de um `cd` para fora do projeto na mesma linha.
 
 ## Alternativa descartada
 

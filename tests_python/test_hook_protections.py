@@ -96,7 +96,7 @@ def test_2_work_branch_pushes_gain_no_prompt(repo, command):
         ("cd {wt} || exit 1; git push", "ask"),
         ("git checkout -b y && git push", None),
         ("git add .; git switch -c y && git push", None),
-        ("git checkout -b y 2>/dev/null || git checkout topic && git push", None),
+        ("git checkout -b y 2>/dev/null || git checkout topic && git push", "ask"),
         ("cd {wt} && git push", None),
         ("git checkout -b y; git push origin y", None),
         ("cd {wt}; git push origin feat/z", None),
@@ -302,3 +302,156 @@ def test_7_the_same_joining_serves_the_reference_reader():
 
     assert [n for n, _ in simple_commands("ls # a\\\ngh pr create")] == ["ls", "gh"]
     assert [n for n, _ in simple_commands("ls a\\\ngh pr create")] == ["ls"]
+
+
+# Round 1 of the independent review: each command it reported.
+Y = "git checkout -b y && git add -A && git commit -m x"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{Y}; git push",
+        f"{Y}\ngit push",
+        f"{Y} || git push",
+        "if true; then git checkout -b y && git add .; fi; git push",
+        "true || git checkout -b topic && git push",
+        "git checkout main || git checkout topic && git push",
+        "! git checkout -b y && git push",
+        "(cd {wt} && ls) > log.txt && git push",
+        "(cd {wt}) && git push",
+        "git checkout -b y && true | git push; git push",
+        "{{ git push; }} && git checkout -b y && echo ok",
+        "echo $(git push) && git checkout -b y && echo ok",
+    ],
+)
+def test_review_the_old_place_is_not_forgotten(repo, command):
+    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "(cd {main} && ls) > log.txt && git push",
+        "{{ git push; }} && git checkout main",
+        "git push; git checkout main",
+        'cd "$(git rev-parse --show-toplevel)" && git push',
+        'git checkout -b y && git commit -m "$(date)" && git push',
+        "pushd {wt} && ls; popd; git push",
+    ],
+)
+def test_review_work_branch_gains_no_prompt(repo, command):
+    assert ask(repo, paths(repo, command)) is None
+
+
+@pytest.mark.parametrize(
+    "command", ["git checkout main 2>err.txt && git push", "git checkout --conflict diff3 main && git push"]
+)
+def test_review_checkout_options(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("PowerShell", 'Write-Host "x $($env:GH_TOKEN)"'),
+        ("Bash", 'echo "x $(echo $GH_TOKEN)"'),
+        ("PowerShell", '"key: $env:X_API_KEY"'),
+        ("Bash", "# it's\necho $GITHUB_TOKEN\n# it's"),
+        ("Bash", "(echo $GH_TOKEN)"),
+        ("Bash", "echo $GH_TOKEN >&2"),
+        ("Bash", "cat $USERPROFILE/.npmrc"),
+        ("Bash", "cd ~ && cat .npmrc"),
+        ("Bash", "cd $HOME && head .npmrc"),
+    ],
+)
+def test_review_secrets_denied(repo, tool, command):
+    assert ask(repo, command, tool) == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'echo "Defina \\$OPENROUTER_API_KEY no .env"',
+        "echo 'use $GH_TOKEN'; curl -H \"A: $GH_TOKEN\" http://localhost/a",
+        "echo $X_API_KEY > /dev/null",
+        "echo $X_API_KEY &>/dev/null",
+        "Write-Host ([string]::IsNullOrEmpty($env:API_TOKEN))",
+        'curl -H "Authorization: $($env:API_TOKEN)" http://localhost/a',
+        'echo "$(curl -s -H "A: $GH_TOKEN" http://localhost/a)"',
+        "cd sub && cat .npmrc",
+    ],
+)
+def test_review_secrets_not_denied(repo, command):
+    assert ask(repo, command) != "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "aws s3 cp --acl public-read a s3://b/a",
+        'aws s3 sync --exclude "*.map" dist s3://b',
+        "cat x | aws s3 cp - s3://b/x",
+        "aws s3 cp a --sse AES256 s3://b/a",
+        "wrangler versions deploy",
+        "wrangler --env prod deploy",
+        "wrangler r2 bucket delete b",
+        "wrangler kv key put k v --remote",
+        "wrangler d1 delete db",
+    ],
+)
+def test_review_writes_ask(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "sls error log.txt",
+        "wrangler d1 execute mydb --file migrations/001-delete-old.sql",
+        "wrangler tail api-deploy",
+        "wrangler dev src/publish.ts",
+        "wrangler dev src/deploy.ts",
+        "npx wrangler publish --help",
+        "wrangler kv key delete k",
+        "wrangler secret list",
+        "wrangler deployments list",
+        "az repos pr create --title t",
+        "az boards work-item create --title t",
+        "az devops project create --name p",
+        "az pipelines create --name p",
+        "az deployment group what-if -g g",
+        "az aks get-credentials -n c",
+        "heroku local",
+        "heroku local:run x",
+        "heroku config:get A",
+        "heroku git:remote -a x",
+        "aws --endpoint-url http://localhost:4566 s3 rm s3://b/x",
+        "aws --endpoint-url=http://127.0.0.1:4566 dynamodb put-item --table-name t",
+        "aws s3 cp --acl private s3://b/x .",
+        'aws s3 sync --exclude "*" s3://b dist',
+        "aws sts get-caller-identity",
+        "aws configure set region r",
+        "serverless deploy list",
+        "serverless invoke local -f f",
+        "eas update:list",
+        "supabase functions serve",
+        "railway run npm start",
+        "pulumi stack ls",
+        "cdk synth",
+    ],
+)
+def test_review_reads_and_local_gain_no_deploy_prompt(repo, command):
+    from aifw.shell import analyze
+
+    assert not [r for r in analyze(command)["requests"] if r["kind"] == "deploy"]
+
+
+def test_review_validate_keeps_the_previous_secret_list(tmp_path):
+    from aifw.secrets import scan
+
+    for name in [".pypirc", ".docker/config.json", ".netrc", "a.pem"]:
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text("x", encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    assert [f["path"] for f in scan(tmp_path)["findings"]] == ["a.pem"]
