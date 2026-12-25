@@ -2,14 +2,14 @@
 
 ## Context
 
-`protected_push` lê a branch atual na raiz do projeto antes de o comando rodar. `SECRET_FILE` e `deploy` são listas fixas. `logical_lines` junta `\` e quebra de linha antes de saber se estão num comentário. A PRAC-51 mexe em `shell.py` e `hooks.py`; esta mudança é implementada sobre a `main` depois do merge dela.
+`protected_push` lê a branch atual na raiz do projeto antes de o comando rodar. `SECRET_FILE` e `deploy` são listas fixas. `logical_lines` junta `\` e quebra de linha antes de saber se estão num comentário. A PRAC-51 (ADR-0090) já está na `main` e na branch: os comandos dentro de `npx` e afins são julgados como o direto, `--force-with-lease` para branch de trabalho roda e `wrangler deploy` já pede.
 
 ## Approach
 
-1. **Push** (`shell.py` e `hooks.py`): `reading_requests` já acompanha o `cd`. Passa a anotar em cada push a pasta (`cd` mais `-C`) e a branch deixada pelo último `checkout` ou `switch` daquela pasta na linha: um nome, o nome criado por `-b`, `-B`, `-c` ou `-C`, ou desconhecida. `git checkout <nome>` só troca de branch quando o nome é uma branch local ou remota; senão é arquivo. `protected_push` roda o git nessa pasta e usa essa branch. Pasta que não se resolve: o destino explícito é comparado com a branch padrão do projeto; sem destino, pede.
+1. **Push** (`shell.py` e `hooks.py`): `reading_requests` já acompanha o `cd`. Passa a anotar em cada push a pasta (`cd` mais `-C`) e a branch deixada pelo último `checkout` ou `switch` daquela pasta na linha: um nome, o nome criado por `-b`, `-B`, `-c` ou `-C`, ou desconhecida. `git checkout <nome>` só troca de branch quando o nome é uma branch local ou remota; senão é arquivo. `protected_push` roda o git nessa pasta e usa essa branch. Pasta que não se resolve: o destino explícito é comparado com a branch padrão do projeto; sem destino, pede. A regra da ADR-0090 fica igual: `--force-with-lease` com destino ilegível pede.
 2. **Arquivos de segredo** (`SECRET_FILE`): nomes novos no mesmo padrão. O `.npmrc` conta só com `~`, `$HOME`, `%USERPROFILE%` ou caminho absoluto fora do projeto.
 3. **Variáveis de segredo**: `echo`, `printf`, `Write-Output`, `Write-Host` e a variável sozinha no PowerShell, quando a saída não vai para outro comando. Contam nomes terminados em `API_KEY`, `ACCESS_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `PASSWD`. `${X:+...}` e `${#X}` não mostram o valor.
-4. **Deploys** (`deploy`): uma tabela de programa e subcomandos, com as opções que tornam a chamada local ou simulada.
+4. **Deploys** (`deploy`): uma tabela de programa e subcomandos, com as opções que tornam a chamada local ou simulada. O `npx` já funciona pelo `runner_commands` da PRAC-51; nada novo ali.
 5. **Comentário** (`logical_lines` e `simple_commands`): a junção de linhas passa por uma função só, que não junta quando a barra está depois de um `#` que abre comentário na leitura do bash.
 6. **MCP**: só documentação.
 

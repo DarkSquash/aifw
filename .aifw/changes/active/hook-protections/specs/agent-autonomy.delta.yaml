@@ -8,16 +8,17 @@ operations:
   modified:
   - id: REQ-AUTONOMY-BRANCH-PUSH
     strength: MUST
-    statement: Com remoteMutation branches, push para branch de trabalho e PR devem rodar sem confirmação, e push para a branch padrão, tags, force push, apagar branch remota e merge de PR devem pedir. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho.
+    statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, tags, force push, apagar branch remota e merge de PR devem pedir. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho.
     scenarios:
     - id: SCN-AUTONOMY-BRANCH-PUSH
       given:
       - Um repositório na branch feat/x com a branch padrão main.
       when:
-      - O agente roda git push origin feat/x, git push, gh pr create, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push origin --delete ou gh pr merge.
+      - O agente roda git push origin feat/x, git push, gh pr create, git push --force-with-lease origin feat/x, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push --force-with-lease origin main, git push origin --delete ou gh pr merge.
       then:
-      - Os três primeiros rodam; os outros pedem confirmação; git push saindo da main pede confirmação.
+      - Os quatro primeiros rodam; os outros pedem confirmação; git push saindo da main pede confirmação.
       - Também pedem heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido e escritas na API do GitHub fora de PR, issue e comentário.
+      - Com destructiveChanges denied, o push com --force-with-lease é negado.
     - id: SCN-AUTONOMY-PUSH-AFTER-SWITCH
       given:
       - Uma sessão na branch feat/x, com a pasta principal na main.

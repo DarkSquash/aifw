@@ -29,4 +29,4 @@ Fechar cinco pontos em que o hook deixa passar o que a documentação diz que el
 5. `echo $OPENROUTER_API_KEY` e `$env:OPENROUTER_API_KEY` são negados; `echo ${OPENROUTER_API_KEY:+sim}`, `printf %s "$GH_TOKEN" | gh auth login --with-token` e `echo $CACHE_KEY` não são.
 6. Os deploys do escopo pedem, também por `npx`; `wrangler deploy --dry-run`, `wrangler dev`, `supabase db reset` local e `aws s3 ls` não pedem.
 7. `ls # a\` seguido de `git push origin main` pede; continuação fora de comentário segue juntando as linhas.
-8. Na comparação em lote com a `main`, só ficam diferentes os casos do escopo, todos mais rígidos. Nos comandos reais gravados nas sessões, o número de pedidos novos é medido e relatado.
+8. Na comparação em lote com a `main`, só ficam diferentes os casos do escopo, todos mais rígidos, com uma exceção: `wrangler deploy --dry-run` pede desde a PRAC-51 e deixa de pedir pelo critério 6. Nos comandos reais gravados nas sessões, o número de pedidos novos é medido e relatado.
