@@ -1,10 +1,10 @@
-Comparação em lote com origin/main (1e936ef), refeita depois da rodada 2 da revisão
+Comparação em lote com origin/main (1e936ef), refeita depois da rodada 3 da revisão
 
-Entradas: 2701 linhas coletadas das chamadas a analyze/evaluate durante a suíte (Bash, PowerShell, Read),
+Entradas: 2741 linhas coletadas das chamadas a analyze/evaluate durante a suíte (Bash, PowerShell, Read),
 incluindo tests_python/test_hook_protections.py. Repositórios temporários com origin/HEAD, pasta principal na
 main e worktree em feat/z.
 
-Sessão em feat/x: 147 diferentes (3 só no tipo de ação, por causa do `);` agora separado). Mais livres: só as
+Sessão em feat/x: 171 diferentes (3 só no tipo de ação, por causa do `);` agora separado). Mais livres: só as
 simuladas (`wrangler deploy --dry-run`, também por `npx` e com `--name w`). `npx wrangler publish --help` é ajuda e segue livre (anotada com as simuladas).
 Nas 374 linhas com push: 31 diferentes, nenhuma mais livre.
 
@@ -29,7 +29,11 @@ separador x redirecionamento x segundo comando que só usa o token, resposta def
 strings e variáveis sozinhas com `2>&1` ou `2>$null` e blocos PowerShell redirecionados passando; corrigidos,
 0 erros. Por decisão, bloco PowerShell redirecionado para arquivo conta como mostrado.
 
-Comandos reais gravados (.aifw/runs, ~8550 distintos, Bash e PowerShell), rejulgados com main e com a mudança:
-- pasta de trabalho numa branch: 0 decisões diferentes (8452 livres, 20 pedem, 80 negadas nas duas)
+Rodada 3, só a regra de tela: tabela de verdade nos testes (expectativa conferida no pwsh 7 e no bash com
+variável sem valor real) e auto-ataque repetido com chave colada, shell aninhado em bloco e as formas da tabela
+(9450 linhas, contra origin/main e 41b899c): 0 erros; nenhuma linha negada por 41b899c ou pela main passou.
+
+Comandos reais gravados (.aifw/runs, ~8580 distintos, Bash e PowerShell), rejulgados com main e com a mudança:
+- pasta de trabalho numa branch: 0 decisões diferentes (8482 livres, 20 pedem, 80 negadas nas duas)
 - pasta principal na main: 0 pedidos ou negações novas; 2 pedidos a menos (push para branch de trabalho)
 Limite: o registro não guarda o cwd original de cada comando; foram usadas essas duas pastas.

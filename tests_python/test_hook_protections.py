@@ -545,3 +545,106 @@ def test_round2_folder_from_a_cmdlet_is_unknown(repo):
     command = "Set-Location (Resolve-Path ..\\main); git push"
     assert ask(repo, command, "PowerShell") == "ask"
     assert ask(repo, "Set-Location (Resolve-Path ..\\main); git push origin feat/x", "PowerShell") is None
+
+
+# The screen rule as a truth table: the answer is what the shell prints (checked in pwsh 7 and bash with a
+# dummy variable). Inside PowerShell quotes and outside `$( )` only `$env:NAME` expands, the rest is text.
+NAME = "$env:X_API_KEY"
+PS_FORMS = {  # form: (text, shown outside quotes and in `$( )`)
+    "name": (NAME, True),
+    "length": (f"{NAME}.Length", False),
+    "substring": (f"{NAME}.Substring(0,2)", True),
+    "index": (f"{NAME}[0]", True),
+    "emptiness": (f"([string]::IsNullOrEmpty({NAME}))", False),
+}
+BASH_FORMS = {
+    "name": ("$X_API_KEY", True),
+    "length": ("${#X_API_KEY}", False),
+    "substring": ("${X_API_KEY:0:2}", True),
+    "dot": ("$X_API_KEY.Length", True),
+    "emptiness": ("${X_API_KEY:+y}", False),
+}
+
+
+def screen_table():
+    for printer in ["Write-Host ", "Write-Output ", "echo ", ""]:
+        for text, shown in PS_FORMS.values():
+            yield "PowerShell", f"{printer}{text}", shown
+            if printer or not text.startswith("("):
+                yield "PowerShell", f'{printer}"v: $({text})"', shown
+            yield "PowerShell", f'{printer}"v: {text}"', True
+            yield "PowerShell", f"{printer}'v: {text}'", False
+    for printer in ["echo ", "printf '%s' "]:
+        for text, shown in BASH_FORMS.values():
+            yield "Bash", f"{printer}{text}", shown
+            yield "Bash", f'{printer}"v: {text}"', shown
+            yield "Bash", f'{printer}"v: $(echo {text})"', shown
+            yield "Bash", f"{printer}'v: {text}'", False
+
+
+@pytest.mark.parametrize(("tool", "command", "shown"), list(screen_table()))
+def test_screen_truth_table(tool, command, shown):
+    from aifw.shell import shows_secret
+
+    assert shows_secret(command) is shown
+
+
+@pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("PowerShell", "if($?){Write-Host $env:X_API_KEY}"),
+        ("PowerShell", "try{Write-Host $env:X_API_KEY}catch{}"),
+        ("PowerShell", "if ($?) { ls } else{Write-Host $env:X_API_KEY}"),
+        ("PowerShell", "1 | ForEach-Object{Write-Host $env:X_API_KEY}"),
+        ("Bash", "{ bash -c 'echo $GH_TOKEN'; }"),
+        ("PowerShell", "if ($true) { pwsh -Command 'Write-Host $env:GH_TOKEN' }"),
+        ("Bash", "cd ~ && cat ./.npmrc"),
+        ("PowerShell", "Set-Location ~; Get-Content .\\.npmrc"),
+        ("PowerShell", '"Key: " + $env:X_API_KEY'),
+        ("PowerShell", '"{0}" -f $env:X_API_KEY'),
+        ("PowerShell", "$env:X_API_KEY.Substring(0, [Math]::Min(8, 9))"),
+        ("PowerShell", "Write-Host [string]::IsNullOrEmpty($env:X_API_KEY)"),
+        ("PowerShell", "Write-Host $env:X_API_KEY -ne $null"),
+    ],
+)
+def test_round3_secrets_denied(repo, tool, command):
+    assert ask(repo, command, tool) == "deny"
+
+
+@pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("PowerShell", "($env:X_API_KEY).Length"),
+        ("PowerShell", '($env:X_API_KEY) -ne ""'),
+        ("PowerShell", "($env:X_API_KEY) -ne $null"),
+        ("PowerShell", '$env:X_API_KEY.StartsWith("sk-")'),
+        ("PowerShell", "Write-Host ($env:X_API_KEY).Length"),
+        ("PowerShell", "if($env:X_API_KEY){Write-Host ok}"),
+        ("PowerShell", "$h = @{ k = $env:X_API_KEY }"),
+        ("Bash", 'echo "Set \\$env:API_KEY"'),
+        ("Bash", 'grep -n ");" src/app.ts'),
+    ],
+)
+def test_round3_secrets_not_denied(repo, tool, command):
+    assert ask(repo, command, tool) != "deny"
+
+
+def test_round3_a_quoted_parenthesis_is_no_separator():
+    from aifw.shell import segments
+
+    assert segments('grep -n ");" src/app.ts') == [(["grep", "-n", ");", "src/app.ts"], "")]
+    assert segments('grep ");" .env') == [(["grep", ");", ".env"], "")]
+    assert [w for w, _ in segments("(cd x); git push")] == [["(", "cd", "x", ")"], ["git", "push"]]
+
+
+def test_round3_long_runs_stay_fast():
+    """The two expressions of the screen rule that were quadratic on long runs of blanks."""
+    import time
+
+    from aifw.shell import ERROR_REDIRECT, POWERSHELL
+
+    started = time.perf_counter()
+    for text in ["a" + "\n" * 100_000 + "b", "Get-Date " + " " * 100_000 + "x"]:
+        POWERSHELL.search(text)
+        ERROR_REDIRECT.sub("", text)
+    assert time.perf_counter() - started < 5

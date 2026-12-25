@@ -35,6 +35,7 @@ A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deix
 - `git worktree add <pasta> -b y && cd <pasta> && git push -u origin HEAD` pede: a pasta ainda não existe quando o hook lê a linha.
 - Um `.npmrc` relativo é negado só depois de um `cd` na mesma linha para `~`, `$HOME` ou caminho absoluto fora do projeto, o que inclui outro worktree fora da raiz; `cd ..` ou a sessão já aberta fora não são vistos.
 - A leitura de aspas na tela segue um shell por comando: PowerShell quando há `$env:` ou um cmdlet, bash nos outros. Uma linha de PowerShell sem nenhum dos dois é lida como bash. Um bloco de PowerShell redirecionado para arquivo conta como mostrado.
+- Na tela, das expressões compostas só são vistas a que começa numa string ou no valor seguido de `+`, `-join` ou `-f`; `@($env:X) -join ''`, `[string]::Concat(...)`, variável intermediária (`$k = $env:X; $k`) e `Get-ChildItem env:` por nome indireto não são vistas.
 - Os grupos `repos`, `boards`, `devops` e `pipelines` do `az` não pedem, nem nas exclusões.
 - `(git checkout x); ...` e outros comandos colados a um `)` com separador passaram a ser lidos; os que ficam inteiros entre parênteses seguem não reconhecidos.
 

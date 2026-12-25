@@ -201,21 +201,34 @@ def raw_tokens(quoted, escaped):
 # bash: `\` escapes and a backtick substitutes; PowerShell: a backtick escapes and `\` is a character.
 BASH_TOKENS = raw_tokens(r'"(?:\\[\s\S]|[^"\\])*"', r"\\[\s\S]")
 POWERSHELL_TOKENS = raw_tokens(r'"(?:`[\s\S]|""|[^"`])*"', r"`[\s\S]")
+# `\$env:` after a space or a quote is bash escaping it, not a path; `[^\S\n]` keeps the search linear.
 POWERSHELL = re.compile(
-    r"\$\{?env:|(^|[;&|\n({=])\s*(write|get|set|invoke|new|remove|select|where|foreach|out|test|join|resolve"
+    r"(?<![\s\"']\\)\$\{?env:|(^|[;&|\n({=])[^\S\n]*(write|get|set|invoke|new|remove|select|where|foreach|out|test|join|resolve"
     r"|copy|move|start|stop|convertto|convertfrom|format|measure|sort|add|clear|split|import|export)-[a-z]+",
     re.IGNORECASE,
 )
 SUBSTITUTION = re.compile(r"\$\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)")
-# What only asks about a value: nothing of it is shown.
-EMPTINESS_TEST = re.compile(r"IsNullOr\w+\s*\([^()]*\)|\$\{?env:\w+\}?\.Length\b", re.IGNORECASE)
+# What only asks about a value shows nothing of it: `.Length`, a test, a comparison.
+ENV = r"\$\{?env:\w+\}?"
+MEMBER = r"\.(Length|StartsWith|EndsWith|Contains|Equals|IndexOf)\b(\([^()]*\))?"
+COMPARE = r"""\s+-(eq|ne|like|notlike|match|notmatch)\s+(\$\w+|"[^"]*"|'[^']*'|\d+)"""
+# Among the arguments of a command a test or comparison counts only inside `( )`: bare, they are words.
+EMPTINESS_TEST = re.compile(
+    rf"(?<=\()\s*(\[[\w.]+\]::)?IsNullOr\w+\s*\([^()]*\)|(\(\s*{ENV}\s*\)|{ENV}){MEMBER}|(?<=\()\s*{ENV}{COMPARE}",
+    re.IGNORECASE,
+)
+# An expression alone on its line, which PowerShell evaluates rather than passes as words.
+LONE_TEST = re.compile(rf"(\(\s*{ENV}\s*\)|{ENV})({MEMBER}|{COMPARE})", re.IGNORECASE)
 # `$env:NAME`, also a part of it: `.Substring(0,8)`, `.Trim()`, `[0]`.
 VALUE_OF = re.compile(
-    rf"\$\{{?env:{SECRET_NAME}\}}?(?!\w)(\.(?!Length\b)\w+(\([^()]*\))?|\[[^\]]*\])*", re.IGNORECASE
+    rf"\$\{{?env:{SECRET_NAME}\}}?(?!\w)(\.(?!Length\b)\w+(\((?:[^()]|\([^()]*\))*\))?|\[[^\]]*\])*",
+    re.IGNORECASE,
 )
+# A value or string that goes on into a bigger one: `"Key: " + $env:X`, `"{0}" -f $env:X`.
+COMPOSED = re.compile(r"\s*(\+|-(join|f)\b)", re.IGNORECASE)
 STDOUT_HIDDEN = re.compile(r"(?<![2-9>])(&>|1?>)(?!&\d)|\*>")
 HOST_HIDDEN = re.compile(r"(\*|6)>")  # Write-Host does not go to stdout
-ERROR_REDIRECT = re.compile(r"(\s+[2-5]>(&1|\s*[\w$./\\:]+))+$")  # leaves the value on the screen
+ERROR_REDIRECT = re.compile(r"(?<!\s)(\s+[2-5]>(&1|\s*[\w$./\\:]+))+$")  # leaves the value on the screen
 
 
 def raw_commands(text, tokens):
@@ -246,7 +259,12 @@ def raw_groups(command, tokens):
     for token in tokens.finditer(command):
         at = token.start()
         if token["open"]:
-            opens = at == 0 if token[0] == "(" else at == 0 or command[at - 1].isspace()
+            if token[0] == "(":
+                opens = at == 0
+            elif tokens is POWERSHELL_TOKENS:  # `try{` opens a block; `${` and `@{` do not
+                opens = at == 0 or command[at - 1] not in "$@"
+            else:
+                opens = at == 0 or command[at - 1].isspace()
             if not depth and opens:
                 start = at
             depth += 1
@@ -266,8 +284,15 @@ def prints_value(words, tokens):
             continue  # nothing expands there
         live += token[0]
     escape = r"\\." if tokens is BASH_TOKENS else r"`."
-    live = EMPTINESS_TEST.sub("", re.sub(escape, "", live))
-    if SHOWN_VARIABLE.search(SUBSTITUTION.sub("", live)):
+    live = re.sub(escape, "", live)
+    # inside quotes a member or a test is text, so only the value expands there
+    shown = re.sub(
+        rf'("[^"]*")|{EMPTINESS_TEST.pattern}',
+        lambda m: m[1] or "",
+        SUBSTITUTION.sub("", live),
+        flags=re.IGNORECASE,
+    )
+    if SHOWN_VARIABLE.search(shown):
         return True
     return any(shows_secret(body, tokens) for body in SUBSTITUTION.findall(live))
 
@@ -289,14 +314,27 @@ def shows_secret(text, tokens=None):
             continue  # another program reads the output
         if tokens is POWERSHELL_TOKENS:
             alone = ERROR_REDIRECT.sub("", command)
+            if LONE_TEST.fullmatch(alone):
+                continue
             string = tokens.match(alone)
-            if alone.startswith('"') and string["quoted"] == alone and prints_value(alone, tokens):
+            text = string["quoted"] if alone.startswith('"') else None
+            value = text or ((match := VALUE_OF.match(alone)) and match[0])
+            rest = alone[len(value) :] if value else ""
+            if (text == alone or COMPOSED.match(rest)) and prints_value(alone, tokens):
                 return True
             if VALUE_OF.fullmatch(alone) or (
                 alone.startswith("$(") and SUBSTITUTION.fullmatch(alone) and prints_value(alone, tokens)
             ):
                 return True
         name = program(command.split())[0]
+        if name in SHELLS and not STDOUT_HIDDEN.search(unquoted(command, tokens)):
+            try:  # `bash -c '...'` inside a block runs its own line
+                run, args = program(lex(command))
+            except ValueError:
+                run, args = "", []
+            code = inline_code(run, args, [a.lower() for a in args]) if run in SHELLS else None
+            if code and shows_secret(code):
+                return True
         if name in PRINTERS:
             hidden = HOST_HIDDEN if name == "write-host" else STDOUT_HIDDEN
             if not hidden.search(unquoted(command, tokens)) and prints_value(command, tokens):
@@ -574,7 +612,8 @@ def logical_lines(command, anywhere=False):
         raise ValueError("unterminated quote")
 
 
-GLUED_SEPARATOR = re.compile(r"(\)+)([;&|]+)")
+# `);` ends a command too, and the lexer glues the two: a space splits them, outside quotes and comments.
+GLUED_SEPARATOR = re.compile(r"""("[^"]*"|'[^']*'|(?<!\S)#[^\n]*)|\)(?=[;&|])""")
 
 
 def segments(command, anywhere=False):
@@ -583,11 +622,7 @@ def segments(command, anywhere=False):
     try:
         for line in logical_lines(command, anywhere):
             words = []
-            for token in lex(line, anywhere):
-                # `);` ends a command too: the lexer glues the separator to the closing parenthesis
-                if (glued := GLUED_SEPARATOR.fullmatch(token)) and glued[2] in SEPARATORS:
-                    words.append(glued[1])
-                    token = glued[2]
+            for token in lex(GLUED_SEPARATOR.sub(lambda m: m[1] or ") ", line), anywhere):
                 if token in SEPARATORS:
                     out.append((words, token))
                     words = []
@@ -1953,7 +1988,10 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
                 read_from, next((a for a in args if not a.startswith("-") and a != ")"), "~")
             )
         elif read_from:
-            moved_to = [join_dir(read_from, a) if a.lower().endswith(".npmrc") else a for a in args]
+            moved_to = [
+                join_dir(read_from, re.sub(r"^(\.[\\/])+", "", a)) if a.lower().endswith(".npmrc") else a
+                for a in args
+            ]
             if secret_use(name, moved_to, cwd) == "read":
                 here.append(request("secret-read"))
         for _ in range(brackets.count(")")):
