@@ -58,4 +58,4 @@ def test_assessment_id_follows_the_highest_id(tmp_path):
     log.parent.mkdir(parents=True)
     log.write_text('{"id": 7}\n{broken\n', encoding="utf-8")
     assert assessment.store(tmp_path, dict(task="x"))["id"] == 8
-    assert [e["id"] for e in assessment.read_lines(log)] == [7, 8]
+    assert [e["id"] for e in read_jsonl(log)] == [7, 8]

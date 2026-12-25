@@ -5,6 +5,7 @@
 - Impact: L3
 - Change: `audit-hook-reliability`, PRAC-21
 - Emenda: o [ADR-0089](ADR-0089-reliable-verification.md) restringiu o que conta como verificação (teste em segundo plano não conta) e deixou de cobrar o código igual ao da branch padrão remota.
+- Emenda: o [ADR-0095](ADR-0095-audit-small-items.md) ampliou o item 2 (complementos "o plano", "a mudança" e "tudo", "pode prosseguir", "pode continuar" e os emojis 👍 👌 ✅ como cortesia) e resolveu o limite do id repetido no log do avaliador.
 
 ## Contexto
 

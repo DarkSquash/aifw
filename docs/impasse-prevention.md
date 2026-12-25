@@ -52,6 +52,8 @@ aifw impasse close --id login-radius --by human:proprietario --reason "..."
 
 `impasse decide --reject` grava a rejeição humana e devolve o caso a `OPEN`, com as mudanças congeladas. `impasse close` leva um caso ainda não resolvido a `RESOLVED` por decisão humana, sem revalidação, grava `closure` no caso e descongela. `decide` e `close` só rodam no terminal da pessoa (ADR-0077).
 
+Cada item de `--evidence` precisa ser um arquivo do projeto que exista; senão o comando falha e não grava nada (ADR-0095).
+
 Os casos ficam em `.aifw/impasses/`. `impasse status` retorna código 2 enquanto algum caso estiver `OPEN` ou `HUMAN_REVIEW`. No Claude Code, o hook `aifw-hook` aplica o congelamento: nega edições e comandos destrutivos e pede confirmação para outros comandos de shell ([Claude Code](claude-code.md)).
 
 ## Protocolo de escalada

@@ -112,6 +112,17 @@ requirements:
     - O manifesto é validado, a configuração do avaliador é carregada e os lembretes de início de sessão são montados.
     then:
     - A validação e o carregamento passam sem erro, e nenhum lembrete cita decisions.
+- id: REQ-ASSESSOR-LOG-ID
+  strength: MUST
+  statement: Cada avaliação gravada deve receber um id próprio, também quando várias são gravadas ao mesmo tempo.
+  scenarios:
+  - id: SCN-ASSESSOR-LOG-ID
+    given:
+    - Um log do avaliador.
+    when:
+    - Doze avaliações são gravadas ao mesmo tempo.
+    then:
+    - As doze linhas têm ids diferentes.
 - id: REQ-ASSESSOR-PATH
   strength: MUST
   statement: Com o recurso tasks ligado, cada pedido da pessoa deve chegar ao agente com o caminho de execução, sem ativação, e uma falha do serviço não deve bloquear o pedido.

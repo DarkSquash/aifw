@@ -5,7 +5,7 @@ import json
 import pytest
 
 from aifw import assessment, channel, specs
-from aifw.common import AifwError
+from aifw.common import AifwError, read_jsonl
 from aifw.hooks import handle
 from test_agent_autonomy import AT, approval, change, requested, say  # noqa: F401
 from test_assessment import set_spec
@@ -17,7 +17,7 @@ TASK = "Reescrever a busca do app para aceitar erros de digitação"
 
 
 def recorded_task(root):
-    return assessment.read_lines(root / assessment.SHADOW_LOG)[-1]["task"]
+    return read_jsonl(root / assessment.SHADOW_LOG)[-1]["task"]
 
 
 def delegate(root, agent=None, model=None, **extra):
