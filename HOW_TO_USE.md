@@ -269,7 +269,7 @@ aifw adopt analyze --write
 
 ### `aifw adopt apply`, `status` e `approve`
 
-`apply` acrescenta ao catálogo os candidatos factuais novos, sem reescrever entidade existente, escreve `docs/architecture/discovered.md` e recompila o mapa. Eles permanecem `confidence: candidate` até revisão humana. `status` fica `stale` quando o repositório mudou depois da análise salva ([detalhes](docs/existing-project-adoption.md)).
+`apply` acrescenta ao catálogo os candidatos factuais novos, sem reescrever entidade existente, escreve `docs/architecture/discovered.md` e recompila o mapa. Eles permanecem `confidence: candidate` até revisão humana. Antes da aprovação, `status` fica `stale` quando o repositório mudou depois da análise salva; depois dela continua `current` e só lista o que mudou ([detalhes](docs/existing-project-adoption.md)).
 
 ```powershell
 aifw adopt apply
@@ -409,7 +409,7 @@ aifw change assess --task "Adicionar validação de CEP no formulário" --diff
 
 ### `aifw runs show`
 
-Resume as sessões gravadas pelo hook em `.aifw/runs/`: edições, verificações, falhas e o que violou as regras do fluxo. Falhas repetidas sem impasse e respostas encerradas ignorando o aviso do Stop são achados e retornam código 2; código não verificado e edições em arquivos de controle aparecem em `notes`.
+Resume as sessões gravadas pelo hook em `.aifw/runs/`: edições, verificações, falhas e o que violou as regras do fluxo. Falhas repetidas sem impasse e respostas encerradas ignorando o aviso do Stop são achados e retornam código 2; código não verificado e edições em arquivos de controle aparecem em `notes`. `--session` com uma sessão que não existe é erro; `latest` sem registros devolve a lista vazia.
 
 ```powershell
 aifw runs show --session latest
@@ -434,7 +434,7 @@ aifw hook explain --tool Edit --file .aifw/runs/x.jsonl
 
 ### `aifw impasse`
 
-Registra tentativas de correção e congela mudanças quando o limite é atingido. Consulte [Prevenção de impasse](docs/impasse-prevention.md).
+Registra tentativas de correção e congela mudanças quando o limite é atingido. A evidência de `attempt` e `revalidate` precisa ser um arquivo do projeto que exista. Consulte [Prevenção de impasse](docs/impasse-prevention.md).
 
 ```powershell
 aifw impasse open --id login-radius --impact L2

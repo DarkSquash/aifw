@@ -25,7 +25,7 @@ Lido no intake e na adoção, e antes de qualquer `aifw impasse` (`open`, `attem
 
 ## Impasse
 
-- Registre cada tentativa: `aifw impasse attempt --id <slug> --hypothesis ... --intervention ... --evidence <arquivos> --outcome failure|success|inconclusive`. A hipótese e a intervenção precisam ser realmente diferentes das anteriores; repetir abre o impasse na hora, salvo quando a repetição dá `success`, que resolve o caso. Caso `RESOLVED` não aceita tentativa: abra outro.
+- Registre cada tentativa: `aifw impasse attempt --id <slug> --hypothesis ... --intervention ... --evidence <arquivos> --outcome failure|success|inconclusive`. A evidência são arquivos do projeto que existem. A hipótese e a intervenção precisam ser realmente diferentes das anteriores; repetir abre o impasse na hora, salvo quando a repetição dá `success`, que resolve o caso. Caso `RESOLVED` não aceita tentativa: abra outro.
 - Após 5 tentativas distintas sem sucesso (`failure` ou `inconclusive`) em L0/L1, ou 2 em L2/L3, o caso fica `OPEN` e o hook congela as mudanças. Apresente ao usuário o resultado esperado, as tentativas, o que a evidência eliminou e a regra suspeita; então use `aifw impasse review`.
 - `aifw impasse decide` registra a decisão humana e só roda com a confirmação do usuário. Depois da mudança aprovada, use `aifw impasse revalidate`. A pessoa também pode rejeitar a proposta (`aifw impasse decide --reject`, o caso volta a `OPEN`) ou encerrar o caso sem revalidação (`aifw impasse close --id <slug> --reason ... --by human:<nome>`); mostre o comando e peça para ela rodar.
 - Alterações no framework precisam estar dentro da autorização real do usuário, não ser uma saída improvisada para seus bloqueios.

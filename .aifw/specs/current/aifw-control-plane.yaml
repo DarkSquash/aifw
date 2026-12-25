@@ -17,11 +17,18 @@ requirements:
     - Na primeira vez descrição, owner, relações e aprovação ficam intactos; na segunda só o candidato novo entra, a manual é pulada sem erro e a descoberta sem fonte é listada.
 - id: REQ-AIFW-ADOPT-STALE
   strength: MUST
-  statement: O adopt status deve responder stale, com o que entrou e o que saiu, quando os fatos descobertos no repositório diferem do relatório aprovado, e duas análises do mesmo repositório devem ter o mesmo digest.
+  statement: 'O adopt status deve listar o que entrou e o que saiu quando os fatos descobertos no repositório diferem do relatório gravado: stale enquanto a adoção não foi aprovada, current depois de aprovada; duas análises do mesmo repositório devem ter o mesmo digest.'
   scenarios:
+  - id: SCN-AIFW-ADOPT-APPROVED-DRIFT
+    given:
+    - Um projeto existente com a adoção aprovada.
+    when:
+    - Um ADR novo entra no repositório.
+    then:
+    - O adopt status responde current e lista o arquivo; se o catálogo aprovado mudar, responde invalid.
   - id: SCN-AIFW-ADOPT-STALE
     given:
-    - Um projeto com a adoção aprovada.
+    - Um projeto com a adoção analisada e ainda não aprovada.
     when:
     - Um manifest novo é criado e um ADR é apagado, e adopt status roda; e adopt analyze roda duas vezes sem mudança.
     then:
@@ -308,6 +315,17 @@ requirements:
     - a mudança é validada ou sincronizada
     then:
     - a operação falha antes de contaminar a árvore current
+- id: REQ-AIFW-L2-APPROVAL-WARNING
+  strength: MUST
+  statement: O validate de uma mudança L2 sem aprovação registrada deve avisar, sem bloquear.
+  scenarios:
+  - id: SCN-AIFW-L2-APPROVAL-WARNING
+    given:
+    - Uma mudança L2 completa, sem aprovação.
+    when:
+    - O agente roda aifw validate --change.
+    then:
+    - O relatório traz um aviso human-approval e nenhum bloqueio por ele; com a aprovação, o aviso some.
 - id: REQ-AIFW-NO-RESOLVER
   strength: MUST
   statement: 'O framework não deve ter resolvedor de autoridade: a CLI não oferece resolve build nem resolve check, e aifw init não cria .aifw/effective-policy.json nem .aifw/framework.lock.yaml; um projeto que ainda tem esses arquivos continua funcionando.'
@@ -375,6 +393,17 @@ requirements:
     - spec status --set ready roda e, com a mudança marcada ready, spec archive roda.
     then:
     - Os dois saem com 2 e citam SCENARIO_WITHOUT_VERIFICATION, a mensagem e o id do cenário.
+- id: REQ-AIFW-RECORDS-CHECKED
+  strength: MUST
+  statement: aifw impasse attempt e revalidate devem recusar evidência que não é arquivo do projeto, e aifw runs show deve falhar quando a sessão pedida não existe.
+  scenarios:
+  - id: SCN-AIFW-RECORDS-CHECKED
+    given:
+    - Um caso de impasse aberto.
+    when:
+    - O agente registra uma tentativa com um arquivo que não existe e roda runs show com uma sessão que não existe.
+    then:
+    - Os dois comandos saem com erro e o caso não muda.
 - id: REQ-AIFW-REVIEW-HARD-DEFAULT
   strength: MUST
   statement: O scaffold e o profile python devem criar o gate independent-review com enforcement hard, de modo que uma revisão reprovada ou sem a linha Resultado bloqueie a validação e o archive num projeto novo.

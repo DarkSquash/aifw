@@ -199,4 +199,4 @@ Esta versão exige docs/project-blueprint.md no intake (ADR-0091). Consulte o [C
 1. Atualize o `aifw` e rode `aifw claude install` e `aifw claude enable`.
 2. Todo intake completo volta a incompleto até o mapa ser escrito. É só um aviso no início da sessão: o Charter aprovado continua aprovado e escrever o mapa não pede nova aprovação.
 3. `aifw intake approve` passa a falhar com `NOT_READY` sem o mapa preenchido: quem roda o comando em script precisa do arquivo antes.
-4. Se o projeto já tem um docs/project-blueprint.md com outro uso, o intake o mostra como `invalid`: mova o arquivo para outro nome. Se a adoção foi feita com ele no repositório, `adopt status` fica `stale` (o arquivo saiu dos fatos da descoberta): rode `aifw adopt analyze --write`, `adopt apply` e aprove de novo.
+4. Se o projeto já tem um docs/project-blueprint.md com outro uso, o intake o mostra como `invalid`: mova o arquivo para outro nome. Se a adoção foi feita com ele no repositório, o arquivo sai dos fatos da descoberta: numa adoção ainda não aprovada `adopt status` fica `stale` (rode `aifw adopt analyze --write`); numa aprovada ele só aparece em `removed` (ADR-0095).

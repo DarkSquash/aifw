@@ -59,6 +59,8 @@ def test_broken_policy_asks_instead_of_passing(tmp_path):
 def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch):
     monkeypatch.setattr("aifw.cli.confirm_human", lambda *_: None)
     init(tmp_path)
+    (tmp_path / "log.txt").write_text("run")
+    (tmp_path / "tests.log").write_text("run")
     assert run(tmp_path, "impasse", "open", "--id", "login", "--impact", "L2")[0]["state"] == "NORMAL"
     for n in (1, 2):
         case, code = run(
