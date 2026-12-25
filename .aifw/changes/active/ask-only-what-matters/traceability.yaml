@@ -14,6 +14,18 @@ artifacts:
   type: adr
   path: docs/decisions/ADR-0090-ask-only-what-matters.md
   status: passed
+- id: TEST-GITBASH
+  type: test
+  path: tests_python/test_structure_leftovers.py
+  status: passed
+- id: TEST-AUTONOMY
+  type: test
+  path: tests_python/test_agent_autonomy.py
+  status: passed
+- id: TEST-HOOKS
+  type: test
+  path: tests_python/test_hooks.py
+  status: passed
 links:
 - from: REQ-SUBAGENTS-DEFINITIONS-CONTROL
   relation: governedBy
@@ -60,3 +72,63 @@ links:
 - from: REQ-HOOK-DISPOSABLE-WORK
   relation: provedBy
   to: EVIDENCE-SUITE
+- from: REQ-HOOK-GITBASH-PATHS
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-HOOK-GITBASH-PATHS
+  relation: verifiedBy
+  to: TEST-GITBASH
+- from: REQ-HOOK-GITBASH-PATHS
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: SCN-HOOK-GITBASH-PATHS
+  relation: verifiedBy
+  to: TEST-GITBASH
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: verifiedBy
+  to: TEST-AUTONOMY
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: SCN-AUTONOMY-BRANCH-PUSH
+  relation: verifiedBy
+  to: TEST-AUTONOMY
+- from: REQ-AUTONOMY-EXTERNAL-WRITES
+  relation: governedBy
+  to: ADR-0090
+- from: REQ-AUTONOMY-EXTERNAL-WRITES
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: REQ-AUTONOMY-EXTERNAL-WRITES
+  relation: provedBy
+  to: EVIDENCE-SUITE
+- from: SCN-AUTONOMY-EXTERNAL-WRITES
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: SCN-HOOK-CODE-NETWORK
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: SCN-HOOK-DISPOSABLE-WORK
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: SCN-HOOK-ASK-DELETE-INSTALL
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: SCN-HOOK-HARD-CORE-DENY
+  relation: verifiedBy
+  to: TEST-HOOKS
+- from: SCN-HOOK-PS-READS
+  relation: verifiedBy
+  to: TEST-HOOKS
+- from: SCN-HOOK-QUIET-CONTROL
+  relation: verifiedBy
+  to: TEST-HOOKS
+- from: SCN-HOOK-COMMIT-BESIDE-REMOTE
+  relation: verifiedBy
+  to: TEST-ASK-ONLY
+- from: SCN-SUBAGENTS-DEFINITIONS-CONTROL
+  relation: verifiedBy
+  to: TEST-ASK-ONLY

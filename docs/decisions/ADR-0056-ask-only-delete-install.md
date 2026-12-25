@@ -1,6 +1,6 @@
 # ADR-0056: Pedir confirmação só para excluir arquivos do AIFW e instalar
 
-- Status: aceita; excluir arquivo do AIFW e instalar deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
+- Status: aceita; excluir arquivo do AIFW e instalar deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); `--force-with-lease` em branch de trabalho também deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Data: 2026-12-02
 - Altera: ADR-0037, ADR-0039, ADR-0054
 

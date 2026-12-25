@@ -1,6 +1,6 @@
 # Revisão independente
 
-Rodadas anteriores: `evidence/independent-review-1.md` e `evidence/independent-review-2.md`.
+Rodadas anteriores: `evidence/independent-review-1.md`, `-2.md` e `-3.md` (QA, reprovado por textos falsos).
 
 ## Security
 

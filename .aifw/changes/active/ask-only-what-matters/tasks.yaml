@@ -12,6 +12,9 @@ tasks:
   - REQ-HOOK-COMMIT-BESIDE-REMOTE
   - REQ-HOOK-CODE-NETWORK
   - REQ-HOOK-DISPOSABLE-WORK
+  - REQ-HOOK-GITBASH-PATHS
+  - REQ-AUTONOMY-BRANCH-PUSH
+  - REQ-AUTONOMY-EXTERNAL-WRITES
   paths:
   - python/aifw/hooks.py
   - python/aifw/shell.py

@@ -4,7 +4,7 @@
 - Date: 2026-12-24
 - Impact: L2
 - Change: `ask-only-what-matters`, PRAC-51
-- Altera: ADR-0025, ADR-0056, ADR-0072, ADR-0078
+- Altera: ADR-0025, ADR-0034, ADR-0037, ADR-0049, ADR-0056, ADR-0072, ADR-0077, ADR-0078, ADR-0081
 
 ## Contexto
 

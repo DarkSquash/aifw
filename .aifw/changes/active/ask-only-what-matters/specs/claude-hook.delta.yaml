@@ -30,7 +30,7 @@ operations:
   modified:
   - id: REQ-HOOK-ASK-DELETE-INSTALL
     strength: MUST
-    statement: O hook deve pedir confirmação só para excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), e as ações remotas irreversíveis (push na branch padrão, force push sem --force-with-lease, apagar branch remota, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem, assinatura e arquivo de segredos citado). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
+    statement: O hook deve pedir confirmação só para excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), e as ações remotas irreversíveis (push na branch padrão, force push sem --force-with-lease, apagar branch remota, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem e arquivo de segredos citado). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
     scenarios:
     - id: SCN-HOOK-ASK-DELETE-INSTALL
       given:
@@ -71,4 +71,16 @@ operations:
       - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "echo x > f && git commit -m x", "curl -s https://example.com && git commit -m x" e "git commit -m x && git push origin main".
       then:
       - Com allow, os três primeiros passam e o quarto pede pelo push na branch padrão; com ask, todos pedem.
+  - id: REQ-HOOK-GITBASH-PATHS
+    strength: MUST
+    statement: No Windows, as checagens de arquivo do hook devem resolver caminho no formato do Git Bash (/c/pasta como C:/pasta, /tmp como o diretório temporário); em outros sistemas o caminho não é alterado.
+    scenarios:
+    - id: SCN-HOOK-GITBASH-PATHS
+      given:
+      - Um projeto em Windows cuja raiz é C:/proj, com dados confidential, e um script em /tmp/x.py que usa requests.
+      when:
+      - O agente roda rm -rf /c/proj/.aifw e python /tmp/x.py.
+      then:
+      - O primeiro pede confirmação por apagar a pasta .aifw inteira; o segundo é negado pela escrita externa que o script lido faz.
+      - Em Linux, /c/proj/.aifw é tratado como o caminho que é.
   removed: []
