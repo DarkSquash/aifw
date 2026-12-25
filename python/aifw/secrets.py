@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 from .common import AifwError, git
-from .shell import SECRET_FILE
+from .shell import KEY_FILE
 
 PATTERNS = {
     "private-key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -37,7 +37,7 @@ def scan_history(root):
             commit = line[7:19]
         elif line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
-            if path and SECRET_FILE.search(path) and not path.endswith(".example"):
+            if path and KEY_FILE.search(path) and not path.endswith(".example"):
                 findings.append(dict(path=path, line=0, rule="secret-file", commit=commit))
         elif line.startswith("+") and path:
             findings += [dict(f, commit=commit) for f in matches(path, 0, line[1:])]
@@ -52,7 +52,7 @@ def scan(root, history=False):
     changes = Path(root) / ".aifw/changes"
     pending = sorted(p.relative_to(root).as_posix() for p in changes.rglob("*") if p.is_file())
     for path in project_files(root) + pending:
-        if SECRET_FILE.search(path) and not path.endswith(".example"):
+        if KEY_FILE.search(path) and not path.endswith(".example"):
             findings.append(dict(path=path, line=0, rule="secret-file"))
             continue
         with (Path(root) / path).open("rb") as stream:

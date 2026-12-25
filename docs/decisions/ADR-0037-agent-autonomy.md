@@ -1,6 +1,6 @@
 # ADR-0037: mais autonomia para o agente
 
-- Status: accepted; instalação, `--force-with-lease` em branch de trabalho, escrita em localhost e rede em código deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
+- Status: accepted; instalação, `--force-with-lease` em branch de trabalho, escrita em localhost e rede em código deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); o push passou a ser julgado onde roda e a lista de segredos cresceu pelo [ADR-0093](ADR-0093-hook-protections.md)
 - Date: 2026-10-22
 - Impact: L3
 - Change: `agent-autonomy`

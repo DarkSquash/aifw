@@ -89,8 +89,15 @@ requirements:
     - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
 - id: REQ-HOOK-COMMENT-START
   strength: MUST
-  statement: 'O hook deve tratar # como comentário só no começo de uma palavra; no meio dela, o resto da linha continua sendo avaliado.'
+  statement: 'O hook deve tratar # como comentário só no começo de uma palavra; no meio dela, o resto da linha continua sendo avaliado. Uma barra invertida no fim de um comentário não junta a linha seguinte.'
   scenarios:
+  - id: SCN-HOOK-COMMENT-BACKSLASH
+    given:
+    - O mesmo projeto.
+    when:
+    - 'O agente roda uma linha com ls # nota\ e, na linha seguinte, git push origin main.'
+    then:
+    - O push pede confirmação.
   - id: SCN-HOOK-HASH-COMMENT
     given:
     - O mesmo projeto.
@@ -315,6 +322,24 @@ requirements:
     - O hook recebe Monitor com um push para a branch padrão, e a pessoa roda aifw claude check.
     then:
     - O push pede confirmação como no Bash e o check acusa o matcher desatualizado.
+- id: REQ-HOOK-PRODUCTION-DEPLOY
+  strength: MUST
+  statement: O hook deve pedir confirmação para os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não deve pedir na forma local ou simulada que conhece (wrangler, supabase, aws e serverless).
+  scenarios:
+  - id: SCN-HOOK-DEPLOY-ASKS
+    given:
+    - Um projeto com productionDeployment human-approval.
+    when:
+    - O agente roda wrangler deploy, npx wrangler deploy, supabase db push, railway up, prisma migrate deploy ou aws s3 rm --recursive.
+    then:
+    - Todos pedem confirmação.
+  - id: SCN-HOOK-DEPLOY-LOCAL
+    given:
+    - O mesmo projeto.
+    when:
+    - O agente roda wrangler deploy --dry-run, wrangler dev, supabase db reset ou aws s3 ls.
+    then:
+    - Nenhum pede confirmação por deploy.
 - id: REQ-HOOK-REFERENCE-READ
   strength: MUST
   statement: 'O hook deve negar o passo cujo arquivo de apoio da skill aifw-workflow quem o executa, a sessão principal ou um subagente, não leu inteiro com a ferramenta Read desde o início ou desde a última compactação ou limpeza da conversa: chamar um revisor exige revisao.md; aifw spec new, request-approval e archive exigem mudancas.md; gh pr create exige multica.md quando o aifw.yaml tem spec.multica; aifw impasse open exige intake-impasse.md. O motivo deve citar o arquivo e o aifw claude enable para quando ele não existir.'
