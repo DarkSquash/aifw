@@ -75,6 +75,7 @@ if (-not $step -and $onMain) {
     else {
         Push-Location -LiteralPath $Root
         if ((Invoke-Native aifw claude enable) -ne 0) { $step = 'aifw claude enable' }
+        elseif ((Invoke-Native aifw claude install) -ne 0) { $step = 'aifw claude install' }
         Pop-Location
     }
 }
@@ -85,7 +86,7 @@ if ($step) {
         Set-Content -LiteralPath $Notified -Value $target
         if (Get-Command msg -ErrorAction SilentlyContinue) {
             & msg * /TIME:600 "aifw: update failed at $step. Log: $Log" 2>&1 | Out-Null
-            # msg.exe is the only channel; not every Windows edition has it.
+            # msg.exe is the only channel for failures; not every Windows edition has it.
         }
     }
     exit 1
@@ -99,3 +100,7 @@ if (-not (Test-Path -LiteralPath $fresh)) { Write-Log "no scripts/update-local.p
 elseif ((Invoke-Native git -C $Root diff --quiet origin/main -- scripts/update-local.ps1) -eq 0) { Copy-Item -LiteralPath $fresh -Destination $Copy -Force }
 else { Write-Log "scripts/update-local.ps1 differs from origin/main; old copy kept" }
 Write-Log "applied $target"
+# Child process: a toast failure cannot reach this run; the AppId is PowerShell's own, so no app has to be registered.
+$toast = "`$m = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; `$x = `$m::GetTemplateContent('ToastText02'); `$t = `$x.GetElementsByTagName('text'); `$t.Item(0).InnerText = 'aifw atualizado'; `$t.Item(1).InnerText = 'Commit $($target.Substring(0, 7)) instalado.'; `$m::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe').Show(`$x)"
+Invoke-Native powershell -NoProfile -Command $toast | Out-Null
+exit 0
