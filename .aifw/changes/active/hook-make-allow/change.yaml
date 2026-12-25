@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-make-allow
+  title: 'Hook: make roda sem pedir, exceto alvos de publicação e deploy'
+  level: L2
+  createdAt: '2026-12-25T21:55:16.308Z'
+summary: 'O hook deixa de ler o Makefile: make roda sem pedir, exceto quando um alvo se chama publish, deploy, release, push ou parecido, que pede confirmação. O leitor de Makefile e seus testes saem (PRAC-56).'
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-25T22:13:43.196Z'
+  record: .aifw/changes/active/hook-make-allow/approval.md

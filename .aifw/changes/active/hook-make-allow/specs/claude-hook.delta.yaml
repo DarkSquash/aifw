@@ -1,0 +1,38 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: hook-make-allow
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added:
+  - id: REQ-HOOK-MAKE-GOALS
+    strength: MUST
+    statement: O hook deve julgar make, gmake e mingw32-make pelo nome dos alvos na linha de comando, sem ler o Makefile, e pedir confirmação quando um alvo tem publish, deploy, release, push, upload ou destroy no nome; os outros rodam sem pedir.
+    scenarios:
+    - id: SCN-HOOK-MAKE-ASKS
+      given:
+      - Um projeto com a política padrão.
+      when:
+      - O agente roda make publish, make deploy-prod, make docker-push ou make -C app release.
+      then:
+      - Todos pedem confirmação.
+    - id: SCN-HOOK-MAKE-RUNS
+      given:
+      - Um Makefile cujas receitas fazem git push.
+      when:
+      - O agente roda make, make test, make -C deploy test ou make ENV=deploy test.
+      then:
+      - Nenhum pede confirmação.
+  modified:
+  - id: REQ-HOOK-TASK-RUNNERS
+    strength: MUST
+    statement: O hook deve ler os scripts do package.json que um comando executa.
+    scenarios:
+    - id: SCN-HOOK-TASK-RUNNERS
+      given:
+      - Um script do package.json, ou seu pre/post, contém git push.
+      when:
+      - O agente roda npm, pnpm, yarn ou bun com esse script.
+      then:
+      - O hook pede confirmação, e npm test continua contando como verificação.
+  removed: []
