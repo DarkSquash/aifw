@@ -45,7 +45,17 @@
       "blockingUnknownIds": [],
       "charterApproved": false,
       "complete": false,
-      "agentAssessments": []
+      "agentAssessments": [
+        {
+          "id": "project-blueprint",
+          "owner": "agent",
+          "blockingHumanApproval": true,
+          "status": "pending",
+          "artifact": "docs/project-blueprint.md",
+          "reason": "The project blueprint does not exist.",
+          "nextAction": "aifw template copy --name project-blueprint.md --output docs/project-blueprint.md"
+        }
+      ]
     }
   },
   {

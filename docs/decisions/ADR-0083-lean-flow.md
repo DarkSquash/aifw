@@ -1,6 +1,6 @@
 # ADR-0083: Fluxo mais leve: executor limitado, testes em paralelo e CI por PR
 
-- Status: accepted
+- Status: accepted; com `opaqueCode: allow`, o alarme falso de rede em código deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `lean-flow`, PRAC-35

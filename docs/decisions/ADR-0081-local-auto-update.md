@@ -1,6 +1,6 @@
 # ADR-0081: Atualização automática do aifw no PC
 
-- Status: accepted
+- Status: accepted; `uv tool` deixou de pedir confirmação pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `auto-update-local`, PRAC-36

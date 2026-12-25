@@ -176,7 +176,7 @@ Projeto novo:
 aifw init --id novo-produto --name "Novo Produto"
 ```
 
-Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/research e recomenda uma opção depois do intake. Só existe o profile `python`; para outras stacks, omita a flag.
+Se a stack ainda não foi decidida, omita `--python`. O agente pesquisa e recomenda uma opção na entrevista do intake, antes da aprovação do mapa. Só existe o profile `python`; para outras stacks, omita a flag.
 
 ## Fluxo recomendado após o `init`
 
@@ -184,9 +184,9 @@ Se a stack ainda não foi decidida, omita `--python`. O agente faz discovery/res
 1. doctor e map check
 2. se existente: adopt analyze → apply → revisão → approve
 3. intake status
-4. respostas humanas registradas no Charter
+4. respostas humanas registradas no Charter e no mapa do projeto (docs/project-blueprint.md)
 5. avaliações técnicas do agente, incluindo princípios e baseline brownfield
-6. aprovação humana do Charter
+6. aprovação humana do Charter e do mapa
 7. decisão arquitetural quando necessária
 8. map build
 9. classificação L0-L3 da mudança
@@ -205,6 +205,7 @@ aifw adopt analyze --write
 aifw adopt apply
 aifw adopt approve --by "human:proprietario"
 aifw intake status --json
+aifw template copy --name project-blueprint.md --output docs/project-blueprint.md
 aifw intake approve --by "human:proprietario"
 aifw map build
 aifw change classify --behavior-change --local-only --reversible
@@ -213,7 +214,7 @@ aifw validate --level L1
 aifw map check
 ```
 
-O campo `ready` do intake significa “o Charter pode receber aprovação humana”. O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra os padrões documentados do repositório e apresenta findings concretos.
+O campo `ready` do intake significa “o Charter está pronto”; a aprovação ainda exige o mapa do projeto preenchido. O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra os padrões documentados do repositório e apresenta findings concretos.
 
 ## Ajuda e saída JSON
 
@@ -315,7 +316,7 @@ Estados da avaliação técnica: `pending`, `current`, `stale` e `invalid`. Reto
 
 ### `aifw intake approve`
 
-Aprova o Project Charter quando as decisões humanas estão prontas. A identidade deve começar com `human:`. A aprovação não autoriza automaticamente deploy, gastos ou mudanças futuras.
+Aprova o Project Charter e o mapa do projeto quando as decisões humanas estão prontas e `docs/project-blueprint.md` tem as sete seções preenchidas; sem isso falha com `NOT_READY` e diz o que falta. A identidade deve começar com `human:`. A aprovação não autoriza automaticamente deploy, gastos ou mudanças futuras.
 
 ```powershell
 aifw intake approve --by "human:proprietario"

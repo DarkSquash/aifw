@@ -1,6 +1,6 @@
 # ADR-0034: o hook lê código executado indiretamente
 
-- Status: accepted
+- Status: accepted; script que instala, exclui ou usa a rede deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-10-19
 - Impact: L3
 - Change: `hook-indirect-code`

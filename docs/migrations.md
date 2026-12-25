@@ -150,6 +150,13 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
 6. Rode `aifw claude enable` para atualizar a skill.
 
+## Não lançado: o hook pede menos
+
+O hook deixa de pedir confirmação para instalar pacote, programa ou projeto (`git clone` incluído), para excluir arquivo do AIFW, para escrita em localhost, para nome de rede em código Python ou JavaScript (com `opaqueCode: allow`), para `git push --force-with-lease` numa branch de trabalho (com `remoteMutation: branches`) e para commit na mesma linha de outros comandos (com `commits: allow`) (ADR-0090). Excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras (do projeto ou da home) continua pedindo, e o que um executor de pacote roda (`npx vercel --prod`) é julgado como o comando direto.
+
+1. Para continuar confirmando instalações, acrescente `installs: ask` a `.aifw/permissions.yaml`; `trustedPackages` só vale com ele. Um `aifw` antigo recusa a chave `installs`, então atualize a instalação antes.
+2. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`) e rode `aifw claude enable` em cada projeto.
+
 ## Não lançado: documentos no intake e cortes
 
 Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0088). Consulte o [CHANGELOG](../CHANGELOG.md).
@@ -176,3 +183,12 @@ Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arqu
 2. Uma cópia editada de qualquer um dos cinco arquivos vai para `<arquivo>.bak`; o `enable` lista as da pasta `references/` em `referenceBackups`. Regras que você acrescentou ao `SKILL.md` antigo precisam ser levadas ao arquivo certo.
 3. `aifw claude check` acusa o arquivo ausente ou diferente do template; `aifw claude disable` apaga os intactos e a pasta `references/` vazia.
 4. Abra uma nova sessão depois de habilitar.
+
+## Não lançado: mapa do projeto no intake
+
+Esta versão exige docs/project-blueprint.md no intake (ADR-0091). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` e rode `aifw claude install` e `aifw claude enable`.
+2. Todo intake completo volta a incompleto até o mapa ser escrito. É só um aviso no início da sessão: o Charter aprovado continua aprovado e escrever o mapa não pede nova aprovação.
+3. `aifw intake approve` passa a falhar com `NOT_READY` sem o mapa preenchido: quem roda o comando em script precisa do arquivo antes.
+4. Se o projeto já tem um docs/project-blueprint.md com outro uso, o intake o mostra como `invalid`: mova o arquivo para outro nome. Se a adoção foi feita com ele no repositório, `adopt status` fica `stale` (o arquivo saiu dos fatos da descoberta): rode `aifw adopt analyze --write`, `adopt apply` e aprove de novo.

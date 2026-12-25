@@ -13,7 +13,7 @@ import shlex
 from . import indirect
 
 SEPARATORS = {"&&", "||", ";", "|", "&", "|&", ";;"}
-HARMLESS_REDIRECT = re.compile(r"\d?>&\d|\d?>\s*(/dev/null|\$null|NUL)\b", re.IGNORECASE)
+HARMLESS_REDIRECT = re.compile(r"\d?>&\d|(&>>?|\d?>>?)\s*(/dev/null|\$null|NUL)\b", re.IGNORECASE)
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 URL = re.compile(r"https?://([^/\s'\"]+)")
 # Test runners by program name; the first argument that makes the call a test run, if one is needed.
@@ -83,10 +83,10 @@ PUBLISH = {
     "uv": "publish", "poetry": "publish", "hatch": "publish", "flit": "publish", "pdm": "publish",
     "deno": "publish", "jsr": "publish", "vsce": "publish", "ovsx": "publish", "dotnet": "push", "nuget": "push",}  # fmt: skip
 REMOTE_SHELL = {"ssh", "scp", "sftp", "rsync"}
-# Installs of packages, programs or new projects always need the person (ADR-0025); `uv sync` only
-# restores what uv.lock already pins.
+# Installs of packages, programs or new projects, which `installs: ask` confirms (ADR-0090);
+# `uv sync` only restores what uv.lock already pins.
 INSTALL = {
-    "npm": {"install", "i", "ci", "add", "create", "exec"}, "pnpm": {"install", "i", "add", "create", "dlx"},
+    "npm": {"install", "i", "ci", "add", "create", "exec", "x"}, "pnpm": {"install", "i", "add", "create", "dlx"},
     "yarn": {"install", "add", "create", "dlx"}, "bun": {"install", "i", "add", "create", "x"},
     "pip": {"install"}, "pip3": {"install"}, "uv": {"add", "pip", "tool"}, "pipx": {"install", "run"},
     "poetry": {"add", "install"}, "conda": {"install", "create"}, "cargo": {"add", "install"},
@@ -266,6 +266,16 @@ def build_publishes(name, args):
         return bool(MAVEN_PUBLISH & set(tasks))
     names = [t.rsplit(":", 1)[-1] for t in tasks]
     return any("publish" in t and not t.endswith("tomavenlocal") for t in names)
+
+
+def pub_publishes(lowered):
+    """`publish` or `lish` as the subcommand of `pub`, behind its options: `pub add publish` is not."""
+    if "pub" not in lowered:
+        return False
+    i = lowered.index("pub") + 1
+    while i < len(lowered) and lowered[i].startswith("-"):
+        i += 2 if lowered[i] in {"-c", "--directory"} else 1
+    return lowered[i : i + 1] in (["publish"], ["lish"])
 
 
 def prints_environment(words, name, args):
@@ -628,11 +638,13 @@ def git_requests(args):
         or (sub == "stash" and rest[:1] in (["drop"], ["clear"]))
     )
     if sub == "push":
+        lease = [a for a in rest if a.split("=", 1)[0] == "--force-with-lease"]
         force = any(
             a.startswith(("--force", "+", ":"))
             or a in {"--mirror", "--delete", "--prune"}
             or (a.startswith("-") and not a.startswith("--") and set(a[1:]) & {"f", "d"})  # -fu, -df
             for a in rest
+            if a not in lease and a != "--force-if-includes"
         )
         targets, flags, j = [], [], 0
         while j < len(rest):
@@ -645,9 +657,10 @@ def git_requests(args):
         push = request("git-remote", push=dict(targets=targets, flags=flags))
         if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
-        return [push] + (
-            [request("filesystem-write", destructive=True, guarded=True, force_push=True)] if force else []
-        )
+        if force or lease:  # a lease alone is judged by where it lands, under `remoteMutation: branches`
+            extra = request("filesystem-write", destructive=True, guarded=True, lease=not force)
+            return [push, extra]
+        return [push]
     if sub == "send-pack":  # a push by its plumbing name
         return [request("git-remote", protected=True)]
     if sub == "clone":
@@ -658,7 +671,7 @@ def git_requests(args):
         return [request("filesystem-write", destructive=True)]
     if sub == "rm" and "--cached" not in rest:  # --cached only untracks, the file stays
         gone = [a for a in rest if not a.startswith("-")]
-        return [request("filesystem-write", destructive=True, deletes=gone, within=[])]
+        return [request("filesystem-write", destructive=True, deletes=gone)]
     # A bare `git stash` saves and reverts the working tree; the other bare listings only list.
     changes = GIT_CHANGES.get(sub, set()) & {a.split("=", 1)[0] for a in rest}
     listing = sub in GIT_LISTING and not changes and (rest[0] in GIT_LISTING[sub] if rest else sub != "stash")
@@ -735,7 +748,72 @@ def http_request(name, args, allowlist):
     )
     if write and url:
         return github_write(re.sub(r"^https?://[^/]+", "", url))
-    return [request(kind, service=service_of(" ".join(args), allowlist))]
+    local = write and local_only(name, args)
+    return [request(kind, service=service_of(" ".join(args), allowlist), local=local)]
+
+
+LOCAL_URL = re.compile(r"(https?://)?(localhost|127\.0\.0\.1)(:\d+)?([/?#]\S*)?", re.IGNORECASE)
+# The only options a localhost request may carry; anything else (a proxy, --resolve, -L, -K) asks.
+CURL_LOCAL_FLAGS = {
+    "--silent",
+    "--show-error",
+    "--fail",
+    "--fail-with-body",
+    "--include",
+    "--verbose",
+    "--insecure",
+}
+CURL_LOCAL_VALUED = {
+    "--request", "--header", "--data", "--data-raw", "--data-binary", "--data-urlencode", "--json", "--form",
+    "--max-time", "--connect-timeout", "--write-out", "--user-agent", "--cookie", "--user", "--output",
+}  # fmt: skip
+CURL_SHORT_FLAGS, CURL_SHORT_VALUED = set("sSivkfg"), set("XHdFmwAbuo")
+WEB_CMDLET_VALUED = {"-method", "-uri", "-body", "-contenttype", "-timeoutsec"}
+
+
+def local_only(name, args):
+    """True when every destination of a curl or PowerShell web request is this machine."""
+    curl = name == "curl"
+    if not curl and name not in {"invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
+        return False
+    urls, i, redirected = [], 0, False
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if word and set(word) <= set("<>&|"):
+            if "://" in "".join(args[i : i + 1]):
+                return False  # a quoted ">" is a word, and what follows it a destination
+            i, redirected = i + 1, True  # a redirect and its target have their own rule
+            continue
+        if word.isdigit() and args[i : i + 1] and args[i].startswith(">"):
+            continue  # the 2 of `2> err.txt`
+        if redirected:
+            return False  # only redirects may follow a redirect
+        if not word.startswith("-"):
+            urls.append(word)
+            continue
+        option, value = word, None
+        if not curl:  # `-Method:Post` and `-Uri:http://...` glue the value
+            option, glued, rest = word.partition(":")
+            option, value = option.lower(), rest if glued else None
+        if curl and not word.startswith("--"):  # grouped (-sS) or stuck (-XPOST) short options
+            rest = word[1:].lstrip("".join(CURL_SHORT_FLAGS))
+            if not rest:
+                continue
+            if rest[0] not in CURL_SHORT_VALUED:
+                return False
+            option, value = "-" + rest[0], rest[1:] or None
+        elif option in (CURL_LOCAL_FLAGS if curl else {"-usebasicparsing"}):
+            continue
+        elif option not in (CURL_LOCAL_VALUED if curl else WEB_CMDLET_VALUED):
+            return False
+        if value is None:
+            value, i = (args[i] if i < len(args) else ""), i + 1
+        if option == "-uri":
+            urls.append(value)
+        if option in {"-o", "--output"} and value.lower() not in {"/dev/null", "nul"}:
+            return False
+    return bool(urls) and all(LOCAL_URL.fullmatch(url) for url in urls)
 
 
 # The GitHub API writes that stay discussion: pull requests, issues, reviews and comments.
@@ -902,11 +980,10 @@ def gh_requests(args):
                     "external-read",
                     service="github",
                     discussion=branch_work,
-                    beside_commit=branch_work and sub != "checkout",
                 )
             ]
         if discuss:
-            return [request("external-write", service="github", discussion=True, beside_commit=True)]
+            return [request("external-write", service="github", discussion=True)]
         if group == "release":  # create, upload, edit and delete change what users download
             return [request("publish", service="github")]
         # merging, repository and workflow changes reach the default branch or settings
@@ -928,11 +1005,6 @@ def gh_requests(args):
     return github_write("")
 
 
-# What the hook treats as an AIFW file in text it cannot resolve (a glob, a variable, inline code).
-AIFW_TEXT = re.compile(
-    r"(^|[\s/\\'\"=:(])(aifw\.yaml|\.aifw(?![A-Za-z0-9])|\.claude(?=['\"\s*]|$|[/\\](\*|settings|skills|agents|$)))",
-    re.IGNORECASE,
-)
 DELETERS = {"rm", "unlink", "del", "erase", "rmdir", "rd", "remove-item", "ri"}
 CMD_SWITCHES = {"/s", "/q", "/f", "/a", "/p"}
 
@@ -941,21 +1013,18 @@ FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-who
 
 
 def delete_targets(name, args):
-    """(whole targets, starting points a filter narrows) of a file deletion, None when it deletes no file.
+    """What a file deletion removes whole, None when it deletes no file.
 
-    The hook compares them with the AIFW files; a deletion of anything else does not ask. `find` with a
-    filter (-name, -type...) deletes only part of its starting points, so they count only when they are
-    AIFW files themselves; a filter that cites an AIFW path counts as a target.
+    The hook only asks when one of them holds the project; a `find` with a name or path filter removes
+    part of its starting points, so none of them is removed whole.
     """
     lowered = [a.lower() for a in args]
     if name in DELETERS:
-        return [a for a in args if not a.startswith("-") and a.lower() not in CMD_SWITCHES], []
+        return [a for a in args if not a.startswith("-") and a.lower() not in CMD_SWITCHES]
     if name == "find" and "-delete" in lowered:
         end = next((i for i, a in enumerate(args) if a[:1] in "-(!"), len(args))
         starts, rest = args[:end] or ["."], args[end:]  # no starting point is the current folder
-        if not any(a.lower() in FIND_FILTERS for a in rest):
-            return starts, []
-        return [a for a in rest if AIFW_TEXT.search(a)], starts
+        return [] if any(a.lower() in FIND_FILTERS for a in rest) else starts
     return None
 
 
@@ -983,7 +1052,7 @@ def deploy(name, args):
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
             return "production" if "--prod" in lowered else "preview"
-    if name in {"firebase", "fly", "flyctl"} and "deploy" in lowered:
+    if name in {"firebase", "fly", "flyctl", "wrangler"} and "deploy" in lowered:
         return "production"
     if name in {"terraform", "tofu"} and lowered[:1] in (["apply"], ["destroy"]):
         return "production"
@@ -1174,12 +1243,10 @@ def inline_script(name, code):
     if RUNS_PROGRAMS.search(code):
         found.append(request("opaque"))
     if NETWORK.search(code):
-        found.append(request("external-write", service="unknown"))  # can send data anywhere
+        # a name in code may only be a mention, so `opaqueCode: allow` covers it (ADR-0090)
+        found.append(request("external-write", service="unknown", code=True))  # can send data anywhere
     if WRITES.search(code):
-        gone = bool(DELETES.search(code))
-        found.append(
-            request("filesystem-write", destructive=gone, guarded=gone and bool(AIFW_TEXT.search(code)))
-        )
+        found.append(request("filesystem-write", destructive=bool(DELETES.search(code))))
     found = found or [request("read-only")]
     # Approvals belong to the person, so they are flagged even inside code that also runs programs.
     if re.search(r"\baifw\b", code) and APPROVAL_CODE.search(code):
@@ -1236,6 +1303,70 @@ def package_name(args):
     return target.rsplit("@", 1)[0] if target.rfind("@") > 0 else target
 
 
+# The subcommand with which a package manager runs a command it downloads, besides npx and friends.
+RUNNER_SUBCOMMANDS = {
+    "npm": ({"exec", "x"},), "pnpm": ({"dlx"},), "yarn": ({"dlx"},), "bun": ({"x"},), "pipx": ({"run"},),
+    "uv": ({"tool"}, {"run"}),
+}  # fmt: skip
+# Runner options known to take no value; after any other one, the next word may be its value.
+RUNNER_FLAGS = {
+    "-y", "--yes", "-q", "--quiet", "--no-install", "--no", "--bun", "--silent", "-s", "--verbose", "-v",
+    "--offline", "--isolated", "--no-cache", "--prefer-offline", "--",
+    "-n", "-U", "--upgrade", "--refresh", "--reinstall", "--no-progress", "--native-tls", "--system-certs",
+    "--no-config", "--no-index", "--no-env-file", "--no-sources", "--no-build", "--no-binary",
+    "--no-build-isolation", "--compile-bytecode", "--lfs", "--managed-python", "--no-managed-python",
+    "--no-python-downloads", "--ignore-existing", "--prefer-online", "--workspaces", "--include-workspace-root",
+    "--strict-allow-scripts", "--dangerously-allow-all-scripts", "--shell-mode", "--system-site-packages",
+    "--pypackages",
+}  # fmt: skip
+# Packages whose program has another name.
+PACKAGE_PROGRAMS = {"firebase-tools": "firebase", "netlify-cli": "netlify"}
+
+
+def unsure_option(word):
+    return word.startswith("-") and "=" not in word and word not in RUNNER_FLAGS
+
+
+def runner_commands(name, args):
+    """What a package runner may run: word lists, or shell strings (`npx -c "..."`); None for no runner.
+
+    The hook does not list every option: a word after an unknown one is a candidate and so is the next,
+    and each is judged as the direct command.
+    """
+    i = 0
+    if name not in FETCH_AND_RUN:
+        head = RUNNER_SUBCOMMANDS.get(name)
+        if head is None:
+            return None
+        for token in head:  # found behind global options and their values: `pnpm -C . dlx`
+            while i < len(args) and args[i].lower() not in token:
+                if not (args[i].startswith("-") or (i and unsure_option(args[i - 1]))):
+                    return None
+                i += 1
+            if i == len(args):
+                return None
+            i += 1
+    found, unsure = [], False
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if word.startswith("-"):
+            option, equals, value = word.partition("=")
+            if name not in {"uv", "uvx", "pipx"} and option in {"-c", "--call"}:
+                return [*found, value if equals else " ".join(args[i : i + 1])]
+            unsure = unsure_option(word)
+            continue
+        if name == "pnpm" and " " in word:
+            found.append(word)  # shell mode: `pnpm dlx -s "vercel --prod"`
+        # `vercel@latest`, `twine >= 5` and `twine[x]` name vercel and twine; a scope's @ stays.
+        package = re.sub(r"(?<=.)[@=<>~!\[\s].*$", "", word)
+        found.append([PACKAGE_PROGRAMS.get(package, package), *args[i:]])
+        if not unsure:
+            break
+        unsure = False
+    return found
+
+
 def segment_requests(words, piped, allowlist, depth, cwd=None):
     name, args = program(words)
     lowered = [a.lower() for a in args]
@@ -1290,11 +1421,15 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         )
     elif name in {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
         found += http_request(name, args, allowlist)
+        if "proxy" in text.lower():  # `http_proxy=... curl` sends a localhost request elsewhere
+            found = [dict(r, local=False) for r in found]
     elif prints_environment(words, name, args):
         found.append(request("secret-read"))
     elif (
         (name in PUBLISH and PUBLISH[name] in lowered[:2])
         or build_publishes(name, args)
+        # `dart pub -C app publish`: options may sit between the two words
+        or (name in {"dart", "flutter"} and pub_publishes(lowered))
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push
     ):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
@@ -1308,7 +1443,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     ):
         found.append(request("install"))
     elif (gone := delete_targets(name, args)) is not None:
-        found.append(request("filesystem-write", destructive=True, deletes=gone[0], within=gone[1]))
+        found.append(request("filesystem-write", destructive=True, deletes=gone))
     elif deletion(name, args):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     elif environment := deploy(name, args):
@@ -1326,6 +1461,20 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     else:
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
+    # The install item does not hide what the runner runs: it is judged like the direct command.
+    if (commands := runner_commands(name, args)) is not None:
+        if not any(r["kind"] == "install" for r in found):
+            found.append(request("install"))  # `npm -y exec`, behind a global option
+        for inner in commands:
+            if isinstance(inner, str):
+                judged = analyze(inner, allowlist, depth + 1, cwd)["requests"]
+            else:
+                judged = segment_requests(inner, piped, allowlist, depth + 1, cwd)
+            # With several candidates some word is only an option's value or an argument: the writes
+            # read into it are noise (`-C packages/format` is not `format`).
+            # A shell string is a command for sure.
+            sure = isinstance(inner, str) or len(commands) == 1
+            found += [r for r in judged if sure or r["kind"] != "filesystem-write"]
     if DESTRUCTIVE_SQL.search(text):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):

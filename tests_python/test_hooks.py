@@ -41,7 +41,7 @@ def test_hook_applies_permission_policy(tmp_path):
     assert decision(tmp_path, "Edit", file_path="a.py") is None
     assert decision(tmp_path, "Bash", command="git status") is None
     assert decision(tmp_path, "Bash", command="git push") == "ask"
-    assert decision(tmp_path, "Bash", command="rm aifw.yaml") == "ask"
+    assert decision(tmp_path, "Bash", command="rm -rf .") == "ask"
     assert decision(tmp_path, "Bash", command="aifw intake approve --by human:me") == "deny"
     assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") is None
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
@@ -98,7 +98,7 @@ def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch)
         *("--evidence", "tests.log", "--artifacts", "policy.yaml"),
     )
     assert case["state"] == "RESOLVED" and code == 0
-    assert decision(tmp_path, "Bash", command="rm aifw.yaml") == "ask"
+    assert decision(tmp_path, "Bash", command="rm -rf .") == "ask"
 
 
 def test_hook_entrypoint_speaks_claude_code_json(tmp_path):
@@ -177,11 +177,14 @@ def test_hook_guards_aifw_control_files(tmp_path, tool, tool_input, expected):
         ("python -m pytest -q", None),
     ],
 )
-def test_installs_and_commits_need_the_person(tmp_path, command, expected):
+def test_installs_run_unless_the_project_asks(tmp_path, command, expected):
     init(tmp_path)
     set_allowlist = read_yaml(tmp_path / "aifw.yaml")
     set_allowlist["spec"]["externalAllowlist"] = ["github", "package-registry"]
-    write_yaml(tmp_path / "aifw.yaml", set_allowlist)  # allowlisting a registry no longer skips the question
+    write_yaml(tmp_path / "aifw.yaml", set_allowlist)  # allowlisting a registry does not skip the question
+    assert decision(tmp_path, "Bash", command=command) is None
+    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
+    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, installs="ask"))
     assert decision(tmp_path, "Bash", command=command) == expected
 
 
@@ -193,12 +196,12 @@ def test_opaque_code_runs_unless_the_project_asks_for_it(tmp_path):
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="ask"))
     assert decision(tmp_path, "Bash", command=command) == "ask"
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="allow"))
-    assert decision(tmp_path, "Bash", command="pip install x") == "ask"
+    assert decision(tmp_path, "Bash", command="pip install x") is None
     hidden = "python -c \"import os; os.system('aifw intake approve --by human:me')\""
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
 
 
-def test_commits_allowed_by_policy_run_unless_mixed(tmp_path):
+def test_commits_allowed_by_policy_run_beside_anything(tmp_path):
     init(tmp_path)
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, commits="allow"))
@@ -226,7 +229,7 @@ def test_commits_allowed_by_policy_run_unless_mixed(tmp_path):
     assert decision(tmp_path, "Bash", command="git push") == "ask"
     assert decision(tmp_path, "Bash", command="git commit -S -m x") is None  # a plain commit (ADR-0076)
     assert decision(tmp_path, "Bash", command="git add -A && git commit -m x") is None
-    assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") == "deny"
+    assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") is None
 
 
 @pytest.mark.parametrize(
@@ -243,7 +246,7 @@ def test_commits_allowed_by_policy_run_unless_mixed(tmp_path):
 def test_trusted_packages_run_without_asking(tmp_path, command, expected):
     init(tmp_path)
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, trustedPackages=["ctx7"]))
+    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, installs="ask", trustedPackages=["ctx7"]))
     assert decision(tmp_path, "Bash", command=command) == expected
 
 
@@ -424,17 +427,17 @@ def test_external_read_of_sensitive_data_still_denies(tmp_path):
 @pytest.mark.parametrize(
     ("command", "expected"),
     [
-        ("rm aifw.yaml", "ask"),
+        ("rm aifw.yaml", None),
         ("Remove-Item -Recurse .aifw", "ask"),
-        ("git rm .claude/skills/aifw-workflow/SKILL.md", "ask"),
+        ("git rm .claude/skills/aifw-workflow/SKILL.md", None),
         ("rm -rf .", "ask"),
         ("rm -rf .claude", "ask"),
-        ("rm .claude/agents/aifw-qa.md", "ask"),
-        ("rm -f .aifw/changes/active/x/tasks.yaml", "ask"),
-        ("find .aifw -name '*.tmp' -delete", "ask"),
+        ("rm .claude/agents/aifw-qa.md", None),
+        ("rm -f .aifw/changes/active/x/tasks.yaml", None),
+        ("find .aifw -name '*.tmp' -delete", None),
         ("rm -rf .aifw/*", "ask"),
-        ("npm install left-pad", "ask"),
-        ("uv tool install --force .", "ask"),
+        ("npm install left-pad", None),
+        ("uv tool install --force .", None),
         ("git push --force origin work", "ask"),
         ("rm docs/x.md", None),
         ("rm -rf build", None),
@@ -447,7 +450,7 @@ def test_external_read_of_sensitive_data_still_denies(tmp_path):
         ("rm -rf $dir", None),
     ],
 )
-def test_only_deleting_aifw_files_and_installing_ask(tmp_path, command, expected):
+def test_only_deleting_the_project_and_forced_pushes_ask(tmp_path, command, expected):
     """SCN-HOOK-ASK-DELETE-INSTALL"""
     init(tmp_path)
     tool = "PowerShell" if command.startswith("Remove-Item") else "Bash"
@@ -525,30 +528,31 @@ def test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied(tmp_path):
 @pytest.mark.parametrize(
     ("command", "expected"),
     [
-        ("""python -c "import shutil; shutil.rmtree('.aifw')" """, "ask"),
-        ("""python -c "import shutil; shutil.rmtree('.claude')" """, "ask"),
-        ("rm -rf .aifw*", "ask"),
+        ("""python -c "import shutil; shutil.rmtree('.aifw')" """, None),
+        ("""python -c "import shutil; shutil.rmtree('.claude')" """, None),
+        ("rm -rf .aifw*", None),
         ("rm -rf ..", "ask"),
         ("rm -rf ~", "ask"),
         ("rm -rf /", "ask"),
-        ("cd .aifw && rm -rf changes", "ask"),
+        ("cd .aifw && rm -rf changes", None),
         ("cd docs && rm -rf ../.aifw", "ask"),
         ("cd docs && rm -rf x", None),
-        ("Push-Location .aifw; Remove-Item -Recurse changes", "ask"),
-        ("pushd .aifw && rm -rf changes", "ask"),
-        ("sl .aifw; Remove-Item -Recurse changes", "ask"),
+        ("cd docs && rm -rf ..", "ask"),
+        ("Push-Location .aifw; Remove-Item -Recurse changes", None),
+        ("pushd .aifw && rm -rf changes", None),
+        ("sl .aifw; Remove-Item -Recurse changes", None),
         ("find . -name '*.pyc' -delete", None),
         ("find . -type f -delete", "ask"),
         ("find . -type f -name '*.pyc' -delete", None),
         ("find . -maxdepth 1 -mtime +3 -delete", "ask"),
         ("find . -name '*.pyc' -type f -delete", None),
-        ("find .aifw -name '*.yaml' -delete", "ask"),
-        ("find . -name '.aifw/*' -delete", "ask"),
+        ("find .aifw -name '*.yaml' -delete", None),
+        ("find . -name '.aifw/*' -delete", None),
         ("find . -delete", "ask"),
         ("find -delete", "ask"),
         ("git rm --cached aifw.yaml", None),
         ("git rm -r --cached .aifw", None),
-        ("git rm aifw.yaml", "ask"),
+        ("git rm aifw.yaml", None),
     ],
 )
 def test_deletion_round_one_corrections(tmp_path, monkeypatch, command, expected):
