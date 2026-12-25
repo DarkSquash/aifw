@@ -135,7 +135,7 @@ O hook falha fechado: pede confirmação, como código que ele não lê, para:
 - código vindo da entrada padrão (`echo ... | python -`), `env -S` e `package.json` que não se lê;
 - variáveis que fazem um programa executar outro, na linha ou em `export` (`GIT_SSH_COMMAND`, `GIT_CONFIG_*`, `NODE_OPTIONS`, `BASH_ENV`, `MAKEFLAGS`, `npm_config_*`), `--script-shell` ou `script-shell` no `.npmrc`. Módulos de `node -r ./x.js` são lidos.
 
-`make`, `gmake` e `mingw32-make` não têm o Makefile lido (ADR-0094): o hook julga só o nome dos alvos na linha. Alvo com `deploy` no nome, ou `destroy` como palavra, é deploy de produção; alvo com `publish` no nome, ou `release`, `push` ou `upload` como palavra, é publicação. Valor de opção (`-C deploy`) e `VAR=valor` não são alvos; os outros alvos e `make` sem alvo rodam sem pedir, qualquer que seja a receita.
+`make`, `gmake` e `mingw32-make` não têm o Makefile lido (ADR-0094): o hook julga só o nome dos alvos na linha. Alvo com `deploy` no nome, ou `destroy` como palavra, é deploy de produção; alvo com `publish` no nome, ou `release`, `push` ou `upload` como palavra, é publicação. Os dois tipos se somam. Valor de opção (`-C deploy`), `VAR=valor` e redirecionamento (`> publish.log`) não são alvos; os outros alvos e `make` sem alvo rodam sem pedir, qualquer que seja a receita.
 
 Ferramentas em `.venv/`, `node_modules/` e `.tox/` e programas fora da pasta do projeto rodam sem leitura. Um wrapper de teste (`./gradlew test`) só roda sem leitura quando está no git e inalterado. Scripts do PowerShell que usam variáveis (`$x = ...`) quase sempre pedem confirmação.
 

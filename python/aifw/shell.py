@@ -434,25 +434,33 @@ BUILD_VALUE_OPTIONS = {
 }  # fmt: skip
 
 MAKES = {"make", "gmake", "mingw32-make"}
-MAKE_VALUE_OPTIONS = {
-    "-C", "--directory", "-f", "--file", "--makefile", "-I", "--include-dir", "-o", "--old-file",
-    "--assume-old", "-W", "--what-if", "--new-file", "--assume-new",
-}  # fmt: skip
+# make options that take the next word as a value: the short one, alone or closing a group of flags
+# that take none (-sC dir), and the long one, whole or abbreviated (--dir).
+MAKE_SHORT_VALUE = re.compile(r"-[bBdehikLmnpqrRsStvw]*[CfIoWE]")
+MAKE_LONG_VALUES = (
+    "--directory", "--file", "--makefile", "--include-dir", "--old-file", "--assume-old", "--what-if",
+    "--new-file", "--assume-new", "--eval",
+)  # fmt: skip
 
 
-def make_goal_kind(args):
-    """The kind the goal names ask for: "deploy", "publish" or None; the Makefile is not read (ADR-0094)."""
+def make_goal_kinds(args):
+    """The kinds the goal names ask for, "deploy" and "publish"; the Makefile is not read (ADR-0094)."""
     goals, i = [], 0
     while i < len(args):
         a = args[i]
-        i += 2 if a in MAKE_VALUE_OPTIONS else 1
-        if not a.startswith("-") and "=" not in a:
+        i += 1
+        if set(a) <= set("<>&|") and set(a) & set("<>"):
+            i += 1  # a redirection and its target are no goal
+        elif MAKE_SHORT_VALUE.fullmatch(a) or (len(a) > 2 and any(o.startswith(a) for o in MAKE_LONG_VALUES)):
+            i += 1
+        elif not a.startswith("-") and "=" not in a:
             goals.append(a.lower())
+    kinds = []
     if any("deploy" in g or re.search(r"(?<![a-z])destroy(?![a-z])", g) for g in goals):
-        return "deploy"
+        kinds.append("deploy")
     if any("publish" in g or re.search(r"(?<![a-z])(release|push|upload)(?![a-z])", g) for g in goals):
-        return "publish"
-    return None
+        kinds.append("publish")
+    return kinds
 
 
 def build_publishes(name, args):
@@ -1283,8 +1291,6 @@ def edits_files(name, args):
 
 def deploy(name, args):
     lowered = [a.lower() for a in args]
-    if name in MAKES:
-        return "production" if make_goal_kind(args) == "deploy" else None
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
             return "production" if "--prod" in lowered else "preview"
@@ -1747,7 +1753,6 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     elif (
         (name in PUBLISH and PUBLISH[name] in lowered[:2])
         or build_publishes(name, args)
-        or (name in MAKES and make_goal_kind(args) == "publish")
         # `dart pub -C app publish`: options may sit between the two words
         or (name in {"dart", "flutter"} and pub_publishes(lowered))
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push
@@ -1781,6 +1786,13 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     else:
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
+    # Outside the chain above: a variable set before make (opaque) does not hide what the goals do.
+    if name in MAKES:
+        kinds = make_goal_kinds(args)
+        if "deploy" in kinds:
+            found.append(request("deploy", environment="production"))
+        if "publish" in kinds:
+            found.append(request("publish", service="package-registry"))
     # The install item does not hide what the runner runs: it is judged like the direct command.
     if (commands := runner_commands(name, args)) is not None:
         if not any(r["kind"] == "install" for r in found):

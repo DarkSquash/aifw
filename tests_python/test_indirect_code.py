@@ -602,3 +602,68 @@ def test_make_goal_kinds(command, kind):
 @pytest.mark.parametrize("command", ["make released", "make pushd", "make destroyer"])
 def test_make_goal_words_need_limits(command):
     assert analyze(command)["kind"] == "filesystem-write"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make build > publish.log",
+        "make test >> deploy.log",
+        "make test 2> release.log",
+        "make test 2>> push.log",
+        "make test &> upload.log",
+        "make test >& destroy.log",
+        "make test >| deploy.log",
+        "make test < deploy.txt",
+        "make test <<< deploy",
+        "make build 2>&1",
+        "make -sC deploy test",
+        "make -kf deploy.mk test",
+        "make -E deploy test",
+        "make --eval deploy test",
+        "make --dir deploy test",
+        "make --makef deploy.mk test",
+    ],
+)
+def test_make_redirects_and_option_values_are_not_goals(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make > a.log deploy",
+        "make 2>&1 deploy",
+        "make 2> a.log publish",
+        "make < in.txt release",
+        "make -Cof deploy",
+        "make -j deploy",
+        "make -sj deploy",
+        "make --dir=sub deploy",
+        "make -- -C deploy publish",
+        "ENV=prod make deploy",
+        "ENV=prod make publish",
+    ],
+)
+def test_make_goals_around_redirects_options_and_variables_ask(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) == "ask"
+
+
+def test_make_deploy_and_publish_add_up():
+    found = analyze("make deploy publish")["requests"]
+    assert {"deploy", "publish"} <= {r["kind"] for r in found}
+    assert next(r for r in found if r["kind"] == "deploy")["environment"] == "production"
+    assert {"opaque", "deploy"} <= {r["kind"] for r in analyze("ENV=prod make deploy")["requests"]}
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"), [("make deploy publish", "deny"), ("make build > publish.log", None)]
+)
+def test_make_in_a_confidential_project(tmp_path, command, expected):
+    make_project(tmp_path)
+    manifest = read_yaml(tmp_path / "aifw.yaml")
+    manifest["spec"]["dataClassification"] = "confidential"
+    write_yaml(tmp_path / "aifw.yaml", manifest)
+    assert decision(tmp_path, command) == expected

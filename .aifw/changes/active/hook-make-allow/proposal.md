@@ -19,7 +19,7 @@ O usuário escolheu em 2026-12-24 que `make` rode sem pedir, exceto `make publis
 ## Acceptance
 
 1. `make`, `make test`, `make build` e `make -C sub all` rodam sem pedir, qualquer que seja o conteúdo do Makefile.
-2. Um alvo com `publish`, `deploy`, `release`, `push`, `upload` ou `destroy` no nome pede confirmação (`make deploy-prod`, `make docker-push`, `make -C app publish`), também dentro de um script ou de `npm run`.
+2. Um alvo com `publish` ou `deploy` em qualquer parte do nome, ou `release`, `push`, `upload` ou `destroy` como palavra, pede confirmação (`make deploy-prod`, `make docker-push`, `make -C app publish`), também dentro de um script ou de `npm run`.
 3. Valor de opção ou de variável não é alvo: `make -C deploy test` e `make ENV=deploy test` não pedem.
 4. A comparação em lote com a `main` só mostra decisões mais livres em comandos `make` e em `aifw assess verdict`, que não existe mais.
 5. Os outros scripts lidos pelo hook têm a mesma decisão de antes.
