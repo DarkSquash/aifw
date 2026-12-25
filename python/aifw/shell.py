@@ -13,7 +13,7 @@ import shlex
 from . import indirect
 
 SEPARATORS = {"&&", "||", ";", "|", "&", "|&", ";;"}
-HARMLESS_REDIRECT = re.compile(r"\d?>&\d|\d?>\s*(/dev/null|\$null|NUL)\b", re.IGNORECASE)
+HARMLESS_REDIRECT = re.compile(r"\d?>&\d|(&>>?|\d?>>?)\s*(/dev/null|\$null|NUL)\b", re.IGNORECASE)
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 URL = re.compile(r"https?://([^/\s'\"]+)")
 # Test runners by program name; the first argument that makes the call a test run, if one is needed.
@@ -266,6 +266,16 @@ def build_publishes(name, args):
         return bool(MAVEN_PUBLISH & set(tasks))
     names = [t.rsplit(":", 1)[-1] for t in tasks]
     return any("publish" in t and not t.endswith("tomavenlocal") for t in names)
+
+
+def pub_publishes(lowered):
+    """`publish` or `lish` as the subcommand of `pub`, behind its options: `pub add publish` is not."""
+    if "pub" not in lowered:
+        return False
+    i = lowered.index("pub") + 1
+    while i < len(lowered) and lowered[i].startswith("-"):
+        i += 2 if lowered[i] in {"-c", "--directory"} else 1
+    return lowered[i : i + 1] in (["publish"], ["lish"])
 
 
 def prints_environment(words, name, args):
@@ -766,19 +776,26 @@ def local_only(name, args):
     curl = name == "curl"
     if not curl and name not in {"invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
         return False
-    urls, i = [], 0
+    urls, i, redirected = [], 0, False
     while i < len(args):
         word = args[i]
         i += 1
         if word and set(word) <= set("<>&|"):
-            i += 1  # a redirect and its target have their own rule
+            if "://" in "".join(args[i : i + 1]):
+                return False  # a quoted ">" is a word, and what follows it a destination
+            i, redirected = i + 1, True  # a redirect and its target have their own rule
             continue
         if word.isdigit() and args[i : i + 1] and args[i].startswith(">"):
             continue  # the 2 of `2> err.txt`
+        if redirected:
+            return False  # only redirects may follow a redirect
         if not word.startswith("-"):
             urls.append(word)
             continue
-        option, value = word if curl else word.lower(), None
+        option, value = word, None
+        if not curl:  # `-Method:Post` and `-Uri:http://...` glue the value
+            option, glued, rest = word.partition(":")
+            option, value = option.lower(), rest if glued else None
         if curl and not word.startswith("--"):  # grouped (-sS) or stuck (-XPOST) short options
             rest = word[1:].lstrip("".join(CURL_SHORT_FLAGS))
             if not rest:
@@ -1295,6 +1312,12 @@ RUNNER_SUBCOMMANDS = {
 RUNNER_FLAGS = {
     "-y", "--yes", "-q", "--quiet", "--no-install", "--no", "--bun", "--silent", "-s", "--verbose", "-v",
     "--offline", "--isolated", "--no-cache", "--prefer-offline", "--",
+    "-n", "-U", "--upgrade", "--refresh", "--reinstall", "--no-progress", "--native-tls", "--system-certs",
+    "--no-config", "--no-index", "--no-env-file", "--no-sources", "--no-build", "--no-binary",
+    "--no-build-isolation", "--compile-bytecode", "--lfs", "--managed-python", "--no-managed-python",
+    "--no-python-downloads", "--ignore-existing", "--prefer-online", "--workspaces", "--include-workspace-root",
+    "--strict-allow-scripts", "--dangerously-allow-all-scripts", "--shell-mode", "--system-site-packages",
+    "--pypackages",
 }  # fmt: skip
 # Packages whose program has another name.
 PACKAGE_PROGRAMS = {"firebase-tools": "firebase", "netlify-cli": "netlify"}
@@ -1333,12 +1356,9 @@ def runner_commands(name, args):
                 return [*found, value if equals else " ".join(args[i : i + 1])]
             unsure = unsure_option(word)
             continue
-        if " " in word:
-            found.append(word)
-        else:
-            # `vercel@latest`, `twine>=5` and `twine[x]` name vercel and twine; a scope's @ stays.
-            package = re.sub(r"(?<=.)[@=<>~!\[].*$", "", word)
-            found.append([PACKAGE_PROGRAMS.get(package, package), *args[i:]])
+        # `vercel@latest`, `twine >= 5` and `twine[x]` name vercel and twine; a scope's @ stays.
+        package = re.sub(r"(?<=.)[@=<>~!\[\s].*$", "", word)
+        found.append([PACKAGE_PROGRAMS.get(package, package), *args[i:]])
         if not unsure:
             break
         unsure = False
@@ -1407,7 +1427,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         (name in PUBLISH and PUBLISH[name] in lowered[:2])
         or build_publishes(name, args)
         # `dart pub -C app publish`: options may sit between the two words
-        or (name in {"dart", "flutter"} and "pub" in lowered and "publish" in lowered[lowered.index("pub") :])
+        or (name in {"dart", "flutter"} and pub_publishes(lowered))
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push
     ):
         found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
@@ -1445,9 +1465,12 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
             found.append(request("install"))  # `npm -y exec`, behind a global option
         for inner in commands:
             if isinstance(inner, str):
-                found += analyze(inner, allowlist, depth + 1, cwd)["requests"]
+                judged = analyze(inner, allowlist, depth + 1, cwd)["requests"]
             else:
-                found += segment_requests(inner, piped, allowlist, depth + 1, cwd)
+                judged = segment_requests(inner, piped, allowlist, depth + 1, cwd)
+            # With several candidates some word is only an option's value or an argument: the writes
+            # read into it are noise (`-C packages/format` is not `format`).
+            found += [r for r in judged if len(commands) == 1 or r["kind"] != "filesystem-write"]
     if DESTRUCTIVE_SQL.search(text):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):

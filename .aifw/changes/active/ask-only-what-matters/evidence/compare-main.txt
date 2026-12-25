@@ -8,19 +8,19 @@
       Bash|rm -rf $PWD && git commit -m x
       Bash|rm * && git commit -m x
 
- 93 ('ask', None, 'installs a package, program or new project; i')
+ 109 ('ask', None, 'installs a package, program or new project; i')
       Bash|MSYS_NO_PATHCONV=1 npx ctx7@latest library OpenRouter "chat completions usage cost response_format json" 2>&1 | head -30
       Bash|cd ~ && npx -y skills@latest --help 2>&1 | head -40
       Bash|cd ~ && npx -y skills@latest update -g -y 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tail -60
       Bash|cd ~ && npx -y skills@latest update -g -y 2>&1 | grep -v 'npm notice' | tail -30
       Bash|cd ~ && npx -y skills@latest check -g 2>&1 | grep -v 'npm notice\|Checking skills from' | tail -6
 
- 72 ('ask', None, 'service-not-allowlisted')
+ 90 ('ask', None, 'service-not-allowlisted')
       Bash|curl -X POST http://localhost:3000/a
       Bash|curl -X POST http://127.0.0.1/
+      Bash|curl -X POST localhost:3000
       Bash|curl -d a=b http://localhost:3000/a
       Bash|curl -d a=b http://127.0.0.1/
-      Bash|curl -XPOST -sS http://localhost:3000/a
 
  57 ('ask', None, 'destructive-write')
       Bash|git push --force-with-lease 
@@ -201,19 +201,39 @@
 
 ===== MAIS RIGIDO
 
- 14 ('ask', 'deny', 'installs a package, program or new project; i')
+ 22 ('ask', 'deny', 'installs a package, program or new project; i')
       Bash|npx printenv
       Bash|npx -y printenv
       Bash|npx --yes -- printenv
       Bash|pnpm dlx printenv
       Bash|yarn dlx printenv
 
- 12 (None, 'ask', 'deletes the project folder, one that holds it')
+ 13 (None, 'ask', 'deletes the project folder, one that holds it')
+      Bash|npm -y exec -- rm -rf .
       Bash|rm -rf ./*
       Bash|rm ./*
       Bash|git rm -r ./*
       Bash|Remove-Item -Recurse ./*
-      Bash|cd .. && rm -rf ./*
 
- 1 (None, 'ask', 'production-effect')
+ 8 (None, 'ask', 'production-effect')
       Bash|wrangler deploy
+      Bash|npm -y exec -- vercel --prod
+      Bash|npm -y exec -- vercel@latest --prod
+      Bash|npm -y exec -- wrangler deploy
+      Bash|npm -y exec -- netlify deploy --prod
+
+ 4 (None, 'ask', 'publishes a package, release or gist; what wa')
+      Bash|npm -y exec -- twine upload d/*
+      Bash|npm -y exec -- npm publish
+      Bash|npm -y exec -- gh release create v1
+      Bash|npm -y exec -- twine[keyring] upload x
+
+ 2 (None, 'ask', 'changes the default branch, the remote histor')
+      Bash|npm -y exec -- gh pr merge 1
+      Bash|npm -y exec -- git push origin main
+
+ 1 (None, 'ask', 'service-not-allowlisted')
+      Bash|npm -y exec -- curl -d x https://example.com
+
+ 1 (None, 'deny', 'reads files or variables that usually hold se')
+      Bash|npm -y exec -- printenv

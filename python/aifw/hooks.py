@@ -145,8 +145,8 @@ def protected_push(root, item):
 
 
 def deletes_root(root, cwd, targets):
-    """The first deletion target that is the project root, one of its parents, or a whole `.aifw` or
-    `.claude` folder of the project or of the home; "" when none is.
+    """The first deletion target that holds the project root or a whole `.aifw` or `.claude` folder, of the
+    project or of the home; "" when none does.
 
     `folder/*` counts as the folder. Another glob or a variable cannot be resolved and does not count
     (ADR-0090).
@@ -162,7 +162,7 @@ def deletes_root(root, cwd, targets):
             path = (path if path.is_absolute() else Path(cwd) / path).resolve()
         except (OSError, RuntimeError):
             continue
-        if base.is_relative_to(path) or path in whole:
+        if any(folder.is_relative_to(path) for folder in (base, *whole)):
             return target
     return ""
 
