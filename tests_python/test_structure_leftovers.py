@@ -176,12 +176,12 @@ def gitbash(path):
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Git Bash paths exist only on Windows")
-def test_rm_of_the_aifw_folder_by_gitbash_path_asks(tmp_path):
+def test_rm_of_the_project_by_gitbash_path_asks(tmp_path):
     init(tmp_path)
-    # The root itself carries no AIFW name in its text: only the resolved path tells.
+    assert decision(tmp_path, "Bash", command=f"rm -rf {gitbash(tmp_path)}/.aifw/changes") is None
     for target in (f"{gitbash(tmp_path)}/.aifw", gitbash(tmp_path), gitbash(tmp_path.parent)):
         out = hook(tmp_path, "Bash", command=f"rm -rf {target}")
-        assert out["permissionDecision"] == "ask" and "AIFW file" in out["permissionDecisionReason"]
+        assert out["permissionDecision"] == "ask" and "project folder" in out["permissionDecisionReason"]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Git Bash paths exist only on Windows")
@@ -189,10 +189,13 @@ def test_a_script_in_gitbash_tmp_is_read(tmp_path):
     init(tmp_path)
     name = f"aifw-{uuid.uuid4().hex}.py"
     script = Path(tempfile.gettempdir()) / name
-    script.write_text("import subprocess\nsubprocess.run(['pip', 'install', 'requests'])\n", encoding="utf-8")
+    script.write_text("import requests\n", encoding="utf-8")
+    manifest = read_yaml(tmp_path / "aifw.yaml")
+    manifest["spec"]["dataClassification"] = "confidential"  # network code is denied only when read
+    write_yaml(tmp_path / "aifw.yaml", manifest)
     try:
         out = hook(tmp_path, "Bash", command=f"python /tmp/{name}")
-        assert out["permissionDecision"] == "ask"  # unread, the script would run unasked (opaqueCode allow)
+        assert out["permissionDecision"] == "deny"  # unread, the script would run unasked (opaqueCode allow)
     finally:
         script.unlink()
 

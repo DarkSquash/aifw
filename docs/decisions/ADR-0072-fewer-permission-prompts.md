@@ -1,6 +1,6 @@
 # ADR-0072: Menos pedidos de permissão do hook
 
-- Status: accepted; o commit misto sob `commits: allow` passou a ser negado pelo [ADR-0078](ADR-0078-review-delays.md)
+- Status: accepted; o commit misto sob `commits: allow` passou a ser negado pelo [ADR-0078](ADR-0078-review-delays.md); o commit misto saiu no [ADR-0090](ADR-0090-ask-only-what-matters.md); apagar arquivo do AIFW deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-12-18
 - Impact: L2
 - Change: `fewer-permission-prompts`

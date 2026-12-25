@@ -37,7 +37,7 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import AIFW_TEXT, SECRET_FILE, analyze, domains_for, service_of
+from .shell import BLOCK, EMBEDDED, SECRET_FILE, analyze, domains_for, service_of
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -95,10 +95,14 @@ PROTECTED_PUSH = (
 )
 
 
+UNREADABLE_REF = re.compile(rf"[$`%({{]|{EMBEDDED}|{BLOCK}")
+
+
 def protected_push(root, item):
     """Why a push asks: it reaches the default branch, all branches or tags, or the hook cannot place it.
 
-    "" for a push to a work branch, which runs on its own (ADR-0037); forced pushes and deletions are
+    "" for a push to a work branch, which runs on its own (ADR-0037); forced pushes other than
+    `--force-with-lease` and deletions are
     destructive and ask through destructiveChanges. A gh write that is not a pull request arrives as
     protected.
     """
@@ -109,6 +113,9 @@ def protected_push(root, item):
     targets, flags = item["push"]["targets"], {f.split("=", 1)[0] for f in item["push"]["flags"]}
     if flags & {"--all", "--branches", "--mirror", "--tags", "--follow-tags", "--prune"}:
         return PROTECTED_PUSH
+    # A lease overwrites what it lands on, so a ref the hook cannot read asks (ADR-0090).
+    if "--force-with-lease" in flags and any(UNREADABLE_REF.search(t) for t in targets):
+        return "forces a push to a ref the hook cannot read (a variable or substitution)"
     remote, specs = (targets[0], targets[1:]) if targets else ("origin", [])
     current = git_output(root, "rev-parse", "--abbrev-ref", "HEAD")
     # Without the remote's HEAD (a URL, or a remote added by hand) the default branch is unknown: ask.
@@ -143,35 +150,25 @@ def protected_push(root, item):
     return ""
 
 
-AIFW_PARENTS = {".", ".claude", ".claude/skills", ".claude/agents"}  # folders that hold AIFW files
-AIFW_FILE = re.compile(r"(aifw\.yaml|\.aifw(/|$)|\.claude/(skills|agents)/aifw-|\.claude/settings)")
+def deletes_root(root, cwd, targets):
+    """The first deletion target that holds the project root or a whole `.aifw` or `.claude` folder, of the
+    project or of the home; "" when none does.
 
-
-def deletes_aifw(root, cwd, targets, within=()):
-    """The first deletion target that is an AIFW file or a folder holding one, "" when none is.
-
-    A glob or a variable cannot be resolved: it counts only when its text names an AIFW path. A target
-    that is the project root or one of its parents holds the AIFW files too. Those in `within` are
-    starting points of a filtered `find`: they count only when they are AIFW files themselves.
+    `folder/*` counts as the folder. Another glob or a variable cannot be resolved and does not count
+    (ADR-0090).
     """
     base = Path(root).resolve()
-    for target, whole in [(t, True) for t in targets] + [(t, False) for t in within]:
-        word = target.strip("'\"").replace("\\", "/")
+    whole = {folder / name for folder in (base, Path.home().resolve()) for name in (".aifw", ".claude")}
+    for target in targets:
+        word = target.strip("'\"").replace("\\", "/").removesuffix("/*") or "/"
         if re.search(r"[*?\[{$%]", word):
-            if AIFW_TEXT.search(word):
-                return target
             continue
         try:
             path = Path(gitbash_path(word)).expanduser()
             path = (path if path.is_absolute() else Path(cwd) / path).resolve()
         except (OSError, RuntimeError):
             continue
-        if not path.is_relative_to(base):
-            if (whole and base.is_relative_to(path)) or AIFW_TEXT.search(word):
-                return target  # the root's parent, `/` or `C:\` hold the AIFW files
-            continue
-        rel = path.relative_to(base).as_posix().lower()
-        if (whole and rel in AIFW_PARENTS) or AIFW_FILE.match(rel):
+        if any(folder.is_relative_to(path) for folder in (base, *whole)):
             return target
     return ""
 
@@ -180,6 +177,10 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
     """Policy findings for one action of a tool call; `shown` names the classification in messages."""
     shown = shown or classification
     kind, findings = item["kind"], []
+    writable = policy.get("externalServices", {}).get("writes") != "denied" and classification not in {
+        "confidential",
+        "restricted",
+    }
     if kind == "opaque":
         if policy.get("opaqueCode", "ask") == "allow":
             return findings  # the project accepts code the hook cannot read (ADR-0025)
@@ -201,23 +202,17 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         findings.append(
             ("ask", "publishes a package, release or gist; what was published cannot be taken back")
         )
-    elif kind == "install" and item.get("package") in policy.get("trustedPackages", []):
-        pass  # a package the project chose to run without asking, such as ctx7
     elif kind == "install":
-        findings.append(
-            ("ask", "installs a package, program or new project; installs need the person's approval")
-        )
-    elif kind == "commit":
-        if policy.get("commits", "ask") != "allow" or (item.get("mixed") and not item.get("beside_write")):
-            findings.append(("ask", "creates or rewrites a commit; the person reviews every commit"))
-        elif item.get("mixed"):
+        # Installs run on their own unless the project asks (ADR-0090); trusted packages still run then.
+        if policy.get("installs", "allow") != "allow" and item.get("package") not in policy.get(
+            "trustedPackages", []
+        ):
             findings.append(
-                (
-                    "deny",
-                    "the commit shares a line with a command that writes files or may write them; "
-                    "run `git commit` in its own call, after the writing command",
-                )
+                ("ask", "installs a package, program or new project; installs need the person's approval")
             )
+    elif kind == "commit":
+        if policy.get("commits", "ask") != "allow":
+            findings.append(("ask", "creates or rewrites a commit; the person reviews every commit"))
     elif kind == "mcp":
         servers = policy.get("mcpServers", {})
         if item["server"] in servers.get("deny", []):
@@ -233,18 +228,35 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         if reason := protected_push(root, item):
             findings.append(("ask", reason))
     elif (
-        kind in {"external-write", "external-read"}
+        writable
+        and kind in {"external-write", "external-read"}
         and item.get("discussion")
         and policy.get("remoteMutation") == "branches"
-        and policy.get("externalServices", {}).get("writes") != "denied"
-        and classification not in {"confidential", "restricted"}
     ):
         pass  # PR work reaches the person (ADR-0037), unless writes are denied (ADR-0080)
+    elif (
+        writable
+        and kind == "external-write"
+        and (item.get("local") or (item.get("code") and policy.get("opaqueCode", "ask") == "allow"))
+    ):
+        pass  # this machine, or a network name in code the project lets run (ADR-0090)
+    elif (
+        kind == "filesystem-write"
+        and item.get("lease")
+        and policy.get("remoteMutation") == "branches"
+        and policy.get("destructiveChanges") != "denied"
+    ):
+        pass  # `--force-with-lease` alone: `protected_push` judges where it lands (ADR-0090)
     elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
-        # Only deleting an AIFW file asks (ADR-0056); other destructive writes only freeze impasses.
+        # Only deleting the project or its .aifw or .claude folder asks (ADR-0090); other destructive writes only freeze impasses.
         folder = Path(item.get("cwd") or root) / Path(item.get("workdir") or ".").expanduser()
-        if gone := deletes_aifw(root, folder, item.get("deletes") or [], item.get("within") or []):
-            findings.append(("ask", f"deletes the AIFW file {gone}"))
+        if gone := deletes_root(root, folder, item.get("deletes") or []):
+            findings.append(
+                (
+                    "ask",
+                    f"deletes the project folder, one that holds it, or its whole .aifw or .claude folder: {gone}",
+                )
+            )
     elif kind == "external-read" and classification not in {"confidential", "restricted"}:
         pass  # reading outside the allowlist no longer asks (ADR-0056); sensitive data still denies
     else:
@@ -281,19 +293,7 @@ def evaluate(root, tool_name, tool_input, cwd=None):
                 )
             )
     items = request.get("requests", [request])
-    # The control-file check reads git status before the command runs, so a commit beside
-    # other work asks; under `commits: allow` one beside a local write or a script is denied, to be split (ADR-0078).
-    # A push is judged on its own, so `git commit -am x && git push` is not a commit beside other writes.
-    # Pull-request and issue calls (gh pr create, not checkout) do not touch the tree, and the
-    # filesystem-write that shell.py adds to a force push is judged with the push (ADR-0072).
-    not_mixing = {"commit", "git-local", "read-only", "git-remote"}
-    mixed = any(
-        i["kind"] not in not_mixing and not i.get("beside_commit") and not i.get("force_push") for i in items
-    )
-    beside_write = any(i["kind"] in {"filesystem-write", "opaque"} and not i.get("force_push") for i in items)
     for item in items:
-        if mixed and item["kind"] == "commit":
-            item = dict(item, mixed=True, beside_write=beside_write)
         item = dict(item, cwd=cwd or root)
         findings += item_findings(root, policy, item, allowlist, classification, shown)
     control = control_target(

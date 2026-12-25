@@ -1,6 +1,6 @@
 # ADR-0078: Atrasos da revisão: Gemini, espera do QA e commit com escrita
 
-- Status: accepted
+- Status: accepted; a negação do commit na mesma linha de escrita saiu no [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `review-delays`, PRAC-29

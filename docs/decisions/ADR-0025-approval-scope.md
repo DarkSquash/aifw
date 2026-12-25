@@ -1,6 +1,6 @@
 # ADR-0025 — Escopo das aprovações: instalações, commits e L3
 
-- Status: accepted
+- Status: accepted; a confirmação de instalação passou a ser opcional e a de commit não depende mais dos vizinhos pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Date: 2026-10-18
 - Impact: L3
 - Approved by: human:DarkSquash

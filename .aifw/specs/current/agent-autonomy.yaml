@@ -36,16 +36,17 @@ requirements:
     - Sem mudança aprovada ativa, com changeScope off ou allow, ou sem changeScope na política, a edição de python/aifw/hooks.py não pede, e o tasks.yaml de uma mudança não aprovada também não.
 - id: REQ-AUTONOMY-BRANCH-PUSH
   strength: MUST
-  statement: Com remoteMutation branches, push para branch de trabalho e PR devem rodar sem confirmação, e push para a branch padrão, tags, force push, apagar branch remota e merge de PR devem pedir.
+  statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, tags, force push, apagar branch remota e merge de PR devem pedir.
   scenarios:
   - id: SCN-AUTONOMY-BRANCH-PUSH
     given:
     - Um repositório na branch feat/x com a branch padrão main.
     when:
-    - O agente roda git push origin feat/x, git push, gh pr create, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push origin --delete ou gh pr merge.
+    - O agente roda git push origin feat/x, git push, gh pr create, git push --force-with-lease origin feat/x, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push --force-with-lease origin main, git push origin --delete ou gh pr merge.
     then:
-    - Os três primeiros rodam; os outros pedem confirmação; git push saindo da main pede confirmação.
+    - Os quatro primeiros rodam; os outros pedem confirmação; git push saindo da main pede confirmação.
     - Também pedem heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido e escritas na API do GitHub fora de PR, issue e comentário.
+    - Com destructiveChanges denied, o push com --force-with-lease é negado.
 - id: REQ-AUTONOMY-CHAT-APPROVAL
   strength: MUST
   statement: A aprovação de uma mudança L2 ou L3 deve vir da resposta da pessoa ao plano no chat, gravada pelo hook de pedidos, sem assinatura, e nunca de uma mensagem automática, de um comando de barra nem do próprio agente.
@@ -72,15 +73,15 @@ requirements:
     - O POST é negado como dados restricted, com o valor confidencial no motivo; o avaliador não chama o serviço.
 - id: REQ-AUTONOMY-EXTERNAL-WRITES
   strength: MUST
-  statement: Com externalServices.writes allowlist, escrever num serviço da allowlist deve rodar sem confirmação, fora dela deve pedir, e dados restricted devem negar.
+  statement: Com externalServices.writes allowlist, escrever num serviço da allowlist deve rodar sem confirmação, fora dela deve pedir, e dados restricted devem negar. Escrita HTTP em localhost ou 127.0.0.1 e, com opaqueCode allow, nome de rede em código Python ou JavaScript não pedem, salvo com writes denied ou dados confidential ou restricted.
   scenarios:
   - id: SCN-AUTONOMY-EXTERNAL-WRITES
     given:
-    - spec.externalAllowlist com o domínio da API do projeto.
+    - spec.externalAllowlist com o domínio da API do projeto, dados internal e opaqueCode allow.
     when:
-    - O agente faz um POST para esse domínio, para outro domínio, ou com dataClassification restricted.
+    - O agente faz um POST para esse domínio, para outro domínio, para localhost, roda um python que cita requests, ou faz o POST com dataClassification restricted.
     then:
-    - O primeiro roda, o segundo pede confirmação e o terceiro é negado.
+    - O primeiro roda, o segundo pede confirmação, o POST em localhost e o python rodam, e com restricted o POST é negado.
 - id: REQ-AUTONOMY-GH-WRITES
   strength: MUST
   statement: O hook só deve tratar como leitura os comandos do gh que conhece como leitura. Criar ou editar gist conta como publicação; clonar gist e instalar extensão ou skill, como instalação; run rerun e cancel, label create e edit e discussion create, comment e edit, como escrita externa no GitHub; qualquer outro comando deve pedir confirmação, mesmo com o GitHub na allowlist. O -R ou --repo, em qualquer posição, não muda a decisão, e mostrar o token deve ser negado. Em gh api, curl, wget e Invoke-RestMethod, a opção colada ao valor ou agrupada deve ter a mesma decisão da forma separada.

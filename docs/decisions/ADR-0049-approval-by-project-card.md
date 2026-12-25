@@ -1,6 +1,6 @@
 # ADR-0049: Aprovação pelo card de decisão do projeto
 
-- Status: aceita
+- Status: aceita; a confirmação de instalar passou a ser opcional pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Complementa: ADR-0037, ADR-0048
 
 ## Contexto
