@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-24T20:51:39.814Z'
 summary: 'Deixam de pedir: rede citada em código, escrita em localhost, git clone, force-with-lease em branch de trabalho, commit na mesma linha de outro comando e ruff pelo uvx.'
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-24T21:51:52.229Z'
