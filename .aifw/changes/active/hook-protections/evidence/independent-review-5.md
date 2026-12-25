@@ -27,4 +27,8 @@ Achado provado: `docs/claude-code.md` e `REQ-HOOK-PRODUCTION-DEPLOY` diziam que 
 
 Ressalvas: o CHANGELOG não citava o push sem destino com pasta ou branch não resolvida; a medição nos comandos reais é anterior a `5b4ccf3`; `grep ); .env` fica mais livre que a `main` (erro de sintaxe, está no ADR); `traceability.yaml` liga cenários de `#` e SCN-AUTONOMY-SECRETS também a TEST-PROTECT, que não os exercita; REQ-HOOK-ASK-DELETE-INSTALL cita só "deploy de produção"; `wrangler deploy` já pedia antes do ADR-0093; `secrets.py` fora dos `paths`; possível duplicação entre o leitor de shell da regra de tela e o lexer; testes nomeados pela rodada.
 
+## QA, segunda passagem
+
+Conferido em `f396117`, só os textos corrigidos. As frases novas são verdadeiras, menos por uma omissão: `serverless deploy --noDeploy` também não pede, e o ADR-0093, `docs/claude-code.md` e o delta citavam só Wrangler, Supabase e AWS. Nada mais ficou falso; as ressalvas 1 e 6 da primeira passagem foram corrigidas.
+
 Resultado: reprovado
