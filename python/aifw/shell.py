@@ -224,8 +224,6 @@ VALUE_OF = re.compile(
     rf"\$\{{?env:{SECRET_NAME}\}}?(?!\w)(\.(?!Length\b)\w+(\((?:[^()]|\([^()]*\))*\))?|\[[^\]]*\])*",
     re.IGNORECASE,
 )
-# A value or string that goes on into a bigger one: `"Key: " + $env:X`, `"{0}" -f $env:X`.
-COMPOSED = re.compile(r"\s*(\+|-(join|f)\b)", re.IGNORECASE)
 STDOUT_HIDDEN = re.compile(r"(?<![2-9>])(&>|1?>)(?!&\d)|\*>")
 HOST_HIDDEN = re.compile(r"(\*|6)>")  # Write-Host does not go to stdout
 ERROR_REDIRECT = re.compile(r"(?<!\s)(\s+[2-5]>(&1|\s*[\w$./\\:]+))+$")  # leaves the value on the screen
@@ -316,11 +314,11 @@ def shows_secret(text, tokens=None):
             alone = ERROR_REDIRECT.sub("", command)
             if LONE_TEST.fullmatch(alone):
                 continue
-            string = tokens.match(alone)
-            text = string["quoted"] if alone.startswith('"') else None
-            value = text or ((match := VALUE_OF.match(alone)) and match[0])
-            rest = alone[len(value) :] if value else ""
-            if (text == alone or COMPOSED.match(rest)) and prints_value(alone, tokens):
+            if (
+                alone.startswith('"')
+                and tokens.match(alone)["quoted"] == alone
+                and prints_value(alone, tokens)
+            ):
                 return True
             if VALUE_OF.fullmatch(alone) or (
                 alone.startswith("$(") and SUBSTITUTION.fullmatch(alone) and prints_value(alone, tokens)
@@ -613,7 +611,7 @@ def logical_lines(command, anywhere=False):
 
 
 # `);` ends a command too, and the lexer glues the two: a space splits them, outside quotes and comments.
-GLUED_SEPARATOR = re.compile(r"""("[^"]*"|'[^']*'|(?<!\S)#[^\n]*)|\)(?=[;&|])""")
+GLUED_SEPARATOR = re.compile(r"""("(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<!\S)#[^\n]*)|\)(?=[;&|])""")
 
 
 def segments(command, anywhere=False):

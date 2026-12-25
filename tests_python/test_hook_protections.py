@@ -600,8 +600,6 @@ def test_screen_truth_table(tool, command, shown):
         ("PowerShell", "if ($true) { pwsh -Command 'Write-Host $env:GH_TOKEN' }"),
         ("Bash", "cd ~ && cat ./.npmrc"),
         ("PowerShell", "Set-Location ~; Get-Content .\\.npmrc"),
-        ("PowerShell", '"Key: " + $env:X_API_KEY'),
-        ("PowerShell", '"{0}" -f $env:X_API_KEY'),
         ("PowerShell", "$env:X_API_KEY.Substring(0, [Math]::Min(8, 9))"),
         ("PowerShell", "Write-Host [string]::IsNullOrEmpty($env:X_API_KEY)"),
         ("PowerShell", "Write-Host $env:X_API_KEY -ne $null"),
@@ -623,6 +621,13 @@ def test_round3_secrets_denied(repo, tool, command):
         ("PowerShell", "$h = @{ k = $env:X_API_KEY }"),
         ("Bash", 'echo "Set \\$env:API_KEY"'),
         ("Bash", 'grep -n ");" src/app.ts'),
+        # round 4: the same shapes check that a variable exists, so no loose expression is read
+        ("PowerShell", '"Key: " + $env:X_API_KEY'),
+        ("PowerShell", '"{0}" -f $env:X_API_KEY'),
+        ("PowerShell", '"X: " + [bool]$env:X_API_KEY'),
+        ("PowerShell", '"set: " + !$env:API_KEY'),
+        ("PowerShell", '"set: {0}" -f [bool]$env:API_KEY'),
+        ("PowerShell", '"present: " + [string]::IsNullOrEmpty($env:X_API_KEY)'),
     ],
 )
 def test_round3_secrets_not_denied(repo, tool, command):
@@ -635,6 +640,16 @@ def test_round3_a_quoted_parenthesis_is_no_separator():
     assert segments('grep -n ");" src/app.ts') == [(["grep", "-n", ");", "src/app.ts"], "")]
     assert segments('grep ");" .env') == [(["grep", ");", ".env"], "")]
     assert [w for w, _ in segments("(cd x); git push")] == [["(", "cd", "x", ")"], ["git", "push"]]
+
+
+def test_round4_an_escaped_quote_stays_in_the_string(repo):
+    from aifw.shell import segments
+
+    assert ask(repo, 'grep "a\\"); \\"b" .env') == "deny"
+    assert [w[:2] for w, _ in segments('(cd "C:\\x\\"); git push origin main')] == [
+        ["(", "cd"],
+        ["git", "push"],
+    ]
 
 
 def test_round3_long_runs_stay_fast():
