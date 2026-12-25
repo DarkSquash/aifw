@@ -13,7 +13,7 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `spec request-approval` | marca a mudança L2/L3 como aguardando a resposta da pessoa ao plano no chat (ADR-0037) |
 | `spec approve` | vincula aprovação humana e registro interno a L3, pelo terminal da pessoa |
 | `intake status` | mostra decisões humanas e avaliações técnicas do agente |
-| `intake approve` | persiste aprovação e atualiza propósito/mapa |
+| `intake approve` | exige o mapa do projeto preenchido, persiste a aprovação e atualiza propósito/PROJECT_MAP |
 | `map build/check` | compila/verifica PROJECT_MAP |
 | `change classify` | explica L0–L3, artefatos e a complexidade sugerida |
 | `validate` | roda gates do nível informado |
@@ -36,7 +36,7 @@ aifw init --id app --name "Projeto" --existing
 aifw init --id api --name "API" --python
 ```
 
-`--python` ativa o profile `python`, o único que existe. Para outras stacks, omita a flag: os gates saem do intake e de `.aifw/gates.yaml`. Sem ela, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack posteriormente.
+`--python` ativa o profile `python`, o único que existe. Para outras stacks, omita a flag: os gates saem do intake e de `.aifw/gates.yaml`. Sem ela, o projeto continua com `profiles: []` para que discovery e Project Intake recomendem a stack na entrevista, antes da aprovação do mapa.
 
 `--json` oferece saída estável para adapters/CI. Código 0 significa operação válida; código 2 significa condição verificada mas não pronta/aprovada, como map stale, intake humano ou técnico incompleto, gates bloqueados ou um erro `BLOCKED` (mudança com bloqueios de validação ou rastreabilidade, validação ausente ou defasada antes do archive), `APPROVAL_REQUIRED` (aprovação fora do terminal da pessoa) ou `IMPASSE_OPEN`; código 1 representa erro de contrato/comando, como `NOT_READY`, `MANIFEST_INVALID` ou `POLICY_CONFLICT`. Em `intake status`, `ready` se refere à aprovação humana do Charter e `complete` ao processo inteiro, incluindo `agentAssessments`.
 

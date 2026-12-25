@@ -479,3 +479,23 @@ def test_deleting_a_home_outside_the_project_asks(repo, tmp_path_factory, monkey
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
     assert ask(repo, command) == "ask"
+
+
+# Independent review, round 3.
+@pytest.mark.parametrize(
+    "command",
+    [
+        'npx -p typescript -c "rm -rf ."',
+        'npm exec -p x -c "git push --force origin feat/x"',
+        'pnpm dlx --shell-mode "vercel --prod"',
+        'pnpm dlx -s "firebase deploy"',
+        'pnpm -c dlx "vercel --prod"',
+        "uvx 'twine >= 5' upload x",
+    ],
+)
+def test_round_three_shell_strings_of_a_runner_ask(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+def test_round_three_a_spaced_requirement_runs(repo):
+    assert ask(repo, 'uvx "ruff >= 0.5" check .') is None

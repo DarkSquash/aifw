@@ -1356,6 +1356,8 @@ def runner_commands(name, args):
                 return [*found, value if equals else " ".join(args[i : i + 1])]
             unsure = unsure_option(word)
             continue
+        if name == "pnpm" and " " in word:
+            found.append(word)  # shell mode: `pnpm dlx -s "vercel --prod"`
         # `vercel@latest`, `twine >= 5` and `twine[x]` name vercel and twine; a scope's @ stays.
         package = re.sub(r"(?<=.)[@=<>~!\[\s].*$", "", word)
         found.append([PACKAGE_PROGRAMS.get(package, package), *args[i:]])
@@ -1470,7 +1472,9 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
                 judged = segment_requests(inner, piped, allowlist, depth + 1, cwd)
             # With several candidates some word is only an option's value or an argument: the writes
             # read into it are noise (`-C packages/format` is not `format`).
-            found += [r for r in judged if len(commands) == 1 or r["kind"] != "filesystem-write"]
+            # A shell string is a command for sure.
+            sure = isinstance(inner, str) or len(commands) == 1
+            found += [r for r in judged if sure or r["kind"] != "filesystem-write"]
     if DESTRUCTIVE_SQL.search(text):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):

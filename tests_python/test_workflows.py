@@ -5,7 +5,7 @@ import sys
 import pytest
 
 from aifw import brownfield, gates, intake, workspace
-from aifw.common import AifwError, API, digest, parse_yaml, read_yaml, write_yaml
+from aifw.common import AifwError, API, assets, digest, parse_yaml, read_yaml, write_yaml
 
 AT = "2026-09-06T03:00:00.000Z"
 
@@ -23,6 +23,15 @@ def init(root, profile=None, existing=False):
             profiles=[profile] if profile else [],
         ),
     )
+
+
+def write_blueprint(root, empty=None, body=""):
+    """The template with every section answered, except `empty`, which gets `body`."""
+    parts = (assets() / "templates/project-blueprint.md").read_text(encoding="utf-8").split("\n## ")
+    for i in range(1, len(parts)):
+        parts[i] += "\n" + (body if parts[i].splitlines()[0] == empty else "Não se aplica.") + "\n"
+    (root / intake.BLUEPRINT).parent.mkdir(exist_ok=True)
+    (root / intake.BLUEPRINT).write_text("\n## ".join(parts), encoding="utf-8")
 
 
 @pytest.mark.parametrize("profile", [None, "python"])
@@ -73,6 +82,7 @@ def test_complete_charter_approval(tmp_path):
         documents=[],
     )
     write_yaml(tmp_path / ".aifw/charter.yaml", charter)
+    write_blueprint(tmp_path)
     approved = intake.approve_workspace(tmp_path, "human:test", AT)["charter"]
     assert approved["approval"]["contentDigest"] == digest(
         {k: v for k, v in approved.items() if k != "approval"}
@@ -164,6 +174,7 @@ def test_editing_an_approved_charter_reopens_intake(tmp_path):
     write_yaml(tmp_path / ".aifw/charter.yaml", charter)
     status = intake.assess_intake(tmp_path)
     assert status["ready"] and not status["complete"] and not status["charterApproved"]
+    write_blueprint(tmp_path)
     intake.approve_workspace(tmp_path, "human:test", AT)
     assert intake.assess_intake(tmp_path)["complete"]
     charter = read_yaml(tmp_path / ".aifw/charter.yaml")

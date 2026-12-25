@@ -7,7 +7,7 @@ from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
 from aifw.permissions import load_permission_policy
 from aifw.shell import analyze
-from test_workflows import AT, init
+from test_workflows import AT, init, write_blueprint
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
 READY = dict(
@@ -43,6 +43,7 @@ def commit_unsigned(root):
 def test_unsigned_charter_approval_counts(tmp_path):
     init(tmp_path)
     write_yaml(tmp_path / ".aifw/charter.yaml", dict(read_yaml(tmp_path / ".aifw/charter.yaml"), **READY))
+    write_blueprint(tmp_path)
     intake.approve_workspace(tmp_path, "human:me", AT)
     require_signed(tmp_path)
     load_permission_policy(tmp_path)  # the key stays valid
