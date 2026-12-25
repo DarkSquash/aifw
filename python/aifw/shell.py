@@ -7,10 +7,12 @@ is read too. Code that the hook cannot read (eval, encoded commands, text piped 
 binary or a language it does not read) is reported as opaque.
 """
 
+from pathlib import Path
 import re
 import shlex
 
 from . import indirect
+from .common import find_root, gitbash_path
 
 SEPARATORS = {"&&", "||", ";", "|", "&", "|&", ";;"}
 HARMLESS_REDIRECT = re.compile(r"\d?>&\d|(&>>?|\d?>>?)\s*(/dev/null|\$null|NUL)\b", re.IGNORECASE)
@@ -22,9 +24,17 @@ TEST_RUNNERS = {
     "go": "test", "cargo": "test", "dotnet": "test", "mvn": "test", "gradle": "test", "gradlew": "test",
 }  # fmt: skip
 SECRET_FILE = re.compile(
-    r"(^|[\\/:])(\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^\\/]+\.(pem|key|p12|pfx|keystore|jks)|(gh|github cli|(?-i:CLI))[\\/]+hosts\.ya?ml)$",
+    r"(^|[\\/:])(\.env(?!\.(example|sample|template|dist)$)(\.[\w.-]+)?|id_(rsa|dsa|ecdsa|ed25519)|[^\\/]+\.(pem|key|p12|pfx|keystore|jks)|(gh|github cli|(?-i:CLI))[\\/]+hosts\.ya?ml"
+    r"|[._]netrc|\.pypirc|\.git-credentials|\.aws[\\/]+credentials|\.claude[\\/]+\.credentials\.json"
+    r"|\.docker[\\/]+config\.json"
+    # a project's .npmrc is usually committed without a secret; the person's own holds the token
+    r"|(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$\{?env:USERPROFILE\}?)[\\/]+\.npmrc)$",
     re.I,
 )
+# Variables that by their name hold a secret; `${X:+...}` and `${#X}` do not show the value.
+SECRET_NAME = r"\w*(?:API_KEY|ACCESS_KEY|SECRET_KEY|PRIVATE_KEY|TOKEN|SECRET|PASSWORD|PASSWD)"
+SHOWN_VARIABLE = re.compile(rf"\$\{{?(?:(?i:env:{SECRET_NAME})|{SECRET_NAME})(?!\w)(?!:?\+)\}}?")
+PRINTERS = {"echo", "printf", "write-output", "write-host"}
 DESTRUCTIVE_SQL = re.compile(r"\b(drop\s+(table|database|schema)|truncate\s+table)\b", re.IGNORECASE)
 
 SHELLS = {"bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd"}
@@ -162,6 +172,32 @@ PATTERN_OPTIONS = {"-e", "--regexp", "-f", "--file", "-pattern"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>", "1>>", "2>>"}
 
 
+def secret_file(word, cwd=None):
+    """A file that usually holds secrets; an .npmrc given by an absolute path counts outside the project."""
+    if SECRET_FILE.search(word):
+        return True
+    text = word.replace("\\", "/")
+    if cwd is None or not text.lower().endswith("/.npmrc"):
+        return False
+    path = Path(gitbash_path(text))
+    return path.is_absolute() and not path.resolve().is_relative_to(Path(find_root(cwd) or cwd).resolve())
+
+
+def prints_secret(words, command):
+    """echo, printf, their PowerShell forms or a lone `$env:NAME` putting a secret variable on the screen."""
+    while words and words[0] in LEADERS:
+        words = words[1:]
+    name, args = program(words)
+    if len(words) == 1 and words[0].lower().startswith(("$env:", "${env:")):
+        args = words if SHOWN_VARIABLE.fullmatch(words[0]) else []
+    elif name not in PRINTERS:
+        return False
+    if any(w in REDIRECTS and words[i - 1] != "2" for i, w in enumerate(words)):
+        return False  # written to a file, not shown
+    live = re.sub(r"""\\\$|'[^']*'|("(?:\\.|[^"\\])*")""", lambda m: m[1] or "", command)
+    return any(m[0] in live for a in args for m in SHOWN_VARIABLE.finditer(a))
+
+
 def git_subcommand(args):
     """The git subcommand after the global options: `git --no-pager -C . diff` is a diff."""
     i = 0
@@ -170,7 +206,7 @@ def git_subcommand(args):
     return (args[i].lower(), i) if i < len(args) else ("", i)
 
 
-def secret_use(name, args):
+def secret_use(name, args, cwd=None):
     """How the command uses a file that usually holds secrets: "read" when it shows the content,
     "mention" when it only names or writes it, None when it names none. A search pattern and a
     redirect target are not reads: `grep .env .gitignore`, `cat .env.example > .env`."""
@@ -184,7 +220,7 @@ def secret_use(name, args):
     written = {i + 1 for i in operands if args[i] in REDIRECTS} | {
         i for i in operands if args[i].startswith(">") and args[i] not in REDIRECTS
     }
-    named = [i for i in operands if SECRET_FILE.search(args[i].lstrip(">&|"))]
+    named = [i for i in operands if secret_file(args[i].lstrip(">&|"), cwd)]
     if not named:
         return None
     shows = name in SHOWS_CONTENT or sub in GIT_SHOWS
@@ -381,9 +417,32 @@ def heredoc_requests(words, body, quoted, allowlist, depth, cwd):
     return [r for code in embedded for r in analyze(code, allowlist, depth + 1, cwd)["requests"]]
 
 
+# A continuation, a quoted string, a comment as bash reads it, an escape, or anything else.
+JOIN_TOKENS = re.compile(
+    r"""(?P<cut>[\\`]\r?\n)|(?P<quoted>"(?:\\[\s\S]|[^"\\])*"|'[^']*')|(?P<comment>(?<![^\s;&|()<>])#[^\n]*)"""
+    r"""|\\.|[^\\`"'#]+|[\s\S]"""
+)
+
+
+def join_lines(text, continuation):
+    """The text with continued lines joined; a `\\` that ends a comment continues nothing."""
+
+    def join(match):
+        if match["quoted"]:
+            return continuation.sub(" ", match[0])
+        return " " if match["cut"] and continuation.match(match.string, match.start()) else match[0]
+
+    return JOIN_TOKENS.sub(join, text)
+
+
+CONTINUATION = re.compile(r"(\\|`)\r?\n")
+# Before the backticks are read, a backtick continues only after a space.
+SPACED_CONTINUATION = re.compile(r"(?:\\|(?<=\s)`)\r?\n")
+
+
 def logical_lines(command, anywhere=False):
     """Physical lines joined across continuations and open quotes."""
-    command = re.sub(r"(\\|`)\r?\n", " ", HARMLESS_REDIRECT.sub(" ", command))
+    command = join_lines(HARMLESS_REDIRECT.sub(" ", command), CONTINUATION)
     buffer, joined = "", 0
     for line in command.splitlines():
         buffer, joined = (f"{buffer}\n{line}", joined + 1) if buffer else (line, 0)
@@ -580,8 +639,8 @@ LEADERS = {"if", "then", "do", "else", "elif", "while", "until", "!", "{", "("}
 def simple_commands(command):
     """[(name, args)] of every simple command, inside `$(...)`, backticks and `{ ...; }` too; heredoc
     bodies and quoted text are no commands. None when the text is unreadable."""
-    # Continuations are joined before the backticks are read; a backtick continues only after a space.
-    joined = re.sub(r"(?:\\|(?<=\s)`)\r?\n", " ", split_heredocs(command)[0])
+    # Continuations are joined before the backticks are read.
+    joined = join_lines(split_heredocs(command)[0], SPACED_CONTINUATION)
     # An escaped backtick is a literal one, never the start of a substitution.
     joined = re.sub(r"\\([\s\S])", lambda m: "_" if m[1] == "`" else m[0], joined)
     try:
@@ -654,7 +713,7 @@ def git_requests(args):
             (flags if rest[j].startswith("-") else targets).append(rest[j])
             j += 1
         # The hook checks where it lands: a work branch runs on its own, the default branch asks (ADR-0037).
-        push = request("git-remote", push=dict(targets=targets, flags=flags))
+        push = request("git-remote", push=dict(targets=targets, flags=flags, folder=git_folder(args[:i])))
         if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
         if force or lease:  # a lease alone is judged by where it lands, under `remoteMutation: branches`
@@ -1052,7 +1111,7 @@ def deploy(name, args):
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
             return "production" if "--prod" in lowered else "preview"
-    if name in {"firebase", "fly", "flyctl", "wrangler"} and "deploy" in lowered:
+    if name in {"firebase", "fly", "flyctl"} and "deploy" in lowered:
         return "production"
     if name in {"terraform", "tofu"} and lowered[:1] in (["apply"], ["destroy"]):
         return "production"
@@ -1062,7 +1121,71 @@ def deploy(name, args):
         return "production"
     if name == "gcloud" and "deploy" in lowered:
         return "production"
+    if name in DEPLOYS:
+        return changes_production(name, lowered)
     return None
+
+
+# What changes production, read from the positional words and the options in REMOTE_OPTIONS, and the
+# options that keep the call local or simulated. Reads never match.
+DEPLOYS = {
+    "wrangler": (
+        r"\b(deploy|publish|rollback|delete|secret (put|delete|bulk))\b|\bd1 (execute|migrations apply)\b.* --remote",
+        {"--dry-run", "--local"},
+    ),
+    "railway": (r"^(up|deploy|redeploy|down|delete)\b", set()),
+    "supabase": (
+        r"^(db push|config push|functions (deploy|delete)|secrets (set|unset)|projects delete)\b"
+        r"|^(db reset|migration up)\b.* --(linked|db-url)",
+        {"--local", "--dry-run"},
+    ),
+    "prisma": (r"^migrate deploy\b", set()),
+    "aws": (
+        r"^s3 (rm|rb)\b|^s3 (sync|cp) \S+ s3://|^s3 mv (\S+ )?s3://"
+        r"|^(?!s3 )\S+ (deploy|execute-change-set|create-(stack|deployment|invalidation)"
+        r"|(delete|terminate|remove|deregister|destroy|put)(-\S+)?|update(-(?!kubeconfig)\S+)?)( |$)",
+        {"--dryrun", "--dry-run"},
+    ),
+    "az": (
+        r"^(?!(config|extension|bicep|account|cache)\b)(\S+ )*?"
+        r"(deploy|delete|delete-batch|create|update|up|upload|upload-batch|sync|purge|swap|stop|restart)( |$)",
+        set(),
+    ),
+    "heroku": (
+        r"^([\w-]+:)*(destroy|set|unset|reset|rollback|release|promote|scale|restart|stop|deploy|delete"
+        r"|remove|add|create|upgrade|push|copy|run)(:\S+)?( |$)",
+        set(),
+    ),
+    "eas": (r"^(submit|update|deploy)( |$)|^(update|channel):(delete|edit|republish)|--auto-submit", set()),
+    "pulumi": (r"^(up|update|destroy)\b", set()),
+    "cdk": (r"^(deploy|destroy)\b", set()),
+    "serverless": (r"^(deploy|remove|rollback)\b", {"--nodeploy"}),
+}
+DEPLOYS["sls"] = DEPLOYS["serverless"]
+REMOTE_OPTIONS = {"--remote", "--linked", "--db-url", "--auto-submit"}
+# Options whose next word is a value, so it is not read as the subcommand.
+DEPLOY_VALUE_OPTIONS = {
+    "-a", "--app", "-c", "--config", "-e", "--env", "--profile", "--region", "--output", "--endpoint-url",
+    "--query", "--subscription", "--workdir", "--schema", "--cwd", "--stage", "--stack", "-s",
+}  # fmt: skip
+
+
+def changes_production(name, lowered):
+    pattern, local = DEPLOYS[name]
+    if any(a in {"--help", "-h"} or a.removesuffix("=true") in local for a in lowered):
+        return None
+    words, remote, i = [], [], 0
+    while i < len(lowered):
+        word = lowered[i]
+        i += 2 if word in DEPLOY_VALUE_OPTIONS else 1
+        if word.startswith("-"):
+            option = word.split("=", 1)[0]
+            remote += [option] if option in REMOTE_OPTIONS else []
+            if name == "az" and words:
+                break  # the command path of az ends at its first option
+        else:
+            words.append(word.replace(" ", "_"))  # a quoted value is one word, not a subcommand
+    return "production" if re.search(pattern, " ".join(words + remote)) else None
 
 
 SSH_VALUE_OPTIONS = set("BbcDEeFIiJLlmOopQRSWwP")
@@ -1320,7 +1443,10 @@ RUNNER_FLAGS = {
     "--pypackages",
 }  # fmt: skip
 # Packages whose program has another name.
-PACKAGE_PROGRAMS = {"firebase-tools": "firebase", "netlify-cli": "netlify"}
+PACKAGE_PROGRAMS = {
+    "firebase-tools": "firebase", "netlify-cli": "netlify", "aws-cdk": "cdk", "eas-cli": "eas",
+    "@railway/cli": "railway",
+}  # fmt: skip
 
 
 def unsure_option(word):
@@ -1479,7 +1605,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         found.append(request("filesystem-write", destructive=True, guarded=True))
     if any(">" in w and set(w) <= set(">&|") for w in words):
         found.append(request("filesystem-write", destructive=False))
-    if secret := secret_use(name, args):
+    if secret := secret_use(name, args, cwd):
         # Showing the content is denied; naming the file (.gitignore, cp .env.example .env) only asks.
         found.append(request("secret-read", mention=secret == "mention"))
     # The approval subcommand as consecutive arguments; its help approves nothing.
@@ -1503,6 +1629,110 @@ def join_dir(current, target):
     return f"{current}/{target}" if current else target
 
 
+CHANGES_FOLDER = {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}
+UNREADABLE_PATH = re.compile(rf"[$`%*?{{}}\[]|{EMBEDDED}|{BLOCK}")
+
+
+def readable(word):
+    word = word.strip("\"'").replace("\\", "/")
+    return None if UNREADABLE_PATH.search(word) else word
+
+
+def join_folder(base, target):
+    """Like join_dir, but None is a folder the hook cannot tell, which only an absolute path leaves."""
+    if target is None:
+        return None
+    if target.startswith(("/", "~")) or re.match(r"[A-Za-z]:", target):
+        return target
+    if base is None:
+        return None
+    return f"{base}/{target}" if base and target else base or target
+
+
+def git_folder(options):
+    """The folder the global options of git move to: every -C adds up."""
+    folder, i = "", 0
+    while i < len(options):
+        if options[i].startswith(("--git-dir", "--work-tree")):
+            return None
+        if options[i] == "-C" and i + 1 < len(options):
+            folder = join_folder(folder, readable(options[i + 1]))
+        i += 2 if options[i] in GIT_VALUE_OPTIONS else 1
+    return folder
+
+
+def branch_switch(sub, rest):
+    """(branch, how) that `git checkout` or `switch` leaves; a None branch is unknown, None changes nothing.
+
+    A plain `checkout name` may be a file: the hook asks git whether it is a branch.
+    """
+    words = []
+    for word in rest:
+        if word == ")" or (word and set(word) <= set("<>&|")):
+            break
+        words.append(word)
+    if "--" in words:
+        if words[words.index("--") + 1 :]:
+            return None  # files
+        words.remove("--")
+    if {"-p", "--patch"} & set(words):
+        return None
+    create = (
+        {"-b", "-B", "--orphan"}
+        if sub == "checkout"
+        else {"-c", "-C", "--create", "--force-create", "--orphan"}
+    )
+    for i, word in enumerate(words):
+        option, equals, value = word.partition("=")
+        if option in create:
+            name = value if equals else "".join(words[i + 1 : i + 2])
+            return readable(name) or None, "created"
+        if word[:2] in create and len(word) > 2:
+            return readable(word[2:]), "created"
+    if {"--detach", "-d"} & set(words):
+        return None, "unknown"
+    positional = [w for w in words if w == "-" or not w.startswith("-")]
+    if not positional or (sub == "checkout" and len(positional) > 1) or positional[0] == "HEAD":
+        return None
+    name = positional[0]
+    if name == "-" or "@{" in name or readable(name) is None:
+        return None, "unknown"
+    if any(w in {"-t", "--track"} or w.startswith("--track=") for w in words):
+        return name.split("/", 1)[-1], "created"
+    return name, sub
+
+
+def placed(item, folder, events):
+    """A push seen from one place of the line around it: under `folder`, after those branch changes."""
+    push = item["push"]
+    inner = [(join_folder(folder, where), name, how) for where, name, how in push.get("events", [])]
+    return dict(
+        item,
+        push=dict(
+            targets=push["targets"],
+            flags=push["flags"],
+            folder=join_folder(folder, push.get("folder", "")),
+            events=[*events, *inner],
+        ),
+    )
+
+
+def spread(items, places):
+    """The items with each push judged in every place the line may run it from."""
+    found = []
+    for item in items:
+        for new in [placed(item, *place) for place in places] if "push" in item else [item]:
+            if "push" not in new or new not in found:
+                found.append(new)
+    return found
+
+
+def distinct(places):
+    """Places without repeats; past a few of them the hook only knows that it does not know."""
+    out = list(dict.fromkeys(places))
+    return out if len(out) <= 8 else [*out[:7], (None, ((None, None, "unknown"),))]
+
+
 def quoted_literal(command, words):
     """A lone quoted word that is no path: PowerShell prints it, nothing runs."""
     word = words[0] if len(words) == 1 else ""
@@ -1519,6 +1749,8 @@ def rank(item):
 def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
     found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
     workdir = ""
+    # For pushes: every (folder, branch changes) the next command may run in.
+    places, subshells = [("", ())], []
     for words, operator in parts:
         here = []
         for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
@@ -1528,16 +1760,47 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
         else:
             here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
+        if operator not in {"|", "|&"} and prints_secret(words, command):
+            here.append(request("secret-read", shown=True))
+        lead = words
+        while lead and lead[0] in LEADERS:
+            if lead[0] == "(":
+                subshells.append(places)
+            lead = lead[1:]
+        closed = 0
+        while lead and lead[-1] == ")":
+            lead, closed = lead[:-1], closed + 1
+        here = spread(here, places)
         per_segment.append((words, here))
+        name, args = program(lead)
+        moved = None
+        if name == "git":
+            sub, at = git_subcommand(args)
+            if sub in {"checkout", "switch"} and (switched := branch_switch(sub, args[at + 1 :])):
+                there = git_folder(args[:at])
+                moved = [(f, (*seen, (join_folder(f, there), *switched))) for f, seen in places]
+        elif name in CHANGES_FOLDER:
+            operands = [a for a in args if a == "-" or not a.startswith("-") and a.lower() != "/d"]
+            target = operands[0] if operands else "~"
+            target = None if target == "-" else readable(target)
+            moved = [(join_folder(f, target), seen) for f, seen in places]
+        elif name in {"popd", "pop-location"}:
+            moved = [(None, seen) for _, seen in places]
+        if moved:  # only `&&` proves the change worked; otherwise the old place stays possible
+            places = distinct(moved if operator == "&&" else places + moved)
+        for _ in range(closed):
+            if subshells:  # a subshell gives the folder back, never the branch
+                outer = subshells.pop()
+                places = distinct([(f, seen) for f, _ in outer for _, seen in places])
         name, args = program(words)
-        if name in {"cd", "set-location", "sl", "pushd", "push-location", "chdir"}:
+        if name in CHANGES_FOLDER:
             workdir = join_dir(workdir, next((a for a in args if not a.startswith("-")), ""))
         for r in here:
             if "deletes" in r and workdir:
                 r["workdir"] = workdir  # relative targets are those of the folder the cd moved to
         found += here
         previous = operator
-    return found + indirect.rewritten(per_segment, operators, bodies, cwd)
+    return found + indirect.rewritten(per_segment, operators, bodies, cwd), places
 
 
 def analyze(command, allowlist=(), depth=0, cwd=None):
@@ -1552,14 +1815,21 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
     if reads == [None]:
         found = [request("opaque")]
     else:
-        found = []
+        found, inner, state = [], [], None
         for body in bodies:
-            found += analyze(body, allowlist, depth + 1, cwd)["requests"]
+            judged = analyze(body, allowlist, depth + 1, cwd)["requests"]
+            if f"({body})" in whole or f"`{body}`" in whole:  # a substitution captures what it prints
+                judged = [r for r in judged if not r.get("shown")]
+            inner += judged
         for parts in reads:  # each reading keeps its own state
             if parts is None:
                 found.append(request("opaque"))
                 continue
-            found += reading_requests(parts, command, heredocs[:], bodies, allowlist, depth, cwd)
+            seen, end = reading_requests(parts, command, heredocs[:], bodies, allowlist, depth, cwd)
+            found += seen
+            state = state or end
+        # A block runs where the line leaves it: `git checkout main; if ($?) { git push }`.
+        found = (spread(inner, state) if state else inner) + found
     found = found or [request("read-only")]
     if CLAUDE_SKIP_ENV.search(whole):  # the env may be set in another segment or outside a nested shell
         found = [dict(r, approval=True) if r.get("chrome_print") else r for r in found]

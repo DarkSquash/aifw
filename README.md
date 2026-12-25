@@ -17,7 +17,7 @@ O núcleo é independente do agente. O host de referência é o Claude Code, int
 | publicar pacote ou release, deploy de produção, excluir a pasta raiz do projeto, uma que a contenha ou `.aifw` e `.claude` inteiras | código opaco (`python -c`, scripts), se o projeto liberar |
 | impasse, Charter, adoção e decisões de arquitetura | deploy de preview, editar arquivos de controle, excluir outros arquivos (os do AIFW também), ler serviço fora da allowlist, instalar e `git clone`, `--force-with-lease` em branch de trabalho, escrita em localhost |
 
-Ler segredos (`.env`, chaves, `printenv`) é sempre negado.
+Ler segredos (`.env`, chaves, credenciais na pasta do usuário, `printenv`, `echo` de um token) é sempre negado. Conectores MCP não seguem `externalServices.writes`; o controle deles é `mcpServers.deny` e `mcpServers.ask`.
 
 ## O que já funciona
 

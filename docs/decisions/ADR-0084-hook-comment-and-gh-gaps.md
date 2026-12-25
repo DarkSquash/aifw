@@ -1,6 +1,6 @@
 # ADR-0084: O `#` no meio da palavra não esconde comando do hook, e três falhas do `gh`
 
-- Status: accepted
+- Status: accepted; a barra no fim de um comentário deixou de juntar a linha seguinte pelo [ADR-0093](ADR-0093-hook-protections.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `hook-hash-and-gh-gaps`, PRAC-39

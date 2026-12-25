@@ -37,7 +37,7 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import BLOCK, EMBEDDED, SECRET_FILE, analyze, domains_for, service_of
+from .shell import BLOCK, EMBEDDED, analyze, domains_for, secret_file, service_of
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -64,7 +64,7 @@ def classify(tool_name, tool_input, allowlist, cwd=None):
         targets = [tool_input.get(k) or "" for k in ("file_path", "path", "glob", "pattern")]
         secret = tool_name != "Grep" or tool_input.get("path") or tool_input.get("glob")
         if secret and any(
-            SECRET_FILE.search(t.replace("*", "x")) for t in targets[: 4 if tool_name == "Glob" else 3]
+            secret_file(t.replace("*", "x"), cwd) for t in targets[: 4 if tool_name == "Glob" else 3]
         ):
             return dict(kind="secret-read", mutation=False)
         return dict(kind="read-only", mutation=False)
@@ -98,6 +98,47 @@ PROTECTED_PUSH = (
 UNREADABLE_REF = re.compile(rf"[$`%({{]|{EMBEDDED}|{BLOCK}")
 
 
+UNKNOWN_PLACE = (
+    "cannot tell which folder or branch this push runs from (a variable, `git checkout -` or a detached"
+    " checkout); name the branch: `git push <remote> <branch>`"
+)
+
+
+def push_place(root, cwd, push):
+    """(folder, branch, created) of a push: an empty folder is unresolved, a None branch is the folder's
+    current one, an empty one unknown, and `created` says the line itself created it."""
+
+    def toplevel(folder):
+        if folder is None:
+            return ""
+        try:
+            path = Path(cwd) / Path(gitbash_path(folder or ".")).expanduser()
+            return git_output(path, "rev-parse", "--show-toplevel") if path.is_dir() else ""
+        except (OSError, RuntimeError):
+            return ""
+
+    top, branch, created = toplevel(push.get("folder", "")), None, set()
+    for folder, name, how in push.get("events", []):
+        if folder is not None and toplevel(folder) != top:
+            continue  # a checkout in another working tree; one in an unknown folder may be in this one
+        where = top or root
+        if name is None:
+            branch = ""
+        elif how == "created":
+            branch = name
+            created.add(name)
+        elif (
+            how == "switch"
+            or name in created
+            or git_output(where, "show-ref", "--verify", f"refs/heads/{name}")
+            or git_output(where, "for-each-ref", f"refs/remotes/*/{name}")
+        ):
+            branch = name
+        elif git_output(where, "rev-parse", "--verify", "-q", f"{name}^{{commit}}"):
+            branch = ""  # a tag or commit detaches HEAD; anything else is a file
+    return top, branch if top else "", branch in created
+
+
 def protected_push(root, item):
     """Why a push asks: it reaches the default branch, all branches or tags, or the hook cannot place it.
 
@@ -117,9 +158,11 @@ def protected_push(root, item):
     if "--force-with-lease" in flags and any(UNREADABLE_REF.search(t) for t in targets):
         return "forces a push to a ref the hook cannot read (a variable or substitution)"
     remote, specs = (targets[0], targets[1:]) if targets else ("origin", [])
-    current = git_output(root, "rev-parse", "--abbrev-ref", "HEAD")
+    top, left, created = push_place(root, item.get("cwd") or root, item["push"])
+    where = top or root  # an unresolved folder is compared with the project's default branch
+    current = git_output(where, "rev-parse", "--abbrev-ref", "HEAD") if left is None else left
     # Without the remote's HEAD (a URL, or a remote added by hand) the default branch is unknown: ask.
-    head = git_output(root, "symbolic-ref", "--short", f"refs/remotes/{remote}/HEAD").split("/", 1)[-1]
+    head = git_output(where, "symbolic-ref", "--short", f"refs/remotes/{remote}/HEAD").split("/", 1)[-1]
     if not head and re.search(r"[:/@\\]", remote):
         return "pushes to a URL, whose default branch the hook cannot tell; push through a named remote"
     if not head:
@@ -127,22 +170,37 @@ def protected_push(root, item):
             f"the default branch of {remote} is unknown (no refs/remotes/{remote}/HEAD); run "
             f"`git remote set-head {remote} --auto` once and pushes to work branches run on their own"
         )
-    if current in {"", "HEAD"} or "tag" in specs:
+    if (left is None and current in {"", "HEAD"}) or "tag" in specs:
         return PROTECTED_PUSH
     if not specs:
+        if not current:
+            return UNKNOWN_PLACE
         # Configuration decides where a bare push lands: a push refspec, or the branch's upstream.
-        configured = git_output(root, "config", "--get-regexp", r"^remote\..*\.push$")
-        upstream = git_output(root, "rev-parse", "--abbrev-ref", "@{upstream}").split("/", 1)[-1]
-        if configured or git_output(root, "config", "push.default") == "matching" or upstream == head:
+        configured = git_output(where, "config", "--get-regexp", r"^remote\..*\.push$")
+        default = git_output(where, "config", "push.default")
+        # A branch the line creates has no upstream yet; `push.default upstream` could give it any.
+        tracked = "@{upstream}" if left is None else f"{current}@{{upstream}}"
+        upstream = (
+            "" if created else git_output(where, "rev-parse", "--abbrev-ref", tracked).split("/", 1)[-1]
+        )
+        if (
+            configured
+            or default == "matching"
+            or upstream == head
+            or (created and default in {"upstream", "tracking"})
+        ):
             return PROTECTED_PUSH
         specs = [current]
     for spec in specs:
         source, _, destination = spec.lstrip("+").rpartition(":")
         source = source or destination
-        destination = current if destination in {"HEAD", "@"} else destination
+        if destination in {"HEAD", "@"}:
+            if not current:
+                return UNKNOWN_PLACE
+            destination = current
         if "*" in spec or not destination or source.startswith(("refs/tags/", "tags/")):
             return PROTECTED_PUSH
-        if git_output(root, "show-ref", "--verify", f"refs/tags/{source}"):
+        if git_output(where, "show-ref", "--verify", f"refs/tags/{source}"):
             return PROTECTED_PUSH  # a tag pushed by its short name
         branch = destination.removeprefix("refs/").removeprefix("heads/")
         if (destination.startswith("refs/") and not destination.startswith("refs/heads/")) or branch == head:

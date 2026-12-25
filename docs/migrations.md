@@ -150,6 +150,14 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
 6. Rode `aifw claude enable` para atualizar a skill.
 
+## Não lançado: proteções do hook
+
+O hook passa a negar a leitura de mais arquivos de credenciais e a exibição de variáveis com nome de segredo, a pedir confirmação em mais deploys e a julgar o push pela pasta e pela branch em que ele roda (ADR-0093). Nenhuma chave de configuração muda.
+
+1. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`) e rode `aifw claude enable` em cada projeto.
+2. Para saber se uma variável existe, use `${X:+sim}` no bash.
+3. Se o projeto usa `externalServices.writes: denied`, liste em `mcpServers.deny` ou `ask` os conectores MCP que escrevem.
+
 ## Não lançado: o hook pede menos
 
 O hook deixa de pedir confirmação para instalar pacote, programa ou projeto (`git clone` incluído), para excluir arquivo do AIFW, para escrita em localhost, para nome de rede em código Python ou JavaScript (com `opaqueCode: allow`), para `git push --force-with-lease` numa branch de trabalho (com `remoteMutation: branches`) e para commit na mesma linha de outros comandos (com `commits: allow`) (ADR-0090). Excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras (do projeto ou da home) continua pedindo, e o que um executor de pacote roda (`npx vercel --prod`) é julgado como o comando direto.

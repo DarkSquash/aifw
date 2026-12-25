@@ -1,0 +1,42 @@
+# ADR-0093: Proteções do hook
+
+- Status: accepted
+- Date: 2026-12-25
+- Impact: L2
+- Change: `hook-protections`, PRAC-59
+- Altera: ADR-0037, ADR-0072, ADR-0084 e ADR-0090 (`wrangler deploy --dry-run`)
+
+## Contexto
+
+A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deixava passar o que a documentação diz que ele pede ou nega: o push era julgado pela branch de antes da linha; faltavam arquivos de credenciais; um token podia ser mostrado na tela; vários deploys não eram reconhecidos; uma barra no fim de um comentário escondia a linha seguinte. A documentação também não dizia que `externalServices.writes: denied` não alcança MCP.
+
+## Decisão
+
+- O push é julgado na pasta (`cd`, `git -C`) e na branch (`checkout`, `switch`) em que vai rodar. Uma troca só substitui o lugar anterior quando ligada por `&&`; com `;`, quebra de linha ou `||`, o push é julgado nos dois lugares. Sem saber a pasta ou a branch, só roda com destino explícito de branch de trabalho.
+- São negados `.netrc`, `_netrc`, `.pypirc`, `.git-credentials`, `.aws/credentials`, `.claude/.credentials.json`, `.docker/config.json` e o `.npmrc` dado por `~`, `$HOME`, `%USERPROFILE%` ou caminho absoluto fora do projeto.
+- É negado mostrar na tela variável terminada em `API_KEY`, `ACCESS_KEY`, `SECRET_KEY`, `PRIVATE_KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `PASSWD`.
+- Uma tabela lista o que muda produção em Wrangler, Railway, Supabase remoto, Prisma, AWS, Azure, Heroku, EAS, Pulumi, CDK e Serverless; a forma local, simulada ou de leitura não pede.
+- A junção de linhas é uma só e não junta depois de um comentário do bash.
+- MCP fica fora do hook: o controle é `mcpServers.deny` e `mcpServers.ask`.
+- Com a sessão na branch padrão, o push ligado por `&&` a uma troca para branch ou pasta de trabalho deixa de pedir, porque o hook olhava a branch errada.
+
+## Riscos aceitos
+
+- Uma branch com o nome de um arquivo pode ser lida como troca de branch; o push é julgado por ela.
+- Uma variável com nome de segredo que não é segredo deixa de ser mostrada; `${X:+sim}` confere se ela existe.
+
+## Limites conhecidos
+
+- `(git push origin main)`, `(npm publish)` ou `(vercel --prod)` entre parênteses não são reconhecidos; já era assim antes. `(cd x && git push)` sem destino pede, porque o `)` é lido como nome do remoto.
+- `gh pr checkout`, e um `checkout` dentro de um bloco ou de `bash -c` com o push fora dele, não são acompanhados.
+- Push em script ou `package.json` de outra pasta (`npm --prefix`) é julgado pela pasta da linha.
+- No bash, só variável em maiúsculas conta.
+- A tabela de deploys não cobre toda ferramenta nem toda operação.
+
+## Alternativa descartada
+
+Pedir confirmação em toda chamada MCP: o hook não distingue leitura de escrita, e isso contraria a decisão do ADR-0090 de só pedir o que importa.
+
+## Reversão
+
+`git revert` do commit de squash, `uv tool install --force .` e `aifw claude enable`. Nenhum dado é migrado.

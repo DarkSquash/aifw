@@ -9,7 +9,19 @@ artifacts:
 - id: TEST-PROTECT
   type: test
   path: tests_python/test_hook_protections.py
-  status: planned
+  status: passed
+- id: TEST-HASH
+  type: test
+  path: tests_python/test_hook_gaps.py
+  status: passed
+- id: TEST-AUTONOMY
+  type: test
+  path: tests_python/test_agent_autonomy.py
+  status: passed
+- id: ADR-0093
+  type: adr
+  path: docs/decisions/ADR-0093-hook-protections.md
+  status: passed
 links:
 - from: REQ-AUTONOMY-BRANCH-PUSH
   relation: designedBy
@@ -53,3 +65,27 @@ links:
 - from: SCN-HOOK-COMMENT-BACKSLASH
   relation: verifiedBy
   to: TEST-PROTECT
+- from: SCN-AUTONOMY-BRANCH-PUSH
+  relation: verifiedBy
+  to: TEST-AUTONOMY
+- from: SCN-AUTONOMY-SECRETS
+  relation: verifiedBy
+  to: TEST-AUTONOMY
+- from: SCN-HOOK-HASH-COMMENT
+  relation: verifiedBy
+  to: TEST-HASH
+- from: SCN-HOOK-HASH-IN-WORD
+  relation: verifiedBy
+  to: TEST-HASH
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: governedBy
+  to: ADR-0093
+- from: REQ-AUTONOMY-SECRETS
+  relation: governedBy
+  to: ADR-0093
+- from: REQ-HOOK-COMMENT-START
+  relation: governedBy
+  to: ADR-0093
+- from: REQ-HOOK-PRODUCTION-DEPLOY
+  relation: governedBy
+  to: ADR-0093

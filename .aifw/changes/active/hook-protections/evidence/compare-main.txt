@@ -1,0 +1,32 @@
+Comparação em lote com origin/main (1e936ef)
+
+Entradas: 2544 linhas coletadas das chamadas reais a analyze/evaluate durante a suíte (Bash, PowerShell, Read),
+incluindo tests_python/test_hook_protections.py. Repositório temporário com origin/HEAD, pasta principal na main
+e worktree em feat/z. Sessão em feat/x.
+
+90 diferentes, todas no nível da decisão (ask, deny, free); nenhuma difere só no tipo de ação.
+Mais livres: 2, ambas do escopo (simulação): `wrangler deploy --dry-run`, `npx wrangler deploy --dry-run`.
+Mais rígidas: 88:
+- push julgado pela branch e pasta (checkout/switch para a main ou tag, cd, git -C, bloco, bash -c; pasta ou branch não resolvida)
+- arquivos de segredo novos (Read e shell); `git add .docker/config.json` passa a pedir, como `.env`
+- variável de segredo mostrada na tela
+- deploys da tabela
+- barra no fim de comentário
+
+Refeita depois da regra do `&&` (só ele prova a troca de branch ou pasta), nas linhas com push (350):
+- sessão em feat/x: 26 diferentes, nenhuma mais livre;
+- sessão na PASTA PRINCIPAL na main: 9 diferentes, 6 mais livres, todas ligadas por `&&` a uma troca para
+  branch ou pasta de trabalho:
+  git checkout -b y && git push
+  git switch -c y && git push
+  git add .; git switch -c y && git push
+  git switch topic && git push
+  cd <worktree> && git push
+  git -C <principal> checkout -b y && git -C <principal> push
+O critério 8 do proposal.md prevê as duas exceções: estas (`&&`) e as simuladas (`wrangler deploy --dry-run`).
+
+Comandos reais gravados (.aifw/runs, ~8440 distintos, Bash e PowerShell), rejulgados com main e com a mudança:
+(medidos de novo depois da regra do `&&`; ~8470 distintos, mesmos números de diferença)
+- pasta de trabalho numa branch: 0 decisões diferentes (8366 livres, 20 pedem, 80 negadas nas duas)
+- pasta principal na main: 0 pedidos ou negações novas; 3 pedidos a menos (push para branch de trabalho)
+Limite: o registro não guarda o cwd original de cada comando; foram usadas essas duas pastas.
