@@ -7,7 +7,7 @@ operations:
   added:
   - id: REQ-HOOK-PRODUCTION-DEPLOY
     strength: MUST
-    statement: O hook deve pedir confirmação para os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não deve pedir na forma local ou simulada deles.
+    statement: O hook deve pedir confirmação para os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não deve pedir na forma local ou simulada que conhece (wrangler, supabase e aws).
     scenarios:
     - id: SCN-HOOK-DEPLOY-ASKS
       given:
