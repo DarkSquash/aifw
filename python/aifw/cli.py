@@ -445,6 +445,9 @@ def execute(args, root):
             case = impasse.create_impasse_case(impasse.impasse_id(args.id), args.impact)
             return impasse.save_case(root, case, exclusive=True), 0
         case = impasse.load_case(root, args.id)
+        if action in {"impasse attempt", "impasse revalidate"}:
+            for item in comma_list(args.evidence):
+                project_path(root, item, file=True)
         if action == "impasse attempt":
             new = dict(
                 id=f"attempt-{len(case['attempts']) + 1}",

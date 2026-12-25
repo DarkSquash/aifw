@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: audit-small-items
+  title: Ajustes pequenos da auditoria
+  level: L2
+  createdAt: '2026-12-25T22:14:41.122Z'
+summary: Aprovações naturais, aviso de L2 sem aprovação, adoção que não vence a cada arquivo novo e registros conferidos (itens 9, 10, 12 e 13 da PRAC-50)
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-25T22:16:57.338Z'
+  record: .aifw/changes/active/audit-small-items/approval.md

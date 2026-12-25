@@ -401,6 +401,23 @@ def validate_change_workspace(root, change_id, write=False, run=run_command):
             else review_result(root, path)
         )
     report = validate_workspace(root, level, run, approval, review)
+    listed = report["blockers"] + report["warnings"] + report["passed"]
+    if level == "L2" and not approval and all(r["gateId"] != "human-approval" for r in listed):
+        report["warnings"] = sorted(
+            report["warnings"]
+            + [
+                dict(
+                    gateId="human-approval",
+                    enforcement="audit",
+                    status="warning",
+                    summary="No human approval is recorded for this L2 change; this does not block.",
+                    evidence=[],
+                )
+            ],
+            key=lambda r: r["gateId"],
+        )
+        if report["status"] == "pass":
+            report["status"] = "warning"
     report["blockers"] = report["blockers"] + [
         dict(
             gateId=f"artifact:{m['artifact']}",

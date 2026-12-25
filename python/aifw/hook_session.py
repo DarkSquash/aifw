@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import time
 
-from .common import append_jsonl, git, git_lines, now, read_yaml
+from .common import append_jsonl, git, git_lines, now, read_yaml, require
 from .common import read_jsonl as read_log
 from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
 from .hook_roles import ASSESS_COMMAND, REVIEWERS, save_verdict
@@ -468,6 +468,7 @@ def summarize_runs(root, session=None):
         logs = logs[-1:]
     elif session:
         logs = [f for f in logs if f.stem == session]
+        require(logs, f"Session not found: {session}", "NOT_READY")
     has_cases = bool(load_cases(root))
     summaries = []
     for file in logs:

@@ -101,14 +101,22 @@ def _lock(stream, wait=1.0):
             time.sleep(0.005)
 
 
-def append_jsonl(file, entry):
-    """Append one JSON line under a file lock; without the lock in ~1 s it writes anyway."""
+def append_jsonl(file, entry, number=False):
+    """Append one JSON line under a file lock; without the lock in ~1 s it writes anyway.
+
+    `number` sets entry["id"] to the highest id in the log plus one, read under the same lock.
+    """
     file = Path(file)
     file.parent.mkdir(parents=True, exist_ok=True)
-    data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
-    with file.open("ab", buffering=0) as stream:
+    with file.open("a+b" if number else "ab", buffering=0) as stream:
         locked = _lock(stream)
         try:
+            if number:
+                stream.seek(0)  # same handle: a Windows lock blocks every other one
+                logged = _objects(stream.read().decode("utf-8", errors="replace"))
+                # The highest id, not the line count: a skipped bad line must not repeat an id.
+                entry["id"] = max((e.get("id", 0) for e in logged), default=0) + 1
+            data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
             stream.write(data)  # unbuffered: one write call per line
         finally:
             if locked and os.name == "nt":  # flock is released by close
@@ -121,7 +129,7 @@ def read_jsonl(file, wait=1.0):
     file = Path(file)
     if not file.is_file():
         return []
-    entries, deadline = [], time.monotonic() + wait
+    deadline = time.monotonic() + wait
     while True:
         try:
             text = file.read_text(encoding="utf-8", errors="replace")
@@ -130,6 +138,11 @@ def read_jsonl(file, wait=1.0):
             if time.monotonic() > deadline:
                 raise
             time.sleep(0.005)
+    return _objects(text)
+
+
+def _objects(text):
+    entries = []
     for line in text.split("\n"):
         try:
             value = json.loads(line)

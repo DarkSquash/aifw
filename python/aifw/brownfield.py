@@ -299,14 +299,6 @@ def assess_adoption(root):
         return dict(result, reason="Not applicable to a new project.")
     try:
         report, state = load_files(root)
-        if stale := changed_facts(root, report["discovery"]):
-            return dict(
-                result,
-                status="stale",
-                reason="The repository changed after the brownfield discovery was recorded.",
-                nextAction="aifw adopt analyze --write",
-                **stale,
-            )
         if state["status"] == "approved":
             ids = {e["id"] for e in report["candidates"]["entities"]}
             entities = sorted(
@@ -321,7 +313,21 @@ def assess_adoption(root):
                     reason="The approved brownfield catalog changed after its recorded content digest.",
                     nextAction="aifw adopt apply",
                 )
-            return dict(result, reason="The discovered mapping is applied and approved by a human.")
+        changed = changed_facts(root, report["discovery"])
+        if state["status"] == "approved":
+            reason = "The discovered mapping is applied and approved by a human."
+            if changed:
+                # An approval is a snapshot: new files are listed, not a reason to approve again (ADR-0095).
+                reason = "The approved adoption still holds; added and removed list what changed since then."
+            return dict(result, reason=reason, **(changed or {}))
+        if changed:
+            return dict(
+                result,
+                status="stale",
+                reason="The repository changed after the brownfield discovery was recorded.",
+                nextAction="aifw adopt analyze --write",
+                **changed,
+            )
         if state["status"] == "review-required":
             return dict(
                 result,

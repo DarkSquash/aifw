@@ -1,0 +1,34 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: audit-small-items
+capability: agent-autonomy
+title: Autonomia do agente
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-APPROVAL-WHOLE-REPLY
+    strength: MUST
+    statement: A resposta da pessoa só deve aprovar o plano quando for inteira de aprovação (cortesia opcional, palavra de aprovação e complemento conhecido); qualquer outro texto não aprova e derruba o pedido. O rótulo do card "Sim, aprovar ..." aprova, salvo quando o resto segura algo ("mas", "espera", "só depois", "não"). O pedido com id entre aspas deve congelar a sessão como sem aspas, e a aprovação pelo terminal deve apagar o pedido pendente.
+    scenarios:
+    - id: SCN-AUTONOMY-APPROVAL-TERMINAL
+      given:
+      - Um pedido criado com aifw spec request-approval "mudanca", com o id entre aspas.
+      when:
+      - A sessão tenta uma ferramenta, e depois a pessoa roda aifw spec approve no terminal.
+      then:
+      - A ferramenta é negada enquanto o pedido espera; depois da aprovação o pedido some e a sessão volta a trabalhar.
+    - id: SCN-AUTONOMY-APPROVAL-WHOLE-REPLY
+      given:
+      - Um plano esperando resposta.
+      when:
+      - A pessoa responde "ok, cancela isso", "sim, mas espera", "ok. na verdade não", "sim, aprovar mas espera", "sim!", "show, pode fazer" e o rótulo "Sim, aprovar o plano".
+      then:
+      - As quatro primeiras não aprovam e derrubam o pedido; as três últimas aprovam.
+    - id: SCN-AUTONOMY-APPROVAL-NATURAL
+      given:
+      - Um plano esperando resposta.
+      when:
+      - A pessoa responde "aprovo o plano", "pode prosseguir", "sim 👍", "👍" ou "aprovo o plano, mas espera".
+      then:
+      - As três primeiras aprovam; as duas últimas não aprovam e derrubam o pedido.
+  removed: []

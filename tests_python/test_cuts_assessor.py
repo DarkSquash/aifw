@@ -55,6 +55,7 @@ def prompt(root, text):
 
 
 def test_the_three_commands_never_call_the_service(project, calls):
+    (project / "log.txt").write_text("run")
     run(project, "impasse", "open", "--id", "login", "--impact", "L2")
     for n in (1, 2):
         value, _ = run(

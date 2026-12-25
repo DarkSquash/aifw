@@ -1,0 +1,56 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: audit-small-items
+artifacts:
+- id: DESIGN-SMALL
+  type: design
+  path: .aifw/changes/active/audit-small-items/design.md
+  status: passed
+- id: TEST-SMALL
+  type: test
+  path: tests_python/test_audit_small_items.py
+  status: passed
+- id: ADR-0095
+  type: adr
+  path: docs/decisions/ADR-0095-audit-small-items.md
+  status: passed
+links:
+- from: REQ-AUTONOMY-APPROVAL-WHOLE-REPLY
+  relation: designedBy
+  to: DESIGN-SMALL
+- from: REQ-AIFW-L2-APPROVAL-WARNING
+  relation: designedBy
+  to: DESIGN-SMALL
+- from: REQ-AIFW-ADOPT-STALE
+  relation: designedBy
+  to: DESIGN-SMALL
+- from: REQ-AIFW-RECORDS-CHECKED
+  relation: designedBy
+  to: DESIGN-SMALL
+- from: REQ-ASSESSOR-LOG-ID
+  relation: designedBy
+  to: DESIGN-SMALL
+- from: SCN-AUTONOMY-APPROVAL-TERMINAL
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AUTONOMY-APPROVAL-WHOLE-REPLY
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AUTONOMY-APPROVAL-NATURAL
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AIFW-L2-APPROVAL-WARNING
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AIFW-ADOPT-STALE
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AIFW-ADOPT-APPROVED-DRIFT
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-AIFW-RECORDS-CHECKED
+  relation: verifiedBy
+  to: TEST-SMALL
+- from: SCN-ASSESSOR-LOG-ID
+  relation: verifiedBy
+  to: TEST-SMALL
