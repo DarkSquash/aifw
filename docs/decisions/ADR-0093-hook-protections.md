@@ -33,7 +33,10 @@ A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deix
 - No bash, só variável em maiúsculas conta.
 - A tabela de deploys não cobre toda ferramenta nem toda operação; `sls`, apelido do Serverless, ficou fora porque no PowerShell é o `Select-String`.
 - `git worktree add <pasta> -b y && cd <pasta> && git push -u origin HEAD` pede: a pasta ainda não existe quando o hook lê a linha.
-- Um `.npmrc` relativo só é reconhecido depois de um `cd` para fora do projeto na mesma linha.
+- Um `.npmrc` relativo é negado só depois de um `cd` na mesma linha para `~`, `$HOME` ou caminho absoluto fora do projeto, o que inclui outro worktree fora da raiz; `cd ..` ou a sessão já aberta fora não são vistos.
+- A leitura de aspas na tela segue um shell por comando: PowerShell quando há `$env:` ou um cmdlet, bash nos outros. Uma linha de PowerShell sem nenhum dos dois é lida como bash. Um bloco de PowerShell redirecionado para arquivo conta como mostrado.
+- Os grupos `repos`, `boards`, `devops` e `pipelines` do `az` não pedem, nem nas exclusões.
+- `(git checkout x); ...` e outros comandos colados a um `)` com separador passaram a ser lidos; os que ficam inteiros entre parênteses seguem não reconhecidos.
 
 ## Alternativa descartada
 

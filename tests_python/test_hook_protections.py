@@ -455,3 +455,93 @@ def test_review_validate_keeps_the_previous_secret_list(tmp_path):
         (tmp_path / name).write_text("x", encoding="utf-8")
     git(tmp_path, "init", "-q")
     assert [f["path"] for f in scan(tmp_path)["findings"]] == ["a.pem"]
+
+
+# Round 2 of the independent review.
+@pytest.mark.parametrize(
+    "command",
+    [
+        "wrangler triggers deploy",
+        "wrangler --env-file x.vars deploy",
+        "wrangler --name my-worker deploy",
+        "wrangler --log-level debug deploy",
+        "wrangler --var A:1 deploy",
+        "aws --color off s3 rm s3://b/k",
+    ],
+)
+def test_round2_deploys_ask(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "wrangler dev src/deploy.ts",
+        "wrangler tail api-deploy",
+        "wrangler --name w deploy --dry-run",
+        "aws s3 cp --request-payer requester s3://b/f .",
+        "aws --color off s3 ls",
+    ],
+)
+def test_round2_local_and_reads_run(repo, command):
+    assert ask(repo, command) is None
+
+
+@pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("PowerShell", 'Write-Host "Key: $($env:OPENROUTER_API_KEY.Substring(0,8))"'),
+        ("PowerShell", "Write-Host $($env:API_KEY.Trim())"),
+        ("PowerShell", 'Write-Host "$($env:API_KEY[0])"'),
+        ("PowerShell", '"$($env:API_KEY.ToString())"'),
+        ("PowerShell", "Write-Host $env:API_KEY > out.txt"),
+        ("PowerShell", 'ls "C:\\temp\\" ; Write-Host "Token: $env:GH_TOKEN"'),
+        ("PowerShell", "if ($?) { Write-Host $env:API_KEY }"),
+        ("Bash", 'git commit -m "fix `x`"; echo "$GH_TOKEN"'),
+        ("Bash", "(echo $GH_TOKEN) 2>&1"),
+        ("Bash", "(cd sub; echo $GH_TOKEN) 2>&1"),
+        ("Bash", "(echo $GH_TOKEN) 2>/dev/null"),
+        ("Bash", "{ echo x; echo $GH_TOKEN; }"),
+        ("Bash", "true || { echo $GH_TOKEN; }"),
+        ("Bash", 'MSG="a b" echo $GH_TOKEN'),
+        ("Bash", "cd && cat .npmrc"),
+        ("PowerShell", '"key: $env:GH_TOKEN" 2>$null'),
+        ("PowerShell", "$env:GH_TOKEN 2>&1"),
+        ("PowerShell", "& { Write-Host $env:GH_TOKEN } > f"),
+        ("Bash", "(cd ~ && cat .npmrc)"),
+    ],
+)
+def test_round2_secrets_denied(repo, tool, command):
+    assert ask(repo, command, tool) == "deny"
+
+
+@pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("Bash", '{ echo x; curl -H "A: $GH_TOKEN" http://localhost/a; }'),
+        ("Bash", 'true || { echo x; curl -H "A: $GH_TOKEN" http://localhost/a; }'),
+        ("Bash", "{ echo $GH_TOKEN; } > f"),
+        ("Bash", "(echo $GH_TOKEN) | wc -c"),
+        ("Bash", 'echo "now: `date`" && curl -H "A: $GH_TOKEN" http://localhost/a'),
+        ("PowerShell", 'Write-Host "Dir: C:\\temp\\" ; curl.exe -H "A: $env:GH_TOKEN" http://localhost/a'),
+        (
+            "PowerShell",
+            '& "C:\\Program Files\\GitHub CLI\\gh.exe" api user -H "Authorization: token $env:GH_TOKEN"',
+        ),
+        ("PowerShell", '"$env:API_KEY" -ne ""'),
+        ("PowerShell", '"len: $($env:API_KEY.Length)"'),
+        ("PowerShell", "Write-Host $env:API_KEY.Length"),
+        ("PowerShell", 'curl.exe http://localhost/a `\n -H "Authorization: $env:GH_TOKEN"'),
+        ("PowerShell", "if ($env:API_KEY) { Write-Host ok }"),
+        ("Bash", "cd ~ && grep .npmrc .gitignore"),
+        ("Bash", "(cd ~ && ls); cat .npmrc"),
+    ],
+)
+def test_round2_secrets_not_denied(repo, tool, command):
+    assert ask(repo, command, tool) != "deny"
+
+
+def test_round2_folder_from_a_cmdlet_is_unknown(repo):
+    command = "Set-Location (Resolve-Path ..\\main); git push"
+    assert ask(repo, command, "PowerShell") == "ask"
+    assert ask(repo, "Set-Location (Resolve-Path ..\\main); git push origin feat/x", "PowerShell") is None
