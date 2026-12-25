@@ -453,7 +453,8 @@ def make_goal_kinds(args):
             i += 1  # a redirection and its target are no goal
         elif MAKE_SHORT_VALUE.fullmatch(a) or (len(a) > 2 and any(o.startswith(a) for o in MAKE_LONG_VALUES)):
             i += 1
-        elif not a.startswith("-") and "=" not in a:
+        # `/...` is the rest of a path after a substitution (`$(pwd)/deploy.log`), not a goal.
+        elif not a.startswith(("-", "/")) and "=" not in a:
             goals.append(a.lower())
     kinds = []
     if any("deploy" in g or re.search(r"(?<![a-z])destroy(?![a-z])", g) for g in goals):

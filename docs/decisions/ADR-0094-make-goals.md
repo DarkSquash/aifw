@@ -14,7 +14,7 @@ O ADR-0034 fazia o hook ler o Makefile, expandir variáveis, seguir pré-requisi
 
 - `make`, `gmake` e `mingw32-make` são julgados só pelo nome dos alvos na linha de comando, sem diferenciar maiúsculas. O Makefile não é lido.
 - Alvo com `deploy` em qualquer parte, ou `destroy` como palavra, é deploy de produção. Alvo com `publish` em qualquer parte, ou `release`, `push` ou `upload` como palavra, é publicação. Palavra é o trecho cercado por não letras (`docker-push` conta, `pushd` não).
-- Valor de `-C`, `-f`, `-I`, `-o`, `-W` e `-E` (sozinhas ou no fim de um grupo de opções sem valor) e das formas longas, inteiras ou abreviadas, `VAR=valor` e redirecionamento com o destino não são alvos.
+- Valor de `-C`, `-f`, `-I`, `-o`, `-W` e `-E` (sozinhas ou no fim de um grupo de opções sem valor) e das formas longas, inteiras ou abreviadas, `VAR=valor`, redirecionamento com o destino e palavra começada por `/` não são alvos.
 - Os dois tipos se somam: `make deploy publish` é deploy de produção e publicação.
 - Os outros alvos, e `make` sem alvo, rodam sem pedir, também dentro de script ou de `package.json`.
 - Variável como `MAKEFLAGS=...` ou `ENV=...` antes de `make` segue como código opaco, pela regra geral, e os alvos também são julgados.

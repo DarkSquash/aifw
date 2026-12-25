@@ -667,3 +667,33 @@ def test_make_in_a_confidential_project(tmp_path, command, expected):
     manifest["spec"]["dataClassification"] = "confidential"
     write_yaml(tmp_path / "aifw.yaml", manifest)
     assert decision(tmp_path, command) == expected
+
+
+R2_PATHS = [
+    "make test > $(pwd)/deploy.log",
+    "make -C $(git rev-parse --show-toplevel)/deploy test",
+    "make OUT=$(pwd)/publish test",
+    "make build > logs/$(date +%F)/publish.log",
+    "make test > `pwd`/deploy.log",
+    "make -C `pwd`/deploy test",
+]
+
+
+@pytest.mark.parametrize("command", R2_PATHS)
+def test_make_path_left_by_a_substitution_is_not_a_goal(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) is None
+
+
+@pytest.mark.parametrize("command", ["make -C $(pwd)/app deploy", "make > $(pwd)/x.log deploy"])
+def test_make_goal_after_a_substitution_path_asks(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) == "ask"
+
+
+def test_make_log_path_in_a_confidential_project(tmp_path):
+    make_project(tmp_path)
+    manifest = read_yaml(tmp_path / "aifw.yaml")
+    manifest["spec"]["dataClassification"] = "confidential"
+    write_yaml(tmp_path / "aifw.yaml", manifest)
+    assert decision(tmp_path, "make build > logs/$(date +%F)/publish.log") is None

@@ -1,10 +1,10 @@
 Comparação em lote: origin/main (python/aifw em 368f18e) x worktree, sobre as strings dos testes de tests_python (antigos e novos) e variações de make, num projeto temporário cujo Makefile faz git push.
 Colunas: decisão (política padrão) / decisão (opaqueCode: ask) / kind de shell.analyze
-comandos: 6011; com alguma diferença: 1634; decisão mudou: 958; mais livres: 337; mais severos: 621; só kind: 676; fora de make/assess verdict: 0
+comandos: 6035; com alguma diferença: 1654; decisão mudou: 974; mais livres: 349; mais severos: 625; só kind: 680; fora de make/assess verdict: 0
 
 ## Fora de make/assess verdict (0)
 
-## Exemplos (58 de 1634)
+## Exemplos (64 de 1654)
 'aifw assess verdict': deny/deny/read-only -> run/run/read-only
 'aifw assess verdict 7 --agree': deny/deny/read-only -> run/run/read-only
 'npm run ship': ask/ask/git-remote -> ask/ask/publish
@@ -21,20 +21,26 @@ comandos: 6011; com alguma diferença: 1634; decisão mudou: 958; mais livres: 3
 'make --dir deploy test': ask/ask/git-remote -> run/run/filesystem-write
 'ENV=prod make deploy': run/ask/opaque -> ask/ask/opaque
 'MAKEFLAGS=-e make deploy': run/ask/opaque -> ask/ask/opaque
+'make test > $(pwd)/deploy.log': ask/ask/git-remote -> run/run/filesystem-write
+'make OUT=$(pwd)/publish test': ask/ask/git-remote -> run/run/filesystem-write
+'make build > logs/$(date +%F)/publish.log': ask/ask/git-remote -> run/run/filesystem-write
+'make -C $(pwd)/app deploy': run/run/filesystem-write -> ask/ask/deploy
+'make > $(pwd)/x.log deploy': ask/ask/git-remote -> ask/ask/deploy
+'make > `pwd`/x.log deploy': ask/ask/git-remote -> ask/ask/deploy
 '/usr/bin/make': ask/ask/git-remote -> run/run/filesystem-write
-'/usr/bin/make -j all': ask/ask/git-remote -> run/run/filesystem-write
-'FOO=1 make': ask/ask/git-remote -> run/run/filesystem-write
-'MAKE -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
-'MAKE test': ask/ask/git-remote -> run/run/filesystem-write
-'gmake -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
-'gmake ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
-'make -f evil.mk': ask/ask/git-remote -> run/run/filesystem-write
-'make -n build': ask/ask/git-remote -> run/run/filesystem-write
-'make all': ask/ask/git-remote -> run/run/filesystem-write
-'make.exe -I push': ask/ask/git-remote -> run/run/filesystem-write
-'make.exe -n all': ask/ask/git-remote -> run/run/filesystem-write
-'mingw32-make -I push all': ask/ask/git-remote -> run/run/filesystem-write
-'mingw32-make -n build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j build': ask/ask/git-remote -> run/run/filesystem-write
+'cd x && make test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake test -v': ask/ask/git-remote -> run/run/filesystem-write
+'make -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'make -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'make test &> push.log': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -n test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -o upload build': ask/ask/git-remote -> run/run/filesystem-write
 '/usr/bin/make --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
 '/usr/bin/make -f publish.mk publish': run/ask/opaque -> ask/ask/publish
 '/usr/bin/make ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
@@ -43,23 +49,23 @@ comandos: 6011; com alguma diferença: 1634; decisão mudou: 958; mais livres: 3
 'gmake --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
 'gmake -j deploy-prod': run/run/read-only -> ask/ask/deploy
 'make --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
-'make -I push deploy-prod': run/run/read-only -> ask/ask/deploy
-'make -o upload republish': run/run/read-only -> ask/ask/publish
-'make.exe -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
-'make.exe -j upload': run/run/read-only -> ask/ask/publish
-'mingw32-make --directory=release release': run/run/filesystem-write -> ask/ask/publish
-'mingw32-make -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'make -E deploy publish': run/ask/opaque -> ask/ask/publish
+'make -o upload destroy': run/run/read-only -> ask/ask/deploy
+'make.exe --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -j docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -f publish.mk upload': run/ask/opaque -> ask/ask/publish
 '/usr/bin/make --new-file destroy': run/run/read-only -> run/run/filesystem-write
-'/usr/bin/make -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
-'/usr/bin/make lint': run/run/read-only -> run/run/filesystem-write
-'MAKE -j lint': run/run/read-only -> run/run/filesystem-write
-'MAKE ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
-'gmake -j 4 install': run/run/read-only -> run/run/filesystem-write
-'gmake -s -k pushd': run/run/read-only -> run/run/filesystem-write
-'make -I push install': run/run/read-only -> run/run/filesystem-write
-'make -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
-'make anything': run/run/read-only -> run/run/filesystem-write
-'make.exe --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
-'make.exe -n released': run/run/read-only -> run/run/filesystem-write
-'mingw32-make --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
-'mingw32-make -n destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -j release': ask/ask/git-remote -> ask/ask/publish
+'MAKE deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -j 4 released': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -f Makefile release': ask/ask/git-remote -> ask/ask/publish
+'make -o upload released': run/run/read-only -> run/run/filesystem-write
+'make deploy < deploy.txt': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -o upload destroyer': run/run/read-only -> run/run/filesystem-write
