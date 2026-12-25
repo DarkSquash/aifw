@@ -1,4 +1,4 @@
-"""scripts/update-local.ps1 run for real in Windows PowerShell with git repositories and uv/aifw/msg doubles
+"""scripts/update-local.ps1 run for real in Windows PowerShell with git repositories and uv/aifw/msg/powershell doubles
 (REQ-LOCAL-UPDATE, REQ-LOCAL-UPDATE-PRESERVE)."""
 
 import os
@@ -51,7 +51,7 @@ class Box:
         git(self.origin, "init", "-q", "-b", "main")
         commit(self.origin, "f.txt", "um\n")
         git(tmp, "clone", "-q", str(self.origin), str(self.root))
-        for tool in ("uv", "aifw", "msg"):
+        for tool in ("uv", "aifw", "msg", "powershell"):
             # %CD% shows where aifw ran; uv exits with FAKE_UV_EXIT.
             (self.bin / f"{tool}.cmd").write_text(
                 f'@echo off\r\necho {tool} %CD% %*>>"%FAKE_CALLS%"\r\n'
@@ -114,14 +114,14 @@ def make_box(tmp, root_name="root"):
             POWERSHELL,
             "-NoProfile",
             "-Command",
-            "'uv','aifw','msg' | ForEach-Object { (Get-Command $_).Source }",
+            "'uv','aifw','msg','powershell' | ForEach-Object { (Get-Command $_).Source }",
         ],
         env=box.env(),
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,
     ).stdout.split()
-    assert found == [str(box.bin / f"{tool}.cmd") for tool in ("uv", "aifw", "msg")]
+    assert found == [str(box.bin / f"{tool}.cmd") for tool in ("uv", "aifw", "msg", "powershell")]
     return box
 
 
@@ -135,19 +135,21 @@ def test_applies_the_new_commit_once(box):
     done = box.run()
     assert done.returncode == 0, done.stdout + done.stderr
     assert [x.split(" ", 2)[2] for x in box.lines("uv")] == ["tool upgrade aifw-cli"]
-    assert [x.split(" ", 2)[2] for x in box.lines("aifw")] == ["claude enable"]
+    assert [x.split(" ", 2)[2] for x in box.lines("aifw")] == ["claude enable", "claude install"]
     assert box.lines("aifw")[0].split(" ")[1] == str(box.root)
     assert (box.root / "f.txt").read_text() == "dois\n"
     assert box.applied() == new
     assert box.run().returncode == 0
-    assert len(box.lines("uv")) == 1 and len(box.lines("aifw")) == 1
+    assert len(box.lines("uv")) == 1 and len(box.lines("aifw")) == 2
+    (toast,) = box.lines("powershell")
+    assert "aifw atualizado" in toast and f"Commit {new[:7]} instalado." in toast
 
 
 def test_waits_while_a_worktree_session_is_recent(box):
     commit(box.origin, "f.txt", "dois\n")
     box.session(box.root / ".claude" / "worktrees" / "w1", age_minutes=3)
     assert box.run().returncode == 0
-    assert box.lines("uv") == [] and box.lines("aifw") == []
+    assert box.lines("uv") == [] and box.lines("aifw") == [] and box.lines("powershell") == []
     assert (box.root / "f.txt").read_text() == "um\n"
     assert box.applied() is None
     # Once the record is older than 15 minutes the next run goes ahead.
@@ -163,14 +165,34 @@ def test_other_branch_keeps_the_folder_and_completes_when_back_on_main(box):
     git(box.root, "switch", "-q", "-c", "feature")
     before = git(box.root, "rev-parse", "HEAD")
     assert box.run().returncode == 0
-    assert len(box.lines("uv")) == 1 and box.lines("aifw") == []
+    assert len(box.lines("uv")) == 1 and box.lines("aifw") == [] and box.lines("powershell") == []
     assert git(box.root, "branch", "--show-current") == "feature"
     assert git(box.root, "rev-parse", "HEAD") == before
     assert box.applied() is None
     git(box.root, "switch", "-q", "main")
     assert box.run().returncode == 0
-    assert len(box.lines("aifw")) == 1 and box.applied() == new
+    assert len(box.lines("aifw")) == 2 and box.applied() == new
     assert (box.root / "f.txt").read_text() == "dois\n"
+
+
+def test_global_install_failure_is_a_failed_update(box):
+    commit(box.origin, "f.txt", "dois\n")
+    (box.bin / "aifw.cmd").write_text(
+        '@echo off\r\necho aifw %CD% %*>>"%FAKE_CALLS%"\r\nif "%2"=="install" exit /b 1\r\n', encoding="ascii"
+    )
+    assert box.run().returncode != 0
+    assert box.applied() is None
+    assert len(box.lines("msg")) == 1
+    assert "FAILED at aifw claude install" in box.log()
+    assert box.lines("powershell") == []
+
+
+def test_toast_failure_does_not_fail_the_update(box):
+    new = commit(box.origin, "f.txt", "dois\n")
+    (box.bin / "powershell.cmd").write_text("@exit /b 1\r\n", encoding="ascii")
+    done = box.run()
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert box.applied() == new
 
 
 def test_local_change_that_conflicts_stays_intact(box):
@@ -180,6 +202,7 @@ def test_local_change_that_conflicts_stays_intact(box):
     assert (box.root / "f.txt").read_text() == "minha\n"
     assert box.lines("aifw") == [] and box.applied() is None
     assert "merge" in box.log()
+    assert box.lines("powershell") == []
     assert len(box.lines("msg")) == 1
 
 
@@ -190,7 +213,7 @@ def test_uv_failure_is_retried_and_warned_once_per_commit(box):
     assert box.run().returncode != 0
     assert len(box.lines("uv")) == 2
     assert box.lines("aifw") == [] and box.applied() is None
-    assert len(box.lines("msg")) == 1
+    assert len(box.lines("msg")) == 1 and box.lines("powershell") == []
     box.uv_exit = "0"
     assert box.run().returncode == 0
     assert box.applied() == new
@@ -331,7 +354,7 @@ def test_folder_with_brackets_is_applied_to_the_end(tmp_path):
     new = commit(box.origin, "f.txt", "dois\n")
     done = box.run()
     assert done.returncode == 0, done.stdout + done.stderr
-    assert len(box.lines("aifw")) == 1 and box.applied() == new
+    assert len(box.lines("aifw")) == 2 and box.applied() == new
 
 
 def test_install_registers_a_clean_absolute_root(box):
