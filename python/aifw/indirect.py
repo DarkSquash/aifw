@@ -1,10 +1,10 @@
 """Code a shell command runs indirectly, read for the Claude Code hook (ADR-0034).
 
-A command can run code that is not in its own text: a script file, a local module, a package.json
-script, a Makefile recipe. The hook reads that code with the same rules as the command itself and
-reports as opaque whatever it cannot read with confidence: a binary, a language it does not read, a
+A command can run code that is not in its own text: a script file, a local module or a package.json
+script. The hook reads that code with the same rules as the command itself and
+reports as opaque whatever it cannot read with confidence: a binary, a language it does not read, or a
 file that does not exist yet or that the same command changes (the hook reads before the command
-runs), and Makefile constructs it does not follow. Reading fails closed: an error is opaque.
+runs). Reading fails closed: an error is opaque.
 """
 
 from functools import lru_cache
@@ -29,14 +29,7 @@ ACTIVATE_SCRIPTS = {
     "activate.csh",
 }
 BUILD_WRAPPERS = {"gradlew", "mvnw"}  # generated wrappers that download and run the build tool
-MAKE_PROGRAMS = {"CC", "CXX", "CPP", "FC", "AR", "AS", "LD", "LEX", "YACC", "RM"}  # run by built-in rules
-# make's own variables: they name programs, flags and files, never the targets of a rule.
-MAKE_KNOWN = MAKE_PROGRAMS | {
-    "CURDIR", "MAKEFILE_LIST", "MAKE", "MAKEFLAGS", "MAKECMDGOALS", "MAKELEVEL", "CFLAGS", "CXXFLAGS",
-    "CPPFLAGS", "LDFLAGS", "LDLIBS",
-}  # fmt: skip
 PACKAGE_RUNNERS = {"npm", "pnpm", "yarn", "bun"}
-MAKES = {"make", "gmake", "mingw32-make"}
 SOURCES = {".": "bash", "source": "bash", "call": "cmd"}  # run a script in the current shell
 MAX_BYTES = 1_000_000
 MAX_SHELL_CHARS = 100_000  # a longer shell script is opaque: reading it could outlast the hook timeout
@@ -59,20 +52,6 @@ NPM_LIFECYCLE = {
     "pack": ["prepack", "prepare", "postpack"],
     "restart": ["prerestart", "restart", "postrestart", "prestop", "stop", "poststop", "prestart", "start"],
 }
-# Makefile constructs the reader does not follow: their effect on the recipes is unknown.
-MAKE_UNREADABLE = re.compile(
-    r"^\s*(-?include|sinclude|define|\.RECIPEPREFIX|\.SHELLFLAGS|(export\s+)?SHELL\s*[:+?!]*=)"
-    r"|\$[({](eval|call|foreach|value|file|guile|subst|patsubst)\b",
-    re.MULTILINE,
-)
-MAKE_ASSIGNMENT = re.compile(
-    r"^(?:(?:export|override|private)\s+)*([A-Za-z_.][\w.-]*)\s*(:::=|::=|:=|\?=|\+=|!=|=)\s*(.*)$"
-)
-MAKE_PATH_FUNCTIONS = {"wildcard", "realpath", "abspath", "dir", "notdir", "suffix", "basename", "words"}
-MAKE_TEXT_FUNCTIONS = {
-    "strip", "findstring", "filter", "filter-out", "sort", "word", "wordlist", "firstword", "lastword",
-    "addsuffix", "addprefix", "join", "if", "or", "and", "error", "warning", "info",
-}  # fmt: skip
 _READING = set()  # files being read higher up in this command: a script that calls itself
 _READ = {}  # what each file does, by content stamp; a hook process reads one command
 NODE_PRELOADS = {"-r", "--require", "--import", "--loader", "--experimental-loader"}
@@ -387,309 +366,13 @@ def script_shell(folder):
     return False
 
 
-def make_options(words, args):
-    """(folder, chosen makefiles, variable overrides, goals, unreadable) from a make command line.
-
-    Unreadable: options and variables that change what runs in a way the reader does not follow.
-    """
-    folder, chosen, goals, unreadable = ".", [], [], False
-    overrides = dict(w.split("=", 1) for w in words[: shell.program_at(words)] if shell.ASSIGNMENT.match(w))
-    i = 0
-    while i < len(args):
-        a = args[i]
-        glued = re.match(r"(-C|--directory=|-f|--file=|--makefile=)(.+)$", a)
-        if a in {"-C", "--directory", "-f", "--file", "--makefile", "-I", "--include-dir", "-o", "-W"}:
-            value = args[i + 1] if i + 1 < len(args) else ""
-            if a in {"-C", "--directory"}:
-                folder = str(Path(folder) / value)
-            elif a in {"-f", "--file", "--makefile"}:
-                chosen.append(value)
-            i += 2
-            continue
-        if glued and glued.group(1) in {"-C", "--directory="}:
-            folder = str(Path(folder) / glued.group(2))
-        elif glued:
-            chosen.append(glued.group(2))
-        elif "=" in a and not a.startswith("-"):
-            key, value = a.split("=", 1)
-            overrides[key] = value
-        elif a in {"-e", "--environment-overrides", "-E"} or a.startswith("--eval"):
-            unreadable = True
-        elif not a.startswith("-") and not a.isdigit():  # a number is the value of -j or -l
-            goals.append(a)
-        i += 1
-    # Built-in rules run these variables, so overriding them changes code the reader does not see.
-    changed = {"SHELL", ".SHELLFLAGS", "MAKEFILES", "MAKEFLAGS"} | MAKE_PROGRAMS
-    unreadable = unreadable or bool(changed & set(overrides))
-    return folder, chosen, overrides, goals, unreadable
-
-
-CYCLE = object()  # a variable being expanded: meeting it again is a cycle
-
-
-def substitute(value, before, after):
-    """$(VAR:a=b): each word ending in a, or matching the % pattern, rewritten as make does."""
-    if "%" not in before:
-        before, after = "%" + before, "%" + after
-    head, _, tail = before.partition("%")
-    words = []
-    for word in value.split():
-        if word.startswith(head) and word.endswith(tail) and len(word) >= len(head) + len(tail):
-            stem = word[len(head) : len(word) - len(tail)]
-            words.append(after.replace("%", stem, 1) if "%" in after else after)
-        else:
-            words.append(word)
-    return " ".join(words)
-
-
-def expand(text, variables, level=0, memo=None):
-    """Makefile text with variables expanded and $(shell X) as $(X); None when it cannot be followed.
-
-    A variable the Makefile does not define expands to a placeholder, as make expands it to empty;
-    one set by an earlier `export` is a declared residual (ADR-0034). Each variable is expanded once
-    per memo, and an expansion longer than a script the hook would read is unreadable, so layers of
-    variables cannot make the hook outlast its timeout.
-    """
-    memo = {} if memo is None else memo
-
-    def variable(name):
-        if memo.get(name) is CYCLE:
-            return None
-        if name not in memo:
-            memo[name] = CYCLE
-            memo[name] = expand(variables[name], variables, level + 1, memo)
-        return memo[name]
-
-    if level > 10:
-        return None
-    out, size, i = [], 0, 0
-    while i < len(text):
-        c, following = text[i], text[i + 1 : i + 2]
-        if c != "$":
-            out.append(c)
-            i += 1
-        elif following == "$":
-            out.append("$")
-            i += 2
-        elif following in {"(", "{"}:
-            close = ")" if following == "(" else "}"
-            depth, j = 1, i + 2
-            while j < len(text) and depth:
-                depth += {following: 1, close: -1}.get(text[j], 0)
-                j += 1
-            if depth:
-                return None
-            inner = text[i + 2 : j - 1]
-            function, _, rest = inner.partition(" ")
-            reference = re.fullmatch(r"([\w.-]+):([^=]*)=(.*)", inner)
-            if function == "shell":
-                value = expand(rest, variables, level + 1, memo)
-                value = value and f"$({value})"
-            elif inner in variables:
-                value = variable(inner)
-            elif reference and reference.group(1) in variables:
-                value = variable(reference.group(1))
-                before = expand(reference.group(2), variables, level + 1, memo)
-                after = expand(reference.group(3), variables, level + 1, memo)
-                ready = None not in (value, before, after)
-                value = substitute(value, before, after) if ready else None
-            elif inner == "MAKE":
-                value = "make"  # a recursive make is read like any make command
-            elif function in MAKE_TEXT_FUNCTIONS:
-                value = expand(rest, variables, level + 1, memo)  # every argument: a superset of the result
-            elif " " in inner and function not in MAKE_PATH_FUNCTIONS:
-                return None  # a function the reader does not follow
-            else:
-                value = "makevar"  # built-in, automatic, path function or undefined: no command text
-            size += len(value or "")
-            if value is None or size > MAX_SHELL_CHARS:
-                return None
-            out.append(value)
-            i = j
-        elif following and following in "@<^?*+|%":
-            out.append("makevar")
-            i += 2
-        elif following and (following.isalnum() or following == "_"):
-            value = variable(following) if following in variables else "makevar"
-            size += len(value or "")
-            if value is None or size > MAX_SHELL_CHARS:
-                return None
-            out.append(value)
-            i += 2
-        else:
-            out.append(c)
-            i += 1
-    return "".join(out)
-
-
-CONDITIONALS = {"ifeq", "ifneq", "ifdef", "ifndef", "else", "endif"}
-
-
-def make_rules(text):
-    """(variables, commands run while reading, rules) of a Makefile; None when it cannot be followed."""
-    if MAKE_UNREADABLE.search(text):
-        return None
-    text = re.sub(r"\\\r?\n[ \t]*", " ", text)
-    variables, reading, rules, current = {}, [], [], None
-    for line in text.splitlines():
-        if line.startswith("\t"):
-            (current["commands"] if current else reading).append(line[1:].lstrip("@-+ \t"))
-            continue
-        line = line.split("#", 1)[0]
-        reading += [f"$(shell {m})" for m in re.findall(r"\$[({]shell\s+([^)}]*)[)}]", line)]
-        stripped = line.strip()
-        if not stripped or stripped.split()[0] in CONDITIONALS:
-            continue  # both sides of a conditional are read; a recipe goes on across them
-        assignment = MAKE_ASSIGNMENT.match(stripped)
-        rule = re.match(r"^([^:=]+?)\s*::?(?!=)\s*(.*)$", stripped)
-        current = None
-        if assignment:
-            key, operator, value = assignment.groups()
-            if operator == "!=":
-                reading.append(value)
-            elif operator == "+=":
-                variables[key] = f"{variables.get(key, '')} {value}".strip()
-            elif operator != "?=" or key not in variables:
-                variables[key] = value
-        elif rule:
-            prerequisites, _, command = rule.group(2).partition(";")
-            # target-specific variables are not rules; `=` inside $(X:a=b) is a substitution
-            if "=" not in re.sub(r"\$[({][^)}]*[)}]", "", prerequisites):
-                current = dict(targets=rule.group(1).split(), prerequisites=prerequisites, commands=[])
-                current["commands"] += [command] if command.strip() else []
-                rules.append(current)
-    return variables, reading, rules
-
-
-def built_by_function(text, variables, seen=None):
-    """The text builds names the reader cannot follow, directly or in a variable it references.
-
-    That is a make function (addprefix, patsubst) or an undefined variable; path functions such as
-    wildcard only list files, and substitution references ($(X:%=p-%)) are expanded by `expand`.
-    Each variable is followed once, so a cycle stops; the cost grows with references times text, which
-    the 100 000-character limit on the Makefile keeps within the hook timeout.
-    """
-    seen = set() if seen is None else seen
-    calls = re.findall(r"\$[({]([\w-]+)\s", text)
-    if any(call not in MAKE_PATH_FUNCTIONS for call in calls):
-        return True
-    names = re.findall(r"\$[({]([\w.-]+)(?::[^)}]*)?[)}]|\$([A-Za-z_])", text)
-    for name in {a or b for a, b in names} - seen:
-        seen.add(name)
-        if name in MAKE_KNOWN:
-            continue  # make's own variables name programs and files, not targets
-        if name not in variables or built_by_function(variables[name], variables, seen):
-            return True
-    return False
-
-
-def make_commands(text, overrides, goals=()):
-    """The shell commands `make goals` can run, expanded; None when the reader cannot follow them.
-
-    The goals and their prerequisites, through explicit rules; a goal without one brings every
-    pattern rule. Rules with variables in their targets always count. shortcut: both sides of
-    conditionals and every pattern rule, so it may ask more than needed.
-    """
-    parsed = make_rules(text)
-    if parsed is None:
-        return None
-    variables, reading, rules = parsed
-    variables.update(overrides)
-    explicit, patterns, dynamic = {}, [], []
-    for rule in rules:
-        if any("$" in t for t in rule["targets"]):
-            dynamic.append(rule)
-        elif any("%" in t for t in rule["targets"]):
-            patterns.append(rule)
-        else:
-            for target in rule["targets"]:
-                explicit.setdefault(target, []).append(rule)
-    first = next((r["targets"][0] for r in rules if not r["targets"][0].startswith(".")), None)
-    memo = {}  # each variable expands once for the whole Makefile
-    default = (
-        expand(variables[".DEFAULT_GOAL"], variables, memo=memo) if ".DEFAULT_GOAL" in variables else first
-    )
-    pending, seen, chosen = list(goals) or (default or "").split(), set(), list(dynamic)
-    unresolved = ".DEFAULT_GOAL" in variables and (
-        not pending or built_by_function(variables[".DEFAULT_GOAL"], variables)
-    )
-    if unresolved and not goals:
-        chosen, pending = rules, []  # a default goal the reader cannot resolve: read every rule
-    while pending:
-        goal = pending.pop()
-        if goal in seen:
-            continue
-        seen.add(goal)
-        for rule in explicit.get(goal) or patterns:
-            if rule not in chosen:
-                chosen.append(rule)
-            if built_by_function(rule["prerequisites"], variables):
-                chosen = rules  # prerequisites built by a function: read every rule
-                pending = []
-                break
-            prerequisites = expand(rule["prerequisites"], variables, memo=memo)
-            if prerequisites is None:
-                return None
-            pending += [p for p in prerequisites.replace("|", " ").split() if "%" not in p]
-    commands = reading + [c for rule in chosen for c in rule["commands"]]
-    expanded = [expand(command, variables, memo=memo) for command in commands]
-    if any(e is None for e in expanded) or sum(map(len, expanded)) > MAX_SHELL_CHARS:
-        return None  # unreadable, or more shell text than the hook can read within its timeout
-    return expanded
-
-
-def make_requests(words, name, args, allowlist, depth, cwd):
-    """The commands of the Makefile `make` reads for the goals asked."""
-    if name not in MAKES:
-        return None
-    folder, chosen, overrides, goals, unreadable = make_options(words, args)
-    if chosen:
-        files = [local_file(cwd, str(Path(folder) / n)) for n in chosen]
-        if None in files:
-            return opaque()  # a chosen makefile may be written by this same command
-    else:
-        default = ("GNUmakefile", "makefile", "Makefile")
-        found = next((f for n in default if (f := local_file(cwd, str(Path(folder) / n)))), None)
-        if found is None:
-            return None
-        files = [found]
-    try:
-        stamps = tuple((resolved(str(f)), f.stat().st_mtime_ns, f.stat().st_size) for f in files)
-        # Several -f files are read in order as one Makefile, sharing variables.
-        text = "\n".join(f.read_text(encoding="utf-8-sig", errors="replace") for f in files)
-    except OSError:
-        return opaque()
-    if len(text) > MAX_SHELL_CHARS:
-        return opaque()  # too long to read within the hook timeout
-    reading = (stamps, tuple(goals))
-    if reading in _READING:
-        return [shell.request("read-only")]  # a recursive make into the same goals
-    memo = ("make", reading, tuple(sorted(overrides.items())), unreadable, str(cwd), folder, repr(allowlist))
-    if memo not in _READ:
-        commands = None if unreadable else make_commands(text, overrides, goals)
-        if commands is None:
-            _READ[memo] = opaque()
-        else:
-            _READING.add(reading)
-            try:
-                found = shell.analyze("\n".join(commands), allowlist, depth + 1, Path(cwd) / folder)
-                _READ[memo] = found["requests"]
-            finally:
-                _READING.discard(reading)
-    return _READ[memo]
-
-
 def requests(words, name, args, piped, allowlist, depth, cwd):
     """What the code this command runs indirectly does, or None when it runs no such code."""
     if cwd is None:
         return opaque() if name in SOURCES else None  # without a folder, a sourced script cannot be read
-    for found in (
-        package_requests(name, args, allowlist, depth, cwd),
-        make_requests(words, name, args, allowlist, depth, cwd),
-    ):
-        if found is not None:
-            return found
-    found = runner_requests(name, args, piped, allowlist, depth, cwd)
+    found = package_requests(name, args, allowlist, depth, cwd)
+    if found is None:
+        found = runner_requests(name, args, piped, allowlist, depth, cwd)
     return found if found is not None else direct_requests(words, allowlist, depth, cwd)
 
 
@@ -703,9 +386,6 @@ def files_run(words, cwd):
     names = set()
     if name in PACKAGE_RUNNERS:
         names.add("package.json")
-    if name in MAKES:
-        chosen = make_options(words, args)[1]
-        names |= {basename(c) for c in chosen} if chosen else {"makefile", "gnumakefile"}
     if name in SOURCES or name in shell.INTERPRETERS or name in shell.SHELLS:
         suffixes = ("", *SCRIPT_SUFFIXES) if family(name) == "node" else ("",)
         loaded = [script_argument(name, args)]

@@ -4,13 +4,13 @@ changeId: hook-make-allow
 tasks:
 - id: TASK-MAKE-CODE
   title: Regra pelo nome do alvo em shell.py, saída do leitor de Makefile e dos restos de assess verdict, testes e comparação em lote com a main
-  status: pending
+  status: done
   dependsOn: []
   requirementIds: [REQ-HOOK-TASK-RUNNERS, REQ-HOOK-MAKE-GOALS]
   paths: [python/aifw/shell.py, python/aifw/indirect.py, tests_python/]
 - id: TASK-MAKE-DOCS
   title: ADR-0094, emenda no ADR-0034, documentação, CHANGELOG e gerados
-  status: pending
+  status: done
   dependsOn: [TASK-MAKE-CODE]
   requirementIds: [REQ-HOOK-TASK-RUNNERS, REQ-HOOK-MAKE-GOALS]
   paths: [docs/, README.md, CHANGELOG.md, PROJECT_MAP.md, .aifw/catalog.yaml]

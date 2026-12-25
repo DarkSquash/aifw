@@ -9,11 +9,11 @@ artifacts:
 - id: TEST-INDIRECT
   type: test
   path: tests_python/test_indirect_code.py
-  status: planned
+  status: passed
 - id: ADR-0094
   type: adr
   path: docs/decisions/ADR-0094-make-goals.md
-  status: planned
+  status: passed
 links:
 - {from: REQ-HOOK-TASK-RUNNERS, relation: designedBy, to: DESIGN-MAKE}
 - {from: REQ-HOOK-MAKE-GOALS, relation: designedBy, to: DESIGN-MAKE}

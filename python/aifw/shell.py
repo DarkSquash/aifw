@@ -2,8 +2,8 @@
 
 The text is tokenized like a shell would (quotes, separators, redirections) instead of searched
 for patterns, so `git -C . push` is a push and `grep "git push" notes.txt` is a read. Code a
-command runs indirectly (a script file, a local module, a package.json script, a Makefile recipe)
-is read too. Code that the hook cannot read (eval, encoded commands, text piped into a shell, a
+command runs indirectly (a script file, a local module, a package.json script) is read
+too. Code that the hook cannot read (eval, encoded commands, text piped into a shell, a
 binary or a language it does not read) is reported as opaque.
 """
 
@@ -118,13 +118,12 @@ APPROVALS = {
     "adopt approve",
     "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
     "impasse decide",
-    "assess verdict",
     "claude disable",  # commands of the person, not approvals, held to the same terminal check
     "impasse close",
 }
 # A script approves by calling an approval function or the approval CLI, not by naming the word.
 APPROVAL_CODE = re.compile(
-    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision|record_verdicts)\s*\("
+    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision)\s*\("
     + "".join(r"|\b" + a.replace(" ", r"""['",\s]+""") + r"\b" for a in sorted(APPROVALS))
 )
 # Commands that create or rewrite commits; the person reviews every commit (ADR-0025).
@@ -433,6 +432,27 @@ BUILD_VALUE_OPTIONS = {
         "--threads", "-D",
     },
 }  # fmt: skip
+
+MAKES = {"make", "gmake", "mingw32-make"}
+MAKE_VALUE_OPTIONS = {
+    "-C", "--directory", "-f", "--file", "--makefile", "-I", "--include-dir", "-o", "--old-file",
+    "--assume-old", "-W", "--what-if", "--new-file", "--assume-new",
+}  # fmt: skip
+
+
+def make_goal_kind(args):
+    """The kind the goal names ask for: "deploy", "publish" or None; the Makefile is not read (ADR-0094)."""
+    goals, i = [], 0
+    while i < len(args):
+        a = args[i]
+        i += 2 if a in MAKE_VALUE_OPTIONS else 1
+        if not a.startswith("-") and "=" not in a:
+            goals.append(a.lower())
+    if any("deploy" in g or re.search(r"(?<![a-z])destroy(?![a-z])", g) for g in goals):
+        return "deploy"
+    if any("publish" in g or re.search(r"(?<![a-z])(release|push|upload)(?![a-z])", g) for g in goals):
+        return "publish"
+    return None
 
 
 def build_publishes(name, args):
@@ -1263,6 +1283,8 @@ def edits_files(name, args):
 
 def deploy(name, args):
     lowered = [a.lower() for a in args]
+    if name in MAKES:
+        return "production" if make_goal_kind(args) == "deploy" else None
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
             return "production" if "--prod" in lowered else "preview"
@@ -1725,6 +1747,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     elif (
         (name in PUBLISH and PUBLISH[name] in lowered[:2])
         or build_publishes(name, args)
+        or (name in MAKES and make_goal_kind(args) == "publish")
         # `dart pub -C app publish`: options may sit between the two words
         or (name in {"dart", "flutter"} and pub_publishes(lowered))
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push

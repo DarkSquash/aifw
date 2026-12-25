@@ -73,7 +73,6 @@ def test_harmless_edits_pass(root, file):
         "aifw intake approve --by human:x",
         "aifw adopt approve --by human:x",
         "aifw impasse decide IMP-1 --by human:x",
-        "aifw assess verdict 7 --agree",
         "python - <<'EOF'\nfrom aifw import specs\nspecs.approve_change('.', 'x', {})\nEOF",
     ],
 )

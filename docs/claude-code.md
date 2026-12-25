@@ -127,15 +127,15 @@ Rodar o `aifw-hook` ou `python -m aifw.hooks` à mão, abrir outra sessão com `
 - scripts de shell, PowerShell e `.bat` (`bash x.sh`, o próprio `x.sh` executado pelo caminho, `source x.sh`, `pwsh -File x.ps1`, `cmd /c call x.bat`) são analisados como comandos, e os scripts que eles chamam também;
 - `uv run x.py`, `x.py` executado pelo caminho, `python x` (sem extensão) e módulos do projeto em `python -m <módulo>`;
 - os scripts do `package.json` rodados por `npm`, `pnpm`, `yarn` ou `bun` (`run X`, `test`, `start`, `yarn X`, `bun X`, `npm version`), com `preX` e `postX`, inclusive com `--prefix`;
-- os comandos do `Makefile` rodados por `make`: as receitas dos alvos pedidos e de seus pré-requisitos, comandos depois de `;`, `$(shell ...)` e `!=`, com as variáveis expandidas;
 - `git config`, `git -c` e `git --config-env` com uma configuração que faz o git rodar outro programa (`alias.*`, `core.hooksPath`, `core.sshCommand`, `diff.external`, `hook.*`, `credential.*`, `filter.*` e afins) pedem confirmação. A leitura (`--get`, `--list`) continua livre.
 
 O hook falha fechado: pede confirmação, como código que ele não lê, para:
 - arquivo do projeto executado em Perl ou Ruby, binário, ou sem linguagem reconhecível pela extensão ou pelo `#!`;
 - script que ainda não existe, ou que outra parte do mesmo comando altera (`printf ... > x.sh && bash x.sh`), porque o hook lê o arquivo antes de o comando rodar;
 - código vindo da entrada padrão (`echo ... | python -`), `env -S` e `package.json` que não se lê;
-- Makefile com `include`, `define`, `SHELL` ou funções como `eval` e `call`;
-- variáveis que fazem um programa executar outro, na linha ou em `export` (`GIT_SSH_COMMAND`, `GIT_CONFIG_*`, `NODE_OPTIONS`, `BASH_ENV`, `npm_config_*`), `--script-shell` ou `script-shell` no `.npmrc`, e `make SHELL=`, `--eval` ou `-e`. Módulos de `node -r ./x.js` são lidos.
+- variáveis que fazem um programa executar outro, na linha ou em `export` (`GIT_SSH_COMMAND`, `GIT_CONFIG_*`, `NODE_OPTIONS`, `BASH_ENV`, `MAKEFLAGS`, `npm_config_*`), `--script-shell` ou `script-shell` no `.npmrc`. Módulos de `node -r ./x.js` são lidos.
+
+`make`, `gmake` e `mingw32-make` não têm o Makefile lido (ADR-0094): o hook julga só o nome dos alvos na linha. Alvo com `deploy` no nome, ou `destroy` como palavra, é deploy de produção; alvo com `publish` no nome, ou `release`, `push` ou `upload` como palavra, é publicação. Valor de opção (`-C deploy`) e `VAR=valor` não são alvos; os outros alvos e `make` sem alvo rodam sem pedir, qualquer que seja a receita.
 
 Ferramentas em `.venv/`, `node_modules/` e `.tox/` e programas fora da pasta do projeto rodam sem leitura. Um wrapper de teste (`./gradlew test`) só roda sem leitura quando está no git e inalterado. Scripts do PowerShell que usam variáveis (`$x = ...`) quase sempre pedem confirmação.
 

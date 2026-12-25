@@ -1,0 +1,1548 @@
+Comparação em lote: origin/main (python/aifw em 368f18e) x worktree, sobre as strings dos testes de tests_python (antigos e novos) e variações de make, num projeto temporário cujo Makefile faz git push.
+Colunas: decisão (política padrão) / decisão (opaqueCode: ask) / kind de shell.analyze
+comandos: 5907; com alguma diferença: 1539; decisão mudou: 911; mais livres: 313; mais severos: 598; só kind: 628; fora de make/assess verdict: 0
+
+## Fora de make/assess verdict (0)
+
+## Decisao mudou (911)
+'/usr/bin/make': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'/usr/bin/make -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'/usr/bin/make -I push': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -I push destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -I push docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -I push redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -I push republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -I push upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'/usr/bin/make -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'/usr/bin/make -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'/usr/bin/make -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'/usr/bin/make -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'/usr/bin/make -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'/usr/bin/make -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'/usr/bin/make -j': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j 4 republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j 4 upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -j republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -j test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -j upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -n': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -n UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -n all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -n build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -n destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -n docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -n redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -n republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -n test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -n upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -o upload destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -o upload docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -o upload republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -o upload upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -s -k destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -s -k docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make -s -k republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make -s -k upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy upload': run/run/read-only -> ask/ask/publish
+'/usr/bin/make UPLOAD': run/run/read-only -> ask/ask/publish
+'/usr/bin/make all': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make build': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make deploy-prod': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make destroy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make docker-push': run/run/read-only -> ask/ask/publish
+'/usr/bin/make redeploy': run/run/read-only -> ask/ask/deploy
+'/usr/bin/make republish': run/run/read-only -> ask/ask/publish
+'/usr/bin/make test': ask/ask/git-remote -> run/run/filesystem-write
+'/usr/bin/make upload': run/run/read-only -> ask/ask/publish
+'FLAGS = -k\nall:\n\t$(MAKE) -C sub $(FLAGS)\n\t$(MAKE) other $@ $(CC)\n': ask/ask/opaque -> run/ask/opaque
+'FOO=1 make': ask/ask/git-remote -> run/run/filesystem-write
+'FOO=1 make test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'MAKE --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'MAKE --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'MAKE --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+'MAKE --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'MAKE --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'MAKE --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'MAKE --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'MAKE -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'MAKE -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'MAKE -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'MAKE -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'MAKE -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'MAKE -I push': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -I push destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -I push docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -I push redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -I push republish': run/run/read-only -> ask/ask/publish
+'MAKE -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -I push upload': run/run/read-only -> ask/ask/publish
+'MAKE -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'MAKE -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'MAKE -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'MAKE -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'MAKE -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'MAKE -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'MAKE -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'MAKE -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'MAKE -j': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -j 4 republish': run/run/read-only -> ask/ask/publish
+'MAKE -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j 4 upload': run/run/read-only -> ask/ask/publish
+'MAKE -j UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -j all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -j destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -j docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -j redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -j republish': run/run/read-only -> ask/ask/publish
+'MAKE -j test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -j upload': run/run/read-only -> ask/ask/publish
+'MAKE -n': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -n UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -n all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -n build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -n destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -n docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -n redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -n republish': run/run/read-only -> ask/ask/publish
+'MAKE -n test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -n upload': run/run/read-only -> ask/ask/publish
+'MAKE -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -o upload destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -o upload docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -o upload republish': run/run/read-only -> ask/ask/publish
+'MAKE -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -o upload upload': run/run/read-only -> ask/ask/publish
+'MAKE -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE -s -k destroy': run/run/read-only -> ask/ask/deploy
+'MAKE -s -k docker-push': run/run/read-only -> ask/ask/publish
+'MAKE -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE -s -k republish': run/run/read-only -> ask/ask/publish
+'MAKE -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE -s -k upload': run/run/read-only -> ask/ask/publish
+'MAKE ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'MAKE ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'MAKE ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'MAKE ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE ENV=deploy upload': run/run/read-only -> ask/ask/publish
+'MAKE UPLOAD': run/run/read-only -> ask/ask/publish
+'MAKE all': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE build': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE deploy-prod': run/run/read-only -> ask/ask/deploy
+'MAKE destroy': run/run/read-only -> ask/ask/deploy
+'MAKE docker-push': run/run/read-only -> ask/ask/publish
+'MAKE redeploy': run/run/read-only -> ask/ask/deploy
+'MAKE republish': run/run/read-only -> ask/ask/publish
+'MAKE test': ask/ask/git-remote -> run/run/filesystem-write
+'MAKE upload': run/run/read-only -> ask/ask/publish
+'aifw assess verdict': deny/deny/read-only -> run/run/read-only
+'aifw assess verdict 7 --agree': deny/deny/read-only -> run/run/read-only
+"bash -c 'make test'": ask/ask/git-remote -> run/run/filesystem-write
+"bash -c 'make'": ask/ask/git-remote -> run/run/filesystem-write
+'cd x && make': ask/ask/git-remote -> run/run/filesystem-write
+'cd x && make test': ask/ask/git-remote -> run/run/filesystem-write
+'env make': ask/ask/git-remote -> run/run/filesystem-write
+'env make test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake': ask/ask/git-remote -> run/run/filesystem-write
+'gmake --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'gmake --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'gmake --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'gmake --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'gmake --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'gmake --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'gmake --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+'gmake --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'gmake --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'gmake --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'gmake --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'gmake --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'gmake -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'gmake -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'gmake -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'gmake -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'gmake -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'gmake -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'gmake -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'gmake -I push': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -I push destroy': run/run/read-only -> ask/ask/deploy
+'gmake -I push docker-push': run/run/read-only -> ask/ask/publish
+'gmake -I push redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -I push republish': run/run/read-only -> ask/ask/publish
+'gmake -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -I push upload': run/run/read-only -> ask/ask/publish
+'gmake -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'gmake -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'gmake -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'gmake -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'gmake -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'gmake -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'gmake -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'gmake -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'gmake -j': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'gmake -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'gmake -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -j 4 republish': run/run/read-only -> ask/ask/publish
+'gmake -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j 4 upload': run/run/read-only -> ask/ask/publish
+'gmake -j UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -j all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -j destroy': run/run/read-only -> ask/ask/deploy
+'gmake -j docker-push': run/run/read-only -> ask/ask/publish
+'gmake -j redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -j republish': run/run/read-only -> ask/ask/publish
+'gmake -j test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -j upload': run/run/read-only -> ask/ask/publish
+'gmake -n': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -n UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -n all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -n build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -n destroy': run/run/read-only -> ask/ask/deploy
+'gmake -n docker-push': run/run/read-only -> ask/ask/publish
+'gmake -n redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -n republish': run/run/read-only -> ask/ask/publish
+'gmake -n test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -n upload': run/run/read-only -> ask/ask/publish
+'gmake -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -o upload destroy': run/run/read-only -> ask/ask/deploy
+'gmake -o upload docker-push': run/run/read-only -> ask/ask/publish
+'gmake -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -o upload republish': run/run/read-only -> ask/ask/publish
+'gmake -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -o upload upload': run/run/read-only -> ask/ask/publish
+'gmake -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake -s -k destroy': run/run/read-only -> ask/ask/deploy
+'gmake -s -k docker-push': run/run/read-only -> ask/ask/publish
+'gmake -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'gmake -s -k republish': run/run/read-only -> ask/ask/publish
+'gmake -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake -s -k upload': run/run/read-only -> ask/ask/publish
+'gmake ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'gmake ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'gmake ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'gmake ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'gmake ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'gmake ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake ENV=deploy upload': run/run/read-only -> ask/ask/publish
+'gmake UPLOAD': run/run/read-only -> ask/ask/publish
+'gmake all': ask/ask/git-remote -> run/run/filesystem-write
+'gmake build': ask/ask/git-remote -> run/run/filesystem-write
+'gmake deploy-prod': run/run/read-only -> ask/ask/deploy
+'gmake destroy': run/run/read-only -> ask/ask/deploy
+'gmake docker-push': run/run/read-only -> ask/ask/publish
+'gmake redeploy': run/run/read-only -> ask/ask/deploy
+'gmake republish': run/run/read-only -> ask/ask/publish
+'gmake test': ask/ask/git-remote -> run/run/filesystem-write
+'gmake test -v': ask/ask/git-remote -> run/run/filesystem-write
+'gmake upload': run/run/read-only -> ask/ask/publish
+'make': ask/ask/git-remote -> run/run/filesystem-write
+'make --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'make --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'make --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'make --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'make --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'make --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'make --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+"make --eval='x:=1'": run/ask/opaque -> run/run/filesystem-write
+'make --file=other.mk': run/ask/opaque -> run/run/filesystem-write
+'make --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'make --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'make --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'make --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'make --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'make --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'make --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'make --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'make --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'make --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'make -C app publish': run/run/filesystem-write -> ask/ask/publish
+'make -C app release': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'make -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'make -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'make -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'make -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'make -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'make -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'make -I push': ask/ask/git-remote -> run/run/filesystem-write
+'make -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'make -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'make -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'make -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -I push destroy': run/run/read-only -> ask/ask/deploy
+'make -I push docker-push': run/run/read-only -> ask/ask/publish
+'make -I push redeploy': run/run/read-only -> ask/ask/deploy
+'make -I push republish': run/run/read-only -> ask/ask/publish
+'make -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'make -I push upload': run/run/read-only -> ask/ask/publish
+'make -f deploy.mk test': run/ask/opaque -> run/run/filesystem-write
+'make -f evil.mk': ask/ask/git-remote -> run/run/filesystem-write
+'make -f evil.mk -f Makefile': ask/ask/git-remote -> run/run/filesystem-write
+'make -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'make -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'make -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'make -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'make -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'make -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'make -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'make -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'make -fother.mk': run/ask/opaque -> run/run/filesystem-write
+'make -j': ask/ask/git-remote -> run/run/filesystem-write
+'make -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'make -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'make -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'make -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'make -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'make -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'make -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'make -j 4 republish': run/run/read-only -> ask/ask/publish
+'make -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'make -j 4 upload': run/run/read-only -> ask/ask/publish
+'make -j UPLOAD': run/run/read-only -> ask/ask/publish
+'make -j all': ask/ask/git-remote -> run/run/filesystem-write
+'make -j build': ask/ask/git-remote -> run/run/filesystem-write
+'make -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -j destroy': run/run/read-only -> ask/ask/deploy
+'make -j docker-push': run/run/read-only -> ask/ask/publish
+'make -j redeploy': run/run/read-only -> ask/ask/deploy
+'make -j republish': run/run/read-only -> ask/ask/publish
+'make -j test': ask/ask/git-remote -> run/run/filesystem-write
+'make -j upload': run/run/read-only -> ask/ask/publish
+'make -n': ask/ask/git-remote -> run/run/filesystem-write
+'make -n UPLOAD': run/run/read-only -> ask/ask/publish
+'make -n all': ask/ask/git-remote -> run/run/filesystem-write
+'make -n build': ask/ask/git-remote -> run/run/filesystem-write
+'make -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -n destroy': run/run/read-only -> ask/ask/deploy
+'make -n docker-push': run/run/read-only -> ask/ask/publish
+'make -n redeploy': run/run/read-only -> ask/ask/deploy
+'make -n republish': run/run/read-only -> ask/ask/publish
+'make -n test': ask/ask/git-remote -> run/run/filesystem-write
+'make -n upload': run/run/read-only -> ask/ask/publish
+'make -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'make -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'make -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'make -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'make -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -o upload destroy': run/run/read-only -> ask/ask/deploy
+'make -o upload docker-push': run/run/read-only -> ask/ask/publish
+'make -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'make -o upload republish': run/run/read-only -> ask/ask/publish
+'make -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'make -o upload upload': run/run/read-only -> ask/ask/publish
+'make -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'make -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'make -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'make -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'make -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'make -s -k destroy': run/run/read-only -> ask/ask/deploy
+'make -s -k docker-push': run/run/read-only -> ask/ask/publish
+'make -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'make -s -k republish': run/run/read-only -> ask/ask/publish
+'make -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'make -s -k upload': run/run/read-only -> ask/ask/publish
+'make .SHELLFLAGS=-c': run/ask/opaque -> run/run/filesystem-write
+'make 2>&1': ask/ask/git-remote -> run/run/filesystem-write
+'make CC=./x hello': run/ask/opaque -> run/run/filesystem-write
+'make CFLAGS=-O0': ask/ask/git-remote -> run/run/filesystem-write
+'make ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'make ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'make ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'make ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'make ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'make ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'make ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'make ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'make ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'make ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'make ENV=deploy upload': run/run/read-only -> ask/ask/publish
+"make PUSH='git push'": ask/ask/git-remote -> run/run/filesystem-write
+'make SHELL=./run.sh': run/ask/opaque -> run/run/filesystem-write
+'make UPLOAD': run/run/read-only -> ask/ask/publish
+'make all': ask/ask/git-remote -> run/run/filesystem-write
+'make build': ask/ask/git-remote -> run/run/filesystem-write
+'make deploy-prod': run/run/read-only -> ask/ask/deploy
+'make destroy': run/run/read-only -> ask/ask/deploy
+'make docker-push': run/run/read-only -> ask/ask/publish
+'make push_all': run/run/read-only -> ask/ask/publish
+'make redeploy': run/run/read-only -> ask/ask/deploy
+'make republish': run/run/read-only -> ask/ask/publish
+'make test': ask/ask/git-remote -> run/run/filesystem-write
+'make test --dry-run': ask/ask/git-remote -> run/run/filesystem-write
+'make test --just-print': ask/ask/git-remote -> run/run/filesystem-write
+'make test -n': ask/ask/git-remote -> run/run/filesystem-write
+'make test -v': ask/ask/git-remote -> run/run/filesystem-write
+'make test 2>&1': ask/ask/git-remote -> run/run/filesystem-write
+'make test > out.log': ask/ask/git-remote -> run/run/filesystem-write
+'make tf-destroy': run/run/read-only -> ask/ask/deploy
+'make upload': run/run/read-only -> ask/ask/publish
+'make.exe': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'make.exe --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'make.exe --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'make.exe --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+'make.exe --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'make.exe --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'make.exe --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'make.exe --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'make.exe -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'make.exe -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'make.exe -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'make.exe -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'make.exe -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'make.exe -I push': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -I push destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -I push docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -I push redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -I push republish': run/run/read-only -> ask/ask/publish
+'make.exe -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -I push upload': run/run/read-only -> ask/ask/publish
+'make.exe -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'make.exe -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'make.exe -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'make.exe -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'make.exe -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'make.exe -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'make.exe -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'make.exe -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'make.exe -j': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -j 4 republish': run/run/read-only -> ask/ask/publish
+'make.exe -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j 4 upload': run/run/read-only -> ask/ask/publish
+'make.exe -j UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -j all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -j destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -j docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -j redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -j republish': run/run/read-only -> ask/ask/publish
+'make.exe -j test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -j upload': run/run/read-only -> ask/ask/publish
+'make.exe -n': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -n UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -n all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -n build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -n destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -n docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -n redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -n republish': run/run/read-only -> ask/ask/publish
+'make.exe -n test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -n upload': run/run/read-only -> ask/ask/publish
+'make.exe -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -o upload destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -o upload docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -o upload republish': run/run/read-only -> ask/ask/publish
+'make.exe -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -o upload upload': run/run/read-only -> ask/ask/publish
+'make.exe -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe -s -k destroy': run/run/read-only -> ask/ask/deploy
+'make.exe -s -k docker-push': run/run/read-only -> ask/ask/publish
+'make.exe -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe -s -k republish': run/run/read-only -> ask/ask/publish
+'make.exe -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe -s -k upload': run/run/read-only -> ask/ask/publish
+'make.exe ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'make.exe ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'make.exe ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'make.exe ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe ENV=deploy upload': run/run/read-only -> ask/ask/publish
+'make.exe UPLOAD': run/run/read-only -> ask/ask/publish
+'make.exe all': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe build': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe deploy-prod': run/run/read-only -> ask/ask/deploy
+'make.exe destroy': run/run/read-only -> ask/ask/deploy
+'make.exe docker-push': run/run/read-only -> ask/ask/publish
+'make.exe redeploy': run/run/read-only -> ask/ask/deploy
+'make.exe republish': run/run/read-only -> ask/ask/publish
+'make.exe test': ask/ask/git-remote -> run/run/filesystem-write
+'make.exe upload': run/run/read-only -> ask/ask/publish
+'mingw32-make': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make --directory=release UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release deploy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make --directory=release deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make --directory=release deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make --directory=release destroy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make --directory=release docker-push': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release publish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release redeploy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make --directory=release release': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release republish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release test publish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --directory=release upload': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make --new-file destroy UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make --new-file destroy all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make --new-file destroy build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make --new-file destroy deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make --new-file destroy destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make --new-file destroy docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make --new-file destroy redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make --new-file destroy republish': run/run/read-only -> ask/ask/publish
+'mingw32-make --new-file destroy test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make --new-file destroy upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -C deploy UPLOAD': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy deploy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make -C deploy deploy publish': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make -C deploy deploy-prod': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make -C deploy destroy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make -C deploy docker-push': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy publish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy redeploy': run/run/filesystem-write -> ask/ask/deploy
+'mingw32-make -C deploy release': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy republish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy test publish': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -C deploy upload': run/run/filesystem-write -> ask/ask/publish
+'mingw32-make -I push': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -I push UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -I push all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -I push build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -I push deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -I push destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -I push docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -I push redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -I push republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -I push test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -I push upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -f publish.mk': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk UPLOAD': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk all': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk build': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk clean': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk deploy': run/ask/opaque -> ask/ask/deploy
+'mingw32-make -f publish.mk deploy publish': run/ask/opaque -> ask/ask/deploy
+'mingw32-make -f publish.mk deploy-prod': run/ask/opaque -> ask/ask/deploy
+'mingw32-make -f publish.mk destroy': run/ask/opaque -> ask/ask/deploy
+'mingw32-make -f publish.mk destroyer': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk docker-push': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk install': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk lint': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk publish': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk pushd': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk redeploy': run/ask/opaque -> ask/ask/deploy
+'mingw32-make -f publish.mk release': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk released': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk republish': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk test': run/ask/opaque -> run/run/filesystem-write
+'mingw32-make -f publish.mk test publish': run/ask/opaque -> ask/ask/publish
+'mingw32-make -f publish.mk upload': run/ask/opaque -> ask/ask/publish
+'mingw32-make -j': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j 4': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j 4 UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -j 4 all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j 4 build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j 4 deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j 4 destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j 4 docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -j 4 redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j 4 republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -j 4 test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j 4 upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -j UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -j all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -j redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -j republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -j test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -j upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -n': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -n UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -n all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -n build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -n deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -n destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -n docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -n redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -n republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -n test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -n upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -o upload': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -o upload UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -o upload all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -o upload build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -o upload deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -o upload destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -o upload docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -o upload redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -o upload republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -o upload test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -o upload upload': run/run/read-only -> ask/ask/publish
+'mingw32-make -s -k': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -s -k UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make -s -k all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -s -k build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -s -k deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make -s -k destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -s -k docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make -s -k redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make -s -k republish': run/run/read-only -> ask/ask/publish
+'mingw32-make -s -k test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make -s -k upload': run/run/read-only -> ask/ask/publish
+'mingw32-make ENV=deploy': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make ENV=deploy UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make ENV=deploy all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make ENV=deploy build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make ENV=deploy deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make ENV=deploy destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make ENV=deploy docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make ENV=deploy redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make ENV=deploy republish': run/run/read-only -> ask/ask/publish
+'mingw32-make ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make ENV=deploy upload': run/run/read-only -> ask/ask/publish
+'mingw32-make UPLOAD': run/run/read-only -> ask/ask/publish
+'mingw32-make all': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make build': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make deploy-prod': run/run/read-only -> ask/ask/deploy
+'mingw32-make destroy': run/run/read-only -> ask/ask/deploy
+'mingw32-make docker-push': run/run/read-only -> ask/ask/publish
+'mingw32-make redeploy': run/run/read-only -> ask/ask/deploy
+'mingw32-make republish': run/run/read-only -> ask/ask/publish
+'mingw32-make test': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make test -v': ask/ask/git-remote -> run/run/filesystem-write
+'mingw32-make upload': run/run/read-only -> ask/ask/publish
+'npm run mk': ask/ask/git-remote -> run/run/filesystem-write
+"npx -c 'make test'": ask/ask/git-remote -> run/run/install
+"npx -c 'make'": ask/ask/git-remote -> run/run/install
+"printf 'all:\\n\\tgit push' > Makefile && make": ask/ask/opaque -> run/run/filesystem-write
+"printf 'all:\\n\\tgit push' > new.mk && make -f new.mk": run/ask/opaque -> run/run/filesystem-write
+'printf x > Makefile && make': ask/ask/opaque -> run/run/filesystem-write
+'sudo make': ask/ask/git-remote -> run/run/filesystem-write
+'sudo make test': ask/ask/git-remote -> run/run/filesystem-write
+'timeout 10 make': ask/ask/git-remote -> run/run/filesystem-write
+'timeout 10 make test': ask/ask/git-remote -> run/run/filesystem-write
+'uv run make': ask/ask/git-remote -> run/run/filesystem-write
+'uv run make test': ask/ask/git-remote -> run/run/filesystem-write
+
+## So o kind mudou (628)
+'/usr/bin/make --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -I push clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -I push pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -I push released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j 4 released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -j destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -j released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -j test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -n clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -n destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -n pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -n released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -n test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -o upload clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -o upload released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -s -k clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make -s -k released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make clean': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make deploy': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'/usr/bin/make destroyer': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make install': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make lint': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make publish': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make pushd': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make release': ask/ask/git-remote -> ask/ask/publish
+'/usr/bin/make released': run/run/read-only -> run/run/filesystem-write
+'/usr/bin/make test publish': ask/ask/git-remote -> ask/ask/publish
+'FOO=1 make deploy': ask/ask/git-remote -> ask/ask/deploy
+'FOO=1 make publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'MAKE --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'MAKE --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -I push clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push install': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -I push pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -I push released': run/run/read-only -> run/run/filesystem-write
+'MAKE -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 install': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j 4 released': run/run/read-only -> run/run/filesystem-write
+'MAKE -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -j destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -j install': run/run/read-only -> run/run/filesystem-write
+'MAKE -j lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -j publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -j release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -j released': run/run/read-only -> run/run/filesystem-write
+'MAKE -j test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -n clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -n destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -n install': run/run/read-only -> run/run/filesystem-write
+'MAKE -n lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -n publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -n pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -n release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -n released': run/run/read-only -> run/run/filesystem-write
+'MAKE -n test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -o upload clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload install': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -o upload released': run/run/read-only -> run/run/filesystem-write
+'MAKE -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -s -k clean': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k install': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k lint': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k release': ask/ask/git-remote -> ask/ask/publish
+'MAKE -s -k released': run/run/read-only -> run/run/filesystem-write
+'MAKE -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'MAKE ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'MAKE ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE clean': run/run/read-only -> run/run/filesystem-write
+'MAKE deploy': ask/ask/git-remote -> ask/ask/deploy
+'MAKE deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'MAKE destroyer': run/run/read-only -> run/run/filesystem-write
+'MAKE install': run/run/read-only -> run/run/filesystem-write
+'MAKE lint': run/run/read-only -> run/run/filesystem-write
+'MAKE publish': ask/ask/git-remote -> ask/ask/publish
+'MAKE pushd': run/run/read-only -> run/run/filesystem-write
+'MAKE release': ask/ask/git-remote -> ask/ask/publish
+'MAKE released': run/run/read-only -> run/run/filesystem-write
+'MAKE test publish': ask/ask/git-remote -> ask/ask/publish
+"bash -c 'make deploy'": ask/ask/git-remote -> ask/ask/deploy
+"bash -c 'make publish'": ask/ask/git-remote -> ask/ask/publish
+'bash mk.sh': ask/ask/git-remote -> ask/ask/publish
+'cd x && make deploy': ask/ask/git-remote -> ask/ask/deploy
+'cd x && make publish': ask/ask/git-remote -> ask/ask/publish
+'env make deploy': ask/ask/git-remote -> ask/ask/deploy
+'env make publish': ask/ask/git-remote -> ask/ask/publish
+'gmake --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'gmake --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'gmake --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'gmake --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -I push clean': run/run/read-only -> run/run/filesystem-write
+'gmake -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -I push install': run/run/read-only -> run/run/filesystem-write
+'gmake -I push lint': run/run/read-only -> run/run/filesystem-write
+'gmake -I push publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -I push pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -I push release': ask/ask/git-remote -> ask/ask/publish
+'gmake -I push released': run/run/read-only -> run/run/filesystem-write
+'gmake -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 install': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'gmake -j 4 released': run/run/read-only -> run/run/filesystem-write
+'gmake -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -j clean': run/run/read-only -> run/run/filesystem-write
+'gmake -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -j destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -j install': run/run/read-only -> run/run/filesystem-write
+'gmake -j lint': run/run/read-only -> run/run/filesystem-write
+'gmake -j publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -j pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -j release': ask/ask/git-remote -> ask/ask/publish
+'gmake -j released': run/run/read-only -> run/run/filesystem-write
+'gmake -j test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -n clean': run/run/read-only -> run/run/filesystem-write
+'gmake -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -n destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -n install': run/run/read-only -> run/run/filesystem-write
+'gmake -n lint': run/run/read-only -> run/run/filesystem-write
+'gmake -n publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -n pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -n release': ask/ask/git-remote -> ask/ask/publish
+'gmake -n released': run/run/read-only -> run/run/filesystem-write
+'gmake -n test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -o upload clean': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload install': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload lint': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload release': ask/ask/git-remote -> ask/ask/publish
+'gmake -o upload released': run/run/read-only -> run/run/filesystem-write
+'gmake -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -s -k clean': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k install': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k lint': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'gmake -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k release': ask/ask/git-remote -> ask/ask/publish
+'gmake -s -k released': run/run/read-only -> run/run/filesystem-write
+'gmake -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'gmake ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'gmake ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'gmake ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'gmake clean': run/run/read-only -> run/run/filesystem-write
+'gmake deploy': ask/ask/git-remote -> ask/ask/deploy
+'gmake deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'gmake destroyer': run/run/read-only -> run/run/filesystem-write
+'gmake install': run/run/read-only -> run/run/filesystem-write
+'gmake lint': run/run/read-only -> run/run/filesystem-write
+'gmake publish': ask/ask/git-remote -> ask/ask/publish
+'gmake pushd': run/run/read-only -> run/run/filesystem-write
+'gmake release': ask/ask/git-remote -> ask/ask/publish
+'gmake released': run/run/read-only -> run/run/filesystem-write
+'gmake test publish': ask/ask/git-remote -> ask/ask/publish
+'make --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'make --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'make --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'make --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'make --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'make -I push clean': run/run/read-only -> run/run/filesystem-write
+'make -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'make -I push install': run/run/read-only -> run/run/filesystem-write
+'make -I push lint': run/run/read-only -> run/run/filesystem-write
+'make -I push publish': ask/ask/git-remote -> ask/ask/publish
+'make -I push pushd': run/run/read-only -> run/run/filesystem-write
+'make -I push release': ask/ask/git-remote -> ask/ask/publish
+'make -I push released': run/run/read-only -> run/run/filesystem-write
+'make -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'make -f Makefile release': ask/ask/git-remote -> ask/ask/publish
+'make -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'make -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'make -j 4 install': run/run/read-only -> run/run/filesystem-write
+'make -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'make -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'make -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'make -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'make -j 4 released': run/run/read-only -> run/run/filesystem-write
+'make -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'make -j clean': run/run/read-only -> run/run/filesystem-write
+'make -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -j destroyer': run/run/read-only -> run/run/filesystem-write
+'make -j install': run/run/read-only -> run/run/filesystem-write
+'make -j lint': run/run/read-only -> run/run/filesystem-write
+'make -j publish': ask/ask/git-remote -> ask/ask/publish
+'make -j pushd': run/run/read-only -> run/run/filesystem-write
+'make -j release': ask/ask/git-remote -> ask/ask/publish
+'make -j released': run/run/read-only -> run/run/filesystem-write
+'make -j test publish': ask/ask/git-remote -> ask/ask/publish
+'make -n clean': run/run/read-only -> run/run/filesystem-write
+'make -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -n destroyer': run/run/read-only -> run/run/filesystem-write
+'make -n install': run/run/read-only -> run/run/filesystem-write
+'make -n lint': run/run/read-only -> run/run/filesystem-write
+'make -n publish': ask/ask/git-remote -> ask/ask/publish
+'make -n pushd': run/run/read-only -> run/run/filesystem-write
+'make -n release': ask/ask/git-remote -> ask/ask/publish
+'make -n released': run/run/read-only -> run/run/filesystem-write
+'make -n test publish': ask/ask/git-remote -> ask/ask/publish
+'make -o upload clean': run/run/read-only -> run/run/filesystem-write
+'make -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'make -o upload install': run/run/read-only -> run/run/filesystem-write
+'make -o upload lint': run/run/read-only -> run/run/filesystem-write
+'make -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'make -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'make -o upload release': ask/ask/git-remote -> ask/ask/publish
+'make -o upload released': run/run/read-only -> run/run/filesystem-write
+'make -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'make -s -k clean': run/run/read-only -> run/run/filesystem-write
+'make -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'make -s -k install': run/run/read-only -> run/run/filesystem-write
+'make -s -k lint': run/run/read-only -> run/run/filesystem-write
+'make -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'make -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'make -s -k release': ask/ask/git-remote -> ask/ask/publish
+'make -s -k released': run/run/read-only -> run/run/filesystem-write
+'make -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'make ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'make ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'make ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'make ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'make ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'make anything': run/run/read-only -> run/run/filesystem-write
+'make clean': run/run/read-only -> run/run/filesystem-write
+'make deploy': ask/ask/git-remote -> ask/ask/deploy
+'make deploy && git push': ask/ask/git-remote -> ask/ask/deploy
+'make deploy 2>&1': ask/ask/git-remote -> ask/ask/deploy
+'make deploy > out.log': ask/ask/git-remote -> ask/ask/deploy
+'make deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make destroyer': run/run/read-only -> run/run/filesystem-write
+'make html': run/run/read-only -> run/run/filesystem-write
+'make install': run/run/read-only -> run/run/filesystem-write
+'make lint': run/run/read-only -> run/run/filesystem-write
+'make publish': ask/ask/git-remote -> ask/ask/publish
+'make publish\n': ask/ask/git-remote -> ask/ask/publish
+'make publish && git push': ask/ask/git-remote -> ask/ask/publish
+'make publish 2>&1': ask/ask/git-remote -> ask/ask/publish
+'make publish > out.log': ask/ask/git-remote -> ask/ask/publish
+'make pushd': run/run/read-only -> run/run/filesystem-write
+'make release': ask/ask/git-remote -> ask/ask/publish
+'make released': run/run/read-only -> run/run/filesystem-write
+'make test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'make.exe --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'make.exe --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -I push clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push install': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -I push pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -I push released': run/run/read-only -> run/run/filesystem-write
+'make.exe -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 install': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j 4 released': run/run/read-only -> run/run/filesystem-write
+'make.exe -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -j destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -j install': run/run/read-only -> run/run/filesystem-write
+'make.exe -j lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -j publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -j release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -j released': run/run/read-only -> run/run/filesystem-write
+'make.exe -j test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -n clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -n destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -n install': run/run/read-only -> run/run/filesystem-write
+'make.exe -n lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -n publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -n pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -n release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -n released': run/run/read-only -> run/run/filesystem-write
+'make.exe -n test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -o upload clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload install': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -o upload released': run/run/read-only -> run/run/filesystem-write
+'make.exe -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -s -k clean': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k install': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k lint': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k release': ask/ask/git-remote -> ask/ask/publish
+'make.exe -s -k released': run/run/read-only -> run/run/filesystem-write
+'make.exe -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'make.exe ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'make.exe ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe clean': run/run/read-only -> run/run/filesystem-write
+'make.exe deploy': ask/ask/git-remote -> ask/ask/deploy
+'make.exe deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'make.exe destroyer': run/run/read-only -> run/run/filesystem-write
+'make.exe install': run/run/read-only -> run/run/filesystem-write
+'make.exe lint': run/run/read-only -> run/run/filesystem-write
+'make.exe publish': ask/ask/git-remote -> ask/ask/publish
+'make.exe pushd': run/run/read-only -> run/run/filesystem-write
+'make.exe release': ask/ask/git-remote -> ask/ask/publish
+'make.exe released': run/run/read-only -> run/run/filesystem-write
+'make.exe test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make --new-file destroy': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make --new-file destroy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make --new-file destroy destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make --new-file destroy pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make --new-file destroy released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make --new-file destroy test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -I push clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -I push deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -I push destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -I push pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -I push released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -I push test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j 4 clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -j 4 deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -j 4 destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j 4 pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j 4 released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j 4 test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -j deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -j destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -j released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -j test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -n clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -n deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -n destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -n pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -n released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -n test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -o upload clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -o upload deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -o upload destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -o upload pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -o upload released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -o upload test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -s -k clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -s -k deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make -s -k destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -s -k pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make -s -k released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make -s -k test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make ENV=deploy clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make ENV=deploy deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make ENV=deploy destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make ENV=deploy pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make ENV=deploy released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make ENV=deploy test publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make clean': run/run/read-only -> run/run/filesystem-write
+'mingw32-make deploy': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make deploy publish': ask/ask/git-remote -> ask/ask/deploy
+'mingw32-make destroyer': run/run/read-only -> run/run/filesystem-write
+'mingw32-make install': run/run/read-only -> run/run/filesystem-write
+'mingw32-make lint': run/run/read-only -> run/run/filesystem-write
+'mingw32-make publish': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make pushd': run/run/read-only -> run/run/filesystem-write
+'mingw32-make release': ask/ask/git-remote -> ask/ask/publish
+'mingw32-make released': run/run/read-only -> run/run/filesystem-write
+'mingw32-make test publish': ask/ask/git-remote -> ask/ask/publish
+'npm run ship': ask/ask/git-remote -> ask/ask/publish
+"npx -c 'make deploy'": ask/ask/git-remote -> ask/ask/deploy
+"npx -c 'make publish'": ask/ask/git-remote -> ask/ask/publish
+'sudo make deploy': ask/ask/git-remote -> ask/ask/deploy
+'sudo make publish': ask/ask/git-remote -> ask/ask/publish
+'timeout 10 make deploy': ask/ask/git-remote -> ask/ask/deploy
+'timeout 10 make publish': ask/ask/git-remote -> ask/ask/publish
+'uv run make deploy': ask/ask/git-remote -> ask/ask/deploy
+'uv run make publish': ask/ask/git-remote -> ask/ask/publish

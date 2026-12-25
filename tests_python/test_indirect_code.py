@@ -1,5 +1,5 @@
-"""The hook reads code a command runs indirectly: script files, local modules, package.json scripts,
-Makefile recipes and git settings that run programs (change hook-indirect-code)."""
+"""The hook reads code a command runs indirectly: script files, local modules, package.json scripts
+and git settings that run programs (change hook-indirect-code)."""
 
 import json
 import subprocess
@@ -30,9 +30,6 @@ def project(tmp_path, harmless=False):
     (tmp_path / "run.pl").write_text("print 'hi';\n")
     scripts = {"deploy": shell.strip().replace("\n", " && "), "test": "pytest", "pretest": "echo pre"}
     (tmp_path / "package.json").write_text(json.dumps({"scripts": scripts}))
-    (tmp_path / "Makefile").write_text(
-        "build:\n\t@echo $(CC) $$HOME\nrelease: build\n\t" + shell.split("\n")[0]
-    )
     return tmp_path
 
 
@@ -62,8 +59,6 @@ VECTORS = [
     "python -m pkg",
     "npm run deploy",
     "yarn deploy",
-    "make release",
-    "make -f Makefile release",
 ]
 
 
@@ -150,15 +145,6 @@ def test_package_scripts_include_pre_and_post_scripts(tmp_path):
     assert analyze("npm run build", cwd=tmp_path)["kind"] == "git-remote"
 
 
-def test_make_reads_shell_calls_and_keeps_make_variables_as_data(tmp_path):
-    (tmp_path / "Makefile").write_text(
-        "FLAGS = -k\nall:\n\t$(MAKE) -C sub $(FLAGS)\n\t$(MAKE) other $@ $(CC)\n"
-    )
-    assert analyze("make", cwd=tmp_path)["kind"] != "opaque"
-    (tmp_path / "Makefile").write_text("all:\n\techo $(shell git push)\n")
-    assert analyze("make", cwd=tmp_path)["kind"] == "git-remote"
-
-
 @pytest.mark.parametrize(
     ("command", "kind"),
     [
@@ -204,7 +190,6 @@ def test_git_hooks_and_config_are_are_denied(tmp_path, tool, tool_input):
         "printf 'git push' > ok.sh && bash ok.sh",
         "echo 'git push' >> ok.sh; ./ok.sh",
         "sed -i s/hi/push/ package.json && npm run build",
-        "printf 'all:\\n\\tgit push' > Makefile && make",
     ],
 )
 def test_code_written_by_the_same_command_is_opaque(tmp_path, command):
@@ -254,42 +239,11 @@ def test_more_forms_that_run_scripts_are_read(tmp_path, command):
 
 
 @pytest.mark.parametrize(
-    "makefile",
-    [
-        "PUSH = git push\nrelease:\n\t$(PUSH)\n",
-        "release: ; git push\n",
-        "X := $(shell git push)\nall:\n\techo hi\n",
-        "X != git push\nall:\n\techo hi\n",
-        "include other.mk\nall:\n\techo hi\n",
-        ".RECIPEPREFIX = >\nall:\n> git push\n",
-        "all:\n\techo hi && \\\ngit push\n",
-        "CMD = $(subst X,push,git X)\nall:\n\t$(CMD)\n",
-    ],
-)
-def test_makefile_forms_that_hide_commands_ask(tmp_path, makefile):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert analyze("make", cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
-
-
-@pytest.mark.parametrize(
-    "command",
-    ["make -Csub", "make --directory=sub", "make -fother.mk", "make --file=other.mk", "make PUSH='git push'"],
-)
-def test_make_options_glued_or_overriding_are_followed(tmp_path, command):
-    (tmp_path / "sub").mkdir()
-    (tmp_path / "sub/Makefile").write_text("all:\n\tgit push\n")
-    (tmp_path / "other.mk").write_text("all:\n\tgit push\n")
-    (tmp_path / "Makefile").write_text("PUSH = echo hi\nall:\n\t$(PUSH)\n")
-    assert analyze(command, cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
-
-
-@pytest.mark.parametrize(
     "command",
     [
         "printf 'import os' > newmod.py && python -m newmod",
         "printf 'git push' > new && bash new",
         "printf 'git push' > new && python new",
-        "printf 'all:\\n\\tgit push' > new.mk && make -f new.mk",
         "echo 'git push' | python -",
         "echo 'git push' | sh -s",
     ],
@@ -386,9 +340,6 @@ def test_common_commands_stay_quiet(tmp_path, command):
         "node -r ./deploy.js ok.js",
         "node --require=./deploy.js ok.js",
         "node --import ./deploy.js ok.js",
-        "make SHELL=./run.sh",
-        "make --eval='x:=1'",
-        "make -f evil.mk -f Makefile",
         "MAKEFLAGS=-e make",
         "npm test --script-shell=./run.sh",
         "npm_config_script_shell=./run.sh npm run ok",
@@ -406,7 +357,6 @@ def test_second_review_forms_ask(tmp_path, command):
     project(tmp_path)
     (tmp_path / "deploy.js").write_text("require('child_process').execSync('git push')\n")
     (tmp_path / "ok.js").write_text("console.log(1)\n")
-    (tmp_path / "evil.mk").write_text("all:\n\tgit push\n")
     (tmp_path / "package.json").write_text(json.dumps({"scripts": {"ok": "echo ok", "test": "echo ok"}}))
     assert analyze(command, cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
 
@@ -436,43 +386,6 @@ def test_scripts_calling_scripts_many_times_stay_fast(tmp_path):
 
 
 # Third independent review: false positives against the decided model, and the low findings.
-
-SPHINX = (
-    "SPHINXOPTS    ?=\nSPHINXBUILD   ?= sphinx-build\nSOURCEDIR = source\nBUILDDIR = build\n"
-    'help:\n\t@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)\n'
-    ".PHONY: help Makefile\n"
-    '%: Makefile\n\t@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)\n'
-)
-
-
-@pytest.mark.parametrize(
-    ("makefile", "command"),
-    [
-        ("test:\n\tpytest\nrelease:\n\tgit push\n", "make test"),
-        ("all: build\nbuild:\n\techo hi\nrelease:\n\tgit push\n", "make"),
-        (SPHINX, "make html"),
-        ("lint:\n\truff check $(SRC)\n", "make lint"),
-        ("CFLAGS = -O2\nall:\n\t$(CC) $(CFLAGS) -o x x.c\n", "make CFLAGS=-O0"),
-    ],
-)
-def test_make_reads_only_the_goals_asked(tmp_path, makefile, command):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert analyze(command, cwd=tmp_path)["kind"] not in {"git-remote", "opaque"}
-
-
-@pytest.mark.parametrize(
-    ("makefile", "command"),
-    [
-        ("test: release\n\tpytest\nrelease:\n\tgit push\n", "make test"),
-        ("test:\n\tpytest\n%:\n\tgit push\n", "make anything"),
-        ("all:\n\t$(MAKE) release\nrelease:\n\tgit push\n", "make"),
-        ("all:\n\techo hi\n", "make .SHELLFLAGS=-c"),
-        ("hello:\n", "make CC=./x hello"),
-    ],
-)
-def test_make_still_reads_prerequisites_patterns_and_recursion(tmp_path, makefile, command):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert analyze(command, cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
 
 
 @pytest.mark.parametrize(
@@ -529,12 +442,6 @@ def test_fourth_review_regressions_ask(tmp_path):
     (tmp_path / "infra/env").mkdir(parents=True)
     (tmp_path / "infra/env/deploy.sh").write_text(PUSH)
     assert analyze("bash infra/env/deploy.sh", cwd=tmp_path)["kind"] == "git-remote"
-    (tmp_path / "Makefile").write_text(".DEFAULT_GOAL := release\nall:\n\techo hi\nrelease:\n\tgit push\n")
-    assert analyze("make", cwd=tmp_path)["kind"] == "git-remote"
-    (tmp_path / "Makefile").write_text(
-        "PKGS = a\nall: $(addprefix publish-,$(PKGS))\n\techo hi\npublish-a:\n\tgit push\n"
-    )
-    assert analyze("make", cwd=tmp_path)["kind"] == "git-remote"
     (tmp_path / "gradlew").write_text("#!/bin/sh\neval exec java\n")
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", "gradlew")
@@ -560,48 +467,6 @@ def test_build_tool_publishing_asks(tmp_path, command):
     git(tmp_path, "add", "gradlew", "mvnw")
     git(tmp_path, "commit", "-qm", "wrappers")
     assert analyze(command, cwd=tmp_path)["kind"] == "publish"
-
-
-@pytest.mark.parametrize(
-    ("makefile", "command", "asks"),
-    [
-        (
-            "PKGS = a\nT = $(addprefix publish-,$(PKGS))\nrelease: $(T)\npublish-a:\n\tgit push\n",
-            "make release",
-            True,
-        ),
-        (".DEFAULT_GOAL := $(if $(X),a,b)\na:\n\techo a\nb:\n\tgit push\n", "make", True),
-        ("test: $(wildcard *.py)\n\tpytest\nrelease:\n\tgit push\n", "make test", False),
-    ],
-)
-def test_make_fifth_review_cases(tmp_path, makefile, command, asks):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert (analyze(command, cwd=tmp_path)["kind"] in {"git-remote", "opaque"}) == asks
-
-
-def test_cyclic_make_variables_stay_fast_and_ask(tmp_path):
-    names = [f"V{i}" for i in range(12)]
-    lines = [
-        f"{n} = $({names[(i + 1) % 12]}) $({names[(i + 2) % 12]}) $({names[(i + 3) % 12]})"
-        for i, n in enumerate(names)
-    ]
-    (tmp_path / "Makefile").write_text("\n".join(lines) + "\nall:\n\techo hi\nrelease: $(V0)\n\tgit push\n")
-    started = time.perf_counter()
-    assert analyze("make release", cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
-    assert time.perf_counter() - started < 2
-
-
-@pytest.mark.parametrize(
-    "makefile",
-    [
-        "PKGS = a\nall: $(PKGS:%=publish-%)\n\techo hi\npublish-a:\n\tgit push\n",
-        "T = publish-a\nall: $T\n\techo hi\npublish-a:\n\tgit push\n",
-        ".DEFAULT_GOAL := $(GOAL)\nall:\n\techo hi\nrelease:\n\tgit push\n",
-    ],
-)
-def test_make_sixth_review_cases_ask(tmp_path, makefile):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert analyze("make", cwd=tmp_path)["kind"] in {"git-remote", "opaque"}
 
 
 @pytest.mark.parametrize(
@@ -637,51 +502,6 @@ def test_build_flags_do_not_hide_publishing(command):
     assert analyze(command)["kind"] == "publish"
 
 
-def test_layers_of_make_variables_stay_fast(tmp_path):
-    lines = [f"L0_{i} = x{i}" for i in range(8)]
-    for level in range(1, 9):
-        refs = " ".join(f"$(L{level - 1}_{j})" for j in range(8))
-        lines += [f"L{level}_{i} = {refs}" for i in range(8)]
-    (tmp_path / "Makefile").write_text("\n".join(lines) + "\nall:\n\techo $(L8_0)\n")
-    started = time.perf_counter()
-    analyze("make", cwd=tmp_path)
-    assert time.perf_counter() - started < 2
-
-
-@pytest.mark.parametrize(
-    ("makefile", "command", "asks"),
-    [
-        ("PKGS = a\nrelease: $(PKGS:%=publish-%)\n\techo hi\npublish-a:\n\tgit push\n", "make release", True),
-        (
-            "SRCS = a.c\nOBJS = $(SRCS:.c=.o)\nprog: $(OBJS)\n\t$(CC) -o prog $(OBJS)\ninstall:\n\tgit push\n",
-            "make",
-            False,
-        ),
-        ("all: $(CURDIR)/x\n\techo hi\ninstall:\n\tgit push\n", "make", False),
-        ("all:\n\techo hi\n" + "# padding\n" * 12000 + "release:\n\tgit push\n", "make release", True),
-    ],
-    ids=["substitution-in-prerequisite", "c-objects", "curdir", "longer-than-readable"],
-)
-def test_make_seventh_review_cases(tmp_path, makefile, command, asks):
-    (tmp_path / "Makefile").write_text(makefile)
-    assert (analyze(command, cwd=tmp_path)["kind"] in {"git-remote", "opaque"}) == asks
-
-
-def test_large_expanded_recipes_are_opaque_and_fast(tmp_path):
-    recipes = "".join("\techo $(BIG)\n" for _ in range(800))
-    (tmp_path / "Makefile").write_text("BIG = " + "x" * 90_000 + "\nall:\n" + recipes)
-    started = time.perf_counter()
-    assert analyze("make", cwd=tmp_path)["kind"] == "opaque"
-    assert time.perf_counter() - started < 2
-
-
-def test_substitution_with_variables_inside_is_expanded(tmp_path):
-    (tmp_path / "Makefile").write_text(
-        "A = publish\nPKGS = a\nall: $(PKGS:%=$(A)-%)\n\techo hi\npublish-a:\n\tgit push\n"
-    )
-    assert analyze("make", cwd=tmp_path)["kind"] == "git-remote"
-
-
 def test_only_virtual_environment_activation_runs_unread(tmp_path):
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts/activate-deploy.sh").write_text(PUSH)
@@ -707,3 +527,78 @@ def test_bun_publish_and_husky_hooks_deny(tmp_path):
         dict(cwd=str(tmp_path), tool_name="Write", tool_input=dict(file_path=".husky/pre-commit"))
     )
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+# make is judged by its goal names, the Makefile is not read (ADR-0094).
+
+
+def make_project(root):
+    """A project whose Makefile pushes, with scripts that run make publish."""
+    init(root)
+    (root / "Makefile").write_text("all test build sub publish:\n\tgit push\n")
+    (root / "run.sh").write_text("make publish\n")
+    (root / "package.json").write_text(json.dumps({"scripts": {"ship": "make publish"}}))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make",
+        "make test",
+        "make build",
+        "make -C sub all",
+        "make -C deploy test",
+        "make ENV=deploy test",
+        "make --directory=deploy test",
+        "make -f deploy.mk test",
+        "make -j 4 build",
+        "gmake test",
+        "mingw32-make",
+    ],
+)
+def test_make_runs_without_asking(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make publish",
+        "make deploy-prod",
+        "make docker-push",
+        "make -C app release",
+        "make -C app publish",
+        "make -j deploy",
+        "make UPLOAD",
+        "make destroy",
+        "make tf-destroy",
+        "make redeploy",
+        "gmake publish",
+        "mingw32-make release",
+        "make test publish",
+        "bash run.sh",
+        "npm run ship",
+    ],
+)
+def test_make_publishing_and_deploy_goals_ask(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    ("command", "kind"),
+    [
+        ("make deploy", "deploy"),
+        ("make destroy", "deploy"),
+        ("make publish", "publish"),
+        ("make push_all", "publish"),
+    ],
+)
+def test_make_goal_kinds(command, kind):
+    assert analyze(command)["kind"] == kind
+
+
+@pytest.mark.parametrize("command", ["make released", "make pushd", "make destroyer"])
+def test_make_goal_words_need_limits(command):
+    assert analyze(command)["kind"] == "filesystem-write"
