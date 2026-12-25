@@ -119,8 +119,11 @@ def push_place(root, cwd, push):
 
     top, branch, created = toplevel(push.get("folder", "")), None, set()
     for folder, name, how in push.get("events", []):
-        if folder is not None and toplevel(folder) != top:
-            continue  # a checkout in another working tree; one in an unknown folder may be in this one
+        there = None if folder is None else toplevel(folder)
+        if there != top or there is None:
+            if not there:
+                branch = ""  # an unknown folder may be this one: the branch is unknown from here on
+            continue  # else a checkout in another working tree
         where = top or root
         if name is None:
             branch = ""

@@ -1332,11 +1332,15 @@ DEPLOY_VALUE_OPTIONS = {
 
 def changes_production(name, lowered):
     pattern, local = DEPLOYS[name]
-    if any(a in {"--help", "-h"} or a.removesuffix("=true") in local for a in lowered):
-        return None
+    own = lowered[: lowered.index("--")] if "--" in lowered else lowered  # the rest is for another program
+    pairs = list(zip(own, [*own[1:], ""]))
     if name == "wrangler" and "deploy" in lowered:  # also behind options the table does not know
-        return "production"
-    for option, value in zip(lowered, [*lowered[1:], ""]):
+        dry = [(a, value) for a, value in pairs if a.split("=")[0] in {"--dry-run", "--no-dry-run"}]
+        simulated = all(a in {"--dry-run", "--dry-run=true"} and value != "false" for a, value in dry)
+        return None if dry and simulated and "pages" not in own else "production"
+    if any(a in {"--help", "-h"} or a.removesuffix("=true") in local and v != "false" for a, v in pairs):
+        return None
+    for option, value in pairs:
         if option.startswith("--endpoint-url") and LOCAL_URL.fullmatch(option.partition("=")[2] or value):
             return None
     words, remote, i = [], [], 0
@@ -1845,8 +1849,8 @@ def branch_switch(sub, rest):
         at = words.index("--conflict")
         del words[at : at + 2]
     if "--" in words:
-        if words[words.index("--") + 1 :]:
-            return None  # files
+        if sub == "checkout" and words[words.index("--") + 1 :]:
+            return None  # files; `switch -- name` still switches
         words.remove("--")
     if {"-p", "--patch"} & set(words):
         return None
@@ -1860,8 +1864,10 @@ def branch_switch(sub, rest):
         if option in create:
             name = value if equals else "".join(words[i + 1 : i + 2])
             return readable(name) or None, "created"
-        if word[:2] in create and len(word) > 2:
-            return readable(word[2:]), "created"
+        # grouped short options: `-qB main`, `-fbmain`
+        if grouped := re.fullmatch(rf"-[qfmlt]*[{'bB' if sub == 'checkout' else 'cC'}](.*)", word):
+            name = grouped[1] or "".join(words[i + 1 : i + 2])
+            return readable(name) or None, "created"
     if {"--detach", "-d"} & set(words):
         return None, "unknown"
     positional = [w for w in words if w == "-" or not w.startswith("-")]
@@ -1873,6 +1879,52 @@ def branch_switch(sub, rest):
     if any(w in {"-t", "--track"} or w.startswith("--track=") for w in words):
         return name.split("/", 1)[-1], "created"
     return name, sub
+
+
+# git subcommands that never move HEAD to another branch; `branch`, `rebase`, `stash` and aliases are out.
+KEEPS_BRANCH = {
+    "add", "commit", "status", "log", "diff", "show", "fetch", "pull", "merge", "push", "rev-parse",
+    "restore", "rm", "mv",
+}  # fmt: skip
+SIMPLE_READERS = PRINTERS | {"ls", "cat", "pwd", "true", "date"}
+
+
+def wrapped_git(words):
+    """git behind a wrapper that may move it (`env -C`, `uv run --directory`, `GIT_DIR=`)."""
+    while words and (words[0] in LEADERS or set(words[0]) == {"("}):
+        words = words[1:]
+    before = words[: program_at(words)]
+    return program(words)[0] == "git" and any(
+        not ASSIGNMENT.match(w) or w.startswith(("GIT_DIR=", "GIT_WORK_TREE=")) for w in before
+    )
+
+
+def understood(words, inside=False):
+    """The command leaves HEAD where the line put it, or moves it in a way `reading_requests` follows."""
+    name, args = program(words)
+    if name == "git":
+        if wrapped_git(words):
+            return False
+        sub, at = git_subcommand(args)
+        if sub in {"checkout", "switch"}:  # inside a substitution only a checkout of files is harmless
+            return "xargs" not in words and not (inside and branch_switch(sub, args[at + 1 :]))
+        return sub in KEEPS_BRANCH
+    return name in SIMPLE_READERS or (not inside and name in CHANGES_FOLDER | {"popd", "pop-location"})
+
+
+def body_understood(body):
+    """A substitution or block runs only commands that are understood and switch nothing."""
+    command, heredocs = split_heredocs(body)
+    if any(not quoted and ("$(" in text or "`" in text) for text, quoted in heredocs):
+        return False
+    try:
+        command, bodies = split_embedded(command)
+    except ValueError:
+        return False
+    return all(
+        parts is not None and all(understood(words, inside=True) for words, _ in parts if words)
+        for parts in readings(command)
+    ) and all(body_understood(b) for b in bodies)
 
 
 def placed(item, folder, events):
@@ -1923,9 +1975,11 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
     found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
     workdir = read_from = ""  # `read_from` follows cd also for relative secret files
     # For pushes, a place is (folder, branch changes). `seen` has every place the line passed through;
-    # `current` is what the next command runs in, trusted only along a chain of `&&`.
+    # `current` is what the next command runs in, trusted only along a chain of `&&` of understood commands.
     seen = current = [("", ())]
     parentheses, snapshots, used = [], [], 0  # what each open `(` saved: None for one inside a command
+    # an unquoted heredoc runs its substitutions, which the parts below do not show
+    hidden = any(not quoted and ("$(" in text or "`" in text) for text, quoted in heredocs)
     for words, operator in parts:
         here = []
         for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
@@ -1951,6 +2005,10 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             for _ in range(word.count(EMBEDDED) + word.count(BLOCK)):
                 snapshots.append(seen)
                 used += 1
+        substituted = hidden or not all(body_understood(b) for b in bodies[first:used])
+        substituted = substituted or wrapped_git(words)
+        if substituted:  # they run before the command does, or it may run git somewhere else
+            current = seen
         here = spread(here, current)
         per_segment.append((words, here))
         name, args = program(lead)
@@ -1975,7 +2033,7 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             seen = distinct(seen + moved)
             # after `||`, `!` or in a pipe the change may not have happened
             current = seen if negated or previous in {"||", "|", "|&"} else distinct(moved)
-        if operator != "&&":
+        if operator != "&&" or substituted or not understood(lead):
             current = seen
         name, args = program(words)
         if name in CHANGES_FOLDER:

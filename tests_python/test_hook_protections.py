@@ -663,3 +663,97 @@ def test_round3_long_runs_stay_fast():
         POWERSHELL.search(text)
         ERROR_REDIRECT.sub("", text)
     assert time.perf_counter() - started < 5
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        "git branch -M main",
+        "bash -c 'git checkout main'",
+        "$(git checkout main)",
+        "echo $(git checkout main)",
+        "git symbolic-ref HEAD refs/heads/main",
+        "git -C n/.. checkout main",
+        'git commit -m "$(cat <<EOF\n$(git checkout main)\nEOF\n)"',
+    ],
+)
+@pytest.mark.parametrize("detached", [False, True])
+def test_refusal_1_a_command_not_understood_ends_the_trust_in_the_switch(repo, move, detached):
+    main = repo.parent / "main"
+    if detached:
+        git(main, "checkout", "-q", "--detach")
+    command = f"git checkout -b x && {move} && git push origin HEAD"
+    assert ask(repo, command, cwd=main) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git checkout -b y && git add . && git commit -m \"$(cat <<'EOF'\nfeat: it's (done)\nEOF\n)\" && git push",
+        "git switch -c y && git status && echo ok && ls && git push -u origin HEAD",
+        "git checkout -b y && git checkout -- notes.txt && git log --oneline && git push",
+    ],
+)
+def test_refusal_1_understood_chains_still_run(repo, command):
+    assert ask(repo, command, cwd=repo.parent / "main") is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "wrangler deploy --local",
+        "wrangler pages deploy dist --local",
+        "wrangler pages deploy dist --dry-run",
+        "wrangler deploy --dry-run false",
+        "wrangler deploy --dry-run=false",
+        "npx wrangler deploy --help",
+        "wrangler deploy -h",
+        "wrangler deploy -- --dry-run",
+        "heroku run -a prod -- ./x.sh --help",
+        "supabase db push --dry-run false",
+    ],
+)
+def test_refusal_2_deploys_ask(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+def test_refusal_2_dry_run_true_runs(repo):
+    assert ask(repo, "wrangler deploy --dry-run=true") is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git -C "$WT" checkout -b x && git push',
+        'git -C "$WT" checkout -b x && git push origin HEAD',
+        'git -C "$WT" switch topic && git push',
+        "git switch -c y && git switch -- main && git push",
+        "git switch -c y && git switch --quiet -- main && git push origin HEAD",
+        "git switch -c y && git checkout -qB main HEAD && git push",
+        "git switch -c y && git checkout -fB main origin/main && git push",
+        "git checkout -qbmain && git push",
+        "git checkout -qb main && git push",
+        "git switch -qc main && git push",
+        "git switch -qC main && git push",
+        "env -C {wt} git checkout -b x && git push origin HEAD",
+        "uv run --directory {wt} git checkout -b x && git push origin HEAD",
+        "GIT_WORK_TREE={wt} git checkout -b x && git push origin HEAD",
+        "git checkout -b x && env -C {main} git push",
+    ],
+)
+def test_review_2_switches_the_hook_misread_ask(repo, command):
+    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git -C "$WT" checkout -b x && git push -u origin x',
+        "git checkout -qb x && git push",
+        "git switch -qc x && git push",
+        "git checkout -b x && VAR=1 git commit -m x && git push",
+        "git switch -- topic && git push",
+    ],
+)
+def test_review_2_work_branches_still_run(repo, command):
+    assert ask(repo, command, cwd=repo.parent / "main") is None
