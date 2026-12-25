@@ -1,0 +1,111 @@
+{
+  "status": "pass",
+  "blockers": [],
+  "warnings": [],
+  "passed": [
+    {
+      "gateId": "build",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:running egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning sdist\nrunning egg_info\nwriting python\\aifw_cli.egg-info\\PKG-INFO\nwriting dependency_links to python\\aifw_cli.egg-info\\dependency_links.txt\nwriting entry points to python\\aifw_cli.egg-info\\entry_points.txt\nwriting requirements to python\\aifw_cli.egg-info\\requires.txt\nwriting top-level names to python\\aifw_cli.egg-info\\top_level.txt\nreading manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nreading manifest template 'MANIFEST.in'\nadding license file 'LICENSE'\nwriting manifest file 'python\\aifw_cli.egg-info\\SOURCES.txt'\nrunning check\ncreating aifw_cli-0.5.0\ncreating aifw_cli-0.5.0\\policies\ncreating aifw_cli-0.5.0\\profiles\\python\ncreating aifw_cli-0.5.0\\python\\aifw\ncreating aifw_cli-0.5.0\\python\\aifw_cli.egg-info\ncreating aifw_cli-0.5.0\\schemas\ncreating aifw_cli-0.5.0\\templates\ncreating aifw_cli-0.5.0\\templates\\claude\ncreating aifw_cli-0.5.0\\templates\\claude\\agents\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\ncreating aifw_cli-0.5.0\\templates\\claude\\skills\\aifw-workflow\\references\ncreating aifw_cli-0.5.0\\tests_python\ncreating aifw_cli-0.5.0\\tests_python\\fixtures\ncopying files to aifw_cli-0.5.0...\ncopying CHANGELOG.md -> aifw_cli-0.5.0\ncopying CONSTITUTION.md -> aifw_cli-0.5.0\ncopying HOW_TO_USE.md -> aifw_cli-0.5.0\ncopying LICENSE -> aifw_cli-0.5.0\ncopying MANIFEST.in -> aifw_cli-0.5.0\ncopying README.md -> aifw_cli-0.5.0\ncopying pyproject.toml -> aifw_cli-0.5.0\ncopying setup.py -> a",
+        "stderr:* Getting build dependencies for sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building sdist...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel from sdist\n* Getting build dependencies for wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\n* Building wheel...\nwarning: no previously-included files found matching 'package.json'\nwarning: no previously-included files found matching 'package-lock.json'\nwarning: no previously-included files matching '__pycache__' found anywhere in distribution\nwarning: no previously-included files matching '*.pyc' found anywhere in distribution\nwarning: BuildWithAssets: byte-compiling is disabled, skipping.\n\nwarning: install_lib: byte-compiling is disabled, skipping."
+      ]
+    },
+    {
+      "gateId": "cli-docs",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": []
+    },
+    {
+      "gateId": "context-integrity",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Local documentation checked; semantic correctness is not certified.",
+      "evidence": [
+        "aifw context check"
+      ]
+    },
+    {
+      "gateId": "independent-review",
+      "status": "pass",
+      "summary": "Independent review: aprovado.",
+      "evidence": [
+        ".aifw/changes/active/audit-small-items/independent-review.md"
+      ],
+      "enforcement": "hard"
+    },
+    {
+      "gateId": "lint",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:All checks passed!"
+      ]
+    },
+    {
+      "gateId": "manifest",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Manifest aifw is valid and pinned.",
+      "evidence": [
+        "aifw.yaml"
+      ]
+    },
+    {
+      "gateId": "project-map",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "PROJECT_MAP is current.",
+      "evidence": [
+        "PROJECT_MAP.md",
+        "sha256:0be3f433cb950a510b503732998f43d4c46feafb356a094f4c4719f268893268"
+      ]
+    },
+    {
+      "gateId": "secret-scan",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:{\n  \"status\": \"pass\",\n  \"findings\": []\n}"
+      ]
+    },
+    {
+      "gateId": "session-conformance",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:[\n  {\n    \"session\": \"c40c6d12-90e4-4687-9e28-e03b17461405\",\n    \"calls\": 491,\n    \"edits\": 1,\n    \"verifications\": 33,\n    \"failedVerifications\": 2,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+      ]
+    },
+    {
+      "gateId": "tests",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:bringing up nodes...\nbringing up nodes...\n\n........................................................................ [  2%]\n........................................................................ [  4%]\n........................................................................ [  7%]\n........................................................................ [  9%]\n........................................................................ [ 12%]\n........................................................................ [ 14%]\n........................................................................ [ 17%]\n........................................................................ [ 19%]\n........................................................................ [ 21%]\n........................................................................ [ 24%]\n........................................................................ [ 26%]\n........................................................................ [ 29%]\n........................................................................ [ 31%]\n........................................................................ [ 34%]\n........................................................................ [ 36%]\n........................................................................ [ 38%]\n........................................................................ [ 41%]\n........................................................................ [ 43%]\n........................................................................ [ 46%]\n........................................................................ [ 48%]\n........................................................................ [ 51%]\n........................................................................ [ 53%]\n........................................................................ [ 56%]\n........................................................................ [ 58%]\n....................................."
+      ]
+    },
+    {
+      "gateId": "typecheck",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": []
+    }
+  ],
+  "changeId": "audit-small-items",
+  "missingArtifacts": [],
+  "validatedAt": "2026-12-25T23:20:03.397Z",
+  "inputs": {
+    "change": "72827125dc9e64e3d0d1d10934ec3efed26965d3aee6e4e82959b492f1f93872",
+    "workspace": "5a71e8e908a3e4cfd2340aa5bf93c8c5cbd702352f5d308810d6fe2a02c1c4db"
+  }
+}
