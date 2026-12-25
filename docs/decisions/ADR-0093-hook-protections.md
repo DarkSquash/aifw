@@ -35,11 +35,11 @@ A auditoria PRAC-50 (itens 2, 5, 6, 7 e 8) achou cinco pontos em que o hook deix
 - `git worktree add <pasta> -b y && cd <pasta> && git push -u origin HEAD` pede: a pasta ainda não existe quando o hook lê a linha.
 - Um `.npmrc` relativo é negado só depois de um `cd` na mesma linha para `~`, `$HOME` ou caminho absoluto fora do projeto, o que inclui outro worktree fora da raiz; `cd ..` ou a sessão já aberta fora não são vistos.
 - A leitura de aspas na tela segue um shell por comando: PowerShell quando há `$env:` ou um cmdlet, bash nos outros. Uma linha de PowerShell sem nenhum dos dois é lida como bash. Um bloco de PowerShell redirecionado para arquivo conta como mostrado.
-- Na tela, nenhuma expressão composta solta é vista (`"Key: " + $env:X`, `"{0}" -f $env:X`, `$env:X + ""`, `@($env:X) -join ''`, `[string]::Concat(...)`), porque a mesma forma serve para checar se a variável existe (`"tem chave: " + [bool]$env:X`); variável intermediária (`$k = $env:X; $k`) e `Get-ChildItem env:` por nome indireto também não são vistas.
+- Na tela, nenhuma expressão composta é vista, solta ou dentro de `$( )` (`"Key: " + $env:X`, `"{0}" -f $env:X`, `$env:X + ""`, `@($env:X) -join ''`, `[string]::Concat(...)`), porque a mesma forma serve para checar se a variável existe (`"tem chave: " + [bool]$env:X`); variável intermediária (`$k = $env:X; $k`) e `Get-ChildItem env:` por nome indireto também não são vistas.
 - Também passam `Write-Host len=$env:X.Length` sem aspas, `cd ~ && { cat .npmrc; }` e `bash -c "echo \"$GH_TOKEN\""`; `Write-Host (-not [string]::IsNullOrEmpty($env:X))` e `Write-Host ([bool]$env:X)` são negados embora não mostrem o valor.
 - Os grupos `repos`, `boards`, `devops` e `pipelines` do `az` não pedem, nem nas exclusões.
 - `(git checkout x); ...` e outros comandos colados a um `)` com separador passaram a ser lidos; os que ficam inteiros entre parênteses seguem não reconhecidos.
-- Um caminho do Windows terminado em `\"` seguido de `);` e de outra string entre aspas duplas (`(cd "C:\x\"); git push origin "main"`) não é separado, como antes desta mudança. `grep ); .env`, com o `)` solto e sem aspas, que é erro de sintaxe no shell, deixa de ser negado.
+- Um `);` entre um caminho do Windows terminado em `\"` e outra aspa dupla na mesma linha (`(cd "C:\x\"); git push origin "main"`) não separa os comandos, como antes desta mudança. `grep ); .env`, com o `)` solto e sem aspas, que é erro de sintaxe no shell, deixa de ser negado.
 
 ## Alternativa descartada
 
