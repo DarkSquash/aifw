@@ -20,6 +20,9 @@ A pessoa quer confirmar só o que for muito importante. Nas transcrições, 241 
 - Com `commits: allow`, o commit não pede nem é negado pelos outros comandos da linha; cada um segue a própria regra.
 - Das exclusões, só pedem a da pasta raiz do projeto, a de uma que a contenha e a das pastas `.aifw` e `.claude` inteiras, do projeto (guardam o núcleo fixo) e da home, e a de qualquer pasta que as contenha. O núcleo fixo citado diretamente continua negado.
 - Executor de pacote (`npx`, `uvx`, `npm exec`, `pnpm dlx`, `yarn dlx`, `bun x`, `pipx run`, `uv tool run`) não esconde o que roda: o comando interno é julgado como o direto, então publicação, deploy e merge continuam pedindo. Como o hook não conhece toda opção, a palavra depois de uma opção desconhecida é candidata e a seguinte também; cada candidata é julgada e os itens somam; havendo mais de uma candidata, as escritas de arquivo lidas nelas são descartadas. `firebase-tools` e `netlify-cli` valem como `firebase` e `netlify`. `wrangler deploy` passa a contar como deploy.
+- Com `--force-with-lease`, um destino que o hook não resolve (variável, `$(...)`, crase, `%VAR%`, chaves) pede.
+- Redirecionar a saída para `/dev/null`, `$null` ou `NUL`, também com `>>` e `&>`, não conta como escrita.
+- Passam a pedir: `dart` e `flutter pub ... publish` com opções no meio, `npm x` com `installs: ask` e requisição a localhost com proxy no comando.
 - `--force-with-lease` sozinho segue marcado como escrita destrutiva (`lease`), e só é liberado com `remoteMutation: branches`, que julga o destino. Tirar a marca liberaria o push na branch padrão em projetos `autonomous`.
 
 ## Riscos aceitos pela pessoa

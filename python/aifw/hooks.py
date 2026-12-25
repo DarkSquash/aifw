@@ -37,7 +37,7 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import SECRET_FILE, analyze, domains_for, service_of
+from .shell import BLOCK, EMBEDDED, SECRET_FILE, analyze, domains_for, service_of
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -95,6 +95,9 @@ PROTECTED_PUSH = (
 )
 
 
+UNREADABLE_REF = re.compile(rf"[$`%({{]|{EMBEDDED}|{BLOCK}")
+
+
 def protected_push(root, item):
     """Why a push asks: it reaches the default branch, all branches or tags, or the hook cannot place it.
 
@@ -110,6 +113,9 @@ def protected_push(root, item):
     targets, flags = item["push"]["targets"], {f.split("=", 1)[0] for f in item["push"]["flags"]}
     if flags & {"--all", "--branches", "--mirror", "--tags", "--follow-tags", "--prune"}:
         return PROTECTED_PUSH
+    # A lease overwrites what it lands on, so a ref the hook cannot read asks (ADR-0090).
+    if "--force-with-lease" in flags and any(UNREADABLE_REF.search(t) for t in targets):
+        return "forces a push to a ref the hook cannot read (a variable or substitution)"
     remote, specs = (targets[0], targets[1:]) if targets else ("origin", [])
     current = git_output(root, "rev-parse", "--abbrev-ref", "HEAD")
     # Without the remote's HEAD (a URL, or a remote added by hand) the default branch is unknown: ask.
@@ -235,7 +241,8 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
     ):
         pass  # this machine, or a network name in code the project lets run (ADR-0090)
     elif (
-        item.get("lease")
+        kind == "filesystem-write"
+        and item.get("lease")
         and policy.get("remoteMutation") == "branches"
         and policy.get("destructiveChanges") != "denied"
     ):
