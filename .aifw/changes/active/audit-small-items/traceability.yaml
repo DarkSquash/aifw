@@ -14,6 +14,14 @@ artifacts:
   type: adr
   path: docs/decisions/ADR-0095-audit-small-items.md
   status: passed
+- id: TEST-CHAT-APPROVAL
+  type: test
+  path: tests_python/test_chat_approval.py
+  status: passed
+- id: TEST-ADOPTION
+  type: test
+  path: tests_python/test_adoption.py
+  status: passed
 links:
 - from: REQ-AUTONOMY-APPROVAL-WHOLE-REPLY
   relation: designedBy
@@ -32,10 +40,10 @@ links:
   to: DESIGN-SMALL
 - from: SCN-AUTONOMY-APPROVAL-TERMINAL
   relation: verifiedBy
-  to: TEST-SMALL
+  to: TEST-CHAT-APPROVAL
 - from: SCN-AUTONOMY-APPROVAL-WHOLE-REPLY
   relation: verifiedBy
-  to: TEST-SMALL
+  to: TEST-CHAT-APPROVAL
 - from: SCN-AUTONOMY-APPROVAL-NATURAL
   relation: verifiedBy
   to: TEST-SMALL
@@ -44,7 +52,7 @@ links:
   to: TEST-SMALL
 - from: SCN-AIFW-ADOPT-STALE
   relation: verifiedBy
-  to: TEST-SMALL
+  to: TEST-ADOPTION
 - from: SCN-AIFW-ADOPT-APPROVED-DRIFT
   relation: verifiedBy
   to: TEST-SMALL

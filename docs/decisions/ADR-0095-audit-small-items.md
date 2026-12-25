@@ -4,7 +4,7 @@
 - Date: 2026-12-25
 - Impact: L2
 - Change: `audit-small-items`, PRAC-61
-- Emenda: ADR-0074 (o que aprova um plano)
+- Emenda: ADR-0074 (o que aprova um plano) e ADR-0075 (`adopt status` da adoção aprovada)
 
 ## Contexto
 

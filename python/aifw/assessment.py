@@ -17,7 +17,6 @@ import urllib.request
 
 from .common import AifwError, data_classification, git, now, read_yaml, require
 from .common import append_jsonl as append
-from .common import read_jsonl as read_lines  # noqa: F401 - the tests read the log through it
 
 URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_MODEL = "perplexity/pplx-decider-v1.3:free"
