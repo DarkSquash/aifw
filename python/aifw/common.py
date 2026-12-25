@@ -104,7 +104,9 @@ def _lock(stream, wait=1.0):
 def append_jsonl(file, entry, number=False):
     """Append one JSON line under a file lock; without the lock in ~1 s it writes anyway.
 
-    `number` sets entry["id"] to the highest id in the log plus one, read under the same lock.
+    `number` sets entry["id"] to the highest id in the log plus one, read under the same lock; on Windows,
+    without the lock that read raises PermissionError and nothing is written (so does any write to an
+    empty log, whose first byte is the locked one).
     """
     file = Path(file)
     file.parent.mkdir(parents=True, exist_ok=True)

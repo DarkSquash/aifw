@@ -127,6 +127,8 @@ def test_runs_show_of_a_missing_session_fails(tmp_path, monkeypatch, capsys):  #
     capsys.readouterr()
     assert cli.main(["runs", "show", "--session", "nope"]) != 0
     assert "Session not found: nope" in capsys.readouterr().err
+    assert cli.main(["runs", "show", "--session", ""]) != 0
+    assert "Session not found" in capsys.readouterr().err
 
 
 def test_simultaneous_assessments_get_distinct_ids(tmp_path):  # SCN-ASSESSOR-LOG-ID

@@ -25,8 +25,8 @@ Itens 9, 10, 12 e 13 da auditoria PRAC-50: "aprovo o plano", "pode prosseguir" e
 
 ## Limites
 
-- Emoji colado à palavra ("sim👍") e outros emojis não aprovam.
-- Sem a trava em cerca de 1 s, o log do avaliador ainda grava mesmo assim, como os outros logs.
+- Emoji colado à palavra ("sim👍"), dois emojis colados ("sim 👍👍") e outros emojis não aprovam.
+- Sem a trava em cerca de 1 s, a gravação comum segue mesmo assim; no Windows, a leitura do id do avaliador falha no byte travado e a avaliação não é gravada, como antes já acontecia na leitura (o hook segue sem o avaliador). Com o log ainda vazio, no Windows nenhuma gravação passa pela trava de outro processo.
 
 ## Reversão
 

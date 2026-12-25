@@ -466,7 +466,7 @@ def summarize_runs(root, session=None):
     logs = sorted((Path(root) / ".aifw/runs").glob("*.jsonl"), key=lambda f: f.stat().st_mtime)
     if session == "latest":
         logs = logs[-1:]
-    elif session:
+    elif session is not None:
         logs = [f for f in logs if f.stem == session]
         require(logs, f"Session not found: {session}", "NOT_READY")
     has_cases = bool(load_cases(root))
