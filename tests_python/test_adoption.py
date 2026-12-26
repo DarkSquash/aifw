@@ -34,7 +34,8 @@ def approved(root):
 
 
 def test_stale_lists_what_entered_and_left(tmp_path):  # SCN-AIFW-ADOPT-STALE
-    approved(tmp_path)
+    existing(tmp_path)
+    brownfield.write_analysis(tmp_path, AT)  # not approved yet: an approved one stays current (ADR-0095)
     put(tmp_path, "services/billing/package.json", "{}")
     (tmp_path / "docs/adr/0001-first.md").unlink()
     value = brownfield.assess_adoption(tmp_path)

@@ -454,15 +454,17 @@ APPROVAL_REQUEST = "approval-request.yaml"
 # Replies that approve the plan just presented (ADR-0037): the whole reply is made of these phrases (D2).
 # "pode" approves alone or with a go-ahead verb, never as the start of a request such as "pode me explicar".
 APPROVAL_WORD = (
-    r"sim|aprovo|aprovado|aprovada|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead"
-    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar))?"
+    r"sim|(aprovo|aprovado|aprovada)(\s+(o\s+plano|a\s+mudan[çc]a|tudo))?|ok|okay|yes|bora|manda ver|fechado|t[áa] bom|go ahead"
+    r"|pode(\s+(sim|seguir|fazer|ir|come[cç]ar|implementar|mandar|executar|prosseguir|continuar))?"
 )
 ALSO_SAID = (  # courtesy and "no objection" around the approval, never on their own
     r"perfeito|beleza|[óo]timo|show|valeu|obrigad[oa]|por favor"
     r"|n[ãa]o\s+(tenho\s+obje[çc](ão|ões|ao|oes)|tem\s+problema|vejo\s+problema)|sem\s+problemas?"
     r"|not\s+a\s+problem|no\s+problem"
 )
-PHRASE = rf"(?:{APPROVAL_WORD}|{ALSO_SAID})\b"
+# Courtesy too; outside the \b, which never matches after an emoji. Skin tones and the variation selector.
+THUMBS = r"[👍👌✅][\U0001F3FB-\U0001F3FF\uFE0F]*"
+PHRASE = rf"(?:(?:{APPROVAL_WORD}|{ALSO_SAID})\b|{THUMBS})"
 APPROVING = re.compile(rf"^{PHRASE}(?:[\s,.!;:]+{PHRASE})*[\s,.!;:]*$", re.IGNORECASE)
 # A decision card's option arrives as its label, "Sim, aprovar ..." (ADR-0049); it approves only when
 # the rest holds nothing back ("sim, aprovar, mas espera" does not, ADR-0074).

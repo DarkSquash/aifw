@@ -8,6 +8,13 @@ requirements:
   strength: MUST
   statement: A resposta da pessoa só deve aprovar o plano quando for inteira de aprovação (cortesia opcional, palavra de aprovação e complemento conhecido); qualquer outro texto não aprova e derruba o pedido. O rótulo do card "Sim, aprovar ..." aprova, salvo quando o resto segura algo ("mas", "espera", "só depois", "não"). O pedido com id entre aspas deve congelar a sessão como sem aspas, e a aprovação pelo terminal deve apagar o pedido pendente.
   scenarios:
+  - id: SCN-AUTONOMY-APPROVAL-NATURAL
+    given:
+    - Um plano esperando resposta.
+    when:
+    - A pessoa responde "aprovo o plano", "pode prosseguir", "sim 👍", "👍" ou "aprovo o plano, mas espera".
+    then:
+    - As três primeiras aprovam; as duas últimas não aprovam e derrubam o pedido.
   - id: SCN-AUTONOMY-APPROVAL-TERMINAL
     given:
     - Um pedido criado com aifw spec request-approval "mudanca", com o id entre aspas.

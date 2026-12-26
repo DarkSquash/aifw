@@ -4,6 +4,7 @@
 - Date: 2026-12-19
 - Impact: L2
 - Change: `audit-cli-specs-adoption`, PRAC-22
+- Emenda: o [ADR-0095](ADR-0095-audit-small-items.md) mudou o `adopt status` da adoção aprovada: ela continua `current` e lista o que mudou.
 
 ## Contexto
 

@@ -59,11 +59,11 @@ aifw adopt status
 aifw intake status
 ```
 
-A aprovação muda os candidatos descobertos para `confidence: confirmed`, registra humano, data e digest do conteúdo, recompila o mapa e torna a avaliação brownfield atual no intake. Se uma entidade confirmada for editada depois, `adopt status` detecta drift pelo digest e exige novo `apply` + revisão. Se o repositório mudou depois da descoberta salva, `adopt status` (e a avaliação `brownfield-mapping` do intake) fica `stale`, com os fatos em `added` e `removed`, e pede `aifw adopt analyze --write`.
+A aprovação muda os candidatos descobertos para `confidence: confirmed`, registra humano, data e digest do conteúdo, recompila o mapa e torna a avaliação brownfield atual no intake. Se uma entidade confirmada for editada depois, `adopt status` detecta drift pelo digest e exige novo `apply` + revisão. Se o repositório mudou depois da descoberta salva, os fatos aparecem em `added` e `removed` de `adopt status` (e da avaliação `brownfield-mapping` do intake): antes da aprovação o estado fica `stale` e pede `aifw adopt analyze --write`; depois dela continua `current`, porque a aprovação é um retrato e um arquivo novo não pede outra (ADR-0095).
 
 ## 6. Escrever o mapa do projeto
 
-O intake só fica completo com docs/project-blueprint.md preenchido ([Project Intake](project-intake.md)). O agente lê o código, preenche o que já está decidido e pergunta o que falta ou se contradiz; uma contradição achada no código vira mudança própria. O mapa não conta como fato da descoberta: criá-lo não deixa a adoção `stale`.
+O intake só fica completo com docs/project-blueprint.md preenchido ([Project Intake](project-intake.md)). O agente lê o código, preenche o que já está decidido e pergunta o que falta ou se contradiz; uma contradição achada no código vira mudança própria. O mapa não conta como fato da descoberta: criá-lo não conta como mudança no repositório.
 
 ## O que é automático e o que não é
 

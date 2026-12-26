@@ -5,7 +5,7 @@ import pytest
 from aifw import assessment
 from aifw.assessment import active
 from aifw.claude import check_project, enable_project
-from aifw.common import AifwError, read_json, write_json
+from aifw.common import AifwError, read_json, read_jsonl, write_json
 from aifw.hooks import handle
 from test_assessment import fake, set_spec
 from test_workflows import init
@@ -36,7 +36,7 @@ def test_the_path_reaches_the_agent_without_any_activation(project, monkeypatch)
     text = prompt(project, "Reescrever a busca do app para aceitar erros de digitação")
     context = text["hookSpecificOutput"]["additionalContext"]
     assert "L3 CRITICAL" in context and "model: opus" in context and "aifw-adversary" in context
-    assert assessment.read_lines(project / assessment.SHADOW_LOG)[-1]["mode"] == "active"
+    assert read_jsonl(project / assessment.SHADOW_LOG)[-1]["mode"] == "active"
     assert prompt(project, "sim pode") is None  # short replies are not requests
 
 
@@ -49,7 +49,7 @@ def test_a_request_from_a_project_thread_is_assessed_from_the_persons_text(proje
     )
     context = prompt(project, wake)["hookSpecificOutput"]["additionalContext"]
     assert "L3 CRITICAL" in context
-    record = assessment.read_lines(project / assessment.SHADOW_LOG)[-1]
+    record = read_jsonl(project / assessment.SHADOW_LOG)[-1]
     assert record["task"].startswith("Reescrever a busca") and "<wake" not in record["task"]
     agent = wake.replace('from="human" trust="principal"', 'from="agent" trust="relay"')
     assert prompt(project, agent) is None

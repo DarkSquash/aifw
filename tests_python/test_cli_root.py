@@ -74,6 +74,7 @@ def test_verified_blockers_exit_2_and_bad_input_exits_1(tmp_path):
 
 def test_frozen_impasse_attempt_exits_2(tmp_path):
     root = project(tmp_path)
+    (root / "log.txt").write_text("run")
     result(root, "impasse", "open", "--id", "loop", "--impact", "L1")
     attempt = ("impasse", "attempt", "--id", "loop", "--hypothesis", "h", "--intervention", "i")
     attempt += ("--evidence", "log.txt", "--outcome", "failure")
