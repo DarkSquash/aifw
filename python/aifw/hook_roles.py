@@ -9,6 +9,7 @@ from .common import gitbash_path, now
 from .hook_control import (
     EDIT_TOOLS,
     PATH_PARAMS,
+    PUNCTUATION,
     SHELL_TOOLS,
     TARGETED,
     destinations,
@@ -17,6 +18,7 @@ from .hook_control import (
     session_name,
     shell_items,
     targets_a_path,
+    variables,
 )
 from .shell import (
     DELETERS,
@@ -183,12 +185,12 @@ def git_places(args, at, sub, folders, values):
     return [(f, p) for f in moved for p in paths]
 
 
-def writes_project(root, command, cwd, local):
+def writes_project(root, command, cwd, local, known=()):
     """Whether a readable destination of the command, or its git, changes the project.
 
     `local` says the command as a whole writes files or git: when no segment shows where, it counts.
     """
-    walked = shell_items(command, cwd)
+    walked = shell_items(command, cwd, known)
     if walked is None:
         return False  # unreadable is opaque, which reviewers run
     groups, values = walked
@@ -196,6 +198,14 @@ def writes_project(root, command, cwd, local):
     located = False
     for item in (i for group in groups for i in group):
         lead, places = item["lead"], [(f, t) for f in item["folders"] for t in item["targets"]]
+        if lead[:1] == ["foreach"] and "in" in item["words"]:  # PowerShell: the list binds like a `for`
+            words = item["words"]
+            close = next((i for i, w in enumerate(words) if w.startswith(")")), len(words))
+            listed = words[words.index("in") + 1 : close]
+            found = listed[0].split(",") if len(listed) == 1 else [None]  # a command: unknown values
+            for var in variables(lead[1]):
+                values.setdefault(var, []).extend(found)
+            lead = [w for w in words[close + 1 :] if not set(w) <= PUNCTUATION]
         name, args = program(lead)
         located = located or bool(places)
         if name == "git" and not wrapped_git(item["words"]):
@@ -214,7 +224,7 @@ def writes_project(root, command, cwd, local):
             located = located or writes
             for folder in item["folders"]:
                 start = None if folder is None else os.path.join(cwd or root, gitbash_path(folder))
-                if start and writes_project(root, code, start, writes):
+                if start and writes_project(root, code, start, writes, values):
                     return True
         elif lead:
             found = segment_requests(lead, item["piped"], [], 0, cwd)

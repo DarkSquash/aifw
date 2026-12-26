@@ -273,3 +273,60 @@ def test_round_1_reviewer_does_not_write_the_project(project, tmp_path, command)
 
 def test_a_bom_does_not_hide_an_approval():
     assert analyze("python - <<'EOF'\n\ufeffimport aifw; aifw.specs.approve_change(1)\nEOF")["approval"]
+
+
+# Achados provados da rodada 2 de revisão.
+ROUND_2_DENY = (
+    "Copy-Item (Join-Path $env:TEMP 'b.json') .claude\\settings.json",
+    "Copy-Item (Join-Path $o '.claude\\settings.json') .claude",
+    "cp x $(echo .claude/settings.json)",
+    "cp -r ../other/.husky {root}",
+    'cp -r ../other/.husky "$PWD"',
+    'cp -r ../other/.husky "$PWD/"',
+    "R={root}; cp -r ../other/.husky $R",
+    "cp -r ../other/.husky ./",
+)
+ROUND_2_PASS = (
+    "Copy-Item .claude\\settings.json (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item -Path .claude\\settings.json -Destination (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item (Join-Path $PWD '.claude\\settings.json') C:\\tmp\\b.json",
+    "cp .claude/settings.json $(mktemp -d)/",
+    "cd {temp} && cp -r {root}/.husky .",
+    "cp -r .husky ..",
+)
+ROUND_2_TEMP_DENY = (
+    'f=notes.txt; bash -c "touch $f"',
+    'F=docs/a.md; bash -c "sed -i s/a/b/ $F"',
+    'D={root}; bash -c "cd $D && git commit -m x"',
+    'for f in a b; do bash -c "touch $f"; done',
+    "foreach ($f in 'a') { Remove-Item $f }",
+    "foreach ($f in 'a','b') { Remove-Item $f }",
+)
+ROUND_2_TEMP_PASS = (
+    'D={temp}; bash -c "touch $D/a"',
+    "foreach ($f in Get-ChildItem *.py) { Remove-Item $f }",
+)
+
+
+def placed(command, project, tmp_path):
+    return command.replace("{temp}", tmp_path.as_posix()).replace("{root}", project.as_posix())
+
+
+@pytest.mark.parametrize("command", ROUND_2_DENY)
+def test_round_2_writing_the_core_is_denied(project, tmp_path, command):
+    test_writing_the_core_is_denied(project, placed(command, project, tmp_path))
+
+
+@pytest.mark.parametrize("command", ROUND_2_PASS)
+def test_round_2_reading_the_core_passes(project, tmp_path, command):
+    test_naming_the_core_without_writing_it_passes(project, placed(command, project, tmp_path))
+
+
+@pytest.mark.parametrize("command", ROUND_2_TEMP_DENY)
+def test_round_2_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", ROUND_2_TEMP_PASS)
+def test_round_2_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)

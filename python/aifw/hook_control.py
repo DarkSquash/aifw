@@ -6,6 +6,7 @@ The lowest of the hook modules: hook_roles, hook_session and hooks import from i
 from fnmatch import fnmatch
 from itertools import islice
 import json
+import os
 from pathlib import Path, PureWindowsPath
 import posixpath
 import re
@@ -286,7 +287,7 @@ def destinations(name, args):
     return written, (dest, sources, certain)
 
 
-def shell_items(command, cwd=None):
+def shell_items(command, cwd=None, known=()):
     """(pipelines, values of the variables) of the command and of the code it embeds, None when unreadable.
 
     Each item carries its words, what runs after assignments and keywords, the redirection targets,
@@ -300,7 +301,7 @@ def shell_items(command, cwd=None):
         bodies = []  # a stray backtick: the command itself still reads
     if None in reads:
         return None
-    groups, values = [], {}
+    groups, values = [], {name: list(found) for name, found in dict(known).items()}
     for parts in reads:
         group, feed, previous = [], None, ""  # feed: the group a running `while read` loop reads from
         here, old, stack, parens = [""], [""], [], []
@@ -414,11 +415,32 @@ def search_input(item):
     return joined(kept + operands[pattern:])
 
 
-def brought_names(item, cwd, bring, values):
+def folded(words):
+    """The arguments of a command, each `( ... )` or `$( ... )` as a single one; None when unbalanced."""
+    out, depth, substitution = [], 0, False
+    for word in split_redirects(words)[0]:
+        opens = set(word) <= PUNCTUATION and word.count("(")
+        if depth:
+            out[-1] += " " + word
+        elif opens and out:
+            substitution = out[-1] == "$"
+            out[-1] = out[-1] + word if substitution else out[-1]
+            out += [] if substitution else [word]
+        elif substitution and word.startswith(("/", "\\")):
+            out[-1] += word  # `$(mktemp -d)/x`
+        else:
+            substitution = False
+            out.append(word)
+        if set(word) <= PUNCTUATION:
+            depth = max(depth + word.count("(") - word.count(")"), 0)
+    return None if depth else out
+
+
+def brought_names(item, cwd, bring, values, root):
     """The names a copy or move creates inside a destination folder of a control tree."""
     dest, sources, certain = bring
     found = []
-    for target in expand(dest, values) or [dest]:
+    for target in expand(dest, {"pwd": ["."], **values}) or [dest]:
         target = posixpath.normpath(target.replace("\\", "/"))
         for folder in item["folders"]:
             inside = posixpath.normpath(posixpath.join(folder or "", target))
@@ -428,18 +450,26 @@ def brought_names(item, cwd, bring, values):
             except (OSError, ValueError):
                 pass
             for name in (PureWindowsPath(s).name for s in sources):
-                if CONTROL_FOLDER.search(inside):
-                    # a core file counts even when the hook cannot tell that the destination is a folder
-                    core = CORE_NAME.fullmatch(name) and not posixpath.splitext(inside)[1]
-                    wanted = folder_there or core
-                else:  # `cp -r other/.husky .` brings the control folder itself
-                    wanted = target in {".", ".."} and CONTROL_FOLDER.fullmatch(name)
-                if wanted:
+                # a core file counts even when the hook cannot tell that the destination is a folder
+                core = CORE_NAME.fullmatch(name) and not posixpath.splitext(inside)[1]
+                wanted = CONTROL_FOLDER.search(inside) and (folder_there or core)
+                # `cp -r other/.husky .` brings the control folder itself into the project
+                if wanted or CONTROL_FOLDER.fullmatch(name) and in_project(root, cwd, inside):
                     found.append(f"{inside}/{name}")
     return found
 
 
-def writing_text(command, cwd=None):
+def in_project(root, cwd, path):
+    if "$" in path:
+        return False
+    try:
+        target = Path(gitbash_path(os.path.expanduser(path)))
+        return (Path(cwd or root) / target).resolve().is_relative_to(Path(root).resolve())
+    except (OSError, ValueError):
+        return False
+
+
+def writing_text(command, cwd=None, root=None):
     """The destinations the command writes, as text.
 
     The control check looks for file names there only: a redirection target, a file argument of a
@@ -469,14 +499,24 @@ def writing_text(command, cwd=None):
             judged = segment_requests(lead, item["piped"], [], 0, cwd) if lead and not git else []
             writes = any(r["mutation"] for r in judged)
             known = destinations(name, args) if writes else None
-            if name in LAST_ARG and any(w[:1] == "(" and set(w) <= PUNCTUATION for w in item["words"][1:]):
-                known = None  # `-Destination (Join-Path ...)`: the words do not say where it lands
+            if known and name in LAST_ARG and any("(" in w for w in item["words"][1:]):
+                # `-Destination (Join-Path ...)` counts for what it holds, not for what the source holds
+                words = folded(item["words"])
+                while words and (words[0] in LEADERS or set(words[0]) <= PUNCTUATION):
+                    words = words[1:]
+                known = destinations(*program(assignments(words)[1])) if words else None
+                if known and known[1]:
+                    dest, sources, _ = known[1]
+                    if CONTROL_FOLDER.search(dest.replace("\\", "/")) and any("(" in s for s in sources):
+                        known = None  # the name it takes there is not written
             found = list(item["targets"])
             if writes and known is None:
                 found = [text]
             elif writes:
                 written, bring = known
-                found += written + (brought_names(item, cwd, bring, values) if bring else [])
+                found += written + (
+                    brought_names(item, cwd, bring, values, root or cwd or ".") if bring else []
+                )
             # with the values put in, `$D/$f` reads as the path it is
             out += [joined([f]) if f != text else f for f in found]
             out += [v for f in found if f != text and variables(f) for v in expand(f, values)]
@@ -607,7 +647,7 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         ):
             matches.append(f"tasks.yaml of the approved change {plan.group(1)}")
     elif tool_name in SHELL_TOOLS and mutation:
-        command = writing_text(tool_input.get("command", ""), cwd).replace("\\", "/")
+        command = writing_text(tool_input.get("command", ""), cwd, root).replace("\\", "/")
         text = command.lower()
         # A bare name of the core (change.yaml, approval.md) after a folder (docs/approval.md) is a doc like
         # any other, unless the command or its folder reaches .aifw/ (a `cd` there included).
