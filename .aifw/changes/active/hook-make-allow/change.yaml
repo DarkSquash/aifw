@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-25T21:55:16.308Z'
 summary: 'O hook deixa de ler o Makefile: make roda sem pedir, exceto quando um alvo se chama publish, deploy, release, push ou parecido, que pede confirmação. O leitor de Makefile e seus testes saem (PRAC-56).'
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-25T22:13:43.196Z'
