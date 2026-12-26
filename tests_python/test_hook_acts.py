@@ -376,3 +376,42 @@ def test_round_4_reviewer_does_not_write_the_project(project, tmp_path, command)
 @pytest.mark.parametrize("command", ROUND_4_TEMP_PASS)
 def test_round_4_reviewer_works_outside_the_project(project, tmp_path, command):
     test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+# Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
+REMAINS_DENY = (
+    'cp -r ../main/.husky "$(pwd)"',
+    'cp -r ../main/.git "$(git rev-parse --show-toplevel)"',
+    'Copy-Item -Recurse ..\\main\\.husky "$(Get-Location)"',
+    'cp .claude/settings.json "$(mktemp -d)/"',
+    "cp hook .git/hooks/`basename hook`",
+    "cp hook .husky/`basename hook`",
+    "cp a .aifw/runs/`date +%s`.json",
+    "ln -sf `pwd`/h .husky/`basename h`",
+)
+REMAINS_PASS = ('cp a.txt "$(mktemp -d)/"', "cp a.txt /tmp/`date +%s`.txt", "cp 'docs/a (1).md' /tmp/b.md")
+REMAINS_TEMP_DENY = (
+    "foreach ($f in 'a' , 'b') { Remove-Item $f }",
+    "foreach ($f in @('a' , 'b')) { Remove-Item $f }",
+)
+REMAINS_TEMP_PASS = ("foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",)
+
+
+@pytest.mark.parametrize("command", REMAINS_DENY)
+def test_remains_writing_the_core_is_denied(project, command):
+    test_writing_the_core_is_denied(project, command)
+
+
+@pytest.mark.parametrize("command", REMAINS_PASS)
+def test_remains_reading_the_core_passes(project, command):
+    test_naming_the_core_without_writing_it_passes(project, command)
+
+
+@pytest.mark.parametrize("command", REMAINS_TEMP_DENY)
+def test_remains_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", REMAINS_TEMP_PASS)
+def test_remains_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)

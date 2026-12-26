@@ -1,6 +1,6 @@
 # Reavaliação das recusas gravadas
 
-Feita em 2026-12-26 com o código da `main` (ea5c07e) e o desta mudança (depois das correções da rodada 1), sobre 319 comandos de shell recusados nas sessões de 11 a 25/12. Os comandos não são copiados aqui, porque trazem caminhos e textos privados.
+Feita em 2026-12-26 com o código da `main` (ea5c07e) e o desta mudança (depois das quatro rodadas de revisão), sobre 319 comandos de shell recusados nas sessões de 11 a 25/12. Os comandos não são copiados aqui, porque trazem caminhos e textos privados.
 
 | Regra | main | mudança | Recusas novas |
 | --- | --- | --- | --- |

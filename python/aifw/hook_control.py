@@ -478,8 +478,9 @@ def writing_text(command, cwd=None, root=None):
             judged = segment_requests(lead, item["piped"], [], 0, cwd) if lead and not git else []
             writes = any(r["mutation"] for r in judged)
             known = destinations(name, args) if writes else None
-            if name in LAST_ARG and any(w[:1] == "(" and set(w) <= PUNCTUATION for w in item["words"][1:]):
-                known = None  # `(...)` or `$(...)`: the words do not say what lands where
+            embedded = ("(", "`", EMBEDDED, BLOCK)
+            if name in LAST_ARG and any(mark in w for w in item["words"][1:] for mark in embedded):
+                known = None  # `(...)`, `$(...)` or backticks: the words do not say what lands where
             found = list(item["targets"])
             if writes and known is None:
                 found = [text]
