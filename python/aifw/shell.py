@@ -1583,7 +1583,7 @@ def calls_approval(code):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # an invalid escape would reach the hook's stderr
-            tree = ast.parse(code)
+            tree = ast.parse(code.lstrip("\ufeff"))  # Python runs a script that starts with a BOM
         called = (n.func for n in ast.walk(tree) if isinstance(n, ast.Call))
         return any(APPROVES.fullmatch(getattr(f, "id", None) or getattr(f, "attr", "")) for f in called)
     except (SyntaxError, ValueError, RecursionError, MemoryError):

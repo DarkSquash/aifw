@@ -26,6 +26,7 @@ from .shell import (
     segment_requests,
     split_embedded,
     split_heredocs,
+    TOPLEVEL,
 )
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -177,6 +178,8 @@ LAST_ARG = {"cp", "copy-item", "install", "ln"}
 VALUED_PARAMS = {"-filter", "-include", "-exclude", "-credential", "-erroraction"}
 # A file copied or moved into one of these folders takes its own name there: it may be a core file.
 CONTROL_FOLDER = re.compile(r"(^|/)\.(aifw|claude|git|husky)(/|$)", re.IGNORECASE)
+# The files of the fixed core, and the folders that are core themselves when copied into the project.
+CORE_NAME = re.compile(r"change\.yaml|approval\.md|validation\.json|settings[\w.*-]*\.json", re.IGNORECASE)
 SEARCHERS = {"grep", "egrep", "fgrep", "rg"}
 SEARCH_VALUED = {
     "-e", "--regexp", "-f", "--file", "-g", "--glob", "--include", "--exclude", "--exclude-dir",
@@ -256,7 +259,8 @@ def destinations(name, args):
         arg = args[i]
         i += 1
         if literal or not arg.startswith("-") or arg == "-":
-            operands.append(arg.rstrip(","))
+            # PowerShell lists paths with commas and no space
+            operands += [a for a in arg.split(",") if a] if name == "copy-item" else [arg.rstrip(",")]
             continue
         if arg == "--":
             literal = True
@@ -300,7 +304,7 @@ def shell_items(command, cwd=None):
     for parts in reads:
         group, feed, previous = [], None, ""  # feed: the group a running `while read` loop reads from
         here, old, stack, parens = [""], [""], [], []
-        for words, op in parts:
+        for index, (words, op) in enumerate(parts):
             punctuation = "".join(w for w in words if set(w) <= PUNCTUATION)
             parens += [here] * punctuation.count("(")
             stripped, targets = split_redirects(words)
@@ -334,11 +338,19 @@ def shell_items(command, cwd=None):
                     new = old
                 else:
                     target = (operands or ["~"])[0].replace("\\", "/")
-                    new = [join_folder(f, t) for f in here for t in expand(target, values) or [None]]
+                    # `cd "$(git rev-parse --show-toplevel)"` stays in the same working tree
+                    found = [""] if target == f"$({TOPLEVEL})" else expand(target, values) or [None]
+                    new = [join_folder(f, t) for f in here for t in found]
                 if name in {"pushd", "push-location"}:
                     stack.append(here)
+                # `cd x || exit 1`: what follows runs only where the cd went
+                leaves = (
+                    op == "||"
+                    and parts[index + 1 : index + 2]
+                    and parts[index + 1][0][0] in ("exit", "return")
+                )
                 certain = (
-                    op in ("&&", ";", "")
+                    (op in ("&&", ";", "") or leaves)
                     and previous not in ("||", "|", "|&")
                     and first not in LEADERS - {"("}
                 )
@@ -382,36 +394,48 @@ def search_input(item):
         return joined(kept)
     if name not in SEARCHERS:
         return joined(item["words"])
-    kept, operands, pattern, i = [], [], True, 0
+    kept, operands, pattern, inverted, i = [], [], True, False, 0
     while i < len(args):
         arg = args[i]
         i += 1
         if not arg.startswith("-"):
             operands.append(arg)
             continue
+        inverted = inverted or arg == "--invert-match" or bool(re.fullmatch(r"-[a-zA-Z]*v[a-zA-Z]*", arg))
         option, equals, value = arg.partition("=")
         if option in SEARCH_VALUED and not equals:
             value, i = "".join(args[i : i + 1]), i + 1
         pattern = pattern and option not in {"-e", "--regexp", "-f", "--file", "--files"}
         if option in {"--include", "-g", "--glob"} and not value.startswith("!"):
             kept.append(value)  # it picks the files, like a find -name
+    # With no file of its own it filters the piped names, so the pattern picks what is written.
+    if item["piped"] and not inverted and not operands[pattern:]:
+        return joined(item["words"])
     return joined(kept + operands[pattern:])
 
 
-def brought_names(item, cwd, bring):
+def brought_names(item, cwd, bring, values):
     """The names a copy or move creates inside a destination folder of a control tree."""
     dest, sources, certain = bring
     found = []
-    for folder in item["folders"]:
-        inside = posixpath.normpath(posixpath.join(folder or "", dest.replace("\\", "/")))
-        if not CONTROL_FOLDER.search(inside):
-            continue
-        try:
-            certain = certain or (Path(cwd or ".") / gitbash_path(inside)).is_dir()
-        except (OSError, ValueError):
-            pass
-        if certain:
-            found += [f"{inside}/{PureWindowsPath(s).name}" for s in sources]
+    for target in expand(dest, values) or [dest]:
+        target = posixpath.normpath(target.replace("\\", "/"))
+        for folder in item["folders"]:
+            inside = posixpath.normpath(posixpath.join(folder or "", target))
+            folder_there = certain
+            try:
+                folder_there = folder_there or (Path(cwd or ".") / gitbash_path(inside)).is_dir()
+            except (OSError, ValueError):
+                pass
+            for name in (PureWindowsPath(s).name for s in sources):
+                if CONTROL_FOLDER.search(inside):
+                    # a core file counts even when the hook cannot tell that the destination is a folder
+                    core = CORE_NAME.fullmatch(name) and not posixpath.splitext(inside)[1]
+                    wanted = folder_there or core
+                else:  # `cp -r other/.husky .` brings the control folder itself
+                    wanted = target in {".", ".."} and CONTROL_FOLDER.fullmatch(name)
+                if wanted:
+                    found.append(f"{inside}/{name}")
     return found
 
 
@@ -445,12 +469,14 @@ def writing_text(command, cwd=None):
             judged = segment_requests(lead, item["piped"], [], 0, cwd) if lead and not git else []
             writes = any(r["mutation"] for r in judged)
             known = destinations(name, args) if writes else None
+            if name in LAST_ARG and any(w[:1] == "(" and set(w) <= PUNCTUATION for w in item["words"][1:]):
+                known = None  # `-Destination (Join-Path ...)`: the words do not say where it lands
             found = list(item["targets"])
             if writes and known is None:
                 found = [text]
             elif writes:
                 written, bring = known
-                found += written + (brought_names(item, cwd, bring) if bring else [])
+                found += written + (brought_names(item, cwd, bring, values) if bring else [])
             # with the values put in, `$D/$f` reads as the path it is
             out += [joined([f]) if f != text else f for f in found]
             out += [v for f in found if f != text and variables(f) for v in expand(f, values)]

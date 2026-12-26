@@ -27,6 +27,7 @@ from .shell import (
     git_folder,
     git_requests,
     git_subcommand,
+    inline_code,
     join_folder,
     program,
     segment_requests,
@@ -62,6 +63,17 @@ def screens_mkdir(root, command, cwd=None):
 REVIEWER_KINDS = {"read-only", "external-read", "secret-read", "opaque"}
 # These change the project only when they land in it (ADR-0096).
 LOCAL_KINDS = {"filesystem-write", "git-local", "commit"}
+# Options whose value is no path, and writers that only write what they name.
+NOT_PATHS = {
+    "truncate": {"-s", "--size"},
+    "touch": {"-d", "-t", "--date"},
+    "mkdir": {"-m", "--mode"},
+    "new-item": {"-itemtype", "-type", "-value", "-erroraction"},
+    "remove-item": {"-erroraction", "-filter", "-include", "-exclude"},
+    "move-item": {"-erroraction", "-filter", "-include", "-exclude"},
+}
+NAMED_ONLY = {"new-item", "ni", "md", "remove-item", "ri", "del", "erase", "rmdir", "rd", "move-item", "mi"}
+FILE_MODE = re.compile(r"[0-7]{3,4}|[ugoa]*[-+=][rwxXst]*(,[ugoa]*[-+=][rwxXst]*)*")
 
 
 def reviewer_change(root, payload):
@@ -120,6 +132,57 @@ def lands_inside(root, cwd, folder, word, holds=False):
     return path.is_relative_to(base) or holds and base.is_relative_to(path)
 
 
+def written_by(name, args):
+    """The paths a writer writes; "." is the folder it runs in."""
+    skipped = NOT_PATHS.get(name, set())
+    args = [
+        a
+        for i, a in enumerate(args)
+        if a.lower() not in skipped and (not i or args[i - 1].lower() not in skipped)
+    ]
+    if name == "chmod":
+        args = [a for a in args if not FILE_MODE.fullmatch(a)]
+    named = [a for a in args if not a.startswith("-")]
+    if name in TARGETED - {"tee"} and targets_a_path(name, args):
+        return [v for a, v in zip(args, args[1:]) if a.lower() in PATH_PARAMS] or args[:1]
+    if name in NAMED_ONLY:
+        return named or ["."]
+    if name == "find" and "-delete" in args and not {"-exec", "-execdir"} & set(args):
+        return args[: next((i for i, a in enumerate(args) if a[:1] in "-(!"), len(args))] or ["."]
+    if (
+        name == "unzip"
+        or name == "tar"
+        and args
+        and ("x" in args[0] and args[0][:2] != "--" or "--extract" in args)
+    ):
+        flags = {"-d"} if name == "unzip" else {"-C", "--directory"}
+        if into := [v for a, v in zip(args, args[1:]) if a in flags]:
+            return into
+    known = destinations(name, args)
+    if known is None:  # a writer the hook does not know: its arguments and its folder
+        return [*named, "."]
+    return known[0] or ["."]
+
+
+def git_places(args, at, sub, folders, values):
+    """(folder, path) of each thing a local git command may write."""
+    options = [(expand(a, values) or [a])[0] for a in args[:at]]
+    there = git_folder([o for o in options if not o.startswith(("--git-dir", "--work-tree"))])
+    moved = [join_folder(f, there) for f in folders]
+    named = {}
+    for i, option in enumerate(options):
+        key, equals, value = option.partition("=")
+        if key in {"--git-dir", "--work-tree"}:
+            named[key] = value if equals else "".join(options[i + 1 : i + 2])
+    paths = list(named.values())
+    if len(named) < 2 and (named or sub != "init"):
+        paths.append(".")  # the other half is found from the folder it runs in
+    elif not named:
+        rest = [a for a in args[at + 1 :] if not a.startswith("-")]
+        paths = rest[-1:] or ["."]
+    return [(f, p) for f in moved for p in paths]
+
+
 def writes_project(root, command, cwd, local):
     """Whether a readable destination of the command, or its git, changes the project.
 
@@ -129,6 +192,7 @@ def writes_project(root, command, cwd, local):
     if walked is None:
         return False  # unreadable is opaque, which reviewers run
     groups, values = walked
+    values.setdefault("pwd", ["."])  # the folder the segment runs in
     located = False
     for item in (i for group in groups for i in group):
         lead, places = item["lead"], [(f, t) for f in item["folders"] for t in item["targets"]]
@@ -138,30 +202,26 @@ def writes_project(root, command, cwd, local):
             sub, at = git_subcommand(args)
             if LOCAL_KINDS & {r["kind"] for r in git_requests(args)}:
                 located = True
-                options = [(expand(a, values) or [a])[0] for a in args[:at]]
                 if sub != "fetch":
-                    moved = any(o.startswith(("--git-dir", "--work-tree")) for o in options)
-                    there = "" if moved else git_folder(options)
-                    places += [(f if moved else join_folder(f, there), ".") for f in item["folders"]]
+                    places += git_places(args, at, sub, item["folders"], values)
         elif name in READABLE_INLINE:
             located = (
                 True  # Python or JavaScript does not say where it writes: the session compares afterwards
             )
+        elif name in SHELLS and (code := inline_code(name, args, [a.lower() for a in args])) is not None:
+            found = segment_requests(lead, item["piped"], [], 0, cwd)
+            writes = any(r["kind"] in LOCAL_KINDS and not r.get("unknown") for r in found)
+            located = located or writes
+            for folder in item["folders"]:
+                start = None if folder is None else os.path.join(cwd or root, gitbash_path(folder))
+                if start and writes_project(root, code, start, writes):
+                    return True
         elif lead:
             found = segment_requests(lead, item["piped"], [], 0, cwd)
             heredoc = "<<" in item["words"] and name in SHELLS | INTERPRETERS
             if heredoc or any(r["kind"] in LOCAL_KINDS and not r.get("unknown") for r in found):
                 located = True
-                known = destinations(name, args)
-                if name in TARGETED - {"tee"} and targets_a_path(name, args):
-                    pairs = zip(args, args[1:])
-                    path = [v for a, v in pairs if a.lower() in PATH_PARAMS] or args[:1]
-                    written = path
-                elif known is None:  # a writer the hook does not know: its arguments and its folder
-                    written = [a for a in args if not a.startswith("-")] + ["."]
-                else:
-                    written = known[0] or ["."]
-                places += [(f, w) for f in item["folders"] for w in written]
+                places += [(f, w) for f in item["folders"] for w in written_by(name, args)]
         holds = name in DELETERS | {"mv", "find"}
         for folder, word in places:
             if any(lands_inside(root, cwd, folder, w, holds) for w in expand(word, values)):

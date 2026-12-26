@@ -180,3 +180,96 @@ def test_reviewer_does_not_write_the_project(project, tmp_path, command):
 # SCN-HOOK-REVIEWER-TEMP-GUIDE
 def test_reviewer_denial_says_where_to_write(project):
     assert "outside the project" in decision(project, "echo x > notes.txt", "aifw-qa")[1]
+
+
+# Achados provados da rodada 1 de revisão.
+ROUND_1_DENY = (
+    "find . -type f | grep change.yaml | xargs sed -i s/a/b/",
+    "git ls-files | grep .aifw/runs | xargs rm",
+    "rg --files | grep change.yaml | xargs sed -i s/a/b/",
+    'find . -type f | grep change.yaml | while read f; do sed -i s/a/b/ "$f"; done',
+    "D=.aifw/changes/active/x; cp /tmp/approval.md $D/",
+    "D=.aifw/changes/active/x; cp /tmp/approval.md $D",
+    'D=.aifw/changes/active/x; cp /tmp/approval.md "$D"',
+    'D=.aifw/changes/active/x; cp /tmp/approval.md "${D}/"',
+    "ID=x; cp /tmp/approval.md .aifw/changes/active/$ID",
+    'for d in .aifw/changes/active/*/; do cp /tmp/approval.md "$d"; done',
+    'D=.aifw/changes/active/x; cp -t "$D" /tmp/approval.md',
+    "D=.aifw/changes/active/x; cp /tmp/evidence/validation.json $D/evidence/",
+    "D=.claude; cp ../o/.claude/settings.json $D/",
+    "cp ../o/.claude/settings.json ~/.claude",
+    'cp ../o/.claude/settings.json "$HOME/.claude"',
+    'cp ../o/.claude/settings.json "$PWD/.claude"',
+    "$d = '.aifw/changes/active/x'; Copy-Item C:\\tmp\\change.yaml $d",
+    'Copy-Item C:\\t\\.claude\\settings.json "$root\\.claude"',
+    "Copy-Item a -Destination (Join-Path $root '.claude\\settings.json')",
+    "Copy-Item a -Destination ($root + '/.claude/settings.json')",
+    "cp -r ../other/.husky .",
+    "cp -r backup/.husky ./",
+    "cp -a ../main/.git .",
+    "Copy-Item -Recurse C:\\t\\.husky .",
+    "Copy-Item C:\\t\\.husky -Destination .",
+    "Copy-Item C:\\t\\.claude\\settings.json,C:\\t\\b -Destination .claude",
+)
+ROUND_1_PASS = (
+    "ls docs | grep -v change.yaml | xargs sed -i s/a/b/",
+    'cp .claude/settings.json "$S/bak"',
+    "cp -r .husky /tmp/bak/",
+)
+ROUND_1_TEMP_PASS = (
+    "chmod +x {temp}/a.sh",
+    "chmod 755 {temp}/a.sh",
+    "truncate -s 0 {temp}/a",
+    "touch -d yesterday {temp}/a",
+    "mkdir -m 755 {temp}/a",
+    "cat > {temp}/a.sh <<EOF\nx\nEOF\nchmod +x {temp}/a.sh",
+    "New-Item -ItemType Directory -Path {temp}/p",
+    "Remove-Item -Recurse -Force {temp}/p",
+    "Move-Item {temp}/a {temp}/b",
+    "rmdir {temp}/p",
+    "find {temp}/p -name '*.tmp' -delete",
+    "tar -xf {temp}/a.tar -C {temp}/b",
+    "unzip -q {temp}/a.zip -d {temp}/b",
+    "bash -c 'echo x > {temp}/a'",
+    'bash -c "cd {temp} && git commit -m x"',
+    "git init {temp}/copia",
+    "cd {temp}/x || exit 1; touch a",
+    "git --git-dir={temp}/c/.git --work-tree={temp}/c add .",
+)
+ROUND_1_TEMP_DENY = (
+    "chmod +x a.sh",
+    "New-Item -ItemType Directory -Path p",
+    "Remove-Item p",
+    "tar -xf {temp}/a.tar",
+    "unzip {temp}/a.zip",
+    "find . -name '*.tmp' -delete",
+    "bash -c 'echo x > a'",
+    "cd {temp} && git --git-dir={root}/.git commit -m x",
+    "cd {temp} && git --work-tree={root} checkout -- .",
+    'echo x > "$PWD/a"',
+    'cd "$(git rev-parse --show-toplevel)" && touch a',
+)
+
+
+@pytest.mark.parametrize("command", ROUND_1_PASS)
+def test_round_1_reading_the_core_passes(project, command):
+    test_naming_the_core_without_writing_it_passes(project, command)
+
+
+@pytest.mark.parametrize("command", ROUND_1_DENY)
+def test_round_1_writing_the_core_is_denied(project, command):
+    test_writing_the_core_is_denied(project, command)
+
+
+@pytest.mark.parametrize("command", ROUND_1_TEMP_PASS)
+def test_round_1_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", ROUND_1_TEMP_DENY)
+def test_round_1_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+def test_a_bom_does_not_hide_an_approval():
+    assert analyze("python - <<'EOF'\n\ufeffimport aifw; aifw.specs.approve_change(1)\nEOF")["approval"]
