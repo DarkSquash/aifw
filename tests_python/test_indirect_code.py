@@ -704,3 +704,35 @@ def test_make_log_path_after_a_substitution_is_denied_in_a_confidential_project(
     manifest["spec"]["dataClassification"] = "confidential"
     write_yaml(tmp_path / "aifw.yaml", manifest)
     assert decision(tmp_path, "make build > logs/$(date +%F)/publish.log") == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make $(cat ENV)-deploy",
+        "make docker-$(cat ARCH)-push",
+        "make `cat ENV`-release",
+        "make dist-$(cat VERSION)-publish",
+        "make -C $(pwd)-demo deploy",
+        "make build-$(date +%F)-iso publish",
+        "make > logs/$(date +%F)-demo deploy",
+        "make -j$(nproc) -C deploy test",  # accepted over-ask: the option after `$(...)` is read as a goal
+    ],
+)
+def test_make_hyphen_rest_after_a_substitution_asks(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make -j$(nproc) test",
+        "make -j $(nproc) -k test",
+        "make -j$(nproc) ENV=deploy test",
+        "make -j$(nproc) test > publish.log",
+    ],
+)
+def test_make_substitution_as_option_value_does_not_ask(tmp_path, command):
+    make_project(tmp_path)
+    assert decision(tmp_path, command) is None

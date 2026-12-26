@@ -1,10 +1,10 @@
 Comparação em lote: origin/main (python/aifw em 19b8b73) x worktree, sobre as strings dos testes de tests_python (antigos e novos) e variações de make, num projeto temporário cujo Makefile faz git push.
 Colunas: decisão (política padrão) / decisão (opaqueCode: ask) / kind de shell.analyze
-comandos: 6071; com alguma diferença: 1660; decisão mudou: 968; mais livres: 337; mais severos: 631; só kind: 692; fora de make/assess verdict: 0
+comandos: 6083; com alguma diferença: 1672; decisão mudou: 978; mais livres: 341; mais severos: 637; só kind: 694; fora de make/assess verdict: 0
 
 ## Fora de make/assess verdict (0)
 
-## Exemplos (67 de 1660)
+## Exemplos (79 de 1672)
 'aifw assess verdict': deny/deny/read-only -> run/run/read-only
 'aifw assess verdict 7 --agree': deny/deny/read-only -> run/run/read-only
 'npm run ship': ask/ask/git-remote -> ask/ask/publish
@@ -30,6 +30,18 @@ comandos: 6071; com alguma diferença: 1660; decisão mudou: 968; mais livres: 3
 'make > `pwd`/x.log deploy': ask/ask/git-remote -> ask/ask/deploy
 'make dist/$(cat VERSION)/publish': run/run/read-only -> ask/ask/publish
 'make build/$(date +%F)/deploy': run/run/read-only -> ask/ask/deploy
+'make $(cat ENV)-deploy': run/run/read-only -> ask/ask/deploy
+'make docker-$(cat ARCH)-push': run/run/read-only -> ask/ask/publish
+'make `cat ENV`-release': run/run/read-only -> ask/ask/publish
+'make dist-$(cat VERSION)-publish': run/run/read-only -> ask/ask/publish
+'make -C $(pwd)-demo deploy': run/run/filesystem-write -> ask/ask/deploy
+'make build-$(date +%F)-iso publish': ask/ask/git-remote -> ask/ask/publish
+'make > logs/$(date +%F)-demo deploy': ask/ask/git-remote -> ask/ask/deploy
+'make -j$(nproc) -C deploy test': run/run/filesystem-write -> ask/ask/deploy
+'make -j$(nproc) test': ask/ask/git-remote -> run/run/filesystem-write
+'make -j $(nproc) -k test': ask/ask/git-remote -> run/run/filesystem-write
+'make -j$(nproc) ENV=deploy test': ask/ask/git-remote -> run/run/filesystem-write
+'make -j$(nproc) test > publish.log': ask/ask/git-remote -> run/run/filesystem-write
 '/usr/bin/make': ask/ask/git-remote -> run/run/filesystem-write
 '/usr/bin/make -j all': ask/ask/git-remote -> run/run/filesystem-write
 'FOO=1 make': ask/ask/git-remote -> run/run/filesystem-write

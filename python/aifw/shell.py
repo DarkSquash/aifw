@@ -451,9 +451,11 @@ def make_goal_kinds(args):
         i += 1
         if set(a) <= set("<>&|") and set(a) & set("<>"):
             i += 1  # a redirection and its target are no goal
+        # shortcut: the word after `$(...)` counts as a goal, options too (over-asks); parse words if noisy.
+        elif i > 1 and args[i - 2] == EMBEDDED and "=" not in a:
+            goals.append(a.lower())
         elif MAKE_SHORT_VALUE.fullmatch(a) or (len(a) > 2 and any(o.startswith(a) for o in MAKE_LONG_VALUES)):
             i += 1
-        # shortcut: text after `$(...)` counts as a goal (over-asks); parse whole words if that gets noisy.
         elif not a.startswith("-") and "=" not in a:
             goals.append(a.lower())
     kinds = []

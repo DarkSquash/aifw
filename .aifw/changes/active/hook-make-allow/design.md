@@ -28,6 +28,6 @@
 - **Aceito pelo usuário:** uma receita com outro nome que faça push na `main` ou publique passa sem pedir.
 - **Consequência da mesma escolha:** o que o hook hoje nega dentro de uma receita (mostrar segredo, aprovar no lugar da pessoa, escrever no núcleo protegido) também deixa de ser visto. O mesmo comando fora do `make` continua negado.
 - **Também deixam de ser vistos:** `SHELL=...` e `--eval` na linha; um subagente revisor pode rodar `make` sem o hook ver a receita.
-- **Pedido a mais:** `make release` que só compila passa a pedir, e o resto de uma palavra depois de `$(...)` ou crases conta como alvo (`> $(pwd)/deploy.log` pede).
+- **Pedido a mais:** `make release` que só compila passa a pedir, e o que vem logo depois de `$(...)` ou crases, mesmo uma opção, conta como alvo (`> $(pwd)/deploy.log` e `-j$(nproc) -C deploy test` pedem).
 - **Política confidencial:** em projeto `confidential` ou `restricted`, os alvos de publicação são negados, como já acontece com `npm publish`.
 - Rollback: reverter o commit do PR. Sem migração de dados.
