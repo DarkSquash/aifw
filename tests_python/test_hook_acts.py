@@ -287,10 +287,6 @@ ROUND_2_DENY = (
     "cp -r ../other/.husky ./",
 )
 ROUND_2_PASS = (
-    "Copy-Item .claude\\settings.json (Join-Path $env:TEMP 'b.json')",
-    "Copy-Item -Path .claude\\settings.json -Destination (Join-Path $env:TEMP 'b.json')",
-    "Copy-Item (Join-Path $PWD '.claude\\settings.json') C:\\tmp\\b.json",
-    "cp .claude/settings.json $(mktemp -d)/",
     "cd {temp} && cp -r {root}/.husky .",
     "cp -r .husky ..",
 )
@@ -329,4 +325,54 @@ def test_round_2_reviewer_does_not_write_the_project(project, tmp_path, command)
 
 @pytest.mark.parametrize("command", ROUND_2_TEMP_PASS)
 def test_round_2_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+# Rodada 4: cópia com parênteses de shell conta inteira, origem também.
+ROUND_4_DENY = (
+    'for f in /tmp/r/*; do cp "$f" .aifw/runs/$(basename $f); done',
+    "cp hook .git/hooks/$(basename hook)",
+    "cp hook .husky/$(basename hook)",
+    "cp a .aifw/runs/$(date +%s).json",
+    "cp a .aifw/runs/$(date +%s)/x.json",
+    "ln -sf $(pwd)/h .husky/$(basename h)",
+    "cp /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
+    "cp -r ../main/.husky $(pwd)",
+    "Copy-Item (Join-Path $b '.husky') . -Recurse",
+    "mv /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
+    # custo aceito (ADR-0096): o arquivo do núcleo é só a origem, mas os parênteses escondem o destino
+    "Copy-Item .claude\\settings.json (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item -Path .claude\\settings.json -Destination (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item (Join-Path $PWD '.claude\\settings.json') C:\\tmp\\b.json",
+    "cp .claude/settings.json $(mktemp -d)/",
+)
+ROUND_4_PASS = (
+    "cp a.txt $(mktemp -d)/",
+    "cp docs/a.md /tmp/$(date +%s).md",
+)
+ROUND_4_TEMP_DENY = (
+    "foreach ($f in 'a', 'b') { Remove-Item $f }",
+    "foreach ($f in @('a','b')) { Remove-Item $f }",
+    "foreach ($f in @('a', 'b')) { Set-Content $f x }",
+)
+ROUND_4_TEMP_PASS = ("foreach ($f in @('{temp}/a', '{temp}/b')) { Remove-Item $f }",)
+
+
+@pytest.mark.parametrize("command", ROUND_4_DENY)
+def test_round_4_writing_the_core_is_denied(project, command):
+    test_writing_the_core_is_denied(project, command)
+
+
+@pytest.mark.parametrize("command", ROUND_4_PASS)
+def test_round_4_reading_the_core_passes(project, command):
+    test_naming_the_core_without_writing_it_passes(project, command)
+
+
+@pytest.mark.parametrize("command", ROUND_4_TEMP_DENY)
+def test_round_4_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", ROUND_4_TEMP_PASS)
+def test_round_4_reviewer_works_outside_the_project(project, tmp_path, command):
     test_reviewer_works_outside_the_project(project, tmp_path, command)

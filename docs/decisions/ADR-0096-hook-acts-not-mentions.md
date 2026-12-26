@@ -12,7 +12,7 @@ De 11 a 25/12 o hook negou 340 chamadas. Quase todas vieram de três regras: rev
 
 ## Decisão
 
-- Arquivo protegido conta só como destino de uma escrita.
+- Arquivo protegido conta só como destino de uma escrita. Uma cópia com parênteses ou comando embutido conta inteira, porque o hook não sabe onde ela grava.
 - Aprovação conta como comando direto ou como chamada de função em código Python, não como texto.
 - Revisor grava fora do projeto. Dentro dele, a escrita legível, o commit, o push, a instalação e a escrita externa seguem negados, e a sessão principal compara o projeto antes e depois.
 - O modelo decisor não julga comandos: teria limite de uso, atraso e envio de comandos para fora da máquina.

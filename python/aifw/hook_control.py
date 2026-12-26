@@ -415,27 +415,6 @@ def search_input(item):
     return joined(kept + operands[pattern:])
 
 
-def folded(words):
-    """The arguments of a command, each `( ... )` or `$( ... )` as a single one; None when unbalanced."""
-    out, depth, substitution = [], 0, False
-    for word in split_redirects(words)[0]:
-        opens = set(word) <= PUNCTUATION and word.count("(")
-        if depth:
-            out[-1] += " " + word
-        elif opens and out:
-            substitution = out[-1] == "$"
-            out[-1] = out[-1] + word if substitution else out[-1]
-            out += [] if substitution else [word]
-        elif substitution and word.startswith(("/", "\\")):
-            out[-1] += word  # `$(mktemp -d)/x`
-        else:
-            substitution = False
-            out.append(word)
-        if set(word) <= PUNCTUATION:
-            depth = max(depth + word.count("(") - word.count(")"), 0)
-    return None if depth else out
-
-
 def brought_names(item, cwd, bring, values, root):
     """The names a copy or move creates inside a destination folder of a control tree."""
     dest, sources, certain = bring
@@ -499,16 +478,8 @@ def writing_text(command, cwd=None, root=None):
             judged = segment_requests(lead, item["piped"], [], 0, cwd) if lead and not git else []
             writes = any(r["mutation"] for r in judged)
             known = destinations(name, args) if writes else None
-            if known and name in LAST_ARG and any("(" in w for w in item["words"][1:]):
-                # `-Destination (Join-Path ...)` counts for what it holds, not for what the source holds
-                words = folded(item["words"])
-                while words and (words[0] in LEADERS or set(words[0]) <= PUNCTUATION):
-                    words = words[1:]
-                known = destinations(*program(assignments(words)[1])) if words else None
-                if known and known[1]:
-                    dest, sources, _ = known[1]
-                    if CONTROL_FOLDER.search(dest.replace("\\", "/")) and any("(" in s for s in sources):
-                        known = None  # the name it takes there is not written
+            if name in LAST_ARG and any(w[:1] == "(" and set(w) <= PUNCTUATION for w in item["words"][1:]):
+                known = None  # `(...)` or `$(...)`: the words do not say what lands where
             found = list(item["targets"])
             if writes and known is None:
                 found = [text]

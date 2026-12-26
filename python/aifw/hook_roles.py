@@ -202,7 +202,9 @@ def writes_project(root, command, cwd, local, known=()):
             words = item["words"]
             close = next((i for i, w in enumerate(words) if w.startswith(")")), len(words))
             listed = words[words.index("in") + 1 : close]
-            found = listed[0].split(",") if len(listed) == 1 else [None]  # a command: unknown values
+            listed = [w for w in listed if w != "@" and not set(w) <= PUNCTUATION]  # `@('a', 'b')`
+            literal = all(w.endswith(",") for w in listed[:-1])  # else it is a command: unknown values
+            found = [p for w in listed for p in w.split(",") if p] if literal else [None]
             for var in variables(lead[1]):
                 values.setdefault(var, []).extend(found)
             lead = [w for w in words[close + 1 :] if not set(w) <= PUNCTUATION]

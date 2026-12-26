@@ -8,7 +8,7 @@ operations:
   modified:
   - id: REQ-HOOK-CONTROL-WRITES
     strength: MUST
-    statement: 'Num comando de shell, o hook deve negar por núcleo fixo só quando um destino de escrita é um arquivo do núcleo: alvo de redirecionamento, argumento de arquivo de um comando que escreve ou apaga, ou uma variável, lista de laço ou entrada de pipe que chega a um desses destinos. Origem de cópia (cp, Copy-Item), texto de printf ou echo, script do sed, opções e padrões de busca, listas e atribuições usadas só para ler, corpo de heredoc e os trechos git add, commit, push e fetch não contam. Uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Um comando que o hook não consegue ler conta inteiro.'
+    statement: 'Num comando de shell, o hook deve negar por núcleo fixo só quando um destino de escrita é um arquivo do núcleo: alvo de redirecionamento, argumento de arquivo de um comando que escreve ou apaga, ou uma variável, lista de laço ou entrada de pipe que chega a um desses destinos. Origem de cópia (cp, Copy-Item), texto de printf ou echo, script do sed, opções e padrões de busca, listas e atribuições usadas só para ler, corpo de heredoc e os trechos git add, commit, push e fetch não contam. Uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Uma cópia com parênteses ou comando embutido (Join-Path, $(...)) conta inteira, com a origem, e um comando que o hook não consegue ler também.'
     scenarios:
     - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
       given:

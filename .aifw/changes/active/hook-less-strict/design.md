@@ -13,7 +13,7 @@
    - argumentos de arquivo: último de `cp`, `Copy-Item`, `install` e `ln`; todos em `mv`, `rm`, `touch`, `mkdir`, `tee`, `truncate`, `chmod`; em `sed -i`, tudo menos o script; nada de `printf` e `echo`;
    - escritor fora dessa lista conta inteiro, como hoje;
    - atribuição, lista de laço ou variável de `while read` entra só quando a variável aparece num destino; pipe entra quando o segmento que escreve lê os nomes da entrada (`xargs`), sem as opções e o padrão de `grep`, `rg` e `find`.
-   - Comando ilegível conta inteiro, como hoje.
+   - Cópia com parênteses ou comando embutido e comando ilegível contam inteiros, como hoje (decisão do usuário em 26/12, depois da rodada 3).
 2. `shell`: `inline_script` troca as duas buscas por texto por uma leitura com `ast`. Só uma chamada a `approve_*`, `record_chat_approval` ou `apply_human_decision` em código que cita `aifw` marca aprovação. Código que não compila e JavaScript não marcam. Saem `APPROVAL_CODE` e `FORGES`. `forges_prompt` e a detecção de `aifw spec approve` direto não mudam.
 3. `hook_roles`: a escrita de arquivo de um revisor é negada quando um destino, resolvido a partir da pasta do `cd` (`shell.join_dir`), cai no projeto. Reusa os destinos do passo 1. `git` local é negado na pasta do projeto, exceto `fetch`. `external-write` com `code=True` segue. O resto da lista negada fica.
 4. Conferência no fim: `revisao.md` manda a sessão principal guardar `git status --porcelain` e o hash de `git diff HEAD` antes de cada revisor e comparar depois. Mudança fora do `independent-review.md` e de `evidence/` invalida a revisão e vai à pessoa. É instrução da skill, não trava do hook.
