@@ -1,0 +1,29 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: hook-less-strict
+capability: claude-subagents
+title: Subagentes por papel
+operations:
+  added: []
+  modified:
+  - id: REQ-SUBAGENTS-REVIEWER-GUARD
+    strength: MUST
+    statement: O hook deve negar a um subagente revisor (aifw-security, aifw-adversary, aifw-tester, aifw-qa) a edição de arquivos do projeto além do independent-review.md da mudança e o comando de shell com destino de escrita legível dentro do projeto, que faz commit ou altera o repositório do projeto, escreve em serviço externo ou instala, mesmo quando a avaliação da política falha. Deve deixar seguir leitura, testes, aifw, git fetch, código opaco ou que só cita rede, programas desconhecidos, o agy em modo plano, e escrita e repositórios git fora do projeto. Destino que o hook não resolve (uma variável sem valor no comando, ou o que um código Python ou JavaScript grava) segue, e a skill deve mandar a sessão principal comparar o estado do projeto antes e depois de cada revisor e desfazer com a pessoa o que mudou fora do arquivo de revisão. Só o aifw-tester grava também em evidence/screens/ da mudança, cria essa pasta com mkdir e roda o playwright-cli por npx.
+    scenarios:
+    - id: SCN-SUBAGENTS-REVIEWER-GUARD
+      given:
+      - Uma chamada de ferramenta com agent_type aifw-security, aifw-adversary, aifw-tester ou aifw-qa.
+      when:
+      - O revisor edita python/aifw/claude.py, roda sed -i, cp, touch, mkdir, tee, echo x > f, git commit, git stash, git branch -r -d ou git tag -l -d, ou escreve o independent-review.md da mudança, um arquivo numa pasta temporária, ou roda pytest, git diff, aifw spec analyze, python --version, python -m ruff check, cmp, git config get ou git remote get-url.
+      then:
+      - A edição do código e os comandos que escrevem, commitam ou mudam o repositório são negados com o motivo, também quando a avaliação da política lança exceção; o arquivo de revisão, o arquivo temporário e os comandos de leitura, teste e programas desconhecidos seguem.
+      - As mesmas chamadas sem agent_type, ou do aifw-executor, seguem as regras de antes.
+      - O aifw-tester grava um print em evidence/screens/ da mudança, roda mkdir só dessa pasta e npx playwright-cli; os outros revisores têm essas chamadas negadas.
+    - id: SCN-SUBAGENTS-REVIEWER-TEMP
+      given:
+      - Um subagente revisor e uma pasta temporária fora do projeto.
+      when:
+      - Ele roda git diff > <temp>/code.diff, mkdir -p <temp>/probe, cd <temp> && echo x > a.txt, cd <temp> && git init, git fetch origin, python -c com a palavra requests numa string, e, na raiz do projeto, cd <temp>; cd - && echo x > notes.txt, git diff > code.diff e sed -i s/a/b/ python/aifw/claude.py.
+      then:
+      - Os seis primeiros passam; os três últimos são negados.
+  removed: []

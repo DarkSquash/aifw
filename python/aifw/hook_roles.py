@@ -6,8 +6,32 @@ from pathlib import Path
 import re
 
 from .common import gitbash_path, now
-from .hook_control import EDIT_TOOLS, SHELL_TOOLS, edit_target, session_name
-from .shell import analyze
+from .hook_control import (
+    EDIT_TOOLS,
+    PATH_PARAMS,
+    SHELL_TOOLS,
+    TARGETED,
+    destinations,
+    edit_target,
+    expand,
+    session_name,
+    shell_items,
+    targets_a_path,
+)
+from .shell import (
+    DELETERS,
+    INTERPRETERS,
+    READABLE_INLINE,
+    SHELLS,
+    analyze,
+    git_folder,
+    git_requests,
+    git_subcommand,
+    join_folder,
+    program,
+    segment_requests,
+    wrapped_git,
+)
 
 
 # Role subagents that review a change: they read and test, and write only the review (ADR-0038).
@@ -36,6 +60,8 @@ def screens_mkdir(root, command, cwd=None):
 
 # Opaque code still runs, so the adversary can prove a finding with a probe; what it does is not read.
 REVIEWER_KINDS = {"read-only", "external-read", "secret-read", "opaque"}
+# These change the project only when they land in it (ADR-0096).
+LOCAL_KINDS = {"filesystem-write", "git-local", "commit"}
 
 
 def reviewer_change(root, payload):
@@ -68,12 +94,79 @@ def reviewer_change(root, payload):
             writes = [
                 r for r in writes if not (r["kind"] == "install" and r.get("package") in TESTER_PACKAGES)
             ]
-        if {r["kind"] for r in writes} - REVIEWER_KINDS:
+        # Code that only names the network sends nothing the hook can see (ADR-0096).
+        kinds = {r["kind"] for r in writes if not (r["kind"] == "external-write" and r.get("code"))}
+        local = bool(kinds & LOCAL_KINDS)
+        if kinds - REVIEWER_KINDS - LOCAL_KINDS or writes_project(root, command, payload.get("cwd"), local):
             return (
-                "a reviewer subagent does not write files, commit or change the repository; read, test or "
-                "probe instead; to save a temporary file, use the Write tool on a path outside the project"
+                "a reviewer subagent does not write files in the project, commit or change its repository; "
+                "read, test or probe instead; save temporary files outside the project"
             )
     return None
+
+
+def lands_inside(root, cwd, folder, word, holds=False):
+    """Whether a destination, taken from the folder a `cd` left, is in the project (or holds it)."""
+    base = Path(root).resolve()
+    path = Path(gitbash_path(os.path.expanduser(word)))
+    if not path.is_absolute():
+        if folder is None:
+            return False  # the hook cannot tell the folder: the session compares the project afterwards
+        path = Path(cwd or root) / gitbash_path(os.path.expanduser(folder)) / path
+    try:
+        path = path.resolve()
+    except (OSError, ValueError):
+        path = Path(os.path.abspath(path))
+    return path.is_relative_to(base) or holds and base.is_relative_to(path)
+
+
+def writes_project(root, command, cwd, local):
+    """Whether a readable destination of the command, or its git, changes the project.
+
+    `local` says the command as a whole writes files or git: when no segment shows where, it counts.
+    """
+    walked = shell_items(command, cwd)
+    if walked is None:
+        return False  # unreadable is opaque, which reviewers run
+    groups, values = walked
+    located = False
+    for item in (i for group in groups for i in group):
+        lead, places = item["lead"], [(f, t) for f in item["folders"] for t in item["targets"]]
+        name, args = program(lead)
+        located = located or bool(places)
+        if name == "git" and not wrapped_git(item["words"]):
+            sub, at = git_subcommand(args)
+            if LOCAL_KINDS & {r["kind"] for r in git_requests(args)}:
+                located = True
+                options = [(expand(a, values) or [a])[0] for a in args[:at]]
+                if sub != "fetch":
+                    moved = any(o.startswith(("--git-dir", "--work-tree")) for o in options)
+                    there = "" if moved else git_folder(options)
+                    places += [(f if moved else join_folder(f, there), ".") for f in item["folders"]]
+        elif name in READABLE_INLINE:
+            located = (
+                True  # Python or JavaScript does not say where it writes: the session compares afterwards
+            )
+        elif lead:
+            found = segment_requests(lead, item["piped"], [], 0, cwd)
+            heredoc = "<<" in item["words"] and name in SHELLS | INTERPRETERS
+            if heredoc or any(r["kind"] in LOCAL_KINDS and not r.get("unknown") for r in found):
+                located = True
+                known = destinations(name, args)
+                if name in TARGETED - {"tee"} and targets_a_path(name, args):
+                    pairs = zip(args, args[1:])
+                    path = [v for a, v in pairs if a.lower() in PATH_PARAMS] or args[:1]
+                    written = path
+                elif known is None:  # a writer the hook does not know: its arguments and its folder
+                    written = [a for a in args if not a.startswith("-")] + ["."]
+                else:
+                    written = known[0] or ["."]
+                places += [(f, w) for f in item["folders"] for w in written]
+        holds = name in DELETERS | {"mv", "find"}
+        for folder, word in places:
+            if any(lands_inside(root, cwd, folder, w, holds) for w in expand(word, values)):
+                return True
+    return local and not located
 
 
 # Reviewers and search run free of the cascade; the rest is ranked by what it executes with (ADR-0053).

@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-less-strict
+  title: 'Hook: menos bloqueios por engano em três regras'
+  level: L2
+  createdAt: '2026-12-26T16:59:39.374Z'
+summary: 'Arquivos protegidos, aprovação e revisores: o hook nega só a escrita ou a aprovação real, não a menção.'
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-26T17:02:02.507Z'
+  record: .aifw/changes/active/hook-less-strict/approval.md

@@ -30,7 +30,7 @@ Regras de leitura
 - A lista de arquivos acima é completa; se algo faltar, diga na resposta e siga.
 - Leia primeiro o diff inteiro; abra outro arquivo do projeto só para confirmar um achado, no máximo 10.
 ```
-3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (o redirecionamento é negado a revisor; a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 600`:
+3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 600`:
 
 ```bash
 timeout 600 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
@@ -58,6 +58,6 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 - Com achado provado, termine o arquivo com a linha `Resultado: reprovado`.
 - Sem achado provado, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o próximo revisor.
 
-Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão, rodar comando que escreve, commita ou muda o repositório, e rodar o `agy` fora de `--mode plan`. Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto: o Bash não escreve (redirecionamento e heredoc são negados).
+Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão, rodar comando que escreve no projeto, commita ou muda o repositório dele, e rodar o `agy` fora de `--mode plan`. Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto ou o Bash com destino fora do projeto (redirecionamento e heredoc para lá passam); dentro dele o hook nega a escrita, e um caminho com variável sem valor no comando não serve para contornar isso. O `independent-review.md` você grava só com a ferramenta Write.
 
 Se o agente principal avisar que não há pasta de mudança ou que a revisão roda em paralelo com outro revisor, não escreva arquivo: devolva a mesma seção `## Adversário` (e a linha `Resultado:`, quando houver achado provado) na resposta.

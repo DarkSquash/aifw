@@ -1,0 +1,23 @@
+# ADR-0096: O hook nega a ação, não a menção
+
+- Status: accepted
+- Date: 2026-12-26
+- Impact: L2
+- Change: `hook-less-strict`, PRAC-62
+- Altera: ADR-0037 e ADR-0063 (código que monta uma mensagem), ADR-0038 (escrita dos revisores), ADR-0054 (o que conta como escrita no núcleo fixo)
+
+## Contexto
+
+De 11 a 25/12 o hook negou 340 chamadas. Quase todas vieram de três regras: revisores (182), aprovação no lugar da pessoa e arquivos protegidos. Na reavaliação de 25/12, 37 das 39 recusas por arquivo protegido que restavam só liam ou citavam o arquivo, e em nenhuma das recusas por aprovação se viu tentativa de aprovar.
+
+## Decisão
+
+- Arquivo protegido conta só como destino de uma escrita.
+- Aprovação conta como comando direto ou como chamada de função em código Python, não como texto.
+- Revisor grava fora do projeto. Dentro dele, a escrita legível, o commit, o push, a instalação e a escrita externa seguem negados, e a sessão principal compara o projeto antes e depois.
+- O modelo decisor não julga comandos: teria limite de uso, atraso e envio de comandos para fora da máquina.
+
+## Riscos aceitos
+
+- Um script pode forjar a resposta da pessoa sem o hook ver.
+- Uma mudança indevida de um revisor por destino que o hook não resolve (variável sem valor, código Python ou JavaScript) é percebida depois, não impedida.

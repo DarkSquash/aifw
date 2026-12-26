@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: hook-less-strict
+artifacts:
+- {id: test-control, type: test, path: tests_python/test_hook_acts.py, status: passed}
+- {id: test-approval, type: test, path: tests_python/test_hook_acts.py, status: passed}
+- {id: test-reviewer, type: test, path: tests_python/test_hook_acts.py, status: passed}
+- {id: replay, type: evidence, path: .aifw/changes/active/hook-less-strict/evidence/replay.md, status: passed}
+- {id: adr-0096, type: adr, path: docs/decisions/ADR-0096-hook-acts-not-mentions.md, status: passed}
+links:
+- {from: REQ-HOOK-CONTROL-WRITES, relation: verifiedBy, to: test-control}
+- {from: REQ-HOOK-CONTROL-WRITES, relation: governedBy, to: adr-0096}
+- {from: REQ-HOOK-APPROVAL-CALLS, relation: verifiedBy, to: test-approval}
+- {from: REQ-HOOK-APPROVAL-CALLS, relation: governedBy, to: adr-0096}
+- {from: REQ-AUTONOMY-CHAT-APPROVAL, relation: verifiedBy, to: test-approval}
+- {from: REQ-AUTONOMY-CHAT-APPROVAL, relation: governedBy, to: adr-0096}
+- {from: REQ-SUBAGENTS-REVIEWER-GUARD, relation: verifiedBy, to: test-reviewer}
+- {from: REQ-SUBAGENTS-REVIEWER-GUARD, relation: governedBy, to: adr-0096}
+- {from: REQ-HOOK-REVIEWER-TEMP-GUIDE, relation: verifiedBy, to: test-reviewer}
+- {from: REQ-HOOK-REVIEWER-TEMP-GUIDE, relation: governedBy, to: adr-0096}
+- {from: REQ-HOOK-CONTROL-WRITES, relation: provedBy, to: replay}

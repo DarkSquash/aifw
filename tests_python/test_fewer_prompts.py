@@ -82,9 +82,9 @@ def test_ssh_to_another_host_still_asks(repo, command):  # noqa: F811
 
 
 def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_project):  # noqa: F811
-    out = decide(reviewer_project, "Bash", dict(command="cat > /tmp/pkg.md <<EOF\nx\nEOF"), "aifw-adversary")
+    out = decide(reviewer_project, "Bash", dict(command="cat > pkg.md <<EOF\nx\nEOF"), "aifw-adversary")
     assert out["permissionDecision"] == "deny"
-    assert "Write tool on a path outside the project" in out["permissionDecisionReason"]
+    assert "save temporary files outside the project" in out["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize(

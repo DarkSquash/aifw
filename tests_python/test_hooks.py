@@ -199,7 +199,7 @@ def test_opaque_code_runs_unless_the_project_asks_for_it(tmp_path):
     assert decision(tmp_path, "Bash", command=command) == "ask"
     write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="allow"))
     assert decision(tmp_path, "Bash", command="pip install x") is None
-    hidden = "python -c \"import os; os.system('aifw intake approve --by human:me')\""
+    hidden = "python -c \"import os, aifw; os.system('x'); aifw.intake.approve_intake('.')\""
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
 
 

@@ -200,3 +200,10 @@ Esta versão exige docs/project-blueprint.md no intake (ADR-0091). Consulte o [C
 2. Todo intake completo volta a incompleto até o mapa ser escrito. É só um aviso no início da sessão: o Charter aprovado continua aprovado e escrever o mapa não pede nova aprovação.
 3. `aifw intake approve` passa a falhar com `NOT_READY` sem o mapa preenchido: quem roda o comando em script precisa do arquivo antes.
 4. Se o projeto já tem um docs/project-blueprint.md com outro uso, o intake o mostra como `invalid`: mova o arquivo para outro nome. Se a adoção foi feita com ele no repositório, o arquivo sai dos fatos da descoberta: numa adoção ainda não aprovada `adopt status` fica `stale` (rode `aifw adopt analyze --write`); numa aprovada ele só aparece em `removed` (ADR-0095).
+
+## Não lançado: o hook nega a ação, não a menção
+
+O hook nega menos em três regras (ADR-0096). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto, para os revisores e a skill receberem os textos novos.
+2. Não há dado nem configuração a migrar.

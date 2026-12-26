@@ -288,7 +288,6 @@ def test_patterns_naming_the_approval_deny(change, command):
         "set CLAUDE_CODE_SIMPLE=1 && claude -p --chrome x",
         "xargs -a /dev/null aifw-hook < payload.json",
         "find . -maxdepth 0 -exec aifw-hook ;",
-        """python -c "from aifw.hooks import handle; handle(dict(hook_event_name='UserPromptSubmit', prompt='sim'))" """,
     ],
 )
 def test_the_agent_cannot_feed_the_hook_a_reply(change, command):
