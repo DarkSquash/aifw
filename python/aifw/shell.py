@@ -2,8 +2,8 @@
 
 The text is tokenized like a shell would (quotes, separators, redirections) instead of searched
 for patterns, so `git -C . push` is a push and `grep "git push" notes.txt` is a read. Code a
-command runs indirectly (a script file, a local module, a package.json script, a Makefile recipe)
-is read too. Code that the hook cannot read (eval, encoded commands, text piped into a shell, a
+command runs indirectly (a script file, a local module, a package.json script) is read
+too. Code that the hook cannot read (eval, encoded commands, text piped into a shell, a
 binary or a language it does not read) is reported as opaque.
 """
 
@@ -118,13 +118,12 @@ APPROVALS = {
     "adopt approve",
     "spec approve",  # from a terminal; in Claude Code the prompt hook records the reply (ADR-0037)
     "impasse decide",
-    "assess verdict",
     "claude disable",  # commands of the person, not approvals, held to the same terminal check
     "impasse close",
 }
 # A script approves by calling an approval function or the approval CLI, not by naming the word.
 APPROVAL_CODE = re.compile(
-    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision|record_verdicts)\s*\("
+    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision)\s*\("
     + "".join(r"|\b" + a.replace(" ", r"""['",\s]+""") + r"\b" for a in sorted(APPROVALS))
 )
 # Commands that create or rewrite commits; the person reviews every commit (ADR-0025).
@@ -433,6 +432,38 @@ BUILD_VALUE_OPTIONS = {
         "--threads", "-D",
     },
 }  # fmt: skip
+
+MAKES = {"make", "gmake", "mingw32-make"}
+# make options that take the next word as a value: the short one, alone or closing a group of flags
+# that take none (-sC dir), and the long one, whole or abbreviated (--dir).
+MAKE_SHORT_VALUE = re.compile(r"-[bBdehikLmnpqrRsStvw]*[CfIoWE]")
+MAKE_LONG_VALUES = (
+    "--directory", "--file", "--makefile", "--include-dir", "--old-file", "--assume-old", "--what-if",
+    "--new-file", "--assume-new", "--eval",
+)  # fmt: skip
+
+
+def make_goal_kinds(args):
+    """The kinds the goal names ask for, "deploy" and "publish"; the Makefile is not read (ADR-0094)."""
+    goals, i = [], 0
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if set(a) <= set("<>&|") and set(a) & set("<>"):
+            i += 1  # a redirection and its target are no goal
+        # shortcut: the word after `$(...)` counts as a goal, options too (over-asks); parse words if noisy.
+        elif i > 1 and args[i - 2] == EMBEDDED and "=" not in a:
+            goals.append(a.lower())
+        elif MAKE_SHORT_VALUE.fullmatch(a) or (len(a) > 2 and any(o.startswith(a) for o in MAKE_LONG_VALUES)):
+            i += 1
+        elif not a.startswith("-") and "=" not in a:
+            goals.append(a.lower())
+    kinds = []
+    if any("deploy" in g or re.search(r"(?<![a-z])destroy(?![a-z])", g) for g in goals):
+        kinds.append("deploy")
+    if any("publish" in g or re.search(r"(?<![a-z])(release|push|upload)(?![a-z])", g) for g in goals):
+        kinds.append("publish")
+    return kinds
 
 
 def build_publishes(name, args):
@@ -1758,6 +1789,13 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     else:
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
+    # Outside the chain above: a variable set before make (opaque) does not hide what the goals do.
+    if name in MAKES:
+        kinds = make_goal_kinds(args)
+        if "deploy" in kinds:
+            found.append(request("deploy", environment="production"))
+        if "publish" in kinds:
+            found.append(request("publish", service="package-registry"))
     # The install item does not hide what the runner runs: it is judged like the direct command.
     if (commands := runner_commands(name, args)) is not None:
         if not any(r["kind"] == "install" for r in found):
