@@ -91,7 +91,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:[\n  {\n    \"session\": \"55657667-ac7a-4707-823f-1c9944be2517\",\n    \"calls\": 304,\n    \"edits\": 1,\n    \"verifications\": 38,\n    \"failedVerifications\": 5,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+        "stdout:[\n  {\n    \"session\": \"55657667-ac7a-4707-823f-1c9944be2517\",\n    \"calls\": 329,\n    \"edits\": 1,\n    \"verifications\": 41,\n    \"failedVerifications\": 5,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
       ]
     },
     {
@@ -104,9 +104,9 @@
   ],
   "changeId": "hook-less-strict",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-27T01:05:19.823Z",
+  "validatedAt": "2026-12-27T01:31:37.646Z",
   "inputs": {
-    "change": "65b14d1b019b60af012bac175e8098b5d10a22053e9015977b8ece7d213d7aa4",
-    "workspace": "9f7c5ce42e38c5f946ee4fc68bd88ecda38ec54029d1beb9922bb00d7590aa0e"
+    "change": "4e6889ba4872eff78b4ea5f889e9d25c1cf610aa1a4acff912d579e4af03111b",
+    "workspace": "adb87a6519b9c41cb1097c9e14b54b2de223c0b89cb39f00f76af35171e4d7a6"
   }
 }
