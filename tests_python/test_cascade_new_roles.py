@@ -243,7 +243,7 @@ def test_reviewer_runs_agy_only_in_plan_mode(project, agent):
 # SCN-ROLES-NEON-OK and SCN-ROLES-NEON-DOWN: the wrapper's command against a stand-in agy.
 def wrapper_command(name):
     """The agy command the wrapper template tells the subagent to run."""
-    block = re.search(r"```bash\n(timeout 600 agy [^\n]+)\n```", template(name))
+    block = re.search(r"```bash\n(timeout 1200 agy [^\n]+)\n```", template(name))
     assert block, f"{name} has no agy command block"
     return block.group(1)
 
@@ -414,9 +414,13 @@ def test_wrapper_package_lists_exact_paths_and_forbids_commands(name):
         and "não chame subagente" in text
         and "não busque na web" in text
     )
-    assert "timeout 600 agy" in text and "timeout 300" not in text and "320000" not in text
+    assert "timeout 1200 agy" in text and "timeout 300" not in text and "320000" not in text
     assert "timeout: 175000" in text and "código 124" not in text
     assert "`exited with code 124`) não ganha nova tentativa" in text
+    limit = int(re.search(r"timeout (\d+) agy", text).group(1))
+    repeats = int(re.search(r"até (\d+) vezes", text).group(1))
+    rounds = int(re.search(r"seq 1 (\d+)", wait_loop(name)).group(1))
+    assert repeats * rounds * int(re.search(r"sleep (\d+); done", wait_loop(name)).group(1)) >= limit
 
 
 @pytest.mark.parametrize("name", ["aifw-adversary", "aifw-security", "aifw-qa"])
