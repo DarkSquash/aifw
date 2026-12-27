@@ -30,13 +30,13 @@ Regras de leitura
 - A lista de arquivos acima é completa; se algo faltar, diga na resposta e siga.
 - Leia primeiro o diff inteiro; abra outro arquivo do projeto só para confirmar um achado, no máximo 10.
 ```
-3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 600`:
+3. Lance o `agy` em segundo plano logo depois de escrever o pacote: ferramenta Bash com `run_in_background: true` (a ferramenta guarda a saída num arquivo e informa o caminho) e `timeout 1200`:
 
 ```bash
-timeout 600 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
+timeout 1200 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Responda só em texto." --model <modelo> --mode plan --output-format json
 ```
 
-   Espere com um laço sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 33); do grep -qE '"status"|^\[exited with code' "<arquivo de saída>" && break; sleep 5; done`, com `timeout: 175000` na chamada Bash. Se o laço sair sem achar, repita a mesma chamada, até 4 vezes. O porquê: uma chamada em primeiro plano de subagente vai para segundo plano aos 180 s, e a ferramenta grava `[exited with code N]` no arquivo quando o processo sai; o laço termina com o envelope JSON completo (`"status"`, não o primeiro byte: um aviso no stderr também cai ali) ou com a saída do processo.
+   Espere com um laço sobre o arquivo de saída em vez de um `sleep` cego: `for i in $(seq 1 33); do grep -qE '"status"|^\[exited with code' "<arquivo de saída>" && break; sleep 5; done`, com `timeout: 175000` na chamada Bash. Se o laço sair sem achar, repita a mesma chamada, até 8 vezes. O porquê: uma chamada em primeiro plano de subagente vai para segundo plano aos 180 s, e a ferramenta grava `[exited with code N]` no arquivo quando o processo sai; o laço termina com o envelope JSON completo (`"status"`, não o primeiro byte: um aviso no stderr também cai ali) ou com a saída do processo.
 
    Com `no output produced` ou resposta vazia (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez, uma só; falhando de novo, siga a seção abaixo. Tempo esgotado (`exited with code 124`) não ganha nova tentativa: vá direto para "Neon indisponível". Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
 
