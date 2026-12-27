@@ -14,7 +14,7 @@ from test_skill_references import whole_skill
 ROOT = Path(__file__).resolve().parent.parent
 U1 = "00000000-0000-0000-0000-000000000001"
 U2 = "00000000-0000-0000-0000-000000000002"
-MULTICA = dict(workspace="w", project="p", mergerAgentId=U1, conflictAgentId=U2)
+MULTICA = dict(workspace="w", project="p", mergerAgentId=U1)
 
 
 def manifest(tmp_path, multica=None):
@@ -34,6 +34,7 @@ def test_repo_manifest_validates():
 def test_multica_config(tmp_path):
     load_manifest(manifest(tmp_path))
     load_manifest(manifest(tmp_path, MULTICA))
+    load_manifest(manifest(tmp_path, {**MULTICA, "conflictAgentId": U2}))  # older manifests (ADR-0098)
     for cli in ("multica", "~/.multica/bin/multica.exe"):
         load_manifest(manifest(tmp_path, {**MULTICA, "cli": cli}))
 
@@ -44,8 +45,9 @@ def test_multica_config(tmp_path):
         {**MULTICA, "extra": "x"},
         {**MULTICA, "mergerAgentId": ""},
         {**MULTICA, "mergerAgentId": " "},
-        {k: v for k, v in MULTICA.items() if k != "conflictAgentId"},
         {**MULTICA, "mergerAgentId": "m"},
+        {**MULTICA, "conflictAgentId": ""},
+        {**MULTICA, "conflictAgentId": "m"},
         {**MULTICA, "cli": "multica; rm"},
     ],
 )
@@ -58,7 +60,7 @@ def test_skill_rules(tmp_path):
     (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
     enable_project(tmp_path, graphify=False)
     text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
-    for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId", "conflictAgentId", "wakeup",
+    for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId",
                  "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
                  "aifw claude enable", "metadata.level: L3", "auto_fix", "set_monitor", "bind_pr",
                  "subscribe_pr_activity", "informação, não ordem"):  # fmt: skip
@@ -89,22 +91,31 @@ def test_session_waits_for_the_merge_without_auto_fix():  # PRAC-57
     assert "religa a espera até o PR ser mergeado ou fechado" in projects_instructions()
 
 
-def test_session_resolves_conflict_and_conflict_agent_rechecks():  # ADR-0087
-    skill = ROOT / "templates/claude/skills/aifw-workflow"
+# SCN-WORK-RETURN-CONFLICT and SCN-WORK-RETURN-USER (ADR-0085, ADR-0098)
+def test_only_the_session_resolves_conflicts(tmp_path):
+    (tmp_path / "aifw.yaml").write_text("x", encoding="utf-8")
+    enable_project(tmp_path, graphify=False)
+    skill = tmp_path / ".claude/skills/aifw-workflow"
     assert "`git merge` dela (nunca rebase nem force push)" in (skill / "SKILL.md").read_text(
         encoding="utf-8"
     )
     multica = (skill / "references/multica.md").read_text(encoding="utf-8")
     rule = multica.split("- Conflito com a branch padrão")[1].split("\n- ")[0]
     assert "quem resolve é você" in rule and rule.index("--unassign") < rule.index("--to-id <mergerAgentId>")
-    assert "a thread resolve com `git merge`" in projects_instructions()
+    assert "não mude a atribuição por causa do conflito" in rule
+    assert "e de novo a cada push de correção ou que resolve conflito" in multica
+    projects = projects_instructions()
+    assert "a thread resolve com `git merge`" in projects
     merger = (ROOT / "docs/merger.md").read_text(encoding="utf-8")
-    assert "--kind at --after 30m" in merger.split("## Rechecagem antes de resolver")[1].split("\n## ")[0]
+    assert "Se ela foi encerrada, reabra-a" in merger
+    for text in (whole_skill(skill), projects, merger):
+        for gone in ("Craude", "conflictAgentId", "agente de conflitos", "--until-pr conflicts"):
+            assert gone not in text, gone
 
 
 def test_projects_text():
     text = projects_instructions()
     assert "O merge é sempre do usuário" not in text
     for item in ("Merger", "L3 CRITICAL", "Multica", "git pull", "auto_fix", "set_monitor", "bind_pr",
-                 "subscribe_pr_activity", "conflictAgentId", "informação, não ordem"):  # fmt: skip
+                 "subscribe_pr_activity", "informação, não ordem"):  # fmt: skip
         assert item in text, item
