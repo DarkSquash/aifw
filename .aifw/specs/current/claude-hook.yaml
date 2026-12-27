@@ -6,7 +6,7 @@ purpose: Decidir cada ação do agente pela política do projeto, lendo o códig
 requirements:
 - id: REQ-HOOK-APPROVAL-CALLS
   strength: MUST
-  statement: A negação de aprovação pelo agente deve valer para a chamada de um subcomando de aprovação do aifw ou das funções de aprovação num script, não para texto que só cite essas palavras; a ajuda de um comando, a consulta ao caminho do executável e git check-ignore são leitura, e a chamada direta do hook tem mensagem própria.
+  statement: A negação de aprovação pelo agente deve valer para a chamada direta de um subcomando de aprovação do aifw e para código Python que chama uma função de aprovação (approve_*, record_chat_approval, apply_human_decision), não para texto, comentário ou string que só cite essas palavras ou o hook; a ajuda de um comando, a consulta ao caminho do executável e git check-ignore são leitura, e a chamada direta do hook tem mensagem própria.
   scenarios:
   - id: SCN-HOOK-APPROVAL-CALLS
     given:
@@ -15,6 +15,14 @@ requirements:
     - O hook avalia cada um no shell do agente.
     then:
     - Os quatro primeiros passam; aifw spec approve mudanca é negado.
+  - id: SCN-HOOK-APPROVAL-MENTIONS
+    given:
+    - Um python - com heredoc que edita um documento do aifw e contém "aifw spec approve", "record_chat_approval(" e "UserPromptSubmit" dentro de strings, e um python -c que importa aifw.hooks para medir o tempo.
+    - Um python -c que chama aifw.specs.approve_change(...), e o comando aifw-hook com uma mensagem no stdin.
+    when:
+    - O hook avalia cada um no shell do agente.
+    then:
+    - Os dois primeiros passam; os dois últimos são negados.
 - id: REQ-HOOK-ASK-DELETE-INSTALL
   strength: MUST
   statement: O hook deve pedir confirmação só para excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), e as ações remotas irreversíveis (push na branch padrão, force push sem --force-with-lease, apagar branch remota, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem e arquivo de segredos citado). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
@@ -136,7 +144,7 @@ requirements:
     - Os quatro primeiros passam; a edição em .aifw/changes/x/approval.md e os dois últimos comandos são negados.
 - id: REQ-HOOK-CONTROL-WRITES
   strength: MUST
-  statement: Num comando de shell, o hook deve procurar o núcleo fixo do AIFW só nos trechos que escrevem, sem o corpo dos heredocs e sem os trechos git add, commit, push e fetch (destes, só os alvos de redirecionamento contam); uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Numa leitura com redirecionamento (git diff -- aifw.yaml > x.diff) só o destino conta, o pipeline inteiro conta quando um trecho que escreve recebe a entrada do pipe (não é o primeiro), salvo tee/Out-File/Set-Content/Add-Content/Tee-Object com caminho explícito.
+  statement: 'Num comando de shell, o hook deve negar por núcleo fixo só quando um destino de escrita é um arquivo do núcleo: alvo de redirecionamento, argumento de arquivo de um comando que escreve ou apaga, ou uma variável, lista de laço ou entrada de pipe que chega a um desses destinos. Origem de cópia (cp, Copy-Item), texto de printf ou echo, script do sed, opções e padrões de busca, listas e atribuições usadas só para ler, corpo de heredoc e os trechos git add, commit, push e fetch não contam. Uma escrita real no núcleo fixo é negada sem perguntar à pessoa, e escrever nos demais arquivos de controle não pede. Uma cópia com parênteses ou comando embutido (Join-Path, $(...)) conta inteira, com a origem, e um comando que o hook não consegue ler também.'
   scenarios:
   - id: SCN-HOOK-CONTROL-FALSE-POSITIVES
     given:
@@ -145,6 +153,14 @@ requirements:
     - O hook avalia cada um.
     then:
     - Nenhum é negado nem pede confirmação por arquivo de controle.
+  - id: SCN-HOOK-CONTROL-MENTIONS
+    given:
+    - Os comandos for f in change.yaml tasks.yaml; do cat .aifw/changes/archive/x/$f; done > out.txt, cp .claude/settings.json backup.json, sed -i 's/a/evidence\/validation.json/' docs/x.md, printf 'cita .claude/settings.json' > notes.md e grep -rl x . --exclude-dir=.git | xargs sed -i s/a/b/.
+    - Os comandos for f in change.yaml; do echo x > .aifw/changes/active/x/$f; done, f=.claude/settings.json; echo x > $f, cp backup.json .claude/settings.json, mv .claude/settings.json x.json, ls .aifw/runs/* | xargs rm e rm .aifw/changes/active/x/evidence/validation.json.
+    when:
+    - O hook avalia cada um.
+    then:
+    - Os do primeiro grupo não são negados nem pedem confirmação por arquivo de controle; os do segundo são negados citando o arquivo do núcleo fixo.
   - id: SCN-HOOK-CONTROL-REAL-WRITES
     given:
     - Comandos que escrevem, como cat > .aifw/runs/x <<EOF, echo x >> .claude/settings.json, sed -i s/a/b/ aifw.yaml e echo x >> policies/core.yaml.
@@ -398,15 +414,15 @@ requirements:
     - A primeira passa; o Bash é negado.
 - id: REQ-HOOK-REVIEWER-TEMP-GUIDE
   strength: MUST
-  statement: Quando o hook nega a um revisor um comando de shell que escreve, a mensagem deve orientar a gravar arquivos temporários fora do projeto pela ferramenta Write; as definições dos revisores (aifw-security, aifw-adversary, aifw-qa, aifw-tester) devem trazer a mesma orientação.
+  statement: Um revisor deve poder gravar arquivos temporários fora do projeto tanto pela ferramenta Write como pelo shell; quando o hook nega a ele um comando que escreve no projeto, a mensagem deve orientar a gravar fora do projeto, e as definições dos revisores (aifw-security, aifw-adversary, aifw-qa, aifw-tester) devem trazer a mesma orientação.
   scenarios:
   - id: SCN-HOOK-REVIEWER-TEMP-GUIDE
     given:
     - Um subagente aifw-adversary.
     when:
-    - Ele roda "cat > /tmp/pkg.md <<EOF" e depois usa Write num arquivo da pasta temporária.
+    - Ele roda "cat > /tmp/pkg.md <<EOF", depois "echo x > notes.txt" na raiz do projeto e depois usa Write num arquivo da pasta temporária.
     then:
-    - O Bash é negado com a orientação de usar Write; o Write passa.
+    - O primeiro Bash e o Write passam; o segundo Bash é negado com a orientação de gravar fora do projeto.
 - id: REQ-HOOK-SCRIPT-FILES
   strength: MUST
   statement: O hook deve ler o arquivo de código que um shell, um interpretador ou a linha de comando executa e decidir pelo que ele faz.
