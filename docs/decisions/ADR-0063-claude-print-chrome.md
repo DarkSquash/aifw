@@ -1,6 +1,6 @@
 # ADR-0063: Liberar `claude -p --chrome` no hook
 
-- Status: accepted
+- Status: accepted; alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md)
 - Date: 2026-12-13
 - Impact: L2
 - Change: `claude-print-chrome`

@@ -7,9 +7,11 @@ too. Code that the hook cannot read (eval, encoded commands, text piped into a s
 binary or a language it does not read) is reported as opaque.
 """
 
+import ast
 from pathlib import Path
 import re
 import shlex
+import warnings
 
 from . import indirect
 from .common import find_root, gitbash_path
@@ -121,11 +123,8 @@ APPROVALS = {
     "claude disable",  # commands of the person, not approvals, held to the same terminal check
     "impasse close",
 }
-# A script approves by calling an approval function or the approval CLI, not by naming the word.
-APPROVAL_CODE = re.compile(
-    r"\b(?:approve_\w+|record_chat_approval|apply_human_decision)\s*\("
-    + "".join(r"|\b" + a.replace(" ", r"""['",\s]+""") + r"\b" for a in sorted(APPROVALS))
-)
+# The functions that record a person's decision; only a call counts, never a mention (ADR-0096).
+APPROVES = re.compile(r"approve_\w+|record_chat_approval|apply_human_decision")
 # Commands that create or rewrite commits; the person reviews every commit (ADR-0025).
 COMMITS = {"commit", "merge", "rebase", "cherry-pick", "revert", "am"}
 GIT_LOCAL = {
@@ -154,7 +153,7 @@ READ_ONLY = {
     "cd", "set-location", "pushd", "popd", "ls", "dir", "cat", "type", "head", "tail", "grep", "rg",
     "find", "pwd", "echo", "printf", "wc", "which", "where", "command", "get-childitem", "get-content",
     "select-string", "get-command", "get-location", "less", "more", "stat", "file", "sort", "uniq",
-    "diff", "tree", "test", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
+    "diff", "tree", "test", "[", "[[", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
     "cut", "tr", "nl", "basename", "dirname", "realpath", "sed", "awk", "gawk",  # see edits_files
     "select-object", "select", "out-string", "measure-object", "sort-object", "where-object",
     "write-host", "convertto-json", "convertfrom-json",  # PowerShell cmdlets that only shape output
@@ -1574,15 +1573,21 @@ def inline_script(name, code):
         found.append(request("filesystem-write", destructive=bool(DELETES.search(code))))
     found = found or [request("read-only")]
     # Approvals belong to the person, so they are flagged even inside code that also runs programs.
-    if re.search(r"\baifw\b", code) and APPROVAL_CODE.search(code):
+    if name in PYTHONS and re.search(r"\baifw\b", code) and calls_approval(code):
         found = [dict(r, approval=True) for r in found]
-    elif re.search(r"\baifw\b", code) and FORGES.search(code):
-        found = [dict(r, approval=True, forges=True) for r in found]
     return found
 
 
-# Feeding the hooks a made-up message would record it as the person's reply (ADR-0037).
-FORGES = re.compile(r"UserPromptSubmit|aifw[.-]hooks?\b|from\s+aifw\s+import[^\n;]*\bhooks\b")
+def calls_approval(code):
+    """Whether Python code calls an approval function; code that does not compile calls nothing."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # an invalid escape would reach the hook's stderr
+            tree = ast.parse(code.lstrip("\ufeff"))  # Python runs a script that starts with a BOM
+        called = (n.func for n in ast.walk(tree) if isinstance(n, ast.Call))
+        return any(APPROVES.fullmatch(getattr(f, "id", None) or getattr(f, "attr", "")) for f in called)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
 
 
 # Reusing the session that asked can forge its approval; the rest drop the hook or widen permissions (ADR-0063).
