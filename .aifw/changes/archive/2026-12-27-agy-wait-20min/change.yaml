@@ -6,4 +6,5 @@ metadata:
   level: L1
   createdAt: '2026-12-27T02:53:22.832Z'
 summary: O limite do agy no aifw-security e no aifw-adversary passa de 600 para 1200 s, e o laço de espera repete até 8 vezes.
-status: ready
+status: archived
+archivedAt: '2026-12-27T03:27:13.698Z'
