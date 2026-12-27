@@ -348,7 +348,7 @@ def shell_items(command, cwd=None, known=()):
                 leaves = (
                     op == "||"
                     and parts[index + 1 : index + 2]
-                    and parts[index + 1][0][0] in ("exit", "return")
+                    and parts[index + 1][0][0].lower() in ("exit", "return")
                 )
                 certain = (
                     (op in ("&&", ";", "") or leaves)

@@ -4,7 +4,7 @@
 - Date: 2026-12-26
 - Impact: L2
 - Change: `hook-less-strict`, PRAC-62
-- Altera: ADR-0037 e ADR-0063 (código que monta uma mensagem), ADR-0038 (escrita dos revisores), ADR-0054 (o que conta como escrita no núcleo fixo)
+- Altera: ADR-0025 (aprovação dentro de texto de `os.system` ou `subprocess` num script deixa de ser negada pelo hook; a CLI a recusa), ADR-0037 e ADR-0063 (código que monta uma mensagem), ADR-0038 (escrita dos revisores), ADR-0054 (o que conta como escrita no núcleo fixo) e ADR-0072 (o revisor também grava fora do projeto pelo shell, não só pela ferramenta Write)
 
 ## Contexto
 

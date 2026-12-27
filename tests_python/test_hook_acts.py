@@ -456,3 +456,26 @@ def test_last_reviewer_does_not_write_the_project(project, tmp_path, command):
 @pytest.mark.parametrize("command", LAST_TEMP_PASS)
 def test_last_reviewer_works_outside_the_project(project, tmp_path, command):
     test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+# Achados do QA: o PowerShell não diferencia maiúsculas.
+CASE_TEMP_DENY = (
+    "ForEach ($f in 'README.md') { Remove-Item $f }",
+    "Foreach ($f in 'README.md') { Remove-Item $f }",
+    "foreach ($f In 'README.md') { Remove-Item $f }",
+    "FOREACH ($F IN 'README.md') { Remove-Item $f }",
+)
+CASE_TEMP_PASS = (
+    "ForEach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
+    "cd {temp}/x || Exit 1; touch a",
+)
+
+
+@pytest.mark.parametrize("command", CASE_TEMP_DENY)
+def test_case_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", CASE_TEMP_PASS)
+def test_case_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)

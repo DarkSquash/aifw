@@ -198,10 +198,11 @@ def writes_project(root, command, cwd, local, known=()):
     located = False
     for item in (i for group in groups for i in group):
         lead, places = item["lead"], [(f, t) for f in item["folders"] for t in item["targets"]]
-        if lead[:1] == ["foreach"] and "in" in item["words"]:  # PowerShell: the list binds like a `for`
+        lowered = [w.lower() for w in item["words"]]  # PowerShell ignores case
+        if "".join(lead[:1]).lower() == "foreach" and "in" in lowered:  # the list binds like a `for`
             words = item["words"]
             close = next((i for i, w in enumerate(words) if w.startswith(")")), len(words))
-            listed = words[words.index("in") + 1 : close]
+            listed = words[lowered.index("in") + 1 : close]
             listed = [w for w in listed if w != "@" and not set(w) <= PUNCTUATION]  # `@('a', 'b')`
             items = [[]]  # the words between commas; a quoted one with a space is still one word
             for word in listed:
