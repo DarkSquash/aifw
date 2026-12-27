@@ -203,11 +203,13 @@ def writes_project(root, command, cwd, local, known=()):
             close = next((i for i, w in enumerate(words) if w.startswith(")")), len(words))
             listed = words[words.index("in") + 1 : close]
             listed = [w for w in listed if w != "@" and not set(w) <= PUNCTUATION]  # `@('a', 'b')`
-            # a command (`Verb-Noun`) or a variable gives values the hook cannot tell
-            unknown = (
-                not listed or listed[0].startswith("$") or re.fullmatch(r"[A-Za-z]+-[A-Za-z]+", listed[0])
-            )
-            found = [None] if unknown else [p.strip() for p in " ".join(listed).split(",") if p.strip()]
+            items = [[]]  # the words between commas; a quoted one with a space is still one word
+            for word in listed:
+                for i, part in enumerate(word.split(",")):
+                    items += [[]] if i else []
+                    items[-1] += [part] if part else []
+            # one word is a literal or a variable; more is a command, whose values the hook cannot tell
+            found = [entry[0] if len(entry) == 1 else None for entry in items if entry]
             for var in variables(lead[1]):
                 values.setdefault(var, []).extend(found)
             lead = [w for w in words[close + 1 :] if not set(w) <= PUNCTUATION]

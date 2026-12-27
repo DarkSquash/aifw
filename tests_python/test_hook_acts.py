@@ -415,3 +415,44 @@ def test_remains_reviewer_does_not_write_the_project(project, tmp_path, command)
 @pytest.mark.parametrize("command", REMAINS_TEMP_PASS)
 def test_remains_reviewer_works_outside_the_project(project, tmp_path, command):
     test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+# Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
+LAST_DENY = (
+    'cp "/tmp/backup (1)/settings.json" .claude/',
+    'cp x/settings.json "$(pwd)/.claude/"',
+    "cp 'backup (1)/validation.json' .aifw/changes/active/x/evidence/",
+    "d=.claude; f=settings.json; cp 'a (1).txt' \"$d/$f\"",
+)
+LAST_PASS = ("cp 'docs/a (1).md' /tmp/b.md",)
+LAST_TEMP_DENY = (
+    "foreach ($f in 'my-dir') { Remove-Item -Recurse $f }",
+    "foreach ($f in 'pre-commit' , 'other.txt') { Remove-Item $f }",
+    "foreach ($d in @('test-results')) { Remove-Item $d -Recurse }",
+    "foreach ($f in $tmp, 'README.md') { Remove-Item $f }",
+    "foreach ($f in 'a b.txt') { Remove-Item $f }",
+)
+LAST_TEMP_PASS = (
+    "foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
+    "foreach ($f in gci {temp}) { Remove-Item $f }",
+)
+
+
+@pytest.mark.parametrize("command", LAST_DENY)
+def test_last_writing_the_core_is_denied(project, command):
+    test_writing_the_core_is_denied(project, command)
+
+
+@pytest.mark.parametrize("command", LAST_PASS)
+def test_last_reading_the_core_passes(project, command):
+    test_naming_the_core_without_writing_it_passes(project, command)
+
+
+@pytest.mark.parametrize("command", LAST_TEMP_DENY)
+def test_last_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", LAST_TEMP_PASS)
+def test_last_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)

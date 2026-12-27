@@ -479,21 +479,21 @@ def writing_text(command, cwd=None, root=None):
             writes = any(r["mutation"] for r in judged)
             known = destinations(name, args) if writes else None
             embedded = ("(", "`", EMBEDDED, BLOCK)
-            if name in LAST_ARG and any(mark in w for w in item["words"][1:] for mark in embedded):
-                known = None  # `(...)`, `$(...)` or backticks: the words do not say what lands where
+            # with `(...)`, `$(...)` or backticks the words may not say what lands where
+            unsure = name in LAST_ARG and any(mark in w for w in item["words"][1:] for mark in embedded)
             found = list(item["targets"])
-            if writes and known is None:
-                found = [text]
-            elif writes:
+            if writes and known:
                 written, bring = known
                 found += written + (
                     brought_names(item, cwd, bring, values, root or cwd or ".") if bring else []
                 )
+            if writes and (known is None or unsure):
+                found.append(text)
             # with the values put in, `$D/$f` reads as the path it is
             out += [joined([f]) if f != text else f for f in found]
             out += [v for f in found if f != text and variables(f) for v in expand(f, values)]
             # A writer with no destination of its own takes the names from the pipe or the block.
-            unnamed = writes and (known is None or not known[0])
+            unnamed = writes and (known is None or unsure or not known[0])
             targeted = name in TARGETED and targets_a_path(name, args)
             if (
                 unnamed

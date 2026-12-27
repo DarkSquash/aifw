@@ -22,4 +22,4 @@ De 11 a 25/12 o hook negou 340 chamadas. Quase todas vieram de três regras: rev
 - Um script pode forjar a resposta da pessoa sem o hook ver.
 - Uma mudança indevida de um revisor por destino que o hook não resolve (variável sem valor, código Python ou JavaScript) é percebida depois, não impedida.
 - Uma cópia com `|` ou `;` dentro do comando embutido (`cp $(echo hook | cat) .git/hooks/pre-commit`) não é vista. A regra anterior também não a via.
-- Do `foreach` do PowerShell, o hook lê a lista escrita numa linha só e separada por vírgula. Com `;`, em várias linhas ou vinda de variável, o destino conta como não resolvido.
+- Do `foreach` do PowerShell, o hook lê a lista escrita numa linha só e separada por vírgula. Com `;`, em várias linhas ou vinda de um comando, o destino conta como não resolvido.
