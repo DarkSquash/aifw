@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: attempt-limit-five
+capability: aifw-control-plane
+title: AIFW control plane
+purpose: Tornar engenharia com agentes reproduzível, rastreável, segura e independente do executor.
+operations:
+  added: []
+  modified:
+  - id: REQ-AIFW-IMPASSE-LIMIT
+    strength: MUST
+    statement: Toda tentativa sem sucesso, failure ou inconclusive, deve contar no limite de tentativas distintas do impasse, que é de cinco em qualquer nível de impacto.
+    scenarios:
+    - id: SCN-AIFW-IMPASSE-LIMIT
+      given:
+      - Um caso de impasse sem tentativas, de impacto L0, L1, L2 ou L3.
+      when:
+      - Cinco tentativas distintas são registradas sem sucesso, como failure ou inconclusive.
+      then:
+      - O caso fica SUSPECTED até a quarta e OPEN com openReason distinct-attempt-limit na quinta.
+  removed: []

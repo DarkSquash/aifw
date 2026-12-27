@@ -1,0 +1,649 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\DarkSquash\Documents\Projetos\aifw\.claude\worktrees\friendly-maxwell-ab8435\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\DarkSquash\Documents\Projetos\aifw\.claude\worktrees\friendly-maxwell-ab8435
+configfile: pyproject.toml
+plugins: xdist-3.9.0
+created: 4/4 workers
+4 workers [318 items]
+
+scheduling tests via LoadScheduling
+
+tests_python/test_cuts_decisions.py::test_new_project_blocks_a_failed_review[flags0] 
+tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[False-new] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo a#b && gh pr merge 1] 
+tests_python/test_governance.py::test_permissions[action6-require-approval] 
+[gw2] [  0%] PASSED tests_python/test_governance.py::test_permissions[action6-require-approval] 
+tests_python/test_governance.py::test_permissions[action7-require-approval] 
+[gw2] [  0%] PASSED tests_python/test_governance.py::test_permissions[action7-require-approval] 
+tests_python/test_governance.py::test_impasse_requires_approval_and_revalidation 
+[gw2] [  0%] PASSED tests_python/test_governance.py::test_impasse_requires_approval_and_revalidation 
+tests_python/test_governance.py::test_repeated_strategy_opens_immediately 
+[gw2] [  1%] PASSED tests_python/test_governance.py::test_repeated_strategy_opens_immediately 
+tests_python/test_structure_commands.py::test_explain_reports_the_decision_without_writing 
+[gw3] [  1%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo a#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/x#frag -d y] 
+[gw3] [  1%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/x#frag -d y] 
+tests_python/test_hook_gaps.py::test_gaps_ask[curl -# -d x https://example.com] 
+[gw3] [  2%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[curl -# -d x https://example.com] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment https://github.com/o/r/discussions/1#c-2 --delete] 
+[gw3] [  2%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment https://github.com/o/r/discussions/1#c-2 --delete] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo 'a'#b; gh pr merge 1] 
+[gw3] [  2%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo 'a'#b; gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo ${f#a/}; gh pr merge 1] 
+[gw3] [  3%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo ${f#a/}; gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F query=@m.graphql] 
+[gw3] [  3%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F query=@m.graphql] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --field=query=@m.graphql] 
+[gw3] [  3%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --field=query=@m.graphql] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -Fquery=@m.graphql] 
+[gw3] [  4%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -Fquery=@m.graphql] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input m.json] 
+[gw2] [  4%] PASSED tests_python/test_structure_commands.py::test_explain_reports_the_decision_without_writing 
+tests_python/test_structure_commands.py::test_explain_rejects_missing_or_mixed_input 
+[gw3] [  4%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input m.json] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input=m.json] 
+[gw2] [  5%] PASSED tests_python/test_structure_commands.py::test_explain_rejects_missing_or_mixed_input 
+tests_python/test_structure_commands.py::test_explain_file_alone_is_an_edit 
+[gw3] [  5%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql --input=m.json] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$(cat m.graphql)"] 
+[gw3] [  5%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$(cat m.graphql)"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$Q"] 
+[gw2] [  5%] PASSED tests_python/test_structure_commands.py::test_explain_file_alone_is_an_edit 
+tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload0] 
+[gw3] [  6%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="$Q"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='mutation { x }'] 
+[gw2] [  6%] PASSED tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload0] 
+tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload1] 
+[gw3] [  6%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='mutation { x }'] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh land -h] 
+[gw2] [  7%] PASSED tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload1] 
+tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload2] 
+[gw3] [  7%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh land -h] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh land --help] 
+[gw3] [  7%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh land --help] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh copilot suggest x] 
+[gw2] [  8%] PASSED tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload2] 
+tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload3] 
+[gw3] [  8%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh copilot suggest x] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo $(date)#b && gh pr merge 1] 
+[gw2] [  8%] PASSED tests_python/test_structure_commands.py::test_explain_rejects_malformed_input[payload3] 
+tests_python/test_structure_commands.py::test_impasse_decide_help_covers_rejection 
+[gw2] [  9%] PASSED tests_python/test_structure_commands.py::test_impasse_decide_help_covers_rejection 
+tests_python/test_structure_commands.py::test_disable_undoes_enable_and_keeps_what_the_person_wrote 
+[gw3] [  9%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo $(date)#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo `date`#b && gh pr merge 1] 
+[gw3] [  9%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo `date`#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[echo $((1+2))#b && gh pr merge 1] 
+[gw3] [ 10%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[echo $((1+2))#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[cd ~/C\\ #/x && gh pr merge 1] 
+[gw3] [ 10%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[cd ~/C\\ #/x && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/$(cat id)#frag -d y] 
+[gw3] [ 10%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[curl https://example.com/$(cat id)#frag -d y] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment $(cat url.txt)#c-2 --delete] 
+[gw3] [ 11%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh discussion comment $(cat url.txt)#c-2 --delete] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$Q"] 
+[gw3] [ 11%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$Q"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql $ARGS] 
+[gw2] [ 11%] PASSED tests_python/test_structure_commands.py::test_disable_undoes_enable_and_keeps_what_the_person_wrote 
+tests_python/test_structure_commands.py::test_disable_refuses_a_malformed_settings_file 
+[gw3] [ 11%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql $ARGS] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql "${args[@]}"] 
+[gw3] [ 12%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql "${args[@]}"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F owner=o "${QUERY_ARGS[@]}"] 
+[gw2] [ 12%] PASSED tests_python/test_structure_commands.py::test_disable_refuses_a_malformed_settings_file 
+tests_python/test_structure_commands.py::test_agent_cannot_disable 
+[gw3] [ 12%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -F owner=o "${QUERY_ARGS[@]}"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$(cat q.txt)"] 
+[gw3] [ 13%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f "$(cat q.txt)"] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='# busca\n'$Q] 
+[gw3] [ 13%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='# busca\n'$Q] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='fragment F on User { login } '$Q] 
+[gw2] [ 13%] PASSED tests_python/test_structure_commands.py::test_agent_cannot_disable 
+tests_python/test_structure_commands.py::test_reject_returns_the_case_to_open_and_keeps_edits_frozen 
+[gw3] [ 14%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query='fragment F on User { login } '$Q] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql] 
+[gw2] [ 14%] PASSED tests_python/test_structure_commands.py::test_reject_returns_the_case_to_open_and_keeps_edits_frozen 
+tests_python/test_structure_commands.py::test_decide_reject_through_the_cli 
+[gw3] [ 14%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -X GET] 
+[gw2] [ 15%] PASSED tests_python/test_structure_commands.py::test_decide_reject_through_the_cli 
+tests_python/test_structure_commands.py::test_close_resolves_and_unfreezes 
+[gw1] [ 15%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[False-new] 
+tests_python/test_cuts_decisions.py::test_sensitive_code_only_in_the_branch_commit_still_calls_security 
+[gw3] [ 15%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -X GET] 
+tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="{ a(x:\\"b c\\") } $Q"] 
+[gw3] [ 16%] PASSED tests_python/test_hook_gaps.py::test_gaps_ask[gh api graphql -f query="{ a(x:\\"b c\\") } $Q"] 
+tests_python/test_hook_gaps.py::test_gaps_run[ls # gh pr merge 1] 
+[gw3] [ 16%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[ls # gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_run[ls;# gh pr merge 1] 
+[gw2] [ 16%] PASSED tests_python/test_structure_commands.py::test_close_resolves_and_unfreezes 
+tests_python/test_structure_commands.py::test_open_with_an_existing_id_is_an_aifw_error 
+[gw3] [ 16%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[ls;# gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query ($x: Boolean!) { viewer { login @include(if: $x) } }' -F x=true] 
+[gw2] [ 17%] PASSED tests_python/test_structure_commands.py::test_open_with_an_existing_id_is_an_aifw_error 
+tests_python/test_hook_gaps.py::test_gaps_run[ls # don't] 
+[gw3] [ 17%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query ($x: Boolean!) { viewer { login @include(if: $x) } }' -F x=true] 
+tests_python/test_hook_gaps.py::test_gaps_run[cat cli/hosts.yml] 
+[gw2] [ 17%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[ls # don't] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='query { viewer { login } }'] 
+[gw3] [ 18%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[cat cli/hosts.yml] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh copilot --help] 
+[gw2] [ 18%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='query { viewer { login } }'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='{ viewer { login } }'] 
+[gw3] [ 18%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh copilot --help] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh environment --help] 
+[gw2] [ 19%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='{ viewer { login } }'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='query($o:String!){ repository(owner:$o,name:"r"){ id } }' -F o=x] 
+[gw3] [ 19%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh environment --help] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query($o:String!){ repository(owner:$o,name:"r"){ id } }' -F o=x] 
+[gw2] [ 19%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='query($o:String!){ repository(owner:$o,name:"r"){ id } }' -F o=x] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='fragment F on User { login }'] 
+[gw3] [ 20%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query($o:String!){ repository(owner:$o,name:"r"){ id } }' -F o=x] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query A { viewer { login } } fragment F on User { login } query B { viewer { id } }'] 
+[gw2] [ 20%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query='fragment F on User { login }'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh --help] 
+[gw3] [ 20%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query A { viewer { login } } fragment F on User { login } query B { viewer { id } }'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query {\n  # busca\n  viewer { login } # fim\n}'] 
+[gw2] [ 21%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh --help] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh -h] 
+[gw3] [ 21%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query {\n  # busca\n  viewer { login } # fim\n}'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query="query { repository(owner:\\"$O\\", name:\\"r\\") { id } }"] 
+[gw2] [ 21%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh -h] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh pr merge -h] 
+[gw3] [ 22%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f query="query { repository(owner:\\"$O\\", name:\\"r\\") { id } }"] 
+tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/.config/gh/hosts.yml] 
+[gw2] [ 22%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh pr merge -h] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh gist create --help] 
+[gw3] [ 22%] PASSED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/.config/gh/hosts.yml] 
+tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat "$APPDATA/GitHub CLI/hosts.yml"] 
+[gw2] [ 22%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh gist create --help] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh ext list --help] 
+[gw3] [ 23%] PASSED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat "$APPDATA/GitHub CLI/hosts.yml"] 
+tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat packages/gh/hosts.yml] 
+[gw2] [ 23%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh ext list --help] 
+tests_python/test_hook_gaps.py::test_gaps_run[cat inventory/hosts.yml] 
+[gw3] [ 23%] PASSED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat packages/gh/hosts.yml] 
+tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/AppData/Roaming/GitHub\\ CLI/hosts.yml] 
+[gw2] [ 24%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[cat inventory/hosts.yml] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query { search(query:"fix #12", type:ISSUE) { issueCount } }'] 
+[gw3] [ 24%] PASSED tests_python/test_hook_gaps.py::test_hosts_yml_is_denied[cat ~/AppData/Roaming/GitHub\\ CLI/hosts.yml] 
+tests_python/test_hook_gaps.py::test_read_tool_on_hosts_yml_is_denied 
+[gw2] [ 24%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query { search(query:"fix #12", type:ISSUE) { issueCount } }'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query {\nsearch(query:"fix #12", type:ISSUE) { issueCount }\n}'] 
+[gw3] [ 25%] PASSED tests_python/test_hook_gaps.py::test_read_tool_on_hosts_yml_is_denied 
+tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[Write-Output "ok"# don't\ngh pr merge 1\n# it's] 
+[gw2] [ 25%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query {\nsearch(query:"fix #12", type:ISSUE) { issueCount }\n}'] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f "query=query { search(query:\\"is:pr is:open\\", type:ISSUE) { issueCount } }"] 
+[gw3] [ 25%] PASSED tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[Write-Output "ok"# don't\ngh pr merge 1\n# it's] 
+tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[$x = $y# don't\ngh pr merge 1\n# it's] 
+[gw2] [ 26%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f "query=query { search(query:\\"is:pr is:open\\", type:ISSUE) { issueCount } }"] 
+tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query Q @cached { viewer { login } }'] 
+[gw2] [ 26%] PASSED tests_python/test_hook_gaps.py::test_gaps_run[gh api graphql -f 'query=query Q @cached { viewer { login } }'] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[Write-Output "ok"# don't\ngh pr merge 1\n# it's] 
+[gw3] [ 26%] PASSED tests_python/test_hook_gaps.py::test_powershell_comment_glued_to_a_word_still_shows_the_merge[$x = $y# don't\ngh pr merge 1\n# it's] 
+tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo PR#1 it\\'s ok\ngh pr merge 1\necho it\\'s done] 
+[gw3] [ 27%] PASSED tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo PR#1 it\\'s ok\ngh pr merge 1\necho it\\'s done] 
+[gw2] [ 27%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[Write-Output "ok"# don't\ngh pr merge 1\n# it's] 
+tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo a#b it\\'s\ngh pr merge 1\necho it\\'s] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[$x = $y# don't\ngh pr merge 1\n# it's] 
+[gw3] [ 27%] PASSED tests_python/test_hook_gaps.py::test_unreadable_in_the_old_reading_stays_opaque[echo a#b it\\'s\ngh pr merge 1\necho it\\'s] 
+tests_python/test_hook_gaps.py::test_both_readings_are_kept 
+[gw2] [ 27%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[$x = $y# don't\ngh pr merge 1\n# it's] 
+[gw3] [ 28%] PASSED tests_python/test_hook_gaps.py::test_both_readings_are_kept 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls # gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_writing_text_sees_a_control_file_written_on_the_swallowed_line 
+[gw2] [ 28%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls # gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls;# gh pr merge 1] 
+[gw3] [ 28%] PASSED tests_python/test_hook_gaps.py::test_writing_text_sees_a_control_file_written_on_the_swallowed_line 
+tests_python/test_hook_gaps.py::test_the_old_reading_really_differs 
+[gw2] [ 29%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls;# gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls # don't] 
+[gw3] [ 29%] PASSED tests_python/test_hook_gaps.py::test_the_old_reading_really_differs 
+[gw2] [ 29%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[ls # don't] 
+tests_python/test_hook_gaps.py::test_the_new_reading_sees_the_merge 
+tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[aifw spec archive x-mudancas.md-echo PR#1 it\\'s ok\n{step}\necho it\\'s done] 
+[gw3] [ 30%] PASSED tests_python/test_hook_gaps.py::test_the_new_reading_sees_the_merge 
+[gw2] [ 30%] PASSED tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[aifw spec archive x-mudancas.md-echo PR#1 it\\'s ok\n{step}\necho it\\'s done] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo a#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[aifw spec archive x-mudancas.md-Write-Output "ok"# don't\n{step}\n# it's] 
+[gw2] [ 30%] PASSED tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[aifw spec archive x-mudancas.md-Write-Output "ok"# don't\n{step}\n# it's] 
+[gw3] [ 31%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo a#b && gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[gh pr create --title t-multica.md-echo PR#1 it\\'s ok\n{step}\necho it\\'s done] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[curl https://example.com/x#frag -d y] 
+[gw2] [ 31%] PASSED tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[gh pr create --title t-multica.md-echo PR#1 it\\'s ok\n{step}\necho it\\'s done] 
+[gw3] [ 31%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[curl https://example.com/x#frag -d y] 
+tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[gh pr create --title t-multica.md-Write-Output "ok"# don't\n{step}\n# it's] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[curl -# -d x https://example.com] 
+[gw2] [ 32%] PASSED tests_python/test_hook_gaps.py::test_reference_steps_see_both_readings[gh pr create --title t-multica.md-Write-Output "ok"# don't\n{step}\n# it's] 
+tests_python/test_hook_gaps.py::test_a_frozen_impasse_still_denies_the_destructive_write[Write-Output "ok"# don't\nrm -rf build-SUSPECTED] 
+[gw3] [ 32%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[curl -# -d x https://example.com] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[gh discussion comment https://github.com/o/r/discussions/1#c-2 --delete] 
+[gw3] [ 32%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[gh discussion comment https://github.com/o/r/discussions/1#c-2 --delete] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo 'a'#b; gh pr merge 1] 
+[gw3] [ 33%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo 'a'#b; gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo ${f#a/}; gh pr merge 1] 
+[gw3] [ 33%] PASSED tests_python/test_hook_gaps.py::test_every_request_of_the_old_reading_is_still_made[echo ${f#a/}; gh pr merge 1] 
+tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $((1+2))#b > .claude/settings.json] 
+[gw3] [ 33%] PASSED tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $((1+2))#b > .claude/settings.json] 
+tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $(date)#b && echo x > .claude/settings.json] 
+[gw2] [ 33%] PASSED tests_python/test_hook_gaps.py::test_a_frozen_impasse_still_denies_the_destructive_write[Write-Output "ok"# don't\nrm -rf build-SUSPECTED] 
+tests_python/test_hook_gaps.py::test_a_frozen_impasse_still_denies_the_destructive_write[Write-Output "ok"# don't\nrm -rf build-OPEN] 
+[gw3] [ 34%] PASSED tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $(date)#b && echo x > .claude/settings.json] 
+tests_python/test_hook_gaps.py::test_a_test_hidden_in_one_reading_is_no_verification[Write-Output "ok"# ; npm test] 
+[gw3] [ 34%] PASSED tests_python/test_hook_gaps.py::test_a_test_hidden_in_one_reading_is_no_verification[Write-Output "ok"# ; npm test] 
+tests_python/test_hook_gaps.py::test_a_test_hidden_in_one_reading_is_no_verification[echo it\\'s #\nnpm test\necho it\\'s] 
+[gw3] [ 34%] PASSED tests_python/test_hook_gaps.py::test_a_test_hidden_in_one_reading_is_no_verification[echo it\\'s #\nnpm test\necho it\\'s] 
+tests_python/test_hook_gaps.py::test_plain_test_runs_still_count[python -m pytest -q] 
+[gw3] [ 35%] PASSED tests_python/test_hook_gaps.py::test_plain_test_runs_still_count[python -m pytest -q] 
+tests_python/test_hook_gaps.py::test_plain_test_runs_still_count[pytest # nota] 
+[gw3] [ 35%] PASSED tests_python/test_hook_gaps.py::test_plain_test_runs_still_count[pytest # nota] 
+tests_python/test_hook_gaps.py::test_a_piped_test_stays_hidden_with_a_comment 
+[gw3] [ 35%] PASSED tests_python/test_hook_gaps.py::test_a_piped_test_stays_hidden_with_a_comment 
+tests_python/test_hook_gaps.py::test_the_session_log_does_not_record_a_verification_for_it 
+[gw2] [ 36%] PASSED tests_python/test_hook_gaps.py::test_a_frozen_impasse_still_denies_the_destructive_write[Write-Output "ok"# don't\nrm -rf build-OPEN] 
+tests_python/test_hook_gaps.py::test_outside_an_impasse_the_decision_is_the_old_one 
+[gw3] [ 36%] PASSED tests_python/test_hook_gaps.py::test_the_session_log_does_not_record_a_verification_for_it 
+tests_python/test_hooks.py::test_shell_classification[git status && git diff-read-only] 
+[gw3] [ 36%] PASSED tests_python/test_hooks.py::test_shell_classification[git status && git diff-read-only] 
+tests_python/test_hooks.py::test_shell_classification[vercel deploy --prod-deploy] 
+[gw3] [ 37%] PASSED tests_python/test_hooks.py::test_shell_classification[vercel deploy --prod-deploy] 
+tests_python/test_hooks.py::test_shell_classification[curl -X POST https://api.github.com/repos-git-remote] 
+[gw3] [ 37%] PASSED tests_python/test_hooks.py::test_shell_classification[curl -X POST https://api.github.com/repos-git-remote] 
+tests_python/test_hooks.py::test_shell_classification[echo hi > notes.txt-filesystem-write] 
+[gw3] [ 37%] PASSED tests_python/test_hooks.py::test_shell_classification[echo hi > notes.txt-filesystem-write] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Bash-tool_input4-None] 
+[gw2] [ 38%] PASSED tests_python/test_hook_gaps.py::test_outside_an_impasse_the_decision_is_the_old_one 
+tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $(date)#b > .claude/settings.json] 
+[gw3] [ 38%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Bash-tool_input4-None] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Bash-tool_input5-None] 
+[gw2] [ 38%] PASSED tests_python/test_hook_gaps.py::test_a_hash_glued_to_a_substitution_does_not_hide_a_control_file_write[echo $(date)#b > .claude/settings.json] 
+[gw3] [ 38%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Bash-tool_input5-None] 
+tests_python/test_hooks.py::test_hook_is_silent_outside_aifw_projects 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input6-None] 
+[gw2] [ 39%] PASSED tests_python/test_hooks.py::test_hook_is_silent_outside_aifw_projects 
+tests_python/test_hooks.py::test_hook_applies_permission_policy 
+[gw3] [ 39%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input6-None] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input7-None] 
+[gw3] [ 39%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input7-None] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[pip install requests-ask] 
+[gw3] [ 40%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[pip install requests-ask] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[npx create-next-app demo-ask] 
+[gw3] [ 40%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[npx create-next-app demo-ask] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[winget install Git.Git-ask] 
+[gw2] [ 40%] PASSED tests_python/test_hooks.py::test_hook_applies_permission_policy 
+tests_python/test_hooks.py::test_broken_policy_asks_instead_of_passing 
+[gw3] [ 41%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[winget install Git.Git-ask] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git clone https://github.com/a/b-ask] 
+[gw2] [ 41%] PASSED tests_python/test_hooks.py::test_broken_policy_asks_instead_of_passing 
+tests_python/test_hooks.py::test_impasse_lifecycle_freezes_and_releases_mutations 
+[gw3] [ 41%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git clone https://github.com/a/b-ask] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git commit -m "x"-None] 
+[gw3] [ 42%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git commit -m "x"-None] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git rebase main-None] 
+[gw3] [ 42%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git rebase main-None] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git add -A-None] 
+[gw3] [ 42%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[git add -A-None] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[uv sync-None] 
+[gw3] [ 43%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[uv sync-None] 
+tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[python -m pytest -q-None] 
+[gw3] [ 43%] PASSED tests_python/test_hooks.py::test_installs_run_unless_the_project_asks[python -m pytest -q-None] 
+tests_python/test_hooks.py::test_opaque_code_runs_unless_the_project_asks_for_it 
+[gw2] [ 43%] PASSED tests_python/test_hooks.py::test_impasse_lifecycle_freezes_and_releases_mutations 
+tests_python/test_hooks.py::test_hook_entrypoint_speaks_claude_code_json 
+[gw3] [ 44%] PASSED tests_python/test_hooks.py::test_opaque_code_runs_unless_the_project_asks_for_it 
+tests_python/test_hooks.py::test_commits_allowed_by_policy_run_beside_anything 
+[gw1] [ 44%] PASSED tests_python/test_cuts_decisions.py::test_sensitive_code_only_in_the_branch_commit_still_calls_security 
+tests_python/test_cuts_decisions.py::test_added_text_skips_an_invalid_base 
+[gw2] [ 44%] PASSED tests_python/test_hooks.py::test_hook_entrypoint_speaks_claude_code_json 
+tests_python/test_hooks.py::test_claude_enable_is_per_project_and_idempotent 
+[gw2] [ 44%] PASSED tests_python/test_hooks.py::test_claude_enable_is_per_project_and_idempotent 
+tests_python/test_hooks.py::test_claude_enable_refuses_malformed_settings 
+[gw2] [ 45%] PASSED tests_python/test_hooks.py::test_claude_enable_refuses_malformed_settings 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input0-None] 
+[gw2] [ 45%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input0-None] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Write-tool_input1-deny] 
+[gw2] [ 45%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Write-tool_input1-deny] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input2-deny] 
+[gw2] [ 46%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input2-deny] 
+tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input3-deny] 
+[gw2] [ 46%] PASSED tests_python/test_hooks.py::test_hook_guards_aifw_control_files[Edit-tool_input3-deny] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git log -p -- .aifw/permissions.yaml > out.txt] 
+[gw2] [ 46%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git log -p -- .aifw/permissions.yaml > out.txt] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff main -- aifw.yaml | tee review.diff] 
+[gw2] [ 47%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff main -- aifw.yaml | tee review.diff] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[grep -rn aifw.yaml docs | sort > out.txt] 
+[gw0] [ 47%] PASSED tests_python/test_cuts_decisions.py::test_new_project_blocks_a_failed_review[flags0] 
+tests_python/test_cuts_decisions.py::test_new_project_blocks_a_failed_review[flags1] 
+[gw2] [ 47%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[grep -rn aifw.yaml docs | sort > out.txt] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff main -- aifw.yaml 2>&1 | tee review.diff] 
+[gw3] [ 48%] PASSED tests_python/test_hooks.py::test_commits_allowed_by_policy_run_beside_anything 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx ctx7@latest library react-None] 
+[gw2] [ 48%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff main -- aifw.yaml 2>&1 | tee review.diff] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git add aifw.yaml > out.txt] 
+[gw3] [ 48%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx ctx7@latest library react-None] 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx -y ctx7 docs /vercel/next.js routing-None] 
+[gw2] [ 49%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git add aifw.yaml > out.txt] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[grep x aifw.yaml > /dev/null 2>&1] 
+[gw3] [ 49%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx -y ctx7 docs /vercel/next.js routing-None] 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx create-next-app demo-ask] 
+[gw2] [ 49%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[grep x aifw.yaml > /dev/null 2>&1] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[Get-Content aifw.yaml | Out-File out.txt] 
+[gw3] [ 50%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx create-next-app demo-ask] 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx --package=evil ctx7 library x-ask] 
+[gw2] [ 50%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[Get-Content aifw.yaml | Out-File out.txt] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff -- aifw.yaml | Set-Content review.diff] 
+[gw3] [ 50%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx --package=evil ctx7 library x-ask] 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx -p evil ctx7-ask] 
+[gw2] [ 50%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff -- aifw.yaml | Set-Content review.diff] 
+tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/*.yaml | Remove-Item] 
+[gw3] [ 51%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[npx -p evil ctx7-ask] 
+tests_python/test_hooks.py::test_trusted_packages_run_without_asking[pip install ctx7-ask] 
+[gw2] [ 51%] PASSED tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/*.yaml | Remove-Item] 
+tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/*.yaml | ForEach-Object { Set-Content $_ x }] 
+[gw3] [ 51%] PASSED tests_python/test_hooks.py::test_trusted_packages_run_without_asking[pip install ctx7-ask] 
+tests_python/test_hooks.py::test_validation_cache_follows_the_schema 
+[gw3] [ 52%] PASSED tests_python/test_hooks.py::test_validation_cache_follows_the_schema 
+tests_python/test_hooks.py::test_every_subprocess_gets_its_own_stdin 
+[gw2] [ 52%] PASSED tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/*.yaml | ForEach-Object { Set-Content $_ x }] 
+tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[ls .aifw/runs/*.yaml | % { Set-Content $_ x }] 
+[gw3] [ 52%] PASSED tests_python/test_hooks.py::test_every_subprocess_gets_its_own_stdin 
+tests_python/test_hooks.py::test_repeated_failures_reset_after_a_pass 
+[gw3] [ 53%] PASSED tests_python/test_hooks.py::test_repeated_failures_reset_after_a_pass 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[cat > probe.py <<'EOF'\nimport json; x='aifw.yaml'\nEOF] 
+[gw3] [ 53%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[cat > probe.py <<'EOF'\nimport json; x='aifw.yaml'\nEOF] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git checkout -b x && grep -rn aifw.yaml docs] 
+[gw2] [ 53%] PASSED tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[ls .aifw/runs/*.yaml | % { Set-Content $_ x }] 
+tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/core.yaml | Rename-Item -NewName x.yaml] 
+[gw3] [ 54%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git checkout -b x && grep -rn aifw.yaml docs] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x] 
+[gw2] [ 54%] PASSED tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/core.yaml | Rename-Item -NewName x.yaml] 
+tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/core.yaml | Copy-Item -Destination .aifw/runs/y.yaml] 
+[gw3] [ 54%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git add .claude/skills/aifw-workflow/SKILL.md && git commit -m x] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[cat > docs/p.md <<'EOF'\nfala de .aifw/runs/\nEOF] 
+[gw2] [ 55%] PASSED tests_python/test_hooks.py::test_powershell_pipes_into_a_writer_deny_the_fixed_core[Get-ChildItem .aifw/runs/core.yaml | Copy-Item -Destination .aifw/runs/y.yaml] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[sed -i s/a/b/ .claude/settings.json] 
+[gw3] [ 55%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[cat > docs/p.md <<'EOF'\nfala de .aifw/runs/\nEOF] 
+tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff -- aifw.yaml > /tmp/x.diff] 
+[gw2] [ 55%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[sed -i s/a/b/ .claude/settings.json] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[cat > .aifw/runs/x <<'EOF'\nx\nEOF] 
+[gw3] [ 55%] PASSED tests_python/test_hooks.py::test_control_names_in_reads_and_heredoc_bodies_do_not_ask[git diff -- aifw.yaml > /tmp/x.diff] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git show HEAD~1:.claude/settings.json > .claude/settings.json] 
+[gw2] [ 56%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[cat > .aifw/runs/x <<'EOF'\nx\nEOF] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo x >> .aifw/runs/core.yaml] 
+[gw3] [ 56%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git show HEAD~1:.claude/settings.json > .claude/settings.json] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git log --oneline > .aifw/runs/core.yaml] 
+[gw1] [ 56%] PASSED tests_python/test_cuts_decisions.py::test_added_text_skips_an_invalid_base 
+tests_python/test_cuts_decisions.py::test_manual_classify_compares_with_head_or_only_with_the_given_base 
+[gw2] [ 57%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo x >> .aifw/runs/core.yaml] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[rm -rf .aifw/runs] 
+[gw3] [ 57%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git log --oneline > .aifw/runs/core.yaml] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[grep -l foo .aifw/runs/*.yaml | xargs sed -i s/a/b/] 
+[gw2] [ 57%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[rm -rf .aifw/runs] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[cd docs && cp x ../.claude/settings.local.json] 
+[gw3] [ 58%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[grep -l foo .aifw/runs/*.yaml | xargs sed -i s/a/b/] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo .claude/settings.json | xargs sed -i s/a/b/] 
+[gw2] [ 58%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[cd docs && cp x ../.claude/settings.local.json] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo x 2> .aifw/runs/core.yaml] 
+[gw3] [ 58%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo .claude/settings.json | xargs sed -i s/a/b/] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[f=.claude/settings.json && sed -i s/a/b/ "$f"] 
+[gw2] [ 59%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[echo x 2> .aifw/runs/core.yaml] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/*.yaml | sudo xargs sed -i s/a/b/] 
+[gw3] [ 59%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[f=.claude/settings.json && sed -i s/a/b/ "$f"] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[find .aifw/runs -type f | while read f; do rm "$f"; done] 
+[gw2] [ 59%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/*.yaml | sudo xargs sed -i s/a/b/] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/*.yaml | parallel sed -i s/a/b/ {}] 
+[gw3] [ 60%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[find .aifw/runs -type f | while read f; do rm "$f"; done] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git diff | tee .claude/settings.json] 
+[gw2] [ 60%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/*.yaml | parallel sed -i s/a/b/ {}] 
+tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/* | ( while read f; do sed -i s/a/b/ "$f"; done )] 
+[gw3] [ 60%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[git diff | tee .claude/settings.json] 
+tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.aifw/gates.yaml] 
+[gw2] [ 61%] PASSED tests_python/test_hooks.py::test_real_writes_to_the_fixed_core_are_denied[ls .aifw/runs/* | ( while read f; do sed -i s/a/b/ "$f"; done )] 
+tests_python/test_hooks.py::test_edit_tools_on_the_fixed_core_deny_even_when_planned 
+[gw3] [ 61%] PASSED tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.aifw/gates.yaml] 
+tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.claude/skills/aifw-workflow/SKILL.md] 
+[gw3] [ 61%] PASSED tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.claude/skills/aifw-workflow/SKILL.md] 
+tests_python/test_hooks.py::test_quiet_control_shell_commit_and_external_read 
+[gw2] [ 61%] PASSED tests_python/test_hooks.py::test_edit_tools_on_the_fixed_core_deny_even_when_planned 
+tests_python/test_hooks.py::test_other_control_files_no_longer_ask[aifw.yaml] 
+[gw2] [ 62%] PASSED tests_python/test_hooks.py::test_other_control_files_no_longer_ask[aifw.yaml] 
+tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.aifw/permissions.yaml] 
+[gw2] [ 62%] PASSED tests_python/test_hooks.py::test_other_control_files_no_longer_ask[.aifw/permissions.yaml] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .-ask] 
+[gw2] [ 62%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .-ask] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .claude-ask] 
+[gw2] [ 63%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .claude-ask] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm .claude/agents/aifw-qa.md-None] 
+[gw2] [ 63%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm .claude/agents/aifw-qa.md-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -f .aifw/changes/active/x/tasks.yaml-None] 
+[gw2] [ 63%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -f .aifw/changes/active/x/tasks.yaml-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[find .aifw -name '*.tmp' -delete-None] 
+[gw2] [ 64%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[find .aifw -name '*.tmp' -delete-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .aifw/*-ask] 
+[gw2] [ 64%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf .aifw/*-ask] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[npm install left-pad-None] 
+[gw2] [ 64%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[npm install left-pad-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[uv tool install --force .-None] 
+[gw2] [ 65%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[uv tool install --force .-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git push --force origin work-ask] 
+[gw2] [ 65%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git push --force origin work-ask] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm docs/x.md-None] 
+[gw3] [ 65%] PASSED tests_python/test_hooks.py::test_quiet_control_shell_commit_and_external_read 
+tests_python/test_hooks.py::test_external_read_of_sensitive_data_still_denies 
+[gw2] [ 66%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm docs/x.md-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf build-None] 
+[gw3] [ 66%] PASSED tests_python/test_hooks.py::test_external_read_of_sensitive_data_still_denies 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm aifw.yaml-None] 
+[gw2] [ 66%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf build-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[Remove-Item -Recurse build-None] 
+[gw3] [ 66%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm aifw.yaml-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[Remove-Item -Recurse .aifw-ask] 
+[gw2] [ 67%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[Remove-Item -Recurse build-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git clean -fd-None] 
+[gw3] [ 67%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[Remove-Item -Recurse .aifw-ask] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git rm .claude/skills/aifw-workflow/SKILL.md-None] 
+[gw2] [ 67%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git clean -fd-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git reset --hard-None] 
+[gw3] [ 68%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git rm .claude/skills/aifw-workflow/SKILL.md-None] 
+tests_python/test_hooks.py::test_absolute_path_of_the_project_root_is_a_folder_with_aifw_files 
+[gw2] [ 68%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git reset --hard-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git branch -D x-None] 
+[gw3] [ 68%] PASSED tests_python/test_hooks.py::test_absolute_path_of_the_project_root_is_a_folder_with_aifw_files 
+tests_python/test_hooks.py::test_open_impasse_still_freezes_other_deletions 
+[gw2] [ 69%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git branch -D x-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git checkout -- src/a.py-None] 
+[gw3] [ 69%] PASSED tests_python/test_hooks.py::test_open_impasse_still_freezes_other_deletions 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[git fetch -q origin; git status -sb | Select-Object -First 3; gh pr view 25 --json state,mergedAt; Get-Content .aifw/permissions.yaml; "---settings"; Get-Content .claude/settings.json -ErrorAction SilentlyContinue; "---local"; Get-Content .claude/settings.local.json | Select-Object -First 40] 
+[gw2] [ 69%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git checkout -- src/a.py-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git rm docs/x.md-None] 
+[gw3] [ 70%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[git fetch -q origin; git status -sb | Select-Object -First 3; gh pr view 25 --json state,mergedAt; Get-Content .aifw/permissions.yaml; "---settings"; Get-Content .claude/settings.json -ErrorAction SilentlyContinue; "---local"; Get-Content .claude/settings.local.json | Select-Object -First 40] 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[git status -sb | Select-Object -First 3] 
+[gw2] [ 70%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[git rm docs/x.md-None] 
+tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf $dir-None] 
+[gw3] [ 70%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[git status -sb | Select-Object -First 3] 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-Content x | Select-String -Pattern y; "---x"; 'abc'] 
+[gw2] [ 71%] PASSED tests_python/test_hooks.py::test_only_deleting_the_project_and_forced_pushes_ask[rm -rf $dir-None] 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-ChildItem | Format-Table Name | Out-String] 
+[gw3] [ 71%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-Content x | Select-String -Pattern y; "---x"; 'abc'] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[python -c "import shutil; shutil.rmtree('.claude')" -None] 
+[gw2] [ 71%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-ChildItem | Format-Table Name | Out-String] 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-Content a.txt | Measure-Object -Line | Sort-Object | Where-Object { $_ }] 
+[gw3] [ 72%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[python -c "import shutil; shutil.rmtree('.claude')" -None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf .aifw*-None] 
+[gw2] [ 72%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Get-Content a.txt | Measure-Object -Line | Sort-Object | Where-Object { $_ }] 
+tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Write-Output "x"; Write-Host y; Get-Content a.json | ConvertFrom-Json | ConvertTo-Json] 
+[gw3] [ 72%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf .aifw*-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf ..-ask] 
+[gw2] [ 72%] PASSED tests_python/test_hooks.py::test_powershell_reads_do_not_ask_or_deny[Write-Output "x"; Write-Host y; Get-Content a.json | ConvertFrom-Json | ConvertTo-Json] 
+tests_python/test_hooks.py::test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied 
+[gw3] [ 73%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf ..-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf ~-ask] 
+[gw2] [ 73%] PASSED tests_python/test_hooks.py::test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[python -c "import shutil; shutil.rmtree('.aifw')" -None] 
+[gw3] [ 73%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf ~-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf /-ask] 
+[gw2] [ 74%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[python -c "import shutil; shutil.rmtree('.aifw')" -None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf ..-ask] 
+[gw3] [ 74%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[rm -rf /-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[cd .aifw && rm -rf changes-None] 
+[gw2] [ 74%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf ..-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[Push-Location .aifw; Remove-Item -Recurse changes-None] 
+[gw3] [ 75%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[cd .aifw && rm -rf changes-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf ../.aifw-ask] 
+[gw2] [ 75%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[Push-Location .aifw; Remove-Item -Recurse changes-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[pushd .aifw && rm -rf changes-None] 
+[gw3] [ 75%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf ../.aifw-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf x-None] 
+[gw2] [ 76%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[pushd .aifw && rm -rf changes-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[sl .aifw; Remove-Item -Recurse changes-None] 
+[gw3] [ 76%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[cd docs && rm -rf x-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '*.pyc' -delete-None] 
+[gw2] [ 76%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[sl .aifw; Remove-Item -Recurse changes-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '*.pyc' -type f -delete-None] 
+[gw3] [ 77%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '*.pyc' -delete-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -type f -delete-ask] 
+[gw2] [ 77%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '*.pyc' -type f -delete-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find .aifw -name '*.yaml' -delete-None] 
+[gw3] [ 77%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -type f -delete-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -type f -name '*.pyc' -delete-None] 
+[gw2] [ 77%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find .aifw -name '*.yaml' -delete-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '.aifw/*' -delete-None] 
+[gw3] [ 78%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -type f -name '*.pyc' -delete-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -maxdepth 1 -mtime +3 -delete-ask] 
+[gw2] [ 78%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -name '.aifw/*' -delete-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -delete-ask] 
+[gw3] [ 78%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -maxdepth 1 -mtime +3 -delete-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm -r --cached .aifw-None] 
+[gw2] [ 79%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find . -delete-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[find -delete-ask] 
+[gw3] [ 79%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm -r --cached .aifw-None] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm aifw.yaml-None] 
+[gw2] [ 79%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[find -delete-ask] 
+tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm --cached aifw.yaml-None] 
+[gw3] [ 80%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm aifw.yaml-None] 
+tests_python/test_role_subagents.py::test_enable_installs_the_seven_subagents 
+[gw2] [ 80%] PASSED tests_python/test_hooks.py::test_deletion_round_one_corrections[git rm --cached aifw.yaml-None] 
+tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_and_restored 
+[gw3] [ 80%] PASSED tests_python/test_role_subagents.py::test_enable_installs_the_seven_subagents 
+tests_python/test_role_subagents.py::test_second_enable_changes_nothing 
+[gw2] [ 81%] PASSED tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_and_restored 
+tests_python/test_role_subagents.py::test_new_template_replaces_an_untouched_copy_without_backup[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+[gw3] [ 81%] PASSED tests_python/test_role_subagents.py::test_second_enable_changes_nothing 
+tests_python/test_role_subagents.py::test_new_template_replaces_an_untouched_copy_without_backup[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+[gw2] [ 81%] PASSED tests_python/test_role_subagents.py::test_new_template_replaces_an_untouched_copy_without_backup[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_even_when_the_template_changed[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+[gw3] [ 82%] PASSED tests_python/test_role_subagents.py::test_new_template_replaces_an_untouched_copy_without_backup[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_even_when_the_template_changed[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+[gw2] [ 82%] PASSED tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_even_when_the_template_changed[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+tests_python/test_role_subagents.py::test_copy_without_a_hash_is_backed_up[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+[gw3] [ 82%] PASSED tests_python/test_role_subagents.py::test_edited_copy_is_backed_up_even_when_the_template_changed[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+tests_python/test_role_subagents.py::test_copy_without_a_hash_is_backed_up[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+[gw2] [ 83%] PASSED tests_python/test_role_subagents.py::test_copy_without_a_hash_is_backed_up[templates/claude/skills/aifw-workflow/SKILL.md-.claude/skills/aifw-workflow/SKILL.md-skillBackup] 
+tests_python/test_role_subagents.py::test_check_reports_missing_subagents_until_enable 
+[gw3] [ 83%] PASSED tests_python/test_role_subagents.py::test_copy_without_a_hash_is_backed_up[templates/claude/agents/aifw-qa.md-.claude/agents/aifw-qa.md-agentBackups] 
+tests_python/test_role_subagents.py::test_check_reports_a_subagent_from_another_version 
+[gw2] [ 83%] PASSED tests_python/test_role_subagents.py::test_check_reports_missing_subagents_until_enable 
+tests_python/test_role_subagents.py::test_workflow_skill_documents_the_subagents 
+[gw2] [ 83%] PASSED tests_python/test_role_subagents.py::test_workflow_skill_documents_the_subagents 
+tests_python/test_role_subagents.py::test_executors_declare_a_limited_tool_list[aifw-quick] 
+[gw2] [ 84%] PASSED tests_python/test_role_subagents.py::test_executors_declare_a_limited_tool_list[aifw-quick] 
+tests_python/test_project_work_rules.py::test_repo_manifest_validates 
+[gw2] [ 84%] PASSED tests_python/test_project_work_rules.py::test_repo_manifest_validates 
+tests_python/test_project_work_rules.py::test_multica_config 
+[gw3] [ 84%] PASSED tests_python/test_role_subagents.py::test_check_reports_a_subagent_from_another_version 
+tests_python/test_role_subagents.py::test_executors_declare_a_limited_tool_list[aifw-executor] 
+[gw2] [ 85%] PASSED tests_python/test_project_work_rules.py::test_multica_config 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad0] 
+[gw2] [ 85%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad0] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad2] 
+[gw2] [ 85%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad2] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad3] 
+[gw2] [ 86%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad3] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad4] 
+[gw2] [ 86%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad4] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad5] 
+[gw2] [ 86%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad5] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad6] 
+[gw2] [ 87%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad6] 
+tests_python/test_project_work_rules.py::test_skill_rules 
+[gw3] [ 87%] PASSED tests_python/test_role_subagents.py::test_executors_declare_a_limited_tool_list[aifw-executor] 
+tests_python/test_project_work_rules.py::test_multica_config_rejects[bad1] 
+[gw3] [ 87%] PASSED tests_python/test_project_work_rules.py::test_multica_config_rejects[bad1] 
+tests_python/test_project_work_rules.py::test_session_waits_for_the_merge_without_auto_fix 
+[gw3] [ 88%] PASSED tests_python/test_project_work_rules.py::test_session_waits_for_the_merge_without_auto_fix 
+tests_python/test_project_work_rules.py::test_only_the_session_resolves_conflicts 
+[gw2] [ 88%] PASSED tests_python/test_project_work_rules.py::test_skill_rules 
+tests_python/test_project_work_rules.py::test_skill_returns_refused_pr_to_merger 
+[gw3] [ 88%] PASSED tests_python/test_project_work_rules.py::test_only_the_session_resolves_conflicts 
+tests_python/test_project_work_rules.py::test_projects_text 
+[gw3] [ 88%] PASSED tests_python/test_project_work_rules.py::test_projects_text 
+[gw2] [ 89%] PASSED tests_python/test_project_work_rules.py::test_skill_returns_refused_pr_to_merger 
+[gw1] [ 89%] PASSED tests_python/test_cuts_decisions.py::test_manual_classify_compares_with_head_or_only_with_the_given_base 
+tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L2-outcomes0] 
+[gw1] [ 89%] PASSED tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L2-outcomes0] 
+tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L3-outcomes1] 
+[gw1] [ 90%] PASSED tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L3-outcomes1] 
+tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L0-outcomes2] 
+[gw1] [ 90%] PASSED tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L0-outcomes2] 
+tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L1-outcomes3] 
+[gw1] [ 90%] PASSED tests_python/test_cuts_decisions.py::test_every_unsuccessful_attempt_counts_toward_the_limit[L1-outcomes3] 
+tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L0] 
+[gw1] [ 91%] PASSED tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L0] 
+tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L1] 
+[gw1] [ 91%] PASSED tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L1] 
+tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L2] 
+[gw1] [ 91%] PASSED tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L2] 
+tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L3] 
+[gw1] [ 92%] PASSED tests_python/test_cuts_decisions.py::test_four_attempts_stay_suspected[L3] 
+tests_python/test_cuts_decisions.py::test_doctor_never_starts_wsl 
+[gw1] [ 92%] PASSED tests_python/test_cuts_decisions.py::test_doctor_never_starts_wsl 
+tests_python/test_governance.py::test_permissions[action0-allow] 
+[gw1] [ 92%] PASSED tests_python/test_governance.py::test_permissions[action0-allow] 
+tests_python/test_governance.py::test_permissions[action1-allow] 
+[gw1] [ 93%] PASSED tests_python/test_governance.py::test_permissions[action1-allow] 
+tests_python/test_governance.py::test_permissions[action2-require-approval] 
+[gw1] [ 93%] PASSED tests_python/test_governance.py::test_permissions[action2-require-approval] 
+tests_python/test_governance.py::test_permissions[action3-require-approval] 
+[gw1] [ 93%] PASSED tests_python/test_governance.py::test_permissions[action3-require-approval] 
+tests_python/test_governance.py::test_permissions[action4-allow] 
+[gw1] [ 94%] PASSED tests_python/test_governance.py::test_permissions[action4-allow] 
+tests_python/test_governance.py::test_permissions[action5-deny] 
+[gw1] [ 94%] PASSED tests_python/test_governance.py::test_permissions[action5-deny] 
+[gw0] [ 94%] PASSED tests_python/test_cuts_decisions.py::test_new_project_blocks_a_failed_review[flags1] 
+tests_python/test_cuts_decisions.py::test_new_project_archives_an_approved_review[flags0] 
+[gw0] [ 94%] PASSED tests_python/test_cuts_decisions.py::test_new_project_archives_an_approved_review[flags0] 
+tests_python/test_cuts_decisions.py::test_new_project_archives_an_approved_review[flags1] 
+[gw0] [ 95%] PASSED tests_python/test_cuts_decisions.py::test_new_project_archives_an_approved_review[flags1] 
+tests_python/test_cuts_decisions.py::test_a_committed_constitution_change_keeps_the_floor_at_l3[main] 
+[gw0] [ 95%] PASSED tests_python/test_cuts_decisions.py::test_a_committed_constitution_change_keeps_the_floor_at_l3[main] 
+tests_python/test_cuts_decisions.py::test_a_committed_constitution_change_keeps_the_floor_at_l3[master] 
+[gw0] [ 95%] PASSED tests_python/test_cuts_decisions.py::test_a_committed_constitution_change_keeps_the_floor_at_l3[master] 
+tests_python/test_cuts_decisions.py::test_on_the_default_branch_itself_the_base_is_head 
+[gw0] [ 96%] PASSED tests_python/test_cuts_decisions.py::test_on_the_default_branch_itself_the_base_is_head 
+tests_python/test_cuts_decisions.py::test_without_a_default_branch_the_floor_comes_from_head 
+[gw0] [ 96%] PASSED tests_python/test_cuts_decisions.py::test_without_a_default_branch_the_floor_comes_from_head 
+tests_python/test_cuts_decisions.py::test_a_repository_without_commits_has_no_base 
+[gw0] [ 96%] PASSED tests_python/test_cuts_decisions.py::test_a_repository_without_commits_has_no_base 
+tests_python/test_cuts_decisions.py::test_a_tree_undoing_a_branch_commit_keeps_the_floor_at_l3 
+[gw0] [ 97%] PASSED tests_python/test_cuts_decisions.py::test_a_tree_undoing_a_branch_commit_keeps_the_floor_at_l3 
+tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[branch_with_a_rule] 
+[gw0] [ 97%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[branch_with_a_rule] 
+tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_branch] 
+[gw0] [ 97%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_branch] 
+tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_default] 
+[gw0] [ 98%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_default] 
+tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_trunk] 
+[gw0] [ 98%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[dirty_trunk] 
+tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[no_commits] 
+[gw0] [ 98%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_floor_never_drops_below_the_floor_against_head[no_commits] 
+tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-edit] 
+[gw0] [ 99%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-edit] 
+tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[False-edit] 
+[gw0] [ 99%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[False-edit] 
+tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-clean] 
+[gw0] [ 99%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-clean] 
+tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-new] 
+[gw0] [100%] PASSED tests_python/test_cuts_decisions.py::test_the_prompt_hook_reads_a_diff_with_code[True-new] 
+
+======================= 318 passed in 121.81s (0:02:01) =======================
