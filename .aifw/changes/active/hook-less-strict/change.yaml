@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-26T16:59:39.374Z'
 summary: 'Arquivos protegidos, aprovação e revisores: o hook nega só a escrita ou a aprovação real, não a menção.'
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-26T17:02:02.507Z'
