@@ -483,3 +483,86 @@ def test_case_reviewer_does_not_write_the_project(project, tmp_path, command):
 @pytest.mark.parametrize("command", CASE_TEMP_PASS)
 def test_case_reviewer_works_outside_the_project(project, tmp_path, command):
     test_reviewer_works_outside_the_project(project, tmp_path, command)
+
+
+# Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
+MERGER_DENY = (
+    "sed -i '1w .claude/settings.json' docs/a.md",
+    "sed -i -e 'w .claude/settings.json' docs/a.md",
+    "sed -i -e'$W .claude/settings.json' docs/a.md",
+    "sed -i --expression='$w .claude/settings.json' docs/a.md",
+    "sed -i --expression '/x/w .claude/settings.json' docs/a.md",
+    "sed -i '1e rm .claude/settings.json' docs/a.md",
+    "sed -i 's/a/b/w .claude/settings.json' docs/a.md",
+    "sed -i 's|a|b|gw .claude/settings.json' docs/a.md",
+    "sed -i -f .claude/settings.json docs/a.md",
+    "Test-Path (Remove-Item .claude/settings.json)",
+    "[ $(rm .claude/settings.json) ]",
+)
+MERGER_PASS = (
+    "sed -i 's/we/ew/g' docs/a.md",
+    "sed -i '/we/s/a/b/;$a new line' docs/a.md",
+    "[ -f .claude/settings.json ] && echo x > out.txt",
+)
+MERGER_TEMP_DENY = (
+    "cd {temp} && GIT_DIR={root}/.git git commit -m x",
+    "cd {temp} && env GIT_DIR={root}/.git git commit -m x",
+    "cd {temp} && export GIT_DIR={root}/.git; git commit -m x",
+    "cd {temp} && export GIT_WORK_TREE={root} && git checkout -- .",
+    "cd {temp} && GIT_DIR=$OTHER git commit -m x",
+    "cd {temp} && env GIT_DIR={root}/.git bash -c 'git commit -m x'",
+    "git fetch origin main:main",
+    "git fetch origin +main:main",
+    "git fetch -f . HEAD:refs/heads/x",
+    "git fetch --prune-tags origin",
+    "git fetch -P origin",
+    "git fetch --depth=1 origin",
+    "git fetch --deepen 1",
+    "git fetch --unshallow",
+    "git fetch --shallow-since=2020-01-01",
+    "git fetch --shallow-exclude=x origin",
+    "git fetch -u origin",
+    "git fetch --update-head-ok origin",
+    "git fetch --refmap= origin main",
+    "git -c remote.origin.fetch=+main:main fetch origin",
+    "cd {temp}; echo x > notes.txt",
+    "cd {temp}\necho x > notes.txt",
+    "[ -d {temp} ] && cd {temp}; git diff > code.diff",
+    "[ -d {temp} ] && cd {temp}\ngit diff > code.diff",
+    "cd {temp} && ls; echo x > notes.txt",
+    "false || cd {temp} && echo x > notes.txt",
+    "Test-Path $(Remove-Item notes.txt)",
+    "Test-Path (Remove-Item .claude/settings.json)",
+)
+MERGER_TEMP_PASS = (
+    "git fetch",
+    "git fetch -q origin main",
+    "git fetch --prune origin",
+    "git fetch https://github.com/o/r main",
+    "cd {temp} && git fetch origin main:main",
+    "cd {temp} && echo x > a.txt",
+    "mkdir -p {temp}/p && cd {temp}/p && touch a",
+    "cd {temp}/x || exit 1; touch a",
+    "GIT_DIR={temp}/c/.git GIT_WORK_TREE={temp}/c git add .",
+    "cd {temp} && GIT_DIR={temp}/c/.git git commit -m x",
+)
+
+
+@pytest.mark.parametrize("command", MERGER_DENY)
+def test_merger_writing_the_core_is_denied(project, command):
+    test_writing_the_core_is_denied(project, command)
+
+
+@pytest.mark.parametrize("command", MERGER_PASS)
+def test_merger_reading_the_core_passes(project, command):
+    test_naming_the_core_without_writing_it_passes(project, command)
+
+
+@pytest.mark.parametrize("command", MERGER_TEMP_DENY)
+def test_merger_reviewer_does_not_write_the_project(project, tmp_path, command):
+    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+
+
+@pytest.mark.parametrize("command", MERGER_TEMP_PASS)
+def test_merger_reviewer_works_outside_the_project(project, tmp_path, command):
+    test_reviewer_works_outside_the_project(project, tmp_path, command)

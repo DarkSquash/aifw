@@ -225,25 +225,70 @@ def assignments(words):
     return found, words[i:]
 
 
+def sed_runs(script):
+    """Whether a sed script writes a file or runs a command: w, W, e, or those flags of `s`."""
+    i, end = 0, len(script)
+
+    def past(delimiter, i):  # just after the next unescaped delimiter
+        while i < end and script[i] != delimiter:
+            i += 2 if script[i] == "\\" else 1
+        if i >= end:
+            raise ValueError
+        return i + 1
+
+    try:
+        while i < end:
+            char = script[i]
+            i += 1
+            if char in "wWe":
+                return True
+            if char == "/":  # an address, and its I and M modifiers
+                i = past("/", i)
+                while script[i : i + 1] in ("I", "M"):
+                    i += 1
+            elif char == "\\":  # \cREGEXc
+                i = past(script[i], i + 1)
+            elif char in "sy":
+                delimiter = script[i]
+                i = past(delimiter, past(delimiter, i + 1))
+                flags = re.match(r"[0-9gpiImMwe]*", script[i:])[0] if char == "s" else ""
+                if "w" in flags or "e" in flags:
+                    return True
+                i += len(flags)
+            elif char in "#aicrR:btT":  # text, a file to read or a label: not commands
+                stop = re.compile("[\n;]" if char in ":btT" else "\n").search(script, i)
+                i = stop.end() if stop else end
+    except (ValueError, IndexError):
+        return True  # a script the hook cannot follow
+    return False
+
+
 def sed_files(args):
     """The files `sed -i` rewrites: every argument but the script; None when the hook cannot tell."""
     args = [a for a in args if a]  # `sed -i ''` of macOS
-    files, given, i = [], False, 0
+    files, scripts, i = [], [], 0
     while i < len(args):
         arg = args[i]
-        if re.search(r"(/[gpiI0-9]*|^|;)\s*w\s+\S", arg):
-            return None  # the script's w command writes a file of its own
         if arg == "--":
             files += args[i + 1 :]
             break
-        if match := re.fullmatch(r"--(?:expression|file)(=.*)?|-[nErsuz]*[ef](.*)", arg):
-            given = True
-            if not (match[1] or match[2]):
+        if re.fullmatch(r"--fi(le?)?(=.*)?|-[nErsuz]*f.*", arg):
+            return None  # the script is in a file the hook does not read
+        if match := re.fullmatch(r"--e[a-z]*(?:=(.*))?|-[nErsuz]*e(.*)", arg):
+            script = match[1] or match[2]
+            if not script:
                 i += 1
+                script = "".join(args[i : i + 1])
+            scripts.append(script)
         elif not arg.startswith("-"):
             files.append(arg)
         i += 1
-    return (files if given else files[1:]) or None
+    if not scripts:
+        scripts, files = files[:1], files[1:]
+    # a script that is one variable is unknown: the whole command counts, and so what the variable holds
+    if any(sed_runs(s) or re.fullmatch(r"\$\{?\w+\}?", s) for s in scripts):
+        return None
+    return files or None
 
 
 def destinations(name, args):
@@ -305,6 +350,7 @@ def shell_items(command, cwd=None, known=()):
     for parts in reads:
         group, feed, previous = [], None, ""  # feed: the group a running `while read` loop reads from
         here, old, stack, parens = [""], [""], [], []
+        lost = []  # where the line still is when the `&&` chain of a `cd` did not get there
         for index, (words, op) in enumerate(parts):
             punctuation = "".join(w for w in words if set(w) <= PUNCTUATION)
             parens += [here] * punctuation.count("(")
@@ -350,15 +396,20 @@ def shell_items(command, cwd=None, known=()):
                     and parts[index + 1 : index + 2]
                     and parts[index + 1][0][0].lower() in ("exit", "return")
                 )
+                # only the `&&` chain after it, or `cd x || exit`, proves the cd happened
                 certain = (
-                    (op in ("&&", ";", "") or leaves)
+                    (op == "&&" or leaves)
                     and previous not in ("||", "|", "|&")
                     and first not in LEADERS - {"("}
                 )
+                if certain and not leaves:
+                    lost += here
                 old, here = here, list(dict.fromkeys(new if certain else [*here, *new]))[:8]
             for _ in range(punctuation.count(")")):
                 here = parens.pop() if parens else here
             previous = op
+            if op not in ("&&", "|", "|&") and lost:  # the chain ends here
+                here, lost = list(dict.fromkeys([*here, *lost]))[:8], []
             if op not in ("|", "|&"):
                 groups.append(group)
                 group = []

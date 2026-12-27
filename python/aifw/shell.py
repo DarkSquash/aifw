@@ -153,7 +153,7 @@ READ_ONLY = {
     "cd", "set-location", "pushd", "popd", "ls", "dir", "cat", "type", "head", "tail", "grep", "rg",
     "find", "pwd", "echo", "printf", "wc", "which", "where", "command", "get-childitem", "get-content",
     "select-string", "get-command", "get-location", "less", "more", "stat", "file", "sort", "uniq",
-    "diff", "tree", "test", "[", "[[", "test-path", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
+    "diff", "tree", "test", "[", "[[", "true", "false", "du", "df", "date", "whoami", "aifw", "write-output",
     "cut", "tr", "nl", "basename", "dirname", "realpath", "sed", "awk", "gawk",  # see edits_files
     "select-object", "select", "out-string", "measure-object", "sort-object", "where-object",
     "write-host", "convertto-json", "convertfrom-json",  # PowerShell cmdlets that only shape output

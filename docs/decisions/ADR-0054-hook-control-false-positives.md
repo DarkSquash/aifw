@@ -1,6 +1,6 @@
 # ADR-0054: Hook sem falsos positivos de arquivo de controle
 
-- Status: aceita
+- Status: aceita; alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md)
 - Data: 2026-12-01
 - Complementa: ADR-0037, ADR-0039
 

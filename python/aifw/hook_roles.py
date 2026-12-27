@@ -32,6 +32,7 @@ from .shell import (
     inline_code,
     join_folder,
     program,
+    program_at,
     segment_requests,
     wrapped_git,
 )
@@ -65,6 +66,14 @@ def screens_mkdir(root, command, cwd=None):
 REVIEWER_KINDS = {"read-only", "external-read", "secret-read", "opaque"}
 # These change the project only when they land in it (ADR-0096).
 LOCAL_KINDS = {"filesystem-write", "git-local", "commit"}
+# The variables that move git to another repository, as the options that do the same.
+GIT_PLACES = {"git_dir": "--git-dir", "git_work_tree": "--work-tree"}
+GIT_VARIABLE = re.compile(r"(GIT_DIR|GIT_WORK_TREE)=(.*)", re.IGNORECASE | re.DOTALL)
+# Options that make `git fetch` rewrite local refs, the history depth or run a program.
+FETCH_REWRITES = (
+    "--force", "--prune-tags", "--depth", "--deepen", "--unshallow", "--shallow-since", "--shallow-exclude",
+    "--update-head-ok", "--update-shallow", "--refmap", "--stdin", "--set-upstream", "--upload-pack",
+)  # fmt: skip
 # Options whose value is no path, and writers that only write what they name.
 NOT_PATHS = {
     "truncate": {"-s", "--size"},
@@ -185,6 +194,20 @@ def git_places(args, at, sub, folders, values):
     return [(f, p) for f in moved for p in paths]
 
 
+def fetch_only(options, args):
+    """Whether `git fetch` only updates what tracks the remote."""
+    if {"-c", "--config-env"} & set(options):
+        return False  # a configured refspec may point anywhere
+    for arg in args:
+        name = arg.split("=", 1)[0]
+        if re.fullmatch(r"-[a-zA-Z]*[fPu][a-zA-Z]*", name):
+            return False
+        if name.startswith("--") and name != "--prune" and any(o.startswith(name) for o in FETCH_REWRITES):
+            return False  # git accepts a unique prefix of a long option
+    # after the repository, `src:dst` writes the local ref `dst`
+    return not any(":" in ref for ref in [a for a in args if not a.startswith("-")][1:])
+
+
 def writes_project(root, command, cwd, local, known=()):
     """Whether a readable destination of the command, or its git, changes the project.
 
@@ -216,12 +239,24 @@ def writes_project(root, command, cwd, local, known=()):
             lead = [w for w in words[close + 1 :] if not set(w) <= PUNCTUATION]
         name, args = program(lead)
         located = located or bool(places)
-        if name == "git" and not wrapped_git(item["words"]):
+        for word in lead[: program_at(lead)]:  # `env GIT_DIR=x git`, `env GIT_DIR=x bash -c`
+            if match := GIT_VARIABLE.fullmatch(word):
+                values.setdefault(match[1].lower(), []).append(match[2])
+        moved = [(key, v) for key in GIT_PLACES for v in values.get(key, [])] if name == "git" else []
+        if name == "git" and (moved or not wrapped_git(item["words"])):
             sub, at = git_subcommand(args)
             if LOCAL_KINDS & {r["kind"] for r in git_requests(args)}:
                 located = True
-                if sub != "fetch":
-                    places += git_places(args, at, sub, item["folders"], values)
+                if sub != "fetch" or not fetch_only(args[:at], args[at + 1 :]):
+                    options = []
+                    for key, value in moved:
+                        paths = [] if value is None else expand(value, values)
+                        if not paths:
+                            return True  # a repository the hook cannot tell
+                        places += [(f, p) for f in item["folders"] for p in paths]
+                        options += [f"{GIT_PLACES[key]}={p}" for p in paths]
+                    every = [*options, *args]
+                    places += git_places(every, at + len(options), sub, item["folders"], values)
         elif name in READABLE_INLINE:
             located = (
                 True  # Python or JavaScript does not say where it writes: the session compares afterwards
