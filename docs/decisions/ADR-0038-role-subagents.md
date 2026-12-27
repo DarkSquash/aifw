@@ -1,6 +1,6 @@
 # ADR-0038: subagentes por papel
 
-- Status: accepted; alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md)
+- Status: accepted; alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md); o limite de rodadas da revisão foi revisto pelo [ADR-0099](ADR-0099-attempt-limit-five.md)
 - Date: 2026-10-24
 - Impact: L2
 - Change: `role-subagents`, `reviewer-guardrails`, `git-read-classification`

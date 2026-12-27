@@ -157,7 +157,7 @@ def test_agent_cannot_disable(project, monkeypatch, capsys):
 
 def under_review(case_id="x"):
     case = impasse.create_impasse_case(f"impasse:{case_id}", "L2")
-    for n in (1, 2):
+    for n in range(1, 6):
         case = impasse.record_attempt(
             case,
             dict(

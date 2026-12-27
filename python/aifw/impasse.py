@@ -61,9 +61,7 @@ def record_attempt(case, attempt):
         result["attemptFingerprints"].append(fingerprint)
     if attempt["outcome"] == "success":
         return dict(result, state="RESOLVED", stopDestructiveChanges=False)
-    exhausted = sum(a["outcome"] != "success" for a in result["attempts"]) >= (
-        5 if case["impact"] in {"L0", "L1"} else 2
-    )
+    exhausted = sum(a["outcome"] != "success" for a in result["attempts"]) >= 5
     if exhausted:
         result["openReason"] = "distinct-attempt-limit"
     return dict(result, state="OPEN" if exhausted else "SUSPECTED", stopDestructiveChanges=True)

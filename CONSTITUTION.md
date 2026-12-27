@@ -84,7 +84,7 @@ Ação que a política manda confirmar exige confirmação humana a cada vez; n�
 
 ## 10. Prevenção de impasse
 
-Tentativas de correção devem registrar hipótese, intervenção distinta, evidência e resultado. L0/L1 admitem no máximo cinco falhas realmente distintas; L2/L3, duas. Repetir a mesma estratégia abre impasse imediatamente.
+Tentativas de correção devem registrar hipótese, intervenção distinta, evidência e resultado. Qualquer nível (L0 a L3) admite no máximo cinco falhas realmente distintas. Repetir a mesma estratégia abre impasse imediatamente.
 
 Ao suspeitar de conflito no framework, o agente:
 
