@@ -1,0 +1,56 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: remove-conflict-agent
+capability: project-work-rules
+title: Regras de trabalho do projeto
+operations:
+  added: []
+  modified:
+  - id: REQ-WORK-MERGER-RETURN
+    strength: MUST
+    statement: Com spec.multica, a issue deve voltar ao Merger e iniciar nova execução quando a sessão que abriu o PR resolve um conflito de um PR que estava com o Merger e quando ela envia a correção de uma recusa; por causa de um conflito, uma issue que está com o usuário não deve ser passada ao Merger, e na terceira recusa do mesmo PR a sessão deve parar e perguntar à pessoa.
+    scenarios:
+    - id: SCN-WORK-RETURN-CONFLICT
+      given:
+      - Uma issue atribuída ao Merger, com a execução dele encerrada por conflito.
+      when:
+      - A sessão que abriu o PR resolve o conflito e segue o texto da skill.
+      then:
+      - O texto manda tirar a atribuição e atribuir de novo ao mergerAgentId, nessa ordem, sem citar agente de conflitos.
+    - id: SCN-WORK-RETURN-REFUSAL
+      given:
+      - A skill aifw-workflow instalada num projeto com spec.multica.
+      when:
+      - O Merger recusa o PR e a sessão envia a correção.
+      then:
+      - O texto manda pôr a issue em Em revisão e atribuí-la ao mergerAgentId, sem rerun-task, e parar na terceira recusa.
+    - id: SCN-WORK-RETURN-USER
+      given:
+      - Uma issue atribuída ao usuário (L3 CRITICAL, dúvida de nível ou recusa em correção).
+      when:
+      - A sessão termina de resolver o conflito.
+      then:
+      - O texto manda não mudar a atribuição por causa do conflito.
+  - id: REQ-WORK-MULTICA-CONFIG
+    strength: MUST
+    statement: O schema do aifw.yaml deve aceitar spec.multica opcional com workspace, project e mergerAgentId (strings não vazias, obrigatórias no bloco) e cli opcional, aceitar e ignorar conflictAgentId de manifestos antigos, e recusar chave desconhecida ou valor vazio no bloco.
+    scenarios:
+    - id: SCN-WORK-MULTICA-CONFIG
+      given:
+      - Um aifw.yaml sem spec.multica, outro com o bloco sem conflictAgentId, outro com conflictAgentId, outro com chave desconhecida e outro com mergerAgentId vazio.
+      when:
+      - O manifesto é validado.
+      then:
+      - Os três primeiros passam; os outros dois são recusados.
+  - id: REQ-WORK-SKILL-RULES
+    strength: MUST
+    statement: A skill aifw-workflow instalada pelo aifw claude enable deve trazer, aplicáveis só com spec.multica, a issue em Em andamento ao começar e, ao abrir o PR, Em revisão com atribuição ao mergerAgentId (exceto L3 CRITICAL) e comentário com o link do PR, sem wakeup de conflito; e, em qualquer projeto, que o sim ao plano autoriza commit, push da branch e PR, que não há push na branch padrão nem desligamento da assinatura de commits, que a resposta segue spec.locale e o lembrete pós-merge (git pull e aifw claude enable; uv tool install --force . só no próprio aifw).
+    scenarios:
+    - id: SCN-WORK-SKILL-RULES
+      given:
+      - Um projeto com aifw.yaml.
+      when:
+      - O aifw claude enable roda.
+      then:
+      - A skill instalada traz a seção da Multica com spec.multica, Em andamento, Em revisão e mergerAgentId, e as regras gerais acima, sem conflictAgentId nem wakeup de conflito.
+  removed: []

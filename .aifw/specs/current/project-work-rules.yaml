@@ -2,7 +2,7 @@ apiVersion: aifw.dev/v1alpha1
 kind: CapabilitySpec
 capability: project-work-rules
 title: Regras de trabalho do projeto
-purpose: Fazer as regras de trabalho com a pessoa, a Multica, o Merger e o Craude valerem em qualquer projeto com AIFW, com os ids da Multica configurados por projeto.
+purpose: Fazer as regras de trabalho com a pessoa, a Multica e o Merger valerem em qualquer projeto com AIFW, com os ids da Multica configurados por projeto.
 requirements:
 - id: REQ-WORK-MERGER-RETURN
   strength: MUST

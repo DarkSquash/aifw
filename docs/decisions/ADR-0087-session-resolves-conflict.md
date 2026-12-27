@@ -1,6 +1,6 @@
 # ADR-0087: A conversa do PR resolve o conflito; o agente de conflitos é reserva
 
-- Status: accepted
+- Status: accepted; o agente de conflitos saiu pelo [ADR-0098](ADR-0098-remove-conflict-agent.md)
 - Date: 2026-12-24
 - Impact: L2
 - Change: PRAC-52

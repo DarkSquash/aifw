@@ -1,0 +1,21 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: remove-conflict-agent
+artifacts:
+- id: TEST-WORK-RULES
+  type: test
+  path: tests_python/test_project_work_rules.py
+  status: passed
+- id: ADR-0098
+  type: adr
+  path: docs/decisions/ADR-0098-remove-conflict-agent.md
+  status: passed
+links:
+- {from: REQ-WORK-MERGER-RETURN, relation: designedBy, to: ADR-0098}
+- {from: REQ-WORK-MULTICA-CONFIG, relation: designedBy, to: ADR-0098}
+- {from: REQ-WORK-SKILL-RULES, relation: designedBy, to: ADR-0098}
+- {from: SCN-WORK-RETURN-CONFLICT, relation: verifiedBy, to: TEST-WORK-RULES}
+- {from: SCN-WORK-RETURN-REFUSAL, relation: verifiedBy, to: TEST-WORK-RULES}
+- {from: SCN-WORK-RETURN-USER, relation: verifiedBy, to: TEST-WORK-RULES}
+- {from: SCN-WORK-MULTICA-CONFIG, relation: verifiedBy, to: TEST-WORK-RULES}
+- {from: SCN-WORK-SKILL-RULES, relation: verifiedBy, to: TEST-WORK-RULES}

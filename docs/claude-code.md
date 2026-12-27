@@ -68,11 +68,10 @@ spec:
     workspace: meu-workspace
     project: MEU-PROJETO
     mergerAgentId: 00000000-0000-0000-0000-000000000001
-    conflictAgentId: 00000000-0000-0000-0000-000000000002
     cli: ~/.multica/bin/multica.exe   # opcional, padrão `multica`
 ```
 
-`workspace`, `project`, `mergerAgentId` e `conflictAgentId` são obrigatórios; o schema só confere o formato, não se o id existe. Decisão: [ADR-0071](decisions/ADR-0071-project-work-rules.md).
+`workspace`, `project` e `mergerAgentId` são obrigatórios; o schema só confere o formato, não se o id existe. O `conflictAgentId` de manifestos antigos é aceito e ignorado ([ADR-0098](decisions/ADR-0098-remove-conflict-agent.md)). Decisão: [ADR-0071](decisions/ADR-0071-project-work-rules.md).
 
 ## O que os hooks fazem
 

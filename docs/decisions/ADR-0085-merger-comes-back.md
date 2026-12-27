@@ -1,6 +1,6 @@
 # ADR-0085: O Merger volta ao PR depois de conflito ou recusa
 
-- Status: accepted; quem resolve o conflito primeiro e devolve a issue foi revisto pelo [ADR-0087](ADR-0087-session-resolves-conflict.md)
+- Status: accepted; quem resolve o conflito primeiro e devolve a issue foi revisto pelo [ADR-0087](ADR-0087-session-resolves-conflict.md); o agente de conflitos saiu pelo [ADR-0098](ADR-0098-remove-conflict-agent.md)
 - Date: 2026-12-23
 - Impact: L2
 - Change: `merger-comes-back`, PRAC-41

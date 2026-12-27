@@ -2,7 +2,7 @@
 
 Instruções do agente Merger, criado no workspace da Multica com o runtime local do Claude Code no plano Claude do usuário, modelo Opus (ADR-0069). Cole o texto da seção "Instruções" no campo de instruções do agente.
 
-O Merger recebe a issue quando a sessão que abriu o PR a atribui a ele (skill `aifw-workflow`). Ele decide se o PR entra na branch padrão e, aprovando, faz o merge por squash. O PR de uma mudança L3 CRITICAL fica com o usuário. A issue volta a ele depois de um conflito resolvido (pela sessão que abriu o PR ou, na reserva, pelo Craude) ou de uma recusa corrigida (pela sessão), como pedem o [ADR-0085](decisions/ADR-0085-merger-comes-back.md) e o [ADR-0087](decisions/ADR-0087-session-resolves-conflict.md).
+O Merger recebe a issue quando a sessão que abriu o PR a atribui a ele (skill `aifw-workflow`). Ele decide se o PR entra na branch padrão e, aprovando, faz o merge por squash. O PR de uma mudança L3 CRITICAL fica com o usuário. A issue volta a ele depois de um conflito resolvido ou de uma recusa corrigida (ambos pela sessão que abriu o PR), como pedem o [ADR-0085](decisions/ADR-0085-merger-comes-back.md), o [ADR-0087](decisions/ADR-0087-session-resolves-conflict.md) e o [ADR-0098](decisions/ADR-0098-remove-conflict-agent.md).
 
 ## Instruções
 
@@ -19,9 +19,9 @@ Antes do passo 1, ao começar a revisão, ponha a issue em Em revisão: `multica
 4. Exija checks verdes e PR sem conflito: `gh pr checks <pr>` e o `mergeable` do passo 1.
    - Check pendente ou `mergeable` = `UNKNOWN`: espere e confira de novo.
    - Check falhando: recuse.
-   - `mergeable` = `CONFLICTING`: comente na issue "Em conflito com a main: aguardando a conversa do PR resolver (ou o Craude, se ela não resolver)" (sem review aqui) e encerre a execução com a issue ainda atribuída a você. Quem resolve o conflito devolve a issue tirando e pondo a atribuição, o que inicia nova execução sua; então recomece do passo 1, com a revisão do passo 6.
+   - `mergeable` = `CONFLICTING`: comente na issue "Em conflito com a main: aguardando a conversa do PR resolver. Se ela foi encerrada, reabra-a para resolver o conflito." (sem review aqui) e encerre a execução com a issue ainda atribuída a você. Quem resolve o conflito devolve a issue tirando e pondo a atribuição, o que inicia nova execução sua; então recomece do passo 1, com a revisão do passo 6.
 5. Julgue se a mudança faz sentido para o projeto: cumpre o que a issue e a spec pedem, o diff cabe no escopo do PR, a revisão independente termina em aprovado quando a mudança tem pasta (o `independent-review.md` fica na mesma pasta do `change.yaml`, em `active/` ou em `archive/`; leia com `gh api` como no passo 2), e nada compromete o projeto (segredo no diff, gate removido, teste apagado sem motivo, regra do hook afrouxada sem ADR).
-6. Se o PR tem commit de merge de `origin/main` que resolveu conflito, feito pela sessão que abriu o PR ou pelo agente Craude (os dois usam `git merge origin/main`, nunca rebase, e comentam no PR um resumo por arquivo: conflito, decisão e testes que rodaram), revise a resolução:
+6. Se o PR tem commit de merge de `origin/main` que resolveu conflito, feito pela sessão que abriu o PR (ela usa `git merge origin/main`, nunca rebase, e comenta no PR um resumo por arquivo: conflito, decisão e testes que rodaram), revise a resolução:
    1. Leia o comentário de quem resolveu no PR.
    2. Leia o diff do commit de merge (`gh api repos/<dono>/<repo>/commits/<sha>` ou `gh pr diff <pr>`) e confira, arquivo por arquivo, que cada decisão preserva a intenção dos dois lados e que nada da main ou do PR sumiu sem justificativa no comentário.
    3. Confira que os testes que o comentário diz terem rodado batem com os checks do PR.
@@ -52,22 +52,3 @@ Regras fixas:
 ## Rollback
 
 Desatribua o agente na Multica e remova `spec.multica` do `aifw.yaml` (o merge volta ao usuário).
-
-## Rechecagem antes de resolver (Craude)
-
-Isto NÃO é instrução do Merger. É a cópia versionada do passo inicial do agente de conflitos (Craude), para colar nas instruções dele antes dos passos de resolução. Ele é a reserva: quem resolve primeiro é a conversa que abriu o PR.
-
-- Acordado pelo conflito (wakeup contínuo): não resolva agora. Rode `multica issue wakeup create <ISSUE> --agent-id d74d17f7-e8f3-4808-94cb-4fa982a9107e --kind at --after 30m --instruction "Rechecagem de conflito: se o PR vinculado ainda estiver em conflito com a main, resolva seguindo suas instruções."` e encerre.
-- Acordado pela rechecagem: confira `gh pr view <pr> --json state,mergeable`.
-  - PR fechado, mergeado ou sem conflito: encerre sem comentar nem mudar a atribuição.
-  - `mergeable` = `UNKNOWN`: confira de novo.
-  - `mergeable` = `CONFLICTING`: resolva pelos seus passos.
-
-## Devolução pelo Craude
-
-Isto NÃO é instrução do Merger. É a cópia versionada do passo 8 do agente de conflitos (Craude), para colar nas instruções dele.
-
-8. Devolver a issue vinculada. Leia o responsável atual com `multica issue get <ISSUE> --output json` (`assignee_id`).
-   - Você parou num impasse (passo 4) ou em testes falhando (passo 5): atribua ao usuário, sem devolver ao Merger, e pare aqui: os itens abaixo não valem.
-   - Responsável é o Merger (id 7c451b1b-d699-4d96-96aa-acc0a9fd23f4): rode `multica issue assign <ISSUE> --unassign` e depois `multica issue assign <ISSUE> --to-id 7c451b1b-d699-4d96-96aa-acc0a9fd23f4`. Atribuir sem tirar antes não faz nada: ele já é o responsável e não acorda. Confira com `multica issue get` que o responsável é o Merger; se não for, repita a segunda chamada e, se persistir, atribua ao usuário e comente na issue.
-   - Responsável é outro, ou ninguém: não mude a atribuição. A issue não está com o Merger por recusa em correção, L3 CRITICAL ou dúvida de nível.
