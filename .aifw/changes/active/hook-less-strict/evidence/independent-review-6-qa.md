@@ -1,5 +1,7 @@
 # Revisão independente: Hook com menos bloqueios por engano
 
+> Correção do próprio QA na rodada seguinte: na linha do achado B, a `main` não "só pergunta", ela deixa passar. O teste tinha extraído a main sem as políticas.
+
 As rodadas anteriores estão em `evidence/independent-review-1.md` a `independent-review-5.md`.
 
 ## Security

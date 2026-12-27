@@ -1,6 +1,6 @@
 # Revisão independente: Hook com menos bloqueios por engano
 
-As rodadas anteriores estão em `evidence/independent-review-1.md` a `independent-review-5.md`, e a primeira do QA em `evidence/independent-review-6-qa.md`.
+As rodadas anteriores estão em `evidence/independent-review-1.md` a `independent-review-5.md`, e as duas primeiras do QA em `independent-review-6-qa.md` e `independent-review-7-qa.md`.
 
 ## Security
 
