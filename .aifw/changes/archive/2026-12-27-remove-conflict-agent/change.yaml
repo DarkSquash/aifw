@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-27T15:55:06.904Z'
 summary: 'O agente de conflitos sai das regras: só a conversa que abriu o PR resolve conflitos, conflictAgentId vira opcional e ignorado, e o Craude é arquivado na Multica depois do merge.'
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-27T16:06:25.278Z'
   record: .aifw/changes/active/remove-conflict-agent/approval.md
+archivedAt: '2026-12-27T16:37:55.563Z'
