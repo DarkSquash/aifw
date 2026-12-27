@@ -118,7 +118,11 @@ def test_calling_an_approval_is_one(command):
     assert analyze(command)["approval"]
 
 
-@pytest.mark.parametrize("code", ("aifw '\\d'; (" * 2, "aifw = " + "(" * 100000, "aifw\\0 = '\\d'", "\0aifw"))
+@pytest.mark.parametrize(
+    "code",
+    ("aifw '\\d'; (" * 2, "aifw = " + "(" * 100000, "aifw\\0 = '\\d'", "\0aifw"),
+    ids=("escape", "nested", "backslash", "nul"),  # pytest puts the id in an environment variable
+)
 def test_code_that_does_not_compile_is_quiet(code):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
