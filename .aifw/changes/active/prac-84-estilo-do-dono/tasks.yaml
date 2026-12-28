@@ -1,0 +1,19 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: prac-84-estilo-do-dono
+tasks:
+- id: TASK-OWNER-STYLE-SKILL
+  title: Skill estilo-do-dono, instalação e pacote na tabela
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-SKILL-GATE-MY-STYLE
+  paths:
+  - templates/claude/skills/my-style/
+  - templates/claude/skill-packs.yaml
+  - python/aifw/claude.py
+  - tests_python/test_skill_gate.py
+  - docs/decisions/ADR-0110-my-style.md
+  - docs/claude-code.md
+  - CHANGELOG.md
+  - .aifw/specs/current/skill-gate.yaml

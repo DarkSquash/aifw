@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: prac-84-estilo-do-dono
+artifacts:
+- id: TEST-SKILL-GATE
+  type: test
+  path: tests_python/test_skill_gate.py
+  status: passed
+- id: ADR-0110
+  type: adr
+  path: docs/decisions/ADR-0110-my-style.md
+  status: passed
+links:
+- from: REQ-SKILL-GATE-MY-STYLE
+  relation: provedBy
+  to: TASK-OWNER-STYLE-SKILL
+- from: SCN-SKILL-GATE-MY-STYLE-INSTALL
+  relation: verifiedBy
+  to: TEST-SKILL-GATE
+- from: SCN-SKILL-GATE-MY-STYLE-PACK
+  relation: verifiedBy
+  to: TEST-SKILL-GATE

@@ -14,7 +14,7 @@ aifw claude install
 aifw --version
 ```
 
-`aifw claude install` coloca o comando `/aifw` no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
+`aifw claude install` coloca o comando `/aifw` e a skill `my-style` (estilo de código do dono) no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
 
 Também é possível instalar com `python -m pip install .`.
 
