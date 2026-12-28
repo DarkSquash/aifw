@@ -203,7 +203,7 @@ def test_reference_steps_see_both_readings(shape, step, name):
 def test_a_frozen_impasse_still_denies_the_destructive_write(tmp_path, state, command):
     project(tmp_path)
     case = impasse.create_impasse_case("impasse:x", "L3")
-    for n in range(1 if state == "SUSPECTED" else 2):
+    for n in range(1 if state == "SUSPECTED" else 5):
         attempt = dict(
             id=f"a{n}", hypothesis=f"c{n}", intervention=f"f{n}", evidence=["l"],
             outcome="inconclusive", occurredAt="2026-12-19T16:42:32Z",
