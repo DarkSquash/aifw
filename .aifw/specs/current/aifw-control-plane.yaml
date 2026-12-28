@@ -1,7 +1,7 @@
 apiVersion: aifw.dev/v1alpha1
 kind: CapabilitySpec
 capability: aifw-control-plane
-title: Aprovação do intake pelo chat e gate de testes pela stack
+title: AIFW control plane
 purpose: Tornar engenharia com agentes reproduzível, rastreável, segura e independente do executor.
 requirements:
 - id: REQ-AIFW-ADOPT-APPLY-KEEP
