@@ -170,15 +170,26 @@ def file_skills(table, path):
     ]
 
 
-def command_skills(table, command):
-    """Skills of the required packs whose command is run, not merely mentioned."""
-    from .shell import simple_commands  # heavy, and only the few filtered commands get here
+def starts_a_command(words, command):
+    """Text rule for what the shell reader cannot read: the words open a line or follow `;`, `|` or `&`."""
+    program, *rest = map(re.escape, words.split())
+    spelled = r"[ \t]+".join([program + r"(?:\.exe)?", *rest])
+    return re.search(rf"(?im)(?:^|[;|&])[ \t]*(?:\$[\w:]+[ \t]*=[ \t]*)?{spelled}(?![\w-])", command)
 
-    ran = [[name, *args] for name, args in simple_commands(command) or []]  # unreadable: release
+
+def command_skills(table, tool, command):
+    """Skills of the required packs whose command is run, not merely mentioned."""
+    ran = None  # PowerShell, or Bash the reader cannot read: the text rule decides
+    if tool == "Bash":
+        from .shell import simple_commands  # heavy, and only the few filtered commands get here
+
+        ran = simple_commands(command)
 
     def runs(words):
+        if ran is None:
+            return starts_a_command(words, command)
         wanted = words.lower().split()
-        return any([w.lower() for w in words_run[: len(wanted)]] == wanted for words_run in ran)
+        return any([w.lower() for w in [name, *args][: len(wanted)]] == wanted for name, args in ran)
 
     return [
         name
@@ -242,7 +253,7 @@ def pre_tool(payload, table, home):
         if not waived:
             required = file_skills(table, str(data.get("file_path") or "")) + cited
     elif tool in ("Bash", "PowerShell"):
-        required = command_skills(table, str(data.get("command") or ""))
+        required = command_skills(table, tool, str(data.get("command") or ""))
     if not required:
         return None
     loaded = {e.get("skill") for e in read_jsonl(state) if e.get("agent") == agent}

@@ -277,6 +277,20 @@ def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
 
 
 @pytest.mark.parametrize(
+    ("tool", "command"),
+    [
+        ("PowerShell", f'{PR} --title "feat" --body "Resumo:`n- item 1"'),
+        ("PowerShell", f'{PR} --title "Fix `"bug`"" --body "ok"'),
+        ("PowerShell", f"{PR} --title \"feat\" --body @'\nDon't break\n'@"),
+        ("PowerShell", f"$url = {PR} --fill"),
+        ("Bash", f'{PR} --title "Fix \\"don\'t crash\\"" --body "ok"'),
+    ],
+)
+def test_command_the_shell_reader_cannot_read_still_needs_the_skill(home, tool, command):
+    assert call(home, tool, command=command)
+
+
+@pytest.mark.parametrize(
     ("line", "allowed"),
     [
         ("**Skills**: pr", True),
@@ -406,7 +420,8 @@ def test_install_leaves_unreadable_files_alone(tmp_path, file, text):
     assert file == "settings.json" or not (home / ".claude/settings.json").exists()
 
 
-def test_check_flags_a_missing_hook(tmp_path):
+def test_check_flags_a_missing_hook(tmp_path, monkeypatch):
+    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: name)  # whatever the PATH holds
     home = tmp_path / "home"
 
     def missing():

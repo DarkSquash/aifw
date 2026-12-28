@@ -1,0 +1,79 @@
+diff --git a/python/aifw/skill_gate.py b/python/aifw/skill_gate.py
+index 22f1642..f370166 100644
+--- a/python/aifw/skill_gate.py
++++ b/python/aifw/skill_gate.py
+@@ -170,15 +170,26 @@ def file_skills(table, path):
+     ]
+ 
+ 
+-def command_skills(table, command):
++def starts_a_command(words, command):
++    """Text rule for what the shell reader cannot read: the words open a line or follow `;`, `|` or `&`."""
++    program, *rest = map(re.escape, words.split())
++    spelled = r"[ \t]+".join([program + r"(?:\.exe)?", *rest])
++    return re.search(rf"(?im)(?:^|[;|&])[ \t]*(?:\$[\w:]+[ \t]*=[ \t]*)?{spelled}(?![\w-])", command)
++
++
++def command_skills(table, tool, command):
+     """Skills of the required packs whose command is run, not merely mentioned."""
+-    from .shell import simple_commands  # heavy, and only the few filtered commands get here
++    ran = None  # PowerShell, or Bash the reader cannot read: the text rule decides
++    if tool == "Bash":
++        from .shell import simple_commands  # heavy, and only the few filtered commands get here
+ 
+-    ran = [[name, *args] for name, args in simple_commands(command) or []]  # unreadable: release
++        ran = simple_commands(command)
+ 
+     def runs(words):
++        if ran is None:
++            return starts_a_command(words, command)
+         wanted = words.lower().split()
+-        return any([w.lower() for w in words_run[: len(wanted)]] == wanted for words_run in ran)
++        return any([w.lower() for w in [name, *args][: len(wanted)]] == wanted for name, args in ran)
+ 
+     return [
+         name
+@@ -242,7 +253,7 @@ def pre_tool(payload, table, home):
+         if not waived:
+             required = file_skills(table, str(data.get("file_path") or "")) + cited
+     elif tool in ("Bash", "PowerShell"):
+-        required = command_skills(table, str(data.get("command") or ""))
++        required = command_skills(table, tool, str(data.get("command") or ""))
+     if not required:
+         return None
+     loaded = {e.get("skill") for e in read_jsonl(state) if e.get("agent") == agent}
+diff --git a/tests_python/test_skill_gate.py b/tests_python/test_skill_gate.py
+index d3fd1ed..ad71cd2 100644
+--- a/tests_python/test_skill_gate.py
++++ b/tests_python/test_skill_gate.py
+@@ -276,6 +276,20 @@ def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
+     assert bool(call(home, "Bash", command=command)) == denied
+ 
+ 
++@pytest.mark.parametrize(
++    ("tool", "command"),
++    [
++        ("PowerShell", f'{PR} --title "feat" --body "Resumo:`n- item 1"'),
++        ("PowerShell", f'{PR} --title "Fix `"bug`"" --body "ok"'),
++        ("PowerShell", f"{PR} --title \"feat\" --body @'\nDon't break\n'@"),
++        ("PowerShell", f"$url = {PR} --fill"),
++        ("Bash", f'{PR} --title "Fix \\"don\'t crash\\"" --body "ok"'),
++    ],
++)
++def test_command_the_shell_reader_cannot_read_still_needs_the_skill(home, tool, command):
++    assert call(home, tool, command=command)
++
++
+ @pytest.mark.parametrize(
+     ("line", "allowed"),
+     [
+@@ -406,7 +420,8 @@ def test_install_leaves_unreadable_files_alone(tmp_path, file, text):
+     assert file == "settings.json" or not (home / ".claude/settings.json").exists()
+ 
+ 
+-def test_check_flags_a_missing_hook(tmp_path):
++def test_check_flags_a_missing_hook(tmp_path, monkeypatch):
++    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: name)  # whatever the PATH holds
+     home = tmp_path / "home"
+ 
+     def missing():
