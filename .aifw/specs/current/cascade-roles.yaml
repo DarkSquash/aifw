@@ -33,6 +33,13 @@ requirements:
     - O invólucro do adversário roda.
     then:
     - A resposta diz Neon indisponível e não há linha Resultado.
+  - id: SCN-ROLES-NEON-MEDIUM
+    given:
+    - Um projeto sem review.externalModel no aifw.yaml.
+    when:
+    - O invólucro do adversário ou da segurança escolhe o modelo.
+    then:
+    - O modelo é gemini-4-neon-medium.
   - id: SCN-ROLES-NEON-OK
     given:
     - Um dublê de agy no PATH que devolve JSON com status SUCCESS.
