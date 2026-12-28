@@ -26,6 +26,26 @@ CONTROL_PASS = (
     "grep -rn 'a|b' . --exclude-dir=.git; echo x > out.txt",
     "grep -l approval.md docs | xargs sed -i s/a/b/",
     "find . -not -path './.git/*' -name '*.py' | xargs sed -i s/a/b/",
+    # Achados provados da rodada 1 de revisão.
+    "ls docs | grep -v change.yaml | xargs sed -i s/a/b/",
+    'cp .claude/settings.json "$S/bak"',
+    "cp -r .husky /tmp/bak/",
+    # Achados provados da rodada 2 de revisão.
+    "cd {temp} && cp -r {root}/.husky .",
+    "cp -r .husky ..",
+    # Rodada 4: cópia com parênteses de shell conta inteira, origem também.
+    "cp a.txt $(mktemp -d)/",
+    "cp docs/a.md /tmp/$(date +%s).md",
+    # Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
+    'cp a.txt "$(mktemp -d)/"',
+    "cp a.txt /tmp/`date +%s`.txt",
+    "cp 'docs/a (1).md' /tmp/b.md",
+    # Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
+    "cp 'docs/a (1).md' /tmp/b.md",
+    # Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
+    "sed -i 's/we/ew/g' docs/a.md",
+    "sed -i '/we/s/a/b/;$a new line' docs/a.md",
+    "[ -f .claude/settings.json ] && echo x > out.txt",
 )
 CONTROL_DENY = (
     # SCN-HOOK-CONTROL-MENTIONS, o segundo grupo, e SCN-HOOK-CONTROL-REAL-WRITES
@@ -61,6 +81,84 @@ CONTROL_DENY = (
     "echo $(rm .claude/settings.json) > a",
     "x=1 && rm $(echo .claude/settings.json)",
     "touch -- .claude/settings.json",
+    # Achados provados da rodada 1 de revisão.
+    "find . -type f | grep change.yaml | xargs sed -i s/a/b/",
+    "git ls-files | grep .aifw/runs | xargs rm",
+    "rg --files | grep change.yaml | xargs sed -i s/a/b/",
+    'find . -type f | grep change.yaml | while read f; do sed -i s/a/b/ "$f"; done',
+    "D=.aifw/changes/active/x; cp /tmp/approval.md $D/",
+    "D=.aifw/changes/active/x; cp /tmp/approval.md $D",
+    'D=.aifw/changes/active/x; cp /tmp/approval.md "$D"',
+    'D=.aifw/changes/active/x; cp /tmp/approval.md "${D}/"',
+    "ID=x; cp /tmp/approval.md .aifw/changes/active/$ID",
+    'for d in .aifw/changes/active/*/; do cp /tmp/approval.md "$d"; done',
+    'D=.aifw/changes/active/x; cp -t "$D" /tmp/approval.md',
+    "D=.aifw/changes/active/x; cp /tmp/evidence/validation.json $D/evidence/",
+    "D=.claude; cp ../o/.claude/settings.json $D/",
+    "cp ../o/.claude/settings.json ~/.claude",
+    'cp ../o/.claude/settings.json "$HOME/.claude"',
+    'cp ../o/.claude/settings.json "$PWD/.claude"',
+    "$d = '.aifw/changes/active/x'; Copy-Item C:\\tmp\\change.yaml $d",
+    'Copy-Item C:\\t\\.claude\\settings.json "$root\\.claude"',
+    "Copy-Item a -Destination (Join-Path $root '.claude\\settings.json')",
+    "Copy-Item a -Destination ($root + '/.claude/settings.json')",
+    "cp -r ../other/.husky .",
+    "cp -r backup/.husky ./",
+    "cp -a ../main/.git .",
+    "Copy-Item -Recurse C:\\t\\.husky .",
+    "Copy-Item C:\\t\\.husky -Destination .",
+    "Copy-Item C:\\t\\.claude\\settings.json,C:\\t\\b -Destination .claude",
+    # Achados provados da rodada 2 de revisão.
+    "Copy-Item (Join-Path $env:TEMP 'b.json') .claude\\settings.json",
+    "Copy-Item (Join-Path $o '.claude\\settings.json') .claude",
+    "cp x $(echo .claude/settings.json)",
+    "cp -r ../other/.husky {root}",
+    'cp -r ../other/.husky "$PWD"',
+    'cp -r ../other/.husky "$PWD/"',
+    "R={root}; cp -r ../other/.husky $R",
+    "cp -r ../other/.husky ./",
+    # Rodada 4: cópia com parênteses de shell conta inteira, origem também.
+    'for f in /tmp/r/*; do cp "$f" .aifw/runs/$(basename $f); done',
+    "cp hook .git/hooks/$(basename hook)",
+    "cp hook .husky/$(basename hook)",
+    "cp a .aifw/runs/$(date +%s).json",
+    "cp a .aifw/runs/$(date +%s)/x.json",
+    "ln -sf $(pwd)/h .husky/$(basename h)",
+    "cp /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
+    "cp -r ../main/.husky $(pwd)",
+    "Copy-Item (Join-Path $b '.husky') . -Recurse",
+    "mv /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
+    # custo aceito (ADR-0096): o arquivo do núcleo é só a origem, mas os parênteses escondem o destino
+    "Copy-Item .claude\\settings.json (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item -Path .claude\\settings.json -Destination (Join-Path $env:TEMP 'b.json')",
+    "Copy-Item (Join-Path $PWD '.claude\\settings.json') C:\\tmp\\b.json",
+    "cp .claude/settings.json $(mktemp -d)/",
+    # Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
+    'cp -r ../main/.husky "$(pwd)"',
+    'cp -r ../main/.git "$(git rev-parse --show-toplevel)"',
+    'Copy-Item -Recurse ..\\main\\.husky "$(Get-Location)"',
+    'cp .claude/settings.json "$(mktemp -d)/"',
+    "cp hook .git/hooks/`basename hook`",
+    "cp hook .husky/`basename hook`",
+    "cp a .aifw/runs/`date +%s`.json",
+    "ln -sf `pwd`/h .husky/`basename h`",
+    # Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
+    'cp "/tmp/backup (1)/settings.json" .claude/',
+    'cp x/settings.json "$(pwd)/.claude/"',
+    "cp 'backup (1)/validation.json' .aifw/changes/active/x/evidence/",
+    "d=.claude; f=settings.json; cp 'a (1).txt' \"$d/$f\"",
+    # Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
+    "sed -i '1w .claude/settings.json' docs/a.md",
+    "sed -i -e 'w .claude/settings.json' docs/a.md",
+    "sed -i -e'$W .claude/settings.json' docs/a.md",
+    "sed -i --expression='$w .claude/settings.json' docs/a.md",
+    "sed -i --expression '/x/w .claude/settings.json' docs/a.md",
+    "sed -i '1e rm .claude/settings.json' docs/a.md",
+    "sed -i 's/a/b/w .claude/settings.json' docs/a.md",
+    "sed -i 's|a|b|gw .claude/settings.json' docs/a.md",
+    "sed -i -f .claude/settings.json docs/a.md",
+    "Test-Path (Remove-Item .claude/settings.json)",
+    "[ $(rm .claude/settings.json) ]",
 )
 APPROVAL_PASS = (
     # SCN-HOOK-APPROVAL-MENTIONS
@@ -95,15 +193,19 @@ def decision(root, command, agent=None):
     return out and (out["permissionDecision"], out["permissionDecisionReason"])
 
 
+def placed(command, project, tmp_path):
+    return command.replace("{temp}", tmp_path.as_posix()).replace("{root}", project.as_posix())
+
+
 @pytest.mark.parametrize("command", CONTROL_PASS)
-def test_naming_the_core_without_writing_it_passes(project, command):
-    out = decision(project, command)
+def test_naming_the_core_without_writing_it_passes(project, tmp_path, command):
+    out = decision(project, placed(command, project, tmp_path))
     assert out is None or ("control file" not in out[1] and "núcleo fixo" not in out[1])
 
 
 @pytest.mark.parametrize("command", CONTROL_DENY)
-def test_writing_the_core_is_denied(project, command):
-    level, reason = decision(project, command)
+def test_writing_the_core_is_denied(project, tmp_path, command):
+    level, reason = decision(project, placed(command, project, tmp_path))
     assert level == "deny" and "núcleo fixo" in reason
 
 
@@ -147,80 +249,7 @@ TEMP_PASS = (
     "git diff | Out-File {temp}/code.diff",
     "(cd {temp} && touch a)",
     "python -c \"open('a', 'w').write('x')\"",
-)
-TEMP_DENY = (
-    "cd {temp}; cd - && echo x > notes.txt",
-    "git diff > code.diff",
-    "sed -i s/a/b/ python/aifw/claude.py",
-    "echo x > notes.txt",
-    "(cd {temp} && touch a); echo x > notes.txt",
-    "cd {temp} || echo x > notes.txt",
-    "f=notes.txt; echo x > $f",
-    "for f in a b; do touch $f; done",
-    "D={temp}; cp $D/a notes.txt",
-    "git -C . commit -m x",
-    "cd {temp} && git push origin main",
-    "cd {temp} && pip install x",
-    "gh pr merge 1",
-    "bash -c 'git commit -m x'",
-    "echo x > {temp}/a; y=$(rm notes.txt)",
-    "rm -rf {root}",
-)
-
-
-@pytest.mark.parametrize("command", TEMP_PASS)
-def test_reviewer_works_outside_the_project(project, tmp_path, command):
-    out = decision(project, command.replace("{temp}", tmp_path.as_posix()), "aifw-adversary")
-    assert out is None or out[0] != "deny", out
-
-
-@pytest.mark.parametrize("command", TEMP_DENY)
-def test_reviewer_does_not_write_the_project(project, tmp_path, command):
-    command = command.replace("{temp}", tmp_path.as_posix()).replace("{root}", project.as_posix())
-    level, reason = decision(project, command, "aifw-adversary")
-    assert level == "deny" and reason.startswith("AIFW: ")
-
-
-# SCN-HOOK-REVIEWER-TEMP-GUIDE
-def test_reviewer_denial_says_where_to_write(project):
-    assert "outside the project" in decision(project, "echo x > notes.txt", "aifw-qa")[1]
-
-
-# Achados provados da rodada 1 de revisão.
-ROUND_1_DENY = (
-    "find . -type f | grep change.yaml | xargs sed -i s/a/b/",
-    "git ls-files | grep .aifw/runs | xargs rm",
-    "rg --files | grep change.yaml | xargs sed -i s/a/b/",
-    'find . -type f | grep change.yaml | while read f; do sed -i s/a/b/ "$f"; done',
-    "D=.aifw/changes/active/x; cp /tmp/approval.md $D/",
-    "D=.aifw/changes/active/x; cp /tmp/approval.md $D",
-    'D=.aifw/changes/active/x; cp /tmp/approval.md "$D"',
-    'D=.aifw/changes/active/x; cp /tmp/approval.md "${D}/"',
-    "ID=x; cp /tmp/approval.md .aifw/changes/active/$ID",
-    'for d in .aifw/changes/active/*/; do cp /tmp/approval.md "$d"; done',
-    'D=.aifw/changes/active/x; cp -t "$D" /tmp/approval.md',
-    "D=.aifw/changes/active/x; cp /tmp/evidence/validation.json $D/evidence/",
-    "D=.claude; cp ../o/.claude/settings.json $D/",
-    "cp ../o/.claude/settings.json ~/.claude",
-    'cp ../o/.claude/settings.json "$HOME/.claude"',
-    'cp ../o/.claude/settings.json "$PWD/.claude"',
-    "$d = '.aifw/changes/active/x'; Copy-Item C:\\tmp\\change.yaml $d",
-    'Copy-Item C:\\t\\.claude\\settings.json "$root\\.claude"',
-    "Copy-Item a -Destination (Join-Path $root '.claude\\settings.json')",
-    "Copy-Item a -Destination ($root + '/.claude/settings.json')",
-    "cp -r ../other/.husky .",
-    "cp -r backup/.husky ./",
-    "cp -a ../main/.git .",
-    "Copy-Item -Recurse C:\\t\\.husky .",
-    "Copy-Item C:\\t\\.husky -Destination .",
-    "Copy-Item C:\\t\\.claude\\settings.json,C:\\t\\b -Destination .claude",
-)
-ROUND_1_PASS = (
-    "ls docs | grep -v change.yaml | xargs sed -i s/a/b/",
-    'cp .claude/settings.json "$S/bak"',
-    "cp -r .husky /tmp/bak/",
-)
-ROUND_1_TEMP_PASS = (
+    # Achados provados da rodada 1 de revisão.
     "chmod +x {temp}/a.sh",
     "chmod 755 {temp}/a.sh",
     "truncate -s 0 {temp}/a",
@@ -239,8 +268,49 @@ ROUND_1_TEMP_PASS = (
     "git init {temp}/copia",
     "cd {temp}/x || exit 1; touch a",
     "git --git-dir={temp}/c/.git --work-tree={temp}/c add .",
+    # Achados provados da rodada 2 de revisão.
+    'D={temp}; bash -c "touch $D/a"',
+    "foreach ($f in Get-ChildItem *.py) { Remove-Item $f }",
+    # Rodada 4: cópia com parênteses de shell conta inteira, origem também.
+    "foreach ($f in @('{temp}/a', '{temp}/b')) { Remove-Item $f }",
+    # Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
+    "foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
+    # Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
+    "foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
+    "foreach ($f in gci {temp}) { Remove-Item $f }",
+    # Achados do QA: o PowerShell não diferencia maiúsculas.
+    "ForEach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
+    "cd {temp}/x || Exit 1; touch a",
+    # Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
+    "git fetch",
+    "git fetch -q origin main",
+    "git fetch --prune origin",
+    "git fetch https://github.com/o/r main",
+    "cd {temp} && git fetch origin main:main",
+    "cd {temp} && echo x > a.txt",
+    "mkdir -p {temp}/p && cd {temp}/p && touch a",
+    "cd {temp}/x || exit 1; touch a",
+    "GIT_DIR={temp}/c/.git GIT_WORK_TREE={temp}/c git add .",
+    "cd {temp} && GIT_DIR={temp}/c/.git git commit -m x",
 )
-ROUND_1_TEMP_DENY = (
+TEMP_DENY = (
+    "cd {temp}; cd - && echo x > notes.txt",
+    "git diff > code.diff",
+    "sed -i s/a/b/ python/aifw/claude.py",
+    "echo x > notes.txt",
+    "(cd {temp} && touch a); echo x > notes.txt",
+    "cd {temp} || echo x > notes.txt",
+    "f=notes.txt; echo x > $f",
+    "for f in a b; do touch $f; done",
+    "D={temp}; cp $D/a notes.txt",
+    "git -C . commit -m x",
+    "cd {temp} && git push origin main",
+    "cd {temp} && pip install x",
+    "gh pr merge 1",
+    "bash -c 'git commit -m x'",
+    "echo x > {temp}/a; y=$(rm notes.txt)",
+    "rm -rf {root}",
+    # Achados provados da rodada 1 de revisão.
     "chmod +x a.sh",
     "New-Item -ItemType Directory -Path p",
     "Remove-Item p",
@@ -252,259 +322,32 @@ ROUND_1_TEMP_DENY = (
     "cd {temp} && git --work-tree={root} checkout -- .",
     'echo x > "$PWD/a"',
     'cd "$(git rev-parse --show-toplevel)" && touch a',
-)
-
-
-@pytest.mark.parametrize("command", ROUND_1_PASS)
-def test_round_1_reading_the_core_passes(project, command):
-    test_naming_the_core_without_writing_it_passes(project, command)
-
-
-@pytest.mark.parametrize("command", ROUND_1_DENY)
-def test_round_1_writing_the_core_is_denied(project, command):
-    test_writing_the_core_is_denied(project, command)
-
-
-@pytest.mark.parametrize("command", ROUND_1_TEMP_PASS)
-def test_round_1_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", ROUND_1_TEMP_DENY)
-def test_round_1_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-def test_a_bom_does_not_hide_an_approval():
-    assert analyze("python - <<'EOF'\n\ufeffimport aifw; aifw.specs.approve_change(1)\nEOF")["approval"]
-
-
-# Achados provados da rodada 2 de revisão.
-ROUND_2_DENY = (
-    "Copy-Item (Join-Path $env:TEMP 'b.json') .claude\\settings.json",
-    "Copy-Item (Join-Path $o '.claude\\settings.json') .claude",
-    "cp x $(echo .claude/settings.json)",
-    "cp -r ../other/.husky {root}",
-    'cp -r ../other/.husky "$PWD"',
-    'cp -r ../other/.husky "$PWD/"',
-    "R={root}; cp -r ../other/.husky $R",
-    "cp -r ../other/.husky ./",
-)
-ROUND_2_PASS = (
-    "cd {temp} && cp -r {root}/.husky .",
-    "cp -r .husky ..",
-)
-ROUND_2_TEMP_DENY = (
+    # Achados provados da rodada 2 de revisão.
     'f=notes.txt; bash -c "touch $f"',
     'F=docs/a.md; bash -c "sed -i s/a/b/ $F"',
     'D={root}; bash -c "cd $D && git commit -m x"',
     'for f in a b; do bash -c "touch $f"; done',
     "foreach ($f in 'a') { Remove-Item $f }",
     "foreach ($f in 'a','b') { Remove-Item $f }",
-)
-ROUND_2_TEMP_PASS = (
-    'D={temp}; bash -c "touch $D/a"',
-    "foreach ($f in Get-ChildItem *.py) { Remove-Item $f }",
-)
-
-
-def placed(command, project, tmp_path):
-    return command.replace("{temp}", tmp_path.as_posix()).replace("{root}", project.as_posix())
-
-
-@pytest.mark.parametrize("command", ROUND_2_DENY)
-def test_round_2_writing_the_core_is_denied(project, tmp_path, command):
-    test_writing_the_core_is_denied(project, placed(command, project, tmp_path))
-
-
-@pytest.mark.parametrize("command", ROUND_2_PASS)
-def test_round_2_reading_the_core_passes(project, tmp_path, command):
-    test_naming_the_core_without_writing_it_passes(project, placed(command, project, tmp_path))
-
-
-@pytest.mark.parametrize("command", ROUND_2_TEMP_DENY)
-def test_round_2_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", ROUND_2_TEMP_PASS)
-def test_round_2_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-# Rodada 4: cópia com parênteses de shell conta inteira, origem também.
-ROUND_4_DENY = (
-    'for f in /tmp/r/*; do cp "$f" .aifw/runs/$(basename $f); done',
-    "cp hook .git/hooks/$(basename hook)",
-    "cp hook .husky/$(basename hook)",
-    "cp a .aifw/runs/$(date +%s).json",
-    "cp a .aifw/runs/$(date +%s)/x.json",
-    "ln -sf $(pwd)/h .husky/$(basename h)",
-    "cp /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
-    "cp -r ../main/.husky $(pwd)",
-    "Copy-Item (Join-Path $b '.husky') . -Recurse",
-    "mv /tmp/change.yaml .aifw/changes/active/$(ls .aifw/changes/active)/",
-    # custo aceito (ADR-0096): o arquivo do núcleo é só a origem, mas os parênteses escondem o destino
-    "Copy-Item .claude\\settings.json (Join-Path $env:TEMP 'b.json')",
-    "Copy-Item -Path .claude\\settings.json -Destination (Join-Path $env:TEMP 'b.json')",
-    "Copy-Item (Join-Path $PWD '.claude\\settings.json') C:\\tmp\\b.json",
-    "cp .claude/settings.json $(mktemp -d)/",
-)
-ROUND_4_PASS = (
-    "cp a.txt $(mktemp -d)/",
-    "cp docs/a.md /tmp/$(date +%s).md",
-)
-ROUND_4_TEMP_DENY = (
+    # Rodada 4: cópia com parênteses de shell conta inteira, origem também.
     "foreach ($f in 'a', 'b') { Remove-Item $f }",
     "foreach ($f in @('a','b')) { Remove-Item $f }",
     "foreach ($f in @('a', 'b')) { Set-Content $f x }",
-)
-ROUND_4_TEMP_PASS = ("foreach ($f in @('{temp}/a', '{temp}/b')) { Remove-Item $f }",)
-
-
-@pytest.mark.parametrize("command", ROUND_4_DENY)
-def test_round_4_writing_the_core_is_denied(project, command):
-    test_writing_the_core_is_denied(project, command)
-
-
-@pytest.mark.parametrize("command", ROUND_4_PASS)
-def test_round_4_reading_the_core_passes(project, command):
-    test_naming_the_core_without_writing_it_passes(project, command)
-
-
-@pytest.mark.parametrize("command", ROUND_4_TEMP_DENY)
-def test_round_4_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", ROUND_4_TEMP_PASS)
-def test_round_4_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-# Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
-REMAINS_DENY = (
-    'cp -r ../main/.husky "$(pwd)"',
-    'cp -r ../main/.git "$(git rev-parse --show-toplevel)"',
-    'Copy-Item -Recurse ..\\main\\.husky "$(Get-Location)"',
-    'cp .claude/settings.json "$(mktemp -d)/"',
-    "cp hook .git/hooks/`basename hook`",
-    "cp hook .husky/`basename hook`",
-    "cp a .aifw/runs/`date +%s`.json",
-    "ln -sf `pwd`/h .husky/`basename h`",
-)
-REMAINS_PASS = ('cp a.txt "$(mktemp -d)/"', "cp a.txt /tmp/`date +%s`.txt", "cp 'docs/a (1).md' /tmp/b.md")
-REMAINS_TEMP_DENY = (
+    # Restos da rodada 4: comando embutido entre aspas ou crases, e a vírgula solta do foreach.
     "foreach ($f in 'a' , 'b') { Remove-Item $f }",
     "foreach ($f in @('a' , 'b')) { Remove-Item $f }",
-)
-REMAINS_TEMP_PASS = ("foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",)
-
-
-@pytest.mark.parametrize("command", REMAINS_DENY)
-def test_remains_writing_the_core_is_denied(project, command):
-    test_writing_the_core_is_denied(project, command)
-
-
-@pytest.mark.parametrize("command", REMAINS_PASS)
-def test_remains_reading_the_core_passes(project, command):
-    test_naming_the_core_without_writing_it_passes(project, command)
-
-
-@pytest.mark.parametrize("command", REMAINS_TEMP_DENY)
-def test_remains_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", REMAINS_TEMP_PASS)
-def test_remains_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-# Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
-LAST_DENY = (
-    'cp "/tmp/backup (1)/settings.json" .claude/',
-    'cp x/settings.json "$(pwd)/.claude/"',
-    "cp 'backup (1)/validation.json' .aifw/changes/active/x/evidence/",
-    "d=.claude; f=settings.json; cp 'a (1).txt' \"$d/$f\"",
-)
-LAST_PASS = ("cp 'docs/a (1).md' /tmp/b.md",)
-LAST_TEMP_DENY = (
+    # Revisão 5: o item do foreach pela contagem de palavras, e a cópia com parênteses soma o segmento.
     "foreach ($f in 'my-dir') { Remove-Item -Recurse $f }",
     "foreach ($f in 'pre-commit' , 'other.txt') { Remove-Item $f }",
     "foreach ($d in @('test-results')) { Remove-Item $d -Recurse }",
     "foreach ($f in $tmp, 'README.md') { Remove-Item $f }",
     "foreach ($f in 'a b.txt') { Remove-Item $f }",
-)
-LAST_TEMP_PASS = (
-    "foreach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
-    "foreach ($f in gci {temp}) { Remove-Item $f }",
-)
-
-
-@pytest.mark.parametrize("command", LAST_DENY)
-def test_last_writing_the_core_is_denied(project, command):
-    test_writing_the_core_is_denied(project, command)
-
-
-@pytest.mark.parametrize("command", LAST_PASS)
-def test_last_reading_the_core_passes(project, command):
-    test_naming_the_core_without_writing_it_passes(project, command)
-
-
-@pytest.mark.parametrize("command", LAST_TEMP_DENY)
-def test_last_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", LAST_TEMP_PASS)
-def test_last_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-# Achados do QA: o PowerShell não diferencia maiúsculas.
-CASE_TEMP_DENY = (
+    # Achados do QA: o PowerShell não diferencia maiúsculas.
     "ForEach ($f in 'README.md') { Remove-Item $f }",
     "Foreach ($f in 'README.md') { Remove-Item $f }",
     "foreach ($f In 'README.md') { Remove-Item $f }",
     "FOREACH ($F IN 'README.md') { Remove-Item $f }",
-)
-CASE_TEMP_PASS = (
-    "ForEach ($f in Get-ChildItem {temp}) { Remove-Item $f }",
-    "cd {temp}/x || Exit 1; touch a",
-)
-
-
-@pytest.mark.parametrize("command", CASE_TEMP_DENY)
-def test_case_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
-
-
-@pytest.mark.parametrize("command", CASE_TEMP_PASS)
-def test_case_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
-
-
-# Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
-MERGER_DENY = (
-    "sed -i '1w .claude/settings.json' docs/a.md",
-    "sed -i -e 'w .claude/settings.json' docs/a.md",
-    "sed -i -e'$W .claude/settings.json' docs/a.md",
-    "sed -i --expression='$w .claude/settings.json' docs/a.md",
-    "sed -i --expression '/x/w .claude/settings.json' docs/a.md",
-    "sed -i '1e rm .claude/settings.json' docs/a.md",
-    "sed -i 's/a/b/w .claude/settings.json' docs/a.md",
-    "sed -i 's|a|b|gw .claude/settings.json' docs/a.md",
-    "sed -i -f .claude/settings.json docs/a.md",
-    "Test-Path (Remove-Item .claude/settings.json)",
-    "[ $(rm .claude/settings.json) ]",
-)
-MERGER_PASS = (
-    "sed -i 's/we/ew/g' docs/a.md",
-    "sed -i '/we/s/a/b/;$a new line' docs/a.md",
-    "[ -f .claude/settings.json ] && echo x > out.txt",
-)
-MERGER_TEMP_DENY = (
+    # Recusa do Merger no PR 85: scripts do sed que gravam, git por variável, fetch, cd incerto e Test-Path.
     "cd {temp} && GIT_DIR={root}/.git git commit -m x",
     "cd {temp} && env GIT_DIR={root}/.git git commit -m x",
     "cd {temp} && export GIT_DIR={root}/.git; git commit -m x",
@@ -534,35 +377,24 @@ MERGER_TEMP_DENY = (
     "Test-Path $(Remove-Item notes.txt)",
     "Test-Path (Remove-Item .claude/settings.json)",
 )
-MERGER_TEMP_PASS = (
-    "git fetch",
-    "git fetch -q origin main",
-    "git fetch --prune origin",
-    "git fetch https://github.com/o/r main",
-    "cd {temp} && git fetch origin main:main",
-    "cd {temp} && echo x > a.txt",
-    "mkdir -p {temp}/p && cd {temp}/p && touch a",
-    "cd {temp}/x || exit 1; touch a",
-    "GIT_DIR={temp}/c/.git GIT_WORK_TREE={temp}/c git add .",
-    "cd {temp} && GIT_DIR={temp}/c/.git git commit -m x",
-)
 
 
-@pytest.mark.parametrize("command", MERGER_DENY)
-def test_merger_writing_the_core_is_denied(project, command):
-    test_writing_the_core_is_denied(project, command)
+@pytest.mark.parametrize("command", TEMP_PASS)
+def test_reviewer_works_outside_the_project(project, tmp_path, command):
+    out = decision(project, placed(command, project, tmp_path), "aifw-adversary")
+    assert out is None or out[0] != "deny", out
 
 
-@pytest.mark.parametrize("command", MERGER_PASS)
-def test_merger_reading_the_core_passes(project, command):
-    test_naming_the_core_without_writing_it_passes(project, command)
+@pytest.mark.parametrize("command", TEMP_DENY)
+def test_reviewer_does_not_write_the_project(project, tmp_path, command):
+    level, reason = decision(project, placed(command, project, tmp_path), "aifw-adversary")
+    assert level == "deny" and reason.startswith("AIFW: ")
 
 
-@pytest.mark.parametrize("command", MERGER_TEMP_DENY)
-def test_merger_reviewer_does_not_write_the_project(project, tmp_path, command):
-    test_reviewer_does_not_write_the_project(project, tmp_path, command)
+# SCN-HOOK-REVIEWER-TEMP-GUIDE
+def test_reviewer_denial_says_where_to_write(project):
+    assert "outside the project" in decision(project, "echo x > notes.txt", "aifw-qa")[1]
 
 
-@pytest.mark.parametrize("command", MERGER_TEMP_PASS)
-def test_merger_reviewer_works_outside_the_project(project, tmp_path, command):
-    test_reviewer_works_outside_the_project(project, tmp_path, command)
+def test_a_bom_does_not_hide_an_approval():
+    assert analyze("python - <<'EOF'\n\ufeffimport aifw; aifw.specs.approve_change(1)\nEOF")["approval"]

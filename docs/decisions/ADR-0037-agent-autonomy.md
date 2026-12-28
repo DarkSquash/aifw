@@ -1,6 +1,6 @@
 # ADR-0037: mais autonomia para o agente
 
-- Status: accepted; instalação, `--force-with-lease` em branch de trabalho, escrita em localhost e rede em código deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); o push passou a ser julgado onde roda e a lista de segredos cresceu pelo [ADR-0093](ADR-0093-hook-protections.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md)
+- Status: accepted; instalação, `--force-with-lease` em branch de trabalho, escrita em localhost e rede em código deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); o push passou a ser julgado onde roda e a lista de segredos cresceu pelo [ADR-0093](ADR-0093-hook-protections.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md); a opção `opaqueCode` saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-22
 - Impact: L3
 - Change: `agent-autonomy`

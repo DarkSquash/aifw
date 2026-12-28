@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: trim-hook-tests
+  title: Cortes nos testes do hook e em duas opções sem uso
+  level: L2
+  createdAt: '2026-12-28T00:05:18.973Z'
+summary: Compactar a fixture de paridade, juntar testes de mesma verificação e tirar do hook changeScope ask e o aviso de script alterado no mesmo comando
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-28T00:19:55.216Z'
+  record: .aifw/changes/active/trim-hook-tests/approval.md
+archivedAt: '2026-12-28T03:37:21.995Z'

@@ -129,10 +129,7 @@
       }
     },
     "opaqueCode": {
-      "enum": [
-        "ask",
-        "allow"
-      ]
+      "description": "Ignorado desde o ADR-0105; aceito para que políticas antigas continuem válidas."
     },
     "orchestration": {
       "description": "With an approved change active, the main session delegates edits to subagents, except sessionPaths (ADR-0040).",
@@ -155,13 +152,7 @@
       }
     },
     "changeScope": {
-      "description": "With an approved change active, editing outside its tasks.yaml paths and widening its paths pass by default; \"ask\" restores the confirmation (ADR-0039, ADR-0056).",
-      "default": "allow",
-      "enum": [
-        "allow",
-        "ask",
-        "off"
-      ]
+      "description": "Ignorado desde o ADR-0105; aceito para que políticas antigas continuem válidas."
     },
     "commits": {
       "enum": [

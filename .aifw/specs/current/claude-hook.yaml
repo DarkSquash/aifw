@@ -75,22 +75,22 @@ requirements:
     - O Stop passa para o código que existia no início, cobra o que foi editado durante a execução, e um validate com bloqueio não grava nada.
 - id: REQ-HOOK-BROKEN-PLAN
   strength: MUST
-  statement: Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração e para o escopo, com plano vazio.
+  statement: Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração, com plano vazio.
   scenarios:
   - id: SCN-HOOK-BROKEN-PLAN
     given:
-    - Uma mudança aprovada com tasks.yaml ilegível, orchestration.mode required e changeScope ask.
+    - Uma mudança aprovada com tasks.yaml ilegível e orchestration.mode required.
     when:
     - A sessão principal edita um arquivo de código do projeto, e um subagente edita um arquivo de código.
     then:
-    - A edição da sessão principal é negada pela orquestração; a do subagente pede confirmação como fora do plano.
+    - A edição da sessão principal é negada pela orquestração; a do subagente segue sem pedir.
 - id: REQ-HOOK-CODE-NETWORK
   strength: MUST
-  statement: Com opaqueCode allow, escrita externa não negada (writes diferente de denied) e dados que não sejam confidential nem restricted, um nome de rede (socket, requests, fetch) em código Python ou JavaScript embutido ou em arquivo não deve pedir confirmação; nos demais casos o hook decide como antes. As outras ações achadas no mesmo código ou na mesma linha mantêm a própria regra.
+  statement: Com escrita externa não negada (writes diferente de denied) e dados que não sejam confidential nem restricted, um nome de rede (socket, requests, fetch) em código Python ou JavaScript embutido ou em arquivo não deve pedir confirmação; nos demais casos deve ser negado. As outras ações achadas no mesmo código ou na mesma linha mantêm a própria regra.
   scenarios:
   - id: SCN-HOOK-CODE-NETWORK
     given:
-    - Um projeto com opaqueCode allow, outro com opaqueCode ask, outro com externalServices.writes denied e outro com dados confidential.
+    - Um projeto com a política padrão, outro com externalServices.writes denied e outro com dados confidential.
     when:
     - O hook avalia um python com heredoc que cita requests, e curl -X POST https://example.com.
     then:
@@ -252,15 +252,15 @@ requirements:
     - Os dois primeiros são negados; o do projeto é lido.
 - id: REQ-HOOK-GIT-EXEC
   strength: MUST
-  statement: O hook deve pedir confirmação para configurações do git que executam programas, e negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056).
+  statement: O hook deve negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056), e tratar git config de qualquer chave como alteração local, que segue localGit (ADR-0105).
   scenarios:
   - id: SCN-HOOK-GIT-EXEC
     given:
-    - O agente define alias, core.hooksPath ou outra configuração que executa programa, ou edita .git/hooks ou .git/config.
+    - O agente define alias, core.hooksPath ou outra configuração com git config, ou edita .git/hooks ou .git/config.
     when:
     - O hook avalia o comando ou a edição.
     then:
-    - A configuração que executa programa pede confirmação; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
+    - O git config roda sem pedir na sessão principal e é negado a um revisor dentro do projeto; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
 - id: REQ-HOOK-GIT-LISTING
   strength: MUST
   statement: O hook deve classificar como leitura só os comandos do git que listam ou consultam, olhando todas as opções de branch e tag, e como alteração local os que guardam, criam, apagam ou expiram algo.
@@ -508,15 +508,15 @@ requirements:
     - O Stop passa, e a decisão do hook para cada comando é a mesma de antes.
 - id: REQ-HOOK-UNREADABLE-CODE
   strength: MUST
-  statement: O hook deve tratar como código ilegível o arquivo que não sabe ler, o que ainda não existe e o que o mesmo comando altera.
+  statement: O hook deve tratar como código ilegível o arquivo que não sabe ler e o que ainda não existe, e código ilegível deve rodar sem pedir confirmação. A chave opaqueCode continua aceita e é ignorada. Uma variável de ambiente ou uma configuração do git na linha não esconde o comando que vem com ela. Um arquivo que o mesmo comando altera é julgado pelo conteúdo que tinha antes (ADR-0105).
   scenarios:
   - id: SCN-HOOK-UNREADABLE-CODE
     given:
-    - Um arquivo Perl, Ruby ou binário do projeto, ou um script escrito no mesmo comando que o executa.
+    - Um arquivo Perl, Ruby ou binário do projeto, ou um arquivo de script que ainda não existe, rodado pelo caminho, mesmo quando o próprio comando o cria.
     when:
-    - O agente o executa.
+    - O agente o executa, com opaqueCode ask, allow ou sem a chave; ou roda PAGER=x gh pr merge 1 e git -c core.hooksPath=x push origin main.
     then:
-    - O hook classifica a ação como opaque e pede confirmação, salvo opaqueCode allow.
+    - O hook classifica a execução do arquivo como opaque e não pede; o merge e o push para a branch padrão pedem confirmação.
 - id: REQ-HOOK-UTF8-OUTPUT
   strength: MUST
   statement: O aifw-hook deve escrever a saída em UTF-8 qualquer que seja a codificação do sistema, e a falha de um handler nunca deve aparecer como hook não instalado; no PreToolUse ela vira pedido de confirmação com o erro, e nos outros eventos fica registrada no log da sessão como HookError.

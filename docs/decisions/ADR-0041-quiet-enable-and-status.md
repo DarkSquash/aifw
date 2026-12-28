@@ -1,6 +1,6 @@
 # ADR-0041: `enable` silencioso e status livre no plano aprovado
 
-- Status: accepted
+- Status: accepted; a confirmação para mudar os `paths` do plano saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-28
 - Impact: L2
 - Change: `quiet-enable-and-status`

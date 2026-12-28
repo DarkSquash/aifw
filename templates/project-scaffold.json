@@ -163,7 +163,6 @@
     "productionDeployment": "human-approval",
     "destructiveChanges": "human-approval",
     "commits": "allow",
-    "opaqueCode": "allow",
     "childAgents": {
       "capabilityCeiling": "parent"
     },

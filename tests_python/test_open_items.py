@@ -11,15 +11,10 @@ from aifw.permissions import decide_action
 from aifw.secrets import scan
 from aifw.shell import analyze
 from aifw.workspace import adapt_gates, initialize_project
-from test_hardening import GIT, commit
+from test_hardening import GIT, commit, pre
 from test_workflows import AT, init
 
 FAKE_KEY = "AKIA" + "Q" * 16
-
-
-def pre(root, tool, **tool_input):
-    out = handle(dict(cwd=str(root), tool_name=tool, tool_input=tool_input))
-    return out and out["hookSpecificOutput"]["permissionDecision"]
 
 
 def event(root, name, **payload):

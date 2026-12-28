@@ -44,11 +44,11 @@ requirements:
   scenarios:
   - id: SCN-GRAPHIFY-HOOK-UNCHANGED
     given:
-    - Um projeto com opaqueCode allow no permissions.yaml.
+    - Um projeto com o permissions.yaml do scaffold.
     when:
     - O agente roda graphify query "x" e graphify update . pela ferramenta Bash.
     then:
-    - O hook não nega nem pede confirmação; sem a chave opaqueCode o resultado é o mesmo, como antes da mudança.
+    - O hook não nega nem pede confirmação.
 - id: REQ-GRAPHIFY-NEVER-FAILS
   strength: MUST
   statement: Falha, código de saída diferente de zero, tempo esgotado ou erro de execução do graphify não devem fazer o aifw claude enable falhar nem desfazer o que ele já gravou; o resultado deve dizer qual comando rodar à mão. O aifw claude check não deve relatar a presença ou a ausência do graphify, e o aifw claude enable não deve rodar graphify claude install.

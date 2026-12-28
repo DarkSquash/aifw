@@ -7,6 +7,7 @@ import pytest
 from aifw.cli import create_parser, execute
 from aifw.common import read_yaml, write_yaml
 from aifw.hooks import classify, evaluate, handle
+from test_orchestration import add_change
 from test_workflows import AT, init
 
 
@@ -190,17 +191,66 @@ def test_installs_run_unless_the_project_asks(tmp_path, command, expected):
     assert decision(tmp_path, "Bash", command=command) == expected
 
 
-def test_opaque_code_runs_unless_the_project_asks_for_it(tmp_path):
-    init(tmp_path)  # new projects allow code the hook cannot read (ADR-0037)
-    command = "python -c \"import subprocess; subprocess.run(['x'])\""
-    assert decision(tmp_path, "Bash", command=command) is None
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="ask"))
-    assert decision(tmp_path, "Bash", command=command) == "ask"
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="allow"))
-    assert decision(tmp_path, "Bash", command="pip install x") is None
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(changeScope="ask", opaqueCode="ask"),
+        dict(changeScope="off", opaqueCode="allow"),
+        dict(changeScope="allow"),
+        {},
+    ],
+)
+def test_removed_options_are_accepted_and_ignored(tmp_path, options):
+    init(tmp_path)
+    file = tmp_path / ".aifw/permissions.yaml"
+    policy = {k: v for k, v in read_yaml(file).items() if k not in {"changeScope", "opaqueCode"}}
+    write_yaml(file, policy | options)
+    tasks = add_change(tmp_path, "plan", paths=["docs/"]) / "tasks.yaml"
+    for target, old, new in ((tmp_path / "src/a.py", "a", "b"), (tasks, "docs/", "src/")):
+        tool_input = dict(file_path=str(target), old_string=old, new_string=new)
+        payload = dict(cwd=str(tmp_path), agent_id="sub", tool_name="Edit", tool_input=tool_input)
+        assert handle(payload) is None
+    for command in (
+        'eval "$X"',
+        "python -c \"import subprocess; subprocess.run(['x'])\"",
+        "pip install x",
+    ):
+        assert decision(tmp_path, "Bash", command=command) is None
     hidden = "python -c \"import os, aifw; os.system('x'); aifw.intake.approve_intake('.')\""
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("env -S 'echo hi'", None),
+        ("env --split-string='echo hi'", None),
+        ("env -S 'rm .claude/settings.json'", "deny"),
+        ("env --split-string='rm .claude/settings.json'", "deny"),
+        ('env -S "echo don\'t"; cat .env', "deny"),
+        ("env sudo -SE git push origin main", "ask"),
+        ("git log -S approval.md --oneline", None),
+    ],
+)
+def test_env_split_string_keeps_the_line_unreadable(tmp_path, command, expected):
+    init(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) == expected
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "PAGER=x gh pr merge 1",
+        "git -c core.hooksPath=x push origin main",
+        "GIT_SSH_COMMAND=x git push origin main",
+        "NODE_OPTIONS='-r ./x.js' vercel --prod",
+        "npm_config_registry=x npm publish",
+        "npm publish --script-shell ./x.sh",
+    ],
+)
+def test_a_setting_on_the_line_does_not_hide_the_action(tmp_path, command):
+    init(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) == "ask"
 
 
 def test_commits_allowed_by_policy_run_beside_anything(tmp_path):

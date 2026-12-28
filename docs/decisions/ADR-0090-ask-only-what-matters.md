@@ -1,6 +1,6 @@
 # ADR-0090: O hook só pede o que importa
 
-- Status: accepted; `wrangler deploy --dry-run` deixou de pedir pelo [ADR-0093](ADR-0093-hook-protections.md)
+- Status: accepted; `wrangler deploy --dry-run` deixou de pedir pelo [ADR-0093](ADR-0093-hook-protections.md); o nome de rede em código deixou de depender de `opaqueCode` pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-12-24
 - Impact: L2
 - Change: `ask-only-what-matters`, PRAC-51
