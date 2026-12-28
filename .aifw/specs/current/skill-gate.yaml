@@ -58,3 +58,21 @@ requirements:
     - aifw claude install roda
     then:
     - o registro do aifw-skills sai do settings.json
+- id: REQ-SKILL-GATE-MY-STYLE
+  strength: MUST
+  statement: O comando aifw claude install deve instalar a skill my-style em ~/.claude/skills, e a tabela do template deve exigi-la ao editar arquivos de código.
+  scenarios:
+  - id: SCN-SKILL-GATE-MY-STYLE-INSTALL
+    given:
+    - uma pasta pessoal sem a skill my-style
+    when:
+    - aifw claude install roda
+    then:
+    - ~/.claude/skills/my-style/SKILL.md existe igual ao do template
+  - id: SCN-SKILL-GATE-MY-STYLE-PACK
+    given:
+    - a tabela do template
+    when:
+    - um arquivo .dart ou .py é editado sem a skill carregada
+    then:
+    - a edição é negada citando my-style
