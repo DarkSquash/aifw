@@ -162,7 +162,7 @@ def test_check_reports_a_subagent_from_another_version(project):
 
 def test_workflow_skill_documents_the_subagents():
     skill = whole_skill()
-    for item in (*AGENTS, "subagent_type", "terceira reprovação"):
+    for item in (*AGENTS, "subagent_type", "quinta reprovação"):
         assert item in skill
 
 

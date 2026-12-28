@@ -16,7 +16,7 @@ Aprovações
 Multica (só com `spec.multica`)
 - Cada tarefa vira uma issue, em Em andamento ao começar.
 - Ao abrir o PR: issue em Em revisão, atribuída ao Merger (exceto L3 CRITICAL).
-- Depois de corrigir uma recusa do Merger, a thread devolve a issue a ele (nunca `rerun-task`) e pergunta ao usuário na terceira recusa do mesmo PR.
+- Depois de corrigir uma recusa do Merger, a thread devolve a issue a ele (nunca `rerun-task`) e pergunta ao usuário na quinta recusa do mesmo PR.
 
 Pull requests
 - Ao abrir um PR, a thread liga sozinha o Auto-fix, sem perguntar e sem esperar comando: no app desktop, `set_monitor` com `auto_fix` (antes, `bind_pr` se o app não reconheceu o PR); numa thread na nuvem, `subscribe_pr_activity`. O Auto-fix não avisa merge nem veredito do Merger: com ou sem ele, a thread deixa uma espera com `gh pr view` em segundo plano até o PR fechar, ser recusado ou ficar com o usuário, e avisa o resultado na conversa sem ele perguntar; se ficar com o usuário, religa a espera até o PR ser mergeado ou fechado e avisa de novo.

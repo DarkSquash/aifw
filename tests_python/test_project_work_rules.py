@@ -79,7 +79,7 @@ def test_skill_returns_refused_pr_to_merger(tmp_path):
     text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
     skill = (ROOT / "templates/claude/skills/aifw-workflow/SKILL.md").read_text(encoding="utf-8")
     assert "recusa do Merger corrigida: devolva a issue (`multica.md`)" in skill
-    for item in ("issue assign <ISSUE> --to-id <mergerAgentId>", "sem usar `rerun-task`", "terceira recusa",
+    for item in ("issue assign <ISSUE> --to-id <mergerAgentId>", "sem usar `rerun-task`", "quinta recusa",
                  "Não devolva L3 CRITICAL, `metadata.level: L3`", "--unassign", "começa com `Merger: recusado`", "ponha-a em Em revisão", "gh pr view <pr> --json reviews"):  # fmt: skip
         assert item in text, item
 
