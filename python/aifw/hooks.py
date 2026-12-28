@@ -242,7 +242,7 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         "restricted",
     }
     if kind == "opaque":
-        pass  # code the hook cannot read runs (ADR-0103)
+        pass  # code the hook cannot read runs (ADR-0105)
     elif kind == "secret-read" and item.get("mention"):
         findings.append(("ask", "names a file that usually holds secrets"))
     elif kind == "secret-read":

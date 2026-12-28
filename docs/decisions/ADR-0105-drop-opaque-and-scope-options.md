@@ -1,10 +1,10 @@
-# ADR-0103: Saem as opções `opaqueCode` e `changeScope`
+# ADR-0105: Saem as opções `opaqueCode` e `changeScope`
 
 - Status: accepted
 - Date: 2026-12-28
 - Impact: L2
 - Change: `trim-hook-tests`, PRAC-67
-- Altera: [ADR-0025](ADR-0025-approval-scope.md) (código ilegível não pede), [ADR-0034](ADR-0034-hook-indirect-code.md) (código ilegível não pede; saem o aviso de script alterado e as marcas de ilegível), [ADR-0037](ADR-0037-agent-autonomy.md) (sai `opaqueCode`), [ADR-0039](ADR-0039-approved-scope.md) (sai `changeScope`), [ADR-0041](ADR-0041-quiet-enable-and-status.md) (mudar os `paths` do plano não pede), [ADR-0056](ADR-0056-ask-only-delete-install.md) (saem as duas opções) e [ADR-0090](ADR-0090-ask-only-what-matters.md) (rede em código não depende de `opaqueCode`)
+- Altera: [ADR-0019](ADR-0019-hook-hardening.md) (`eval`, código codificado e pipe para shell não pedem), [ADR-0025](ADR-0025-approval-scope.md) (código ilegível não pede), [ADR-0030](ADR-0030-more-autonomy.md) (sai `opaqueCode` e a sugestão de gravar em arquivo), [ADR-0034](ADR-0034-hook-indirect-code.md) (código ilegível não pede; saem o aviso de script alterado e as marcas de ilegível), [ADR-0037](ADR-0037-agent-autonomy.md) (sai `opaqueCode`), [ADR-0039](ADR-0039-approved-scope.md) (sai `changeScope`), [ADR-0041](ADR-0041-quiet-enable-and-status.md) (mudar os `paths` do plano não pede), [ADR-0056](ADR-0056-ask-only-delete-install.md) (saem as duas opções), [ADR-0077](ADR-0077-audit-structure-commands.md) (sai `changeScope`), [ADR-0090](ADR-0090-ask-only-what-matters.md) (rede em código não depende de `opaqueCode`) e [ADR-0094](ADR-0094-make-goals.md) (variável antes de `make` não é código opaco)
 
 ## Contexto
 

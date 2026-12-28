@@ -19,7 +19,7 @@ operations:
       - A edição da sessão principal é negada pela orquestração; a do subagente segue sem pedir.
   - id: REQ-HOOK-UNREADABLE-CODE
     strength: MUST
-    statement: O hook deve tratar como código ilegível o arquivo que não sabe ler e o que ainda não existe, e código ilegível deve rodar sem pedir confirmação. A chave opaqueCode continua aceita e é ignorada. Uma variável de ambiente ou uma configuração do git na linha não esconde o comando que vem com ela. Um arquivo que o mesmo comando altera é julgado pelo conteúdo que tinha antes (ADR-0103).
+    statement: O hook deve tratar como código ilegível o arquivo que não sabe ler e o que ainda não existe, e código ilegível deve rodar sem pedir confirmação. A chave opaqueCode continua aceita e é ignorada. Uma variável de ambiente ou uma configuração do git na linha não esconde o comando que vem com ela. Um arquivo que o mesmo comando altera é julgado pelo conteúdo que tinha antes (ADR-0105).
     scenarios:
     - id: SCN-HOOK-UNREADABLE-CODE
       given:
@@ -41,7 +41,7 @@ operations:
       - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
   - id: REQ-HOOK-GIT-EXEC
     strength: MUST
-    statement: O hook deve negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056), e tratar git config de qualquer chave como alteração local, que segue localGit (ADR-0103).
+    statement: O hook deve negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056), e tratar git config de qualquer chave como alteração local, que segue localGit (ADR-0105).
     scenarios:
     - id: SCN-HOOK-GIT-EXEC
       given:

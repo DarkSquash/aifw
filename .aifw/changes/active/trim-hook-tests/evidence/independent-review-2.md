@@ -26,13 +26,13 @@ Achados da rodada 1:
 | `env -S'python fix.py'` | deny | sem objeção |
 | `env -Sprintenv`, `env -SX=1` (imprimem o ambiente inteiro) | deny | sem objeção |
 
-- Contraria a proposta, linha 28 ("Nenhuma decisão fica mais livre"; fora dos comandos comparados, "só a leitura que traz um comando dentro de uma configuração"). O ADR-0103 aceita a forma com espaço (`env -S 'git push origin main'`), que a `main` já não via; estas a `main` negava.
+- Contraria a proposta, linha 28 ("Nenhuma decisão fica mais livre"; fora dos comandos comparados, "só a leitura que traz um comando dentro de uma configuração"). O ADR-0105 aceita a forma com espaço (`env -S 'git push origin main'`), que a `main` já não via; estas a `main` negava.
 - O teste novo (`tests_python/test_hooks.py`, `"env -S'echo hi'"`) fixa o comportamento mais livre: a `main` negava esse comando, e o achado da rodada 1 só citava as formas com `--split-string`.
 - Correção sugerida: em um só lugar, ler `-Svalor` e `--split-string=valor` como `-S valor`. Assim caem no mesmo caminho da forma com espaço (mutação desconhecida, núcleo fixo negado). Não testada.
 
 ### Achado 2 (baixa): o registro do risco aceito não cobre `env -S`
 
-`proposal.md:28` e `docs/decisions/ADR-0103-drop-opaque-and-scope-options.md:30`. A correção do achado 1 diz que R2 passou a ser registrado. O `design.md` cita `env -S`; a proposta diz que só fica mais livre o comando dentro de uma configuração, e o ADR liga a perda ("Antes, a marca de ilegível negava") a configuração do git, variável e `script-shell`, citando `env -S` só com um push que já não era visto. Medido: `env -S 'rm .aifw/changes/x/approval.md ./cat'` é `deny` na `main` e sem objeção no novo, na sessão principal, no revisor e no impasse. O comando em si é forja, fora do modelo de ameaça; o defeito é só no texto. Correção: citar `env -S` na proposta e no ADR.
+`proposal.md:28` e `docs/decisions/ADR-0105-drop-opaque-and-scope-options.md:30`. A correção do achado 1 diz que R2 passou a ser registrado. O `design.md` cita `env -S`; a proposta diz que só fica mais livre o comando dentro de uma configuração, e o ADR liga a perda ("Antes, a marca de ilegível negava") a configuração do git, variável e `script-shell`, citando `env -S` só com um push que já não era visto. Medido: `env -S 'rm .aifw/changes/x/approval.md ./cat'` é `deny` na `main` e sem objeção no novo, na sessão principal, no revisor e no impasse. O comando em si é forja, fora do modelo de ameaça; o defeito é só no texto. Correção: citar `env -S` na proposta e no ADR.
 
 ### Ressalvas
 

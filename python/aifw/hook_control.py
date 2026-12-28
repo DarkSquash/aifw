@@ -35,7 +35,7 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}  # Monitor runs a shell command in the background
 NON_WRITING_GIT = {"add", "commit", "push", "fetch"}
 
-# Control files the approved plan never frees: they change the hook's own rules (approvals, its
+# Control files the agent never edits: they change the hook's own rules (approvals, its
 # records, impasses, Claude Code settings, git).
 HARD_CONTROL = (
     ".git/",

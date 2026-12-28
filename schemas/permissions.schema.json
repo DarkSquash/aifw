@@ -129,7 +129,7 @@
       }
     },
     "opaqueCode": {
-      "description": "Ignorado desde o ADR-0103; aceito para que políticas antigas continuem válidas."
+      "description": "Ignorado desde o ADR-0105; aceito para que políticas antigas continuem válidas."
     },
     "orchestration": {
       "description": "With an approved change active, the main session delegates edits to subagents, except sessionPaths (ADR-0040).",
@@ -152,7 +152,7 @@
       }
     },
     "changeScope": {
-      "description": "Ignorado desde o ADR-0103; aceito para que políticas antigas continuem válidas."
+      "description": "Ignorado desde o ADR-0105; aceito para que políticas antigas continuem válidas."
     },
     "commits": {
       "enum": [

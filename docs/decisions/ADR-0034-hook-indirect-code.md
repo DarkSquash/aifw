@@ -1,6 +1,6 @@
 # ADR-0034: o hook lê código executado indiretamente
 
-- Status: accepted; script que instala, exclui ou usa a rede deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); o Makefile deixou de ser lido e `make` passou a ser julgado pelo nome do alvo pelo [ADR-0094](ADR-0094-make-goals.md); o código que o hook não lê deixou de pedir, e o aviso de script alterado no mesmo comando e as marcas de ilegível por variável, configuração do git e `script-shell` saíram pelo [ADR-0103](ADR-0103-drop-opaque-and-scope-options.md)
+- Status: accepted; script que instala, exclui ou usa a rede deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); o Makefile deixou de ser lido e `make` passou a ser julgado pelo nome do alvo pelo [ADR-0094](ADR-0094-make-goals.md); o código que o hook não lê deixou de pedir, e o aviso de script alterado no mesmo comando e as marcas de ilegível por variável, configuração do git e `script-shell` saíram pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-19
 - Impact: L3
 - Change: `hook-indirect-code`

@@ -1,6 +1,6 @@
 # ADR-0094: `make` julgado pelo nome do alvo
 
-- Status: accepted
+- Status: accepted; `MAKEFLAGS=...` ou `ENV=...` antes de `make` deixou de contar como código opaco pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md), e valem só os alvos
 - Date: 2026-12-25
 - Impact: L2
 - Change: `hook-make-allow`, PRAC-56

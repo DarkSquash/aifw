@@ -4,7 +4,7 @@ A command can run code that is not in its own text: a script file, a local modul
 script. The hook reads that code with the same rules as the command itself and
 reports as opaque whatever it cannot read with confidence: a binary, a language it does not read, or a
 file that does not exist yet (the hook reads before the command runs). A file the same command changes
-is judged by what it held before (ADR-0103). Reading fails closed: an error is opaque.
+is judged by what it held before (ADR-0105). Reading fails closed: an error is opaque.
 """
 
 from functools import lru_cache

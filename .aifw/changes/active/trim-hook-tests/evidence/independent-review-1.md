@@ -8,7 +8,7 @@ Modelo: gemini-4-neon-high; conversation_id: f03d0cb7-c537-4c1d-a3be-c7ca9ca997a
 
 Achados provados dentro do modelo de ameaça: nenhum. Ressalvas:
 
-- R1. Passam de negado para sem objeção as linhas de leitura que levam um comando com o nome do núcleo fixo dentro de uma configuração: `git -c core.fsmonitor="rm .claude/settings.json" status`, `git -c pager.status=... -p status`, `git -c diff.external=... diff`, `env GIT_PAGER=... git -p status`, `env GIT_EXTERNAL_DIFF=... git diff`, `npm --script-shell ./x.sh run noop -- .claude/settings.json`. A linha vira leitura e `control_target` não é chamado. O ADR-0103 não listava a perda.
+- R1. Passam de negado para sem objeção as linhas de leitura que levam um comando com o nome do núcleo fixo dentro de uma configuração: `git -c core.fsmonitor="rm .claude/settings.json" status`, `git -c pager.status=... -p status`, `git -c diff.external=... diff`, `env GIT_PAGER=... git -p status`, `env GIT_EXTERNAL_DIFF=... git diff`, `npm --script-shell ./x.sh run noop -- .claude/settings.json`. A linha vira leitura e `control_target` não é chamado. O ADR-0105 não listava a perda.
 - R2. O mesmo com `env -S 'rm .aifw/changes/x/approval.md ./cat'` e afins.
 - R3. Com impasse aberto, deixam de pedir `git -c core.fsmonitor=./fix.sh status`, `GIT_EXTERNAL_DIFF=./fix.sh git diff`, `BASH_ENV=./fix.sh bash -c true`, `LD_PRELOAD=./fix.so ls`, `PYTHONSTARTUP=./fix.py pytest` e `npm --script-shell ./fix.sh run noop`.
 - R4. `REQ-HOOK-GIT-EXEC` contradiz o código e não estava no delta. Corrigir antes do merge.
@@ -30,7 +30,7 @@ Resultado: reprovado
 
 ## Correções
 
-- Achado 1, R1, R2 e R3: critério, design e ADR-0103 passam a registrar a perda como risco aceito. É comando escrito dentro de uma configuração, fora do modelo de ameaça do ADR-0034 e do ADR-0096.
+- Achado 1, R1, R2 e R3: critério, design e ADR-0105 passam a registrar a perda como risco aceito. É comando escrito dentro de uma configuração, fora do modelo de ameaça do ADR-0034 e do ADR-0096.
 - Achado 2: corrigido no código, com teste.
 - Achado 3: texto do delta e do design ajustados.
 - R4: `REQ-HOOK-GIT-EXEC` entrou no delta.

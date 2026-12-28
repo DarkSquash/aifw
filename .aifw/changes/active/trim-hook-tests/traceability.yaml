@@ -8,20 +8,20 @@ artifacts:
 - {id: test-code, type: test, path: tests_python/test_indirect_code.py, status: passed}
 - {id: test-graphify, type: test, path: tests_python/test_graphify_default.py, status: passed}
 - {id: compare, type: evidence, path: .aifw/changes/active/trim-hook-tests/evidence/compare-main.md, status: passed}
-- {id: adr-0103, type: adr, path: docs/decisions/ADR-0103-drop-opaque-and-scope-options.md, status: passed}
+- {id: adr-0105, type: adr, path: docs/decisions/ADR-0105-drop-opaque-and-scope-options.md, status: passed}
 links:
 - {from: REQ-AUTONOMY-APPROVED-SCOPE, relation: verifiedBy, to: test-options}
-- {from: REQ-AUTONOMY-APPROVED-SCOPE, relation: governedBy, to: adr-0103}
+- {from: REQ-AUTONOMY-APPROVED-SCOPE, relation: governedBy, to: adr-0105}
 - {from: REQ-AUTONOMY-EXTERNAL-WRITES, relation: verifiedBy, to: test-network}
-- {from: REQ-AUTONOMY-EXTERNAL-WRITES, relation: governedBy, to: adr-0103}
+- {from: REQ-AUTONOMY-EXTERNAL-WRITES, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-BROKEN-PLAN, relation: verifiedBy, to: test-plan}
-- {from: REQ-HOOK-BROKEN-PLAN, relation: governedBy, to: adr-0103}
+- {from: REQ-HOOK-BROKEN-PLAN, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-CODE-NETWORK, relation: verifiedBy, to: test-network}
-- {from: REQ-HOOK-CODE-NETWORK, relation: governedBy, to: adr-0103}
+- {from: REQ-HOOK-CODE-NETWORK, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-UNREADABLE-CODE, relation: verifiedBy, to: test-code}
-- {from: REQ-HOOK-UNREADABLE-CODE, relation: governedBy, to: adr-0103}
+- {from: REQ-HOOK-UNREADABLE-CODE, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-UNREADABLE-CODE, relation: provedBy, to: compare}
 - {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: verifiedBy, to: test-graphify}
-- {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: governedBy, to: adr-0103}
+- {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-GIT-EXEC, relation: verifiedBy, to: test-code}
-- {from: REQ-HOOK-GIT-EXEC, relation: governedBy, to: adr-0103}
+- {from: REQ-HOOK-GIT-EXEC, relation: governedBy, to: adr-0105}

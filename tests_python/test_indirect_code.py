@@ -38,7 +38,7 @@ def decision(root, command):
     return output and output["hookSpecificOutput"]["permissionDecision"]
 
 
-# Python that runs programs: read, but what it runs is not, so it runs (ADR-0103).
+# Python that runs programs: read, but what it runs is not, so it runs (ADR-0105).
 PYTHON_VECTORS = ["uv run run.py", "./run.py", "python run", "python -m tool", "python -m pkg"]
 VECTORS = [
     "bash run.sh",

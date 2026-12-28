@@ -1,6 +1,6 @@
 # ADR-0030 — Commits livres, haiku em L2 e código ilegível em arquivo
 
-- Status: accepted
+- Status: accepted; a opção `opaqueCode` saiu e o código ilegível deixou de pedir, e com isso saiu a sugestão de gravar o código num arquivo, pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-18
 - Impact: L2
 - Approved by: human:DarkSquash

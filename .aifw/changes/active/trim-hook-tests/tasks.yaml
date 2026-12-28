@@ -19,4 +19,4 @@ tasks:
   status: done
   dependsOn: [TASK-REMOVE-OPTIONS]
   requirementIds: [REQ-AUTONOMY-APPROVED-SCOPE, REQ-HOOK-UNREADABLE-CODE]
-  paths: [docs/, CHANGELOG.md, PROJECT_MAP.md, templates/claude/skills/aifw-workflow/, .aifw/specs/current/, .aifw/changes/]
+  paths: [docs/, README.md, CHANGELOG.md, PROJECT_MAP.md, templates/claude/skills/aifw-workflow/, .aifw/specs/current/, .aifw/changes/]

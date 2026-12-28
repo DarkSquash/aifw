@@ -38,7 +38,7 @@ Correção sugerida (não testada): em `split_env`, capturar o `ValueError` e de
 
 ### Achado 4 (baixa): token impresso por `env -S` deixa de ser negado
 
-`python/aifw/shell.py:293-336`. `shows_secret` lê o texto bruto, sem `split_env`, e a linha deixou de cair em `prints_environment`. `env -S"echo $API_TOKEN"` e `env -S'echo ${API_TOKEN}'`: deny -> sem objeção; `echo "$API_TOKEN"` segue negado. É forma improvável como erro do agente; sozinho, poderia ser aceito como risco no ADR-0103.
+`python/aifw/shell.py:293-336`. `shows_secret` lê o texto bruto, sem `split_env`, e a linha deixou de cair em `prints_environment`. `env -S"echo $API_TOKEN"` e `env -S'echo ${API_TOKEN}'`: deny -> sem objeção; `echo "$API_TOKEN"` segue negado. É forma improvável como erro do agente; sozinho, poderia ser aceito como risco no ADR-0105.
 
 ### Ressalvas
 

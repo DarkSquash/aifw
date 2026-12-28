@@ -8,7 +8,7 @@ operations:
   modified:
   - id: REQ-AUTONOMY-APPROVED-SCOPE
     strength: MUST
-    statement: Com uma mudança aprovada ativa, editar um arquivo do projeto fora dos paths do tasks.yaml dela, ou mudar esses paths, não deve pedir confirmação. A chave changeScope do permissions.yaml continua aceita e é ignorada (ADR-0103).
+    statement: Com uma mudança aprovada ativa, editar um arquivo do projeto fora dos paths do tasks.yaml dela, ou mudar esses paths, não deve pedir confirmação. A chave changeScope do permissions.yaml continua aceita e é ignorada (ADR-0105).
     scenarios:
     - id: SCN-AUTONOMY-APPROVED-SCOPE
       given:

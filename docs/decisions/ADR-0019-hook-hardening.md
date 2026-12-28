@@ -1,6 +1,6 @@
 # ADR-0019 — Leitura real de comandos, aprovação no terminal humano e hook sem AIFW instalado
 
-- Status: accepted
+- Status: accepted; `eval`, comandos codificados e texto enviado a um shell por pipe deixaram de pedir pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-12
 - Impact: L3
 - Approved by: human:DarkSquash

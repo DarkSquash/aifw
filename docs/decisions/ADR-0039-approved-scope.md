@@ -1,6 +1,6 @@
 # ADR-0039: edição restrita ao plano aprovado
 
-- Status: accepted; a opção `changeScope` saiu pelo [ADR-0103](ADR-0103-drop-opaque-and-scope-options.md)
+- Status: accepted; a opção `changeScope` saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
 - Date: 2026-10-25
 - Impact: L2
 - Change: `approved-scope`
