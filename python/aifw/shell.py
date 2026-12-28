@@ -490,12 +490,7 @@ def prints_environment(words, name, args):
     return (
         name == "printenv"
         or (name in {"set", "export"} and lowered in ([], ["-p"]))
-        or (
-            not name
-            and words
-            and name_of(words[0]) == "env"
-            and not any(w.startswith(("-S", "--split-string")) for w in words)
-        )
+        or (not name and words and name_of(words[0]) == "env")
         or (
             name in {"get-childitem", "gci", "dir", "ls", "get-item", "gi"}
             and any(a.startswith("env:") for a in lowered)
@@ -638,6 +633,20 @@ def logical_lines(command, anywhere=False):
 GLUED_SEPARATOR = re.compile(r"""("(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<!\S)#[^\n]*)|\)(?=[;&|])""")
 
 
+def split_env(words, anywhere=False):
+    """`env -S X` runs the words of X, so X is read in place of the option."""
+    i = 0
+    while i < len(words):
+        found = re.fullmatch(r"(?:-[iv0]*S|--split-string(?:=|$))(.*)", words[i], re.DOTALL)
+        # program_at: otherwise the -S belongs to another program
+        if found and any(name_of(w) == "env" for w in words[:i]) and program_at(words[:i]) == i:
+            end = i + 1 if found[1] or words[i].endswith("=") else i + 2
+            words = words[:i] + lex(found[1] or "".join(words[i + 1 : end]), anywhere) + words[end:]
+        else:
+            i += 1
+    return words
+
+
 def segments(command, anywhere=False):
     """[(words, operator after)] for each simple command; the last operator is "". None if unreadable."""
     out = []
@@ -646,11 +655,11 @@ def segments(command, anywhere=False):
             words = []
             for token in lex(GLUED_SEPARATOR.sub(lambda m: m[1] or ") ", line), anywhere):
                 if token in SEPARATORS:
-                    out.append((words, token))
+                    out.append((split_env(words, anywhere), token))
                     words = []
                 else:
                     words.append(token)
-            out.append((words, ";"))
+            out.append((split_env(words, anywhere), ";"))
     except ValueError:
         return None
     out = [(w, op) for w, op in out if w]

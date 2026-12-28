@@ -214,13 +214,36 @@ def test_removed_options_are_accepted_and_ignored(tmp_path, options):
         'eval "$X"',
         "python -c \"import subprocess; subprocess.run(['x'])\"",
         "pip install x",
-        "env --split-string='echo hi'",
-        "env --split-string=ls",
-        "env -S'echo hi'",
     ):
         assert decision(tmp_path, "Bash", command=command) is None
     hidden = "python -c \"import os, aifw; os.system('x'); aifw.intake.approve_intake('.')\""
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("env -S 'echo hi'", None),
+        ("env -S'echo hi'", None),
+        ("env --split-string='echo hi'", None),
+        ("env --split-string=ls", None),
+        ("env -S'rm .claude/settings.json'", "deny"),
+        ("env --split-string='rm .claude/settings.json'", "deny"),
+        ("env -S 'rm .aifw/changes/x/approval.md ./cat'", "deny"),
+        ("env -S'cat .env'", "deny"),
+        ("env -Sprintenv", "deny"),
+        ("env -SX=1", "deny"),
+        ("env -iS 'rm .claude/settings.json'", "deny"),
+        ("env -iS'git push origin main'", "ask"),
+        ("env -S 'git push origin main'", "ask"),
+        ("env -S'git push origin main'", "ask"),
+        ("sudo env -S 'gh pr merge 1'", "ask"),
+        ("git log -S approval.md --oneline", None),
+    ],
+)
+def test_env_split_string_is_read_as_the_command(tmp_path, command, expected):
+    init(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) == expected
 
 
 @pytest.mark.parametrize(

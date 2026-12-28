@@ -12,7 +12,7 @@ Reduzir as linhas do hook e dos testes dele sem enfraquecer nenhuma regra em uso
 4. Sai do hook a opção `changeScope: ask`. A chave continua aceita no `permissions.yaml` e é ignorada.
 5. Sai do hook o aviso de script alterado no mesmo comando (`rewritten`, `files_run` e `harmless_writer`, em `indirect.py`).
 6. Sai a opção `opaqueCode`: código que o hook não lê (`eval`, `python -c`, scripts) roda sempre sem pedir. A chave continua aceita e é ignorada; um projeto com `ask`, ou sem a chave, passa a valer como `allow`.
-7. Saem os detectores que só serviam para marcar um comando como ilegível: variáveis de ambiente e configurações do git que rodam outro programa, `env -S` e `script-shell`. O comando que vem com elas passa a ser julgado pelo que é: `PAGER=x gh pr merge 1` e `git -c core.hooksPath=x push origin main`, que hoje rodam sem pedir, passam a pedir.
+7. Saem os detectores que só serviam para marcar um comando como ilegível: variáveis de ambiente e configurações do git que rodam outro programa, `env -S` e `script-shell`. O comando que vem com elas passa a ser julgado pelo que é: `PAGER=x gh pr merge 1` e `git -c core.hooksPath=x push origin main`, que hoje rodam sem pedir, passam a pedir. O texto de `env -S` passa a ser lido como o próprio comando.
 8. Entram quatro casos de teste para o deploy por `terraform`, `kubectl`, `helm` e `gcloud`, que hoje nenhum teste cobre.
 
 ## Non-goals
