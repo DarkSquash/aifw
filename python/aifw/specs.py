@@ -508,6 +508,14 @@ def intake_request(root):
     return Path(root) / ".aifw" / APPROVAL_REQUEST
 
 
+def drop_intake_request(root):
+    """The request is answered: it goes, with the note of the session that asked."""
+    from .hook_session import approval_owner
+
+    intake_request(root).unlink(missing_ok=True)
+    approval_owner(root, INTAKE_ID).unlink(missing_ok=True)
+
+
 def pending_requests(root):
     """(change id or INTAKE_ID, file) of every approval request still waiting for a reply."""
     files = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
@@ -543,8 +551,11 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True, whe
     who = person(root)  # before the requests go: a failure here must not lose the approval
     change_id, request = requests[0]
     seen = (read_yaml(request) or {}).get("digest") if change_id == INTAKE_ID else None
-    for _, file in requests:
-        file.unlink()
+    for request_id, file in requests:
+        if request_id == INTAKE_ID:
+            drop_intake_request(root)
+        else:
+            file.unlink()
     if len(requests) != 1 or not approving(prompt):
         return dict(dropped=[i for i, _ in requests])
     if change_id == INTAKE_ID:

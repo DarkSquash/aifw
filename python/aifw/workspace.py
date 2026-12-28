@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import tomllib
 
 from . import __version__
 from .common import (
@@ -170,17 +171,35 @@ def adapt_gates(root, gates):
     return gates
 
 
+def read_toml(file):
+    return tomllib.loads(file.read_text(encoding="utf-8-sig"))
+
+
+def read_text(file):
+    """Empty when the file cannot be read: it then declares nothing."""
+    try:
+        return file.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+
+
 def tests_command(root):
     """The test command of the single stack at the root, or None when there is no safe guess."""
-    requirements = sorted(root.glob("requirements*.txt"))
+    requirements = sorted(f for f in root.glob("requirements*.txt") if f.is_file())
+
+    def has(*names):
+        return any((root / name).is_file() for name in names)
+
+    python = requirements or has("pyproject.toml", "setup.py", "setup.cfg", "Pipfile")
     stacks = [
         stack
         for stack, found in [
-            ("node", (root / "package.json").is_file()),
-            ("dart", (root / "pubspec.yaml").is_file()),
-            ("python", (root / "pyproject.toml").is_file() or requirements),
-            ("go", (root / "go.mod").is_file()),
-            ("rust", (root / "Cargo.toml").is_file()),
+            ("node", has("package.json")),
+            ("dart", has("pubspec.yaml")),
+            ("python", python),
+            ("go", has("go.mod")),
+            ("rust", has("Cargo.toml")),
+            ("other", has("pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Gemfile")),
         ]
         if found
     ]
@@ -190,7 +209,7 @@ def tests_command(root):
         scripts = read_manifest(root, "package.json", read_json, []).get("scripts")
         script = scripts.get("test") if isinstance(scripts, dict) else None
         # `npm init` writes a placeholder script that only fails.
-        ok = isinstance(script, str) and script and "no test specified" not in script
+        ok = isinstance(script, str) and script.strip() and "no test specified" not in script
         return ["npm", "run", "test"] if ok else None
     if stacks[0] == "dart":
         pubspec = read_manifest(root, "pubspec.yaml", read_yaml, [])
@@ -199,10 +218,19 @@ def tests_command(root):
         return ["flutter" if uses_flutter(pubspec, []) else "dart", "test"]
     if stacks[0] == "python":
         # adapt_gates keeps a command when the manifests are empty, so look for pytest here.
-        manifests = [root / "pyproject.toml", *requirements]
-        declared = " ".join(f.read_text(encoding="utf-8", errors="replace") for f in manifests if f.is_file())
+        try:
+            project = read_toml(root / "pyproject.toml") if has("pyproject.toml") else {}
+        except (OSError, ValueError):  # broken: what it declares is unknown
+            return None
+        lines = [line.split("#")[0] for f in requirements for line in read_text(f).splitlines()]
+        declared = " ".join([str(project), *lines])
         return ["python", "-m", "pytest", "-q"] if re.search(r"\bpytest\b", declared) else None
-    return ["go", "test", "./..."] if stacks[0] == "go" else ["cargo", "test"]
+    if stacks[0] == "go":
+        return ["go", "test", "./..."] if re.search(r"(?m)^module\s", read_text(root / "go.mod")) else None
+    if stacks[0] == "rust":
+        cargo = read_manifest(root, "Cargo.toml", read_toml, [])
+        return ["cargo", "test"] if cargo and ("package" in cargo or "workspace" in cargo) else None
+    return None
 
 
 FOLDER_READMES = {"contracts/README.md", "docs/adr/README.md", "docs/runbooks/README.md"}

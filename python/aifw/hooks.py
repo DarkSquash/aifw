@@ -37,7 +37,7 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import BLOCK, EMBEDDED, analyze, domains_for, secret_file, service_of
+from .shell import BLOCK, EMBEDDED, analyze, domains_for, secret_file, service_of, simple_commands
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -399,10 +399,25 @@ def evaluate(root, tool_name, tool_input, cwd=None):
 
 
 REQUEST_APPROVAL = re.compile(
-    AIFW_COMMAND
-    + r"\s+(?:spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)|intake\s+request-approval\b)",
+    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)",
     re.IGNORECASE,
 )
+
+
+def runs_intake_request(command):
+    """Whether the line really runs `aifw intake request-approval`: quoting it or asking for its help takes
+    no request from the session that made it. An unreadable line runs nothing here."""
+    for name, args in simple_commands(command) or ():
+        words = [a.lower() for a in args]
+        if name == "uvx" and words[:1] == ["aifw"]:
+            name, words = "aifw", words[1:]
+        if (
+            name == "aifw"
+            and words[:2] == ["intake", "request-approval"]
+            and not {"-h", "--help"} & set(words)
+        ):
+            return True
+    return False
 
 
 def pre_tool_use(root, payload):
@@ -451,11 +466,13 @@ def pre_tool_use(root, payload):
     except Exception as error:  # noqa: BLE001 - a broken policy must reach the human, not pass silently
         result = "ask", [f"AIFW hook could not evaluate the policy: {error}"]
     command = str((payload.get("tool_input") or {}).get("command") or "")
-    asking = REQUEST_APPROVAL.finditer(command) if payload.get("tool_name") in SHELL_TOOLS else ()
-    if result is None or result[0] != "deny":
-        for asked in asking:
+    if payload.get("tool_name") in SHELL_TOOLS and (result is None or result[0] != "deny"):
+        asked = [match.group(1) for match in REQUEST_APPROVAL.finditer(command)]
+        if runs_intake_request(command):
+            asked.append(INTAKE_ID)
+        for request_id in asked:
             # Kept now, not by the async PostToolUse, so the freeze holds from the very next call.
-            owner = approval_owner(root, asked.group(1) or INTAKE_ID)
+            owner = approval_owner(root, request_id)
             owner.parent.mkdir(parents=True, exist_ok=True)
             owner.write_text(session_name(payload), encoding="utf-8")
     if result is None:
@@ -483,7 +500,8 @@ def pre_tool_use(root, payload):
 PROJECT_CARD_RULE = (
     "AIFW: esta sessão é uma thread do Claude Projects (ADR-0049, ADR-0051). Se a sessão tem a ferramenta de "
     "card de decisão do projeto (`request_decision` ou `ask_decision`), todo pedido de aprovação (plano L2/L3 "
-    "antes de `aifw spec request-approval`, e cada confirmação que a skill exige) sobe primeiro como card de "
+    "antes de `aifw spec request-approval`, intake antes de `aifw intake request-approval`, e cada confirmação "
+    "que a skill exige) sobe primeiro como card de "
     'decisão, com a opção recomendada "Sim, aprovar ..." e a outra "Não, ajustar ...", e o toque vale como a '
     "resposta da pessoa. Sem a ferramenta (thread do Remote Control), pergunte no chat da thread e o coordenador "
     'leva o pedido ao chat principal: o "sim" vale digitado na thread ou repassado pelo coordenador com a '

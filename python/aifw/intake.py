@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-from .brownfield import approve_mapping, assess_adoption
+from .brownfield import approve_mapping, assess_adoption, candidate_entities, load_files
 from .common import (
     AifwError,
     assets,
@@ -23,7 +23,7 @@ from .common import (
 from .context import require_relative
 from .discovery import BLUEPRINT, project_files
 from .gates import APPROVED, marked_lines, review_verdict
-from .specs import intake_request
+from .specs import drop_intake_request, intake_request
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
 INTAKE_REVIEW = ".aifw/intake-review.md"
@@ -246,7 +246,7 @@ def approve_workspace(root, by, at):
     catalog = load_catalog(root)
     catalog["project"]["purpose"] = charter["problem"]
     write_catalog(root, catalog)
-    intake_request(root).unlink(missing_ok=True)  # answered here: the waiting session unfreezes
+    drop_intake_request(root)  # answered here: the waiting session unfreezes
     return dict(charter=charter, projectMapDigest=build_workspace_map(root, write=True)["digest"])
 
 
@@ -266,6 +266,7 @@ def approval_covers(root):
             "NOT_READY",
         )
         if adoption["status"] == "review-required":
+            candidate_entities(load_files(root)[0], load_catalog(root))
             covers.append("adoption")
     require(covers, "The Charter is approved and no adoption is pending: nothing to approve.", "NOT_READY")
     return covers
@@ -289,9 +290,10 @@ def approve_from_chat(root, seen, by, at):
     try:
         covers = approval_covers(root)
         require(approval_digest(root) == seen, "The intake files changed after the request.", "NOT_READY")
-    except AifwError as error:
+    except Exception as error:  # noqa: BLE001 - a file gone or garbled must reach the person too
         raise AifwError(
-            error.code, f"{error} Nada foi aprovado; peça de novo com `aifw intake request-approval`."
+            getattr(error, "code", "NOT_READY"),
+            f"{error} Nada foi aprovado; peça de novo com `aifw intake request-approval`.",
         ) from error
     if "adoption" in covers:
         approve_mapping(root, by, at)

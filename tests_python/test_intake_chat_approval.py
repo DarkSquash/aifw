@@ -5,7 +5,7 @@ import pytest
 from aifw import brownfield, intake, specs
 from aifw.cli import create_parser, execute
 from aifw.common import AifwError, read_yaml, write_yaml
-from aifw.hooks import handle
+from aifw.hooks import approval_owner, handle
 from test_agent_autonomy import AT, call, requested, say
 from test_intake_documents import answered
 from test_project_channel import relay, wake
@@ -236,6 +236,109 @@ def test_a_terminal_approval_unfreezes(tmp_path, approve):
 def test_the_terminal_commands_stay_the_persons(tmp_path, command):
     project(tmp_path)
     assert call(tmp_path, "Bash", command=command) == "deny"
+
+
+def hook(root, session, **payload):
+    output = handle(dict(cwd=str(root), session_id=session, **payload))
+    return output and output["hookSpecificOutput"].get("additionalContext")
+
+
+def owner(root):
+    return approval_owner(root, specs.INTAKE_ID)
+
+
+@pytest.mark.parametrize(
+    "tool, command",
+    [
+        ("Bash", f"{COMMAND} --help"),
+        ("Bash", f"{COMMAND} -h"),
+        ("Bash", f'git commit -m "docs: {COMMAND}"'),
+        ("Bash", f'grep -E "spec|{COMMAND}" docs'),
+        ("Bash", f"cat <<'EOF'\n{COMMAND}\nEOF"),
+        ("Bash", f"git commit -m \"$(cat <<'EOF'\n{COMMAND}\nEOF\n)\""),
+        ("Bash", f'echo "{COMMAND}'),  # unreadable line
+        ("PowerShell", f'git commit -m "docs; {COMMAND}"'),
+    ],
+)
+def test_only_running_the_command_takes_the_request(tmp_path, tool, command):
+    project(tmp_path)
+    ask(tmp_path)
+    call(tmp_path, tool, session="b", command=command)
+    assert owner(tmp_path).read_text(encoding="utf-8") == "s"
+    assert call(tmp_path, "Read", file_path="x") == "deny"
+    hook(tmp_path, "b", hook_event_name="UserPromptSubmit", prompt="sim")
+    assert pending(tmp_path) and not approved(tmp_path)
+    say(tmp_path, "sim")
+    assert approved(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "tool, command",
+    [
+        ("Bash", f"uv run {COMMAND}"),
+        ("Bash", "uv run python -m aifw intake request-approval"),
+        ("Bash", "uvx " + COMMAND),
+        ("Bash", "python -m aifw intake request-approval"),
+        ("Bash", ".venv/Scripts/python.exe -m aifw intake request-approval"),
+        ("Bash", f"timeout 60 {COMMAND}"),
+        ("Bash", f"X=1 {COMMAND} --json"),
+        ("Bash", f"cd . && {COMMAND}"),
+        ("PowerShell", COMMAND),
+        ("PowerShell", f"$env:X = '1'; {COMMAND}"),
+    ],
+)
+def test_every_way_of_running_it_is_recognized(tmp_path, tool, command):
+    project(tmp_path)
+    call(tmp_path, tool, command=command)
+    assert owner(tmp_path).read_text(encoding="utf-8") == "s"
+
+
+def delete_charter(root):
+    (root / ".aifw/charter.yaml").unlink()
+
+
+def garble_discovery(root):
+    (root / ".aifw/adoption/discovery.json").write_bytes(b"\xff{")
+
+
+@pytest.mark.parametrize("edit", [delete_charter, garble_discovery])
+def test_a_file_that_cannot_be_read_reaches_the_person(tmp_path, edit):
+    project(tmp_path, existing=True)
+    ask(tmp_path)
+    edit(tmp_path)
+    context = say(tmp_path, "sim")
+    assert "Nada foi aprovado" in context and COMMAND in context
+    assert not pending(tmp_path) and not owner(tmp_path).exists()
+
+
+@pytest.mark.parametrize("reply", ["sim", "ainda não"])
+def test_the_owner_note_goes_with_the_consumed_request(tmp_path, reply):
+    project(tmp_path)
+    ask(tmp_path)
+    say(tmp_path, reply)
+    assert not owner(tmp_path).exists()
+
+
+@pytest.mark.parametrize("approve", [intake.approve_workspace, brownfield.approve_mapping])
+def test_the_terminal_answer_drops_the_owner_note(tmp_path, approve):
+    project(tmp_path, existing=True)
+    ask(tmp_path)
+    approve(tmp_path, "human:test", AT)
+    assert not owner(tmp_path).exists()
+
+
+def test_a_missing_discovery_candidate_fails_the_request(tmp_path):
+    project(tmp_path, existing=True)
+    catalog = read_yaml(tmp_path / ".aifw/catalog.yaml")
+    write_yaml(tmp_path / ".aifw/catalog.yaml", dict(catalog, entities=[]))
+    with pytest.raises(AifwError, match="every discovery candidate") as error:
+        intake.request_approval(tmp_path, AT)
+    assert error.value.code == "NOT_READY" and not pending(tmp_path)
+
+
+def test_the_project_card_rule_names_the_intake_request(tmp_path):
+    project(tmp_path)
+    assert f"`{COMMAND}`" in say(tmp_path, wake("oi"))
 
 
 def test_next_actions_point_to_the_chat_request(tmp_path):
