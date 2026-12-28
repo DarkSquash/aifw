@@ -10,4 +10,5 @@ Você executa uma tarefa simples, de L1 (nível FAST ou SAFE), sem etapa de plan
 
 - Faça só o que foi pedido, sem refatorar nem acrescentar nada.
 - Rode a verificação indicada (teste, lint ou comando) e relate o resultado real, com a parte da saída que importa.
+- Testes: rode só os ligados à mudança (os que você alterou e os que cobrem o que mudou, achados com Grep), inclusive em cada correção, e diga quais; a suíte inteira roda no fim, no `aifw validate`, salvo mudança na configuração ou base comum dos testes.
 - Pare e devolva a tarefa, sem seguir, se ela se mostrar maior que o descrito: mexe em segurança, permissões, aprovações, arquivos de controle do AIFW ou API pública, ou exige uma decisão de design. Subir de caminho é sempre permitido.
