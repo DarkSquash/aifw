@@ -1,0 +1,88 @@
+# Skills por tipo de tarefa, lida pelo hook aifw-skills (ADR-0100). Este arquivo é seu: o aifw não o sobrescreve.
+# required: o hook nega o passo (files ou commands) sem a skill; suggested: o Claude carrega sozinho;
+# remind: só você pode digitar, o Claude lembra o comando. enabled: false desliga tudo.
+version: 1
+enabled: true
+read_only_agents: [Explore, Plan, claude-code-guide, statusline-setup, fork, aifw-explorer, aifw-security,
+  aifw-adversary, aifw-tester, aifw-qa, "differential-review:adversarial-modeler",
+  "sharp-edges:sharp-edges-analyzer"]
+packs:
+- task: Tela web
+  mode: required
+  files: ["*.html", "*.css", "*.scss", "*.tsx", "*.jsx", "*.vue", "*.svelte", "*.astro"]
+  skills: [ui-ux-pro-max, impeccable, modern-web-guidance, web-design-guidelines]
+  note: web-design-guidelines revisa no fim; busque as regras dela com `firecrawl scrape`, porque WebFetch pode estar bloqueado
+- task: Tela Flutter
+  mode: required
+  files: ["*/screens/*.dart", "*/pages/*.dart", "*/widgets/*.dart", "*/views/*.dart", "*/ui/*.dart",
+    "*_page.dart", "*_screen.dart", "*_widget.dart", "*_view.dart"]
+  skills: [ui-ux-pro-max, impeccable]
+- task: SQL ou migração
+  mode: required
+  files: ["*.sql", "*/migrations/*"]
+  skills: [supabase-postgres-best-practices]
+- task: Contrato OpenAPI
+  mode: required
+  files: ["*openapi*.yaml", "*openapi*.yml", "*openapi*.json"]
+  skills: [openapi-spec-generation]
+- task: Decisão técnica (ADR)
+  mode: required
+  files: ["*/ADR-*.md", "*/adr/*.md"]
+  skills: [architecture-decision-records]
+- task: Instrução para agentes
+  mode: required
+  files: [SKILL.md, CLAUDE.md, AGENTS.md]
+  skills: [writing-for-agents]
+- task: Abrir PR
+  mode: required
+  commands: [gh pr create]
+  skills: [pr]
+  note: "mantenha as linhas que o projeto exige no corpo (atribuição, `AIFW:`)"
+- task: Plano para aprovar no aifw
+  mode: required
+  commands: [aifw spec request-approval]
+  skills: [writing-plans]
+  note: grave o plano na pasta da mudança e ignore a passagem final para executing-plans e subagent-driven-development
+
+- {task: bug, mode: suggested, skills: [diagnosing-bugs, test-driven-development]}
+- {task: função nova, mode: suggested, skills: [test-driven-development]}
+- {task: API ou configuração sensível, mode: suggested, skills: ["sharp-edges:sharp-edges", "insecure-defaults:audit"]}
+- {task: dependência nova, mode: suggested, skills: ["supply-chain-risk-auditor:supply-chain-risk-auditor"]}
+- {task: "validação, conversão, parser", mode: suggested, skills: ["property-based-testing:property-based-testing"]}
+- {task: corrigir revisão ou recusa de PR, mode: suggested, skills: [receiving-code-review]}
+- {task: pedido novo e vago, mode: suggested, skills: [brainstorming]}
+- {task: dúvida de tela ou lógica antes de construir, mode: suggested, skills: [prototype]}
+- {task: tarefas independentes, mode: suggested, skills: [dispatching-parallel-agents]}
+- {task: módulos, mode: suggested, skills: [codebase-design, domain-modeling]}
+- {task: código grande, mode: suggested, skills: [graphify]}
+- task: auditoria de segurança do projeto inteiro, só a pedido
+  mode: suggested
+  skills: [security-audit, "static-analysis:semgrep", "supply-chain-risk-auditor:supply-chain-risk-auditor"]
+- {task: React, mode: suggested, skills: [vercel-react-best-practices]}
+- {task: shadcn, mode: suggested, skills: [shadcn]}
+- {task: animação, mode: suggested, skills: [design-motion-principles]}
+- {task: texto de venda, mode: suggested, skills: [copywriting]}
+- {task: gráfico ou painel, mode: suggested, skills: [dataviz]}
+- {task: página baseada em outro site, mode: suggested, skills: [firecrawl-website-design-clone]}
+- {task: Figma, mode: suggested, skills: ["figma:figma-design-to-code"], mcps: [figma]}
+- {task: testar tela, mode: suggested, skills: [playwright-cli]}
+- {task: recurso com IA, mode: suggested, skills: [claude-api], mcps: [claude-platform docs]}
+- {task: "ler PDF, Word, Excel, PowerPoint", mode: suggested, mcps: [markitdown]}
+- task: criar ou editar documento
+  mode: suggested
+  skills: ["anthropic-skills:docx", "anthropic-skills:pdf", "anthropic-skills:pptx", "anthropic-skills:xlsx"]
+- {task: Google Drive/Docs/Sheets/Slides, mode: suggested, skills: ["anthropic-skills:google-workspace"]}
+- {task: imagem nova, mode: suggested, mcps: [nano-banana], note: cobra por imagem}
+- {task: biblioteca, mode: suggested, skills: [find-docs]}
+- {task: pesquisa na web, mode: suggested, skills: [firecrawl-search]}
+- {task: página conhecida, mode: suggested, skills: [firecrawl-scrape]}
+- {task: configurar o Claude Code, mode: suggested, skills: [update-config]}
+- {task: painel ou tema do Claude Code, mode: suggested, skills: [plugin-authoring]}
+- {task: criar uma skill, mode: suggested, skills: [writing-skills]}
+- {task: passo que só a pessoa pode fazer, mode: suggested, skills: [wizard]}
+
+- {task: "uma vez por projeto, antes da primeira code-review", mode: remind, skills: [setup-matt-pocock-skills]}
+- {task: código difícil de mudar, mode: remind, skills: [improve-codebase-architecture]}
+- {task: decisão que depende de outra pessoa, mode: remind, skills: [to-questionnaire]}
+- {task: começar artigo, mode: remind, skills: [writing-fragments]}
+- {task: montar o artigo, mode: remind, skills: [writing-shape]}
