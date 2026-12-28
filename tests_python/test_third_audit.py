@@ -2,14 +2,9 @@ import pytest
 
 from aifw.claude import enable_project
 from aifw.common import read_yaml, write_yaml
-from aifw.hooks import handle
 from aifw.shell import analyze, service_of
+from test_hardening import pre
 from test_workflows import init
-
-
-def pre(root, tool, **tool_input):
-    out = handle(dict(cwd=str(root), tool_name=tool, tool_input=tool_input))
-    return out and out["hookSpecificOutput"]["permissionDecision"]
 
 
 def policy(root, **values):

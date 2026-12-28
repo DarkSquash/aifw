@@ -160,9 +160,14 @@ def test_package_scripts_include_pre_and_post_scripts(tmp_path):
         ("git config --list", "read-only"),
         ("git config --unset alias.p", "git-local"),
         ("git config user.name x", "git-local"),
+        # make goal kinds
+        ("make deploy", "deploy"),
+        ("make destroy", "deploy"),
+        ("make publish", "publish"),
+        ("make push_all", "publish"),
     ],
 )
-def test_git_settings_that_run_programs_are_opaque(command, kind):
+def test_command_kind_of_git_settings_and_make_goals(command, kind):
     assert analyze(command)["kind"] == kind
 
 
@@ -554,6 +559,28 @@ def make_project(root):
         "make -j 4 build",
         "gmake test",
         "mingw32-make",
+        # make redirects and option values are not goals
+        "make build > publish.log",
+        "make test >> deploy.log",
+        "make test 2> release.log",
+        "make test 2>> push.log",
+        "make test &> upload.log",
+        "make test >& destroy.log",
+        "make test >| deploy.log",
+        "make test < deploy.txt",
+        "make test <<< deploy",
+        "make build 2>&1",
+        "make -sC deploy test",
+        "make -kf deploy.mk test",
+        "make -E deploy test",
+        "make --eval deploy test",
+        "make --dir deploy test",
+        "make --makef deploy.mk test",
+        # make substitution as option value does not ask
+        "make -j$(nproc) test",
+        "make -j $(nproc) -k test",
+        "make -j$(nproc) ENV=deploy test",
+        "make -j$(nproc) test > publish.log",
     ],
 )
 def test_make_runs_without_asking(tmp_path, command):
@@ -579,60 +606,7 @@ def test_make_runs_without_asking(tmp_path, command):
         "make test publish",
         "bash run.sh",
         "npm run ship",
-    ],
-)
-def test_make_publishing_and_deploy_goals_ask(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) == "ask"
-
-
-@pytest.mark.parametrize(
-    ("command", "kind"),
-    [
-        ("make deploy", "deploy"),
-        ("make destroy", "deploy"),
-        ("make publish", "publish"),
-        ("make push_all", "publish"),
-    ],
-)
-def test_make_goal_kinds(command, kind):
-    assert analyze(command)["kind"] == kind
-
-
-@pytest.mark.parametrize("command", ["make released", "make pushd", "make destroyer"])
-def test_make_goal_words_need_limits(command):
-    assert analyze(command)["kind"] == "filesystem-write"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "make build > publish.log",
-        "make test >> deploy.log",
-        "make test 2> release.log",
-        "make test 2>> push.log",
-        "make test &> upload.log",
-        "make test >& destroy.log",
-        "make test >| deploy.log",
-        "make test < deploy.txt",
-        "make test <<< deploy",
-        "make build 2>&1",
-        "make -sC deploy test",
-        "make -kf deploy.mk test",
-        "make -E deploy test",
-        "make --eval deploy test",
-        "make --dir deploy test",
-        "make --makef deploy.mk test",
-    ],
-)
-def test_make_redirects_and_option_values_are_not_goals(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) is None
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
+        # make goals around redirects options and variables ask
         "make > a.log deploy",
         "make 2>&1 deploy",
         "make 2> a.log publish",
@@ -644,11 +618,31 @@ def test_make_redirects_and_option_values_are_not_goals(tmp_path, command):
         "make -- -C deploy publish",
         "ENV=prod make deploy",
         "ENV=prod make publish",
+        # make goal built with a substitution asks
+        "make dist/$(cat VERSION)/publish",
+        "make build/$(date +%F)/deploy",
+        # make goal after a substitution path asks
+        "make -C $(pwd)/app deploy",
+        "make > $(pwd)/x.log deploy",
+        # make hyphen rest after a substitution asks
+        "make $(cat ENV)-deploy",
+        "make docker-$(cat ARCH)-push",
+        "make `cat ENV`-release",
+        "make dist-$(cat VERSION)-publish",
+        "make -C $(pwd)-demo deploy",
+        "make build-$(date +%F)-iso publish",
+        "make > logs/$(date +%F)-demo deploy",
+        "make -j$(nproc) -C deploy test",  # accepted over-ask: the option after `$(...)` is read as a goal
     ],
 )
-def test_make_goals_around_redirects_options_and_variables_ask(tmp_path, command):
+def test_make_publishing_and_deploy_goals_ask(tmp_path, command):
     make_project(tmp_path)
     assert decision(tmp_path, command) == "ask"
+
+
+@pytest.mark.parametrize("command", ["make released", "make pushd", "make destroyer"])
+def test_make_goal_words_need_limits(command):
+    assert analyze(command)["kind"] == "filesystem-write"
 
 
 def test_make_deploy_and_publish_add_up():
@@ -686,53 +680,9 @@ def test_make_path_left_by_a_substitution_counts_as_a_goal(tmp_path, command):
     assert decision(tmp_path, command) == "ask"
 
 
-@pytest.mark.parametrize("command", ["make dist/$(cat VERSION)/publish", "make build/$(date +%F)/deploy"])
-def test_make_goal_built_with_a_substitution_asks(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) == "ask"
-
-
-@pytest.mark.parametrize("command", ["make -C $(pwd)/app deploy", "make > $(pwd)/x.log deploy"])
-def test_make_goal_after_a_substitution_path_asks(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) == "ask"
-
-
 def test_make_log_path_after_a_substitution_is_denied_in_a_confidential_project(tmp_path):
     make_project(tmp_path)
     manifest = read_yaml(tmp_path / "aifw.yaml")
     manifest["spec"]["dataClassification"] = "confidential"
     write_yaml(tmp_path / "aifw.yaml", manifest)
     assert decision(tmp_path, "make build > logs/$(date +%F)/publish.log") == "deny"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "make $(cat ENV)-deploy",
-        "make docker-$(cat ARCH)-push",
-        "make `cat ENV`-release",
-        "make dist-$(cat VERSION)-publish",
-        "make -C $(pwd)-demo deploy",
-        "make build-$(date +%F)-iso publish",
-        "make > logs/$(date +%F)-demo deploy",
-        "make -j$(nproc) -C deploy test",  # accepted over-ask: the option after `$(...)` is read as a goal
-    ],
-)
-def test_make_hyphen_rest_after_a_substitution_asks(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) == "ask"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "make -j$(nproc) test",
-        "make -j $(nproc) -k test",
-        "make -j$(nproc) ENV=deploy test",
-        "make -j$(nproc) test > publish.log",
-    ],
-)
-def test_make_substitution_as_option_value_does_not_ask(tmp_path, command):
-    make_project(tmp_path)
-    assert decision(tmp_path, command) is None

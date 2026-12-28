@@ -1,0 +1,31 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: trim-hook-tests
+capability: agent-autonomy
+title: Autonomia do agente
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-APPROVED-SCOPE
+    strength: MUST
+    statement: Com uma mudança aprovada ativa, editar um arquivo do projeto fora dos paths do tasks.yaml dela, ou mudar esses paths, não deve pedir confirmação. A chave changeScope do permissions.yaml continua aceita e é ignorada (ADR-0103).
+    scenarios:
+    - id: SCN-AUTONOMY-APPROVED-SCOPE
+      given:
+      - Uma mudança ativa aprovada cujo tasks.yaml lista docs/, e uma política sem changeScope ou com changeScope ask, allow ou off.
+      when:
+      - Um subagente edita python/aifw/hooks.py e inclui um path no tasks.yaml da mudança.
+      then:
+      - A política é válida e nenhuma das duas edições pede confirmação.
+  - id: REQ-AUTONOMY-EXTERNAL-WRITES
+    strength: MUST
+    statement: Com externalServices.writes allowlist, escrever num serviço da allowlist deve rodar sem confirmação, fora dela deve pedir, e dados restricted devem negar. Escrita HTTP em localhost ou 127.0.0.1 e nome de rede em código Python ou JavaScript não pedem, salvo com writes denied ou dados confidential ou restricted.
+    scenarios:
+    - id: SCN-AUTONOMY-EXTERNAL-WRITES
+      given:
+      - spec.externalAllowlist com o domínio da API do projeto e dados internal.
+      when:
+      - O agente faz um POST para esse domínio, para outro domínio, para localhost, roda um python que cita requests, ou faz o POST com dataClassification restricted.
+      then:
+      - O primeiro roda, o segundo pede confirmação, o POST em localhost e o python rodam, e com restricted o POST é negado.
+  removed: []

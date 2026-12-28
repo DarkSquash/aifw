@@ -1,0 +1,42 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: trim-hook-tests
+capability: claude-hook
+title: Hook do Claude Code
+operations:
+  added: []
+  modified:
+  - id: REQ-HOOK-BROKEN-PLAN
+    strength: MUST
+    statement: Uma mudança aprovada cujo tasks.yaml não lê deve continuar valendo para a orquestração, com plano vazio.
+    scenarios:
+    - id: SCN-HOOK-BROKEN-PLAN
+      given:
+      - Uma mudança aprovada com tasks.yaml ilegível e orchestration.mode required.
+      when:
+      - A sessão principal edita um arquivo de código do projeto, e um subagente edita um arquivo de código.
+      then:
+      - A edição da sessão principal é negada pela orquestração; a do subagente segue sem pedir.
+  - id: REQ-HOOK-UNREADABLE-CODE
+    strength: MUST
+    statement: O hook deve tratar como código ilegível o arquivo que não sabe ler e o que ainda não existe, e código ilegível deve rodar sem pedir confirmação. A chave opaqueCode continua aceita e é ignorada. Uma variável de ambiente ou uma configuração do git na linha não esconde o comando que vem com ela. Um arquivo que o mesmo comando altera é julgado pelo conteúdo que tinha antes (ADR-0103).
+    scenarios:
+    - id: SCN-HOOK-UNREADABLE-CODE
+      given:
+      - Um arquivo Perl, Ruby ou binário do projeto, ou um script que ainda não existe e que o mesmo comando cria.
+      when:
+      - O agente o executa, com opaqueCode ask, allow ou sem a chave; ou roda PAGER=x gh pr merge 1 e git -c core.hooksPath=x push origin main.
+      then:
+      - O hook classifica a execução do arquivo como opaque e não pede; o merge e o push para a branch padrão pedem confirmação.
+  - id: REQ-HOOK-CODE-NETWORK
+    strength: MUST
+    statement: Com escrita externa não negada (writes diferente de denied) e dados que não sejam confidential nem restricted, um nome de rede (socket, requests, fetch) em código Python ou JavaScript embutido ou em arquivo não deve pedir confirmação; nos demais casos deve ser negado. As outras ações achadas no mesmo código ou na mesma linha mantêm a própria regra.
+    scenarios:
+    - id: SCN-HOOK-CODE-NETWORK
+      given:
+      - Um projeto com a política padrão, outro com externalServices.writes denied e outro com dados confidential.
+      when:
+      - O hook avalia um python com heredoc que cita requests, e curl -X POST https://example.com.
+      then:
+      - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
+  removed: []

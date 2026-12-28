@@ -1,0 +1,20 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: trim-hook-tests
+capability: claude-graphify
+title: Graphify por padrão no enable
+operations:
+  added: []
+  modified:
+  - id: REQ-GRAPHIFY-HOOK-UNCHANGED
+    strength: MUST
+    statement: O hook do Claude Code não deve ganhar regra para o graphify; os comandos graphify digitados pelo agente não devem ser negados nem pedir confirmação por causa dele.
+    scenarios:
+    - id: SCN-GRAPHIFY-HOOK-UNCHANGED
+      given:
+      - Um projeto com o permissions.yaml do scaffold.
+      when:
+      - O agente roda graphify query "x" e graphify update . pela ferramenta Bash.
+      then:
+      - O hook não nega nem pede confirmação.
+  removed: []

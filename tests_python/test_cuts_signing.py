@@ -4,9 +4,9 @@ import subprocess
 
 from aifw import brownfield, impasse, intake
 from aifw.common import read_yaml, write_yaml
-from aifw.hooks import handle
 from aifw.permissions import load_permission_policy
 from aifw.shell import analyze
+from test_hardening import pre
 from test_workflows import AT, init, write_blueprint
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -22,11 +22,6 @@ READY = dict(
     unknowns=[],
     documents=[],
 )
-
-
-def pre(root, tool, **tool_input):
-    out = handle(dict(cwd=str(root), tool_name=tool, tool_input=tool_input))
-    return out and out["hookSpecificOutput"]["permissionDecision"]
 
 
 def require_signed(root):

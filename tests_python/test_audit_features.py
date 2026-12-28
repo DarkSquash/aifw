@@ -9,12 +9,8 @@ from aifw.claude import HOOKS, check_project, enable_project
 from aifw.common import AifwError, read_yaml, write_yaml
 from aifw.hook_session import summarize_runs
 from aifw.hooks import handle
+from test_hardening import pre
 from test_workflows import AT, init, write_blueprint
-
-
-def pre(root, tool, **tool_input):
-    output = handle(dict(cwd=str(root), tool_name=tool, tool_input=tool_input))
-    return output and output["hookSpecificOutput"]["permissionDecision"]
 
 
 def event(root, name, session="s1", **payload):

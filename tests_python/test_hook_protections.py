@@ -79,6 +79,18 @@ def test_1_from_a_worktree(repo):
         "git -C {main} checkout -b y && git -C {main} push",
         "git -C {wt} checkout main && git push",
         "(cd {main} && git status); git push",
+        # critério 2: both places being work branches runs
+        "git switch topic; git push",
+        "git checkout topic\ngit push",
+        "cd {wt}; git push",
+        "cd {wt} || true; git push",
+        # review work branch gains no prompt
+        "(cd {main} && ls) > log.txt && git push",
+        "{{ git push; }} && git checkout main",
+        "git push; git checkout main",
+        'cd "$(git rev-parse --show-toplevel)" && git push',
+        'git checkout -b y && git commit -m "$(date)" && git push',
+        "pushd {wt} && ls; popd; git push",
     ],
 )
 def test_2_work_branch_pushes_gain_no_prompt(repo, command):
@@ -104,19 +116,6 @@ def test_2_work_branch_pushes_gain_no_prompt(repo, command):
 )
 def test_2_only_and_proves_the_change_on_the_default_branch(repo, command, expected):
     assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == expected
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "git switch topic; git push",
-        "git checkout topic\ngit push",
-        "cd {wt}; git push",
-        "cd {wt} || true; git push",
-    ],
-)
-def test_2_both_places_being_work_branches_runs(repo, command):
-    assert ask(repo, paths(repo, command)) is None
 
 
 def test_2_from_the_main_folder_on_main(repo):
@@ -186,9 +185,51 @@ def test_4_project_npmrc_runs(repo):
         ("PowerShell", '"$env:OPENROUTER_API_KEY"'),
         ("PowerShell", "Write-Output $env:openrouter_api_key"),
         ("PowerShell", "Write-Host $env:GH_TOKEN"),
+        # review secrets denied
+        ("PowerShell", 'Write-Host "x $($env:GH_TOKEN)"'),
+        ("Bash", 'echo "x $(echo $GH_TOKEN)"'),
+        ("PowerShell", '"key: $env:X_API_KEY"'),
+        ("Bash", "# it's\necho $GITHUB_TOKEN\n# it's"),
+        ("Bash", "(echo $GH_TOKEN)"),
+        ("Bash", "echo $GH_TOKEN >&2"),
+        ("Bash", "cat $USERPROFILE/.npmrc"),
+        ("Bash", "cd ~ && cat .npmrc"),
+        ("Bash", "cd $HOME && head .npmrc"),
+        # round2 secrets denied
+        ("PowerShell", 'Write-Host "Key: $($env:OPENROUTER_API_KEY.Substring(0,8))"'),
+        ("PowerShell", "Write-Host $($env:API_KEY.Trim())"),
+        ("PowerShell", 'Write-Host "$($env:API_KEY[0])"'),
+        ("PowerShell", '"$($env:API_KEY.ToString())"'),
+        ("PowerShell", "Write-Host $env:API_KEY > out.txt"),
+        ("PowerShell", 'ls "C:\\temp\\" ; Write-Host "Token: $env:GH_TOKEN"'),
+        ("PowerShell", "if ($?) { Write-Host $env:API_KEY }"),
+        ("Bash", 'git commit -m "fix `x`"; echo "$GH_TOKEN"'),
+        ("Bash", "(echo $GH_TOKEN) 2>&1"),
+        ("Bash", "(cd sub; echo $GH_TOKEN) 2>&1"),
+        ("Bash", "(echo $GH_TOKEN) 2>/dev/null"),
+        ("Bash", "{ echo x; echo $GH_TOKEN; }"),
+        ("Bash", "true || { echo $GH_TOKEN; }"),
+        ("Bash", 'MSG="a b" echo $GH_TOKEN'),
+        ("Bash", "cd && cat .npmrc"),
+        ("PowerShell", '"key: $env:GH_TOKEN" 2>$null'),
+        ("PowerShell", "$env:GH_TOKEN 2>&1"),
+        ("PowerShell", "& { Write-Host $env:GH_TOKEN } > f"),
+        ("Bash", "(cd ~ && cat .npmrc)"),
+        # round3 secrets denied
+        ("PowerShell", "if($?){Write-Host $env:X_API_KEY}"),
+        ("PowerShell", "try{Write-Host $env:X_API_KEY}catch{}"),
+        ("PowerShell", "if ($?) { ls } else{Write-Host $env:X_API_KEY}"),
+        ("PowerShell", "1 | ForEach-Object{Write-Host $env:X_API_KEY}"),
+        ("Bash", "{ bash -c 'echo $GH_TOKEN'; }"),
+        ("PowerShell", "if ($true) { pwsh -Command 'Write-Host $env:GH_TOKEN' }"),
+        ("Bash", "cd ~ && cat ./.npmrc"),
+        ("PowerShell", "Set-Location ~; Get-Content .\\.npmrc"),
+        ("PowerShell", "$env:X_API_KEY.Substring(0, [Math]::Min(8, 9))"),
+        ("PowerShell", "Write-Host [string]::IsNullOrEmpty($env:X_API_KEY)"),
+        ("PowerShell", "Write-Host $env:X_API_KEY -ne $null"),
     ],
 )
-def test_5_printing_a_secret_variable_is_denied(repo, tool, command):
+def test_5_printing_a_secret_is_denied(repo, tool, command):
     assert ask(repo, command, tool) == "deny"
 
 
@@ -204,6 +245,15 @@ def test_5_printing_a_secret_variable_is_denied(repo, tool, command):
         "echo \\$GH_TOKEN",
         'x=$(echo "$GH_TOKEN")',
         'curl -H "Authorization: Bearer $($env:API_TOKEN)" http://localhost/a',
+        # review secrets not denied
+        'echo "Defina \\$OPENROUTER_API_KEY no .env"',
+        "echo 'use $GH_TOKEN'; curl -H \"A: $GH_TOKEN\" http://localhost/a",
+        "echo $X_API_KEY > /dev/null",
+        "echo $X_API_KEY &>/dev/null",
+        "Write-Host ([string]::IsNullOrEmpty($env:API_TOKEN))",
+        'curl -H "Authorization: $($env:API_TOKEN)" http://localhost/a',
+        'echo "$(curl -s -H "A: $GH_TOKEN" http://localhost/a)"',
+        "cd sub && cat .npmrc",
     ],
 )
 def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
@@ -241,6 +291,47 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
         "npx aws-cdk destroy",
         "serverless deploy",
         "npx serverless remove",
+        "terraform apply",
+        "kubectl apply -f x.yaml",
+        "helm upgrade app ./chart",
+        "gcloud run deploy app",
+        # critério 7: backslash at the end of a comment does not join
+        "ls # a\\\ngit push origin main",
+        "# it's a note\\\ngit push origin main",
+        "git \\\npush origin main",
+        'echo "a # b" \\\n; git push origin main',
+        "echo a#b \\\n; git push origin main",
+        # review checkout options
+        "git checkout main 2>err.txt && git push",
+        "git checkout --conflict diff3 main && git push",
+        # review writes ask
+        "aws s3 cp --acl public-read a s3://b/a",
+        'aws s3 sync --exclude "*.map" dist s3://b',
+        "cat x | aws s3 cp - s3://b/x",
+        "aws s3 cp a --sse AES256 s3://b/a",
+        "wrangler versions deploy",
+        "wrangler --env prod deploy",
+        "wrangler r2 bucket delete b",
+        "wrangler kv key put k v --remote",
+        "wrangler d1 delete db",
+        # round2 deploys ask
+        "wrangler triggers deploy",
+        "wrangler --env-file x.vars deploy",
+        "wrangler --name my-worker deploy",
+        "wrangler --log-level debug deploy",
+        "wrangler --var A:1 deploy",
+        "aws --color off s3 rm s3://b/k",
+        # refusal 2 deploys ask
+        "wrangler deploy --local",
+        "wrangler pages deploy dist --local",
+        "wrangler pages deploy dist --dry-run",
+        "wrangler deploy --dry-run false",
+        "wrangler deploy --dry-run=false",
+        "npx wrangler deploy --help",
+        "wrangler deploy -h",
+        "wrangler deploy -- --dry-run",
+        "heroku run -a prod -- ./x.sh --help",
+        "supabase db push --dry-run false",
     ],
 )
 def test_6_deploys_ask(repo, command):
@@ -275,138 +366,7 @@ def test_6_deploys_ask(repo, command):
         "cdk diff",
         "serverless offline",
         "aws s3 rm s3://b/x --dryrun",
-    ],
-)
-def test_6_local_simulated_and_reads_gain_no_deploy_prompt(repo, command):
-    from aifw.shell import analyze
-
-    assert not [r for r in analyze(command)["requests"] if r["kind"] == "deploy"]
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "ls # a\\\ngit push origin main",
-        "# it's a note\\\ngit push origin main",
-        "git \\\npush origin main",
-        'echo "a # b" \\\n; git push origin main',
-        "echo a#b \\\n; git push origin main",
-    ],
-)
-def test_7_backslash_at_the_end_of_a_comment_does_not_join(repo, command):
-    assert ask(repo, command) == "ask"
-
-
-def test_7_the_same_joining_serves_the_reference_reader():
-    from aifw.shell import simple_commands
-
-    assert [n for n, _ in simple_commands("ls # a\\\ngh pr create")] == ["ls", "gh"]
-    assert [n for n, _ in simple_commands("ls a\\\ngh pr create")] == ["ls"]
-
-
-# Round 1 of the independent review: each command it reported.
-Y = "git checkout -b y && git add -A && git commit -m x"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        f"{Y}; git push",
-        f"{Y}\ngit push",
-        f"{Y} || git push",
-        "if true; then git checkout -b y && git add .; fi; git push",
-        "true || git checkout -b topic && git push",
-        "git checkout main || git checkout topic && git push",
-        "! git checkout -b y && git push",
-        "(cd {wt} && ls) > log.txt && git push",
-        "(cd {wt}) && git push",
-        "git checkout -b y && true | git push; git push",
-        "{{ git push; }} && git checkout -b y && echo ok",
-        "echo $(git push) && git checkout -b y && echo ok",
-    ],
-)
-def test_review_the_old_place_is_not_forgotten(repo, command):
-    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "(cd {main} && ls) > log.txt && git push",
-        "{{ git push; }} && git checkout main",
-        "git push; git checkout main",
-        'cd "$(git rev-parse --show-toplevel)" && git push',
-        'git checkout -b y && git commit -m "$(date)" && git push',
-        "pushd {wt} && ls; popd; git push",
-    ],
-)
-def test_review_work_branch_gains_no_prompt(repo, command):
-    assert ask(repo, paths(repo, command)) is None
-
-
-@pytest.mark.parametrize(
-    "command", ["git checkout main 2>err.txt && git push", "git checkout --conflict diff3 main && git push"]
-)
-def test_review_checkout_options(repo, command):
-    assert ask(repo, command) == "ask"
-
-
-@pytest.mark.parametrize(
-    ("tool", "command"),
-    [
-        ("PowerShell", 'Write-Host "x $($env:GH_TOKEN)"'),
-        ("Bash", 'echo "x $(echo $GH_TOKEN)"'),
-        ("PowerShell", '"key: $env:X_API_KEY"'),
-        ("Bash", "# it's\necho $GITHUB_TOKEN\n# it's"),
-        ("Bash", "(echo $GH_TOKEN)"),
-        ("Bash", "echo $GH_TOKEN >&2"),
-        ("Bash", "cat $USERPROFILE/.npmrc"),
-        ("Bash", "cd ~ && cat .npmrc"),
-        ("Bash", "cd $HOME && head .npmrc"),
-    ],
-)
-def test_review_secrets_denied(repo, tool, command):
-    assert ask(repo, command, tool) == "deny"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        'echo "Defina \\$OPENROUTER_API_KEY no .env"',
-        "echo 'use $GH_TOKEN'; curl -H \"A: $GH_TOKEN\" http://localhost/a",
-        "echo $X_API_KEY > /dev/null",
-        "echo $X_API_KEY &>/dev/null",
-        "Write-Host ([string]::IsNullOrEmpty($env:API_TOKEN))",
-        'curl -H "Authorization: $($env:API_TOKEN)" http://localhost/a',
-        'echo "$(curl -s -H "A: $GH_TOKEN" http://localhost/a)"',
-        "cd sub && cat .npmrc",
-    ],
-)
-def test_review_secrets_not_denied(repo, command):
-    assert ask(repo, command) != "deny"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "aws s3 cp --acl public-read a s3://b/a",
-        'aws s3 sync --exclude "*.map" dist s3://b',
-        "cat x | aws s3 cp - s3://b/x",
-        "aws s3 cp a --sse AES256 s3://b/a",
-        "wrangler versions deploy",
-        "wrangler --env prod deploy",
-        "wrangler r2 bucket delete b",
-        "wrangler kv key put k v --remote",
-        "wrangler d1 delete db",
-    ],
-)
-def test_review_writes_ask(repo, command):
-    assert ask(repo, command) == "ask"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
+        # review reads and local gain no deploy prompt
         "sls error log.txt",
         "wrangler d1 execute mydb --file migrations/001-delete-old.sql",
         "wrangler tail api-deploy",
@@ -441,10 +401,58 @@ def test_review_writes_ask(repo, command):
         "cdk synth",
     ],
 )
-def test_review_reads_and_local_gain_no_deploy_prompt(repo, command):
+def test_6_local_simulated_and_reads_gain_no_deploy_prompt(repo, command):
     from aifw.shell import analyze
 
     assert not [r for r in analyze(command)["requests"] if r["kind"] == "deploy"]
+
+
+def test_7_the_same_joining_serves_the_reference_reader():
+    from aifw.shell import simple_commands
+
+    assert [n for n, _ in simple_commands("ls # a\\\ngh pr create")] == ["ls", "gh"]
+    assert [n for n, _ in simple_commands("ls a\\\ngh pr create")] == ["ls"]
+
+
+# Round 1 of the independent review: each command it reported.
+Y = "git checkout -b y && git add -A && git commit -m x"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{Y}; git push",
+        f"{Y}\ngit push",
+        f"{Y} || git push",
+        "if true; then git checkout -b y && git add .; fi; git push",
+        "true || git checkout -b topic && git push",
+        "git checkout main || git checkout topic && git push",
+        "! git checkout -b y && git push",
+        "(cd {wt} && ls) > log.txt && git push",
+        "(cd {wt}) && git push",
+        "git checkout -b y && true | git push; git push",
+        "{{ git push; }} && git checkout -b y && echo ok",
+        "echo $(git push) && git checkout -b y && echo ok",
+        # review 2 switches the hook misread ask
+        'git -C "$WT" checkout -b x && git push',
+        'git -C "$WT" checkout -b x && git push origin HEAD',
+        'git -C "$WT" switch topic && git push',
+        "git switch -c y && git switch -- main && git push",
+        "git switch -c y && git switch --quiet -- main && git push origin HEAD",
+        "git switch -c y && git checkout -qB main HEAD && git push",
+        "git switch -c y && git checkout -fB main origin/main && git push",
+        "git checkout -qbmain && git push",
+        "git checkout -qb main && git push",
+        "git switch -qc main && git push",
+        "git switch -qC main && git push",
+        "env -C {wt} git checkout -b x && git push origin HEAD",
+        "uv run --directory {wt} git checkout -b x && git push origin HEAD",
+        "GIT_WORK_TREE={wt} git checkout -b x && git push origin HEAD",
+        "git checkout -b x && env -C {main} git push",
+    ],
+)
+def test_review_the_real_branch_and_folder_still_ask(repo, command):
+    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
 
 
 def test_review_validate_keeps_the_previous_secret_list(tmp_path):
@@ -458,19 +466,6 @@ def test_review_validate_keeps_the_previous_secret_list(tmp_path):
 
 
 # Round 2 of the independent review.
-@pytest.mark.parametrize(
-    "command",
-    [
-        "wrangler triggers deploy",
-        "wrangler --env-file x.vars deploy",
-        "wrangler --name my-worker deploy",
-        "wrangler --log-level debug deploy",
-        "wrangler --var A:1 deploy",
-        "aws --color off s3 rm s3://b/k",
-    ],
-)
-def test_round2_deploys_ask(repo, command):
-    assert ask(repo, command) == "ask"
 
 
 @pytest.mark.parametrize(
@@ -485,34 +480,6 @@ def test_round2_deploys_ask(repo, command):
 )
 def test_round2_local_and_reads_run(repo, command):
     assert ask(repo, command) is None
-
-
-@pytest.mark.parametrize(
-    ("tool", "command"),
-    [
-        ("PowerShell", 'Write-Host "Key: $($env:OPENROUTER_API_KEY.Substring(0,8))"'),
-        ("PowerShell", "Write-Host $($env:API_KEY.Trim())"),
-        ("PowerShell", 'Write-Host "$($env:API_KEY[0])"'),
-        ("PowerShell", '"$($env:API_KEY.ToString())"'),
-        ("PowerShell", "Write-Host $env:API_KEY > out.txt"),
-        ("PowerShell", 'ls "C:\\temp\\" ; Write-Host "Token: $env:GH_TOKEN"'),
-        ("PowerShell", "if ($?) { Write-Host $env:API_KEY }"),
-        ("Bash", 'git commit -m "fix `x`"; echo "$GH_TOKEN"'),
-        ("Bash", "(echo $GH_TOKEN) 2>&1"),
-        ("Bash", "(cd sub; echo $GH_TOKEN) 2>&1"),
-        ("Bash", "(echo $GH_TOKEN) 2>/dev/null"),
-        ("Bash", "{ echo x; echo $GH_TOKEN; }"),
-        ("Bash", "true || { echo $GH_TOKEN; }"),
-        ("Bash", 'MSG="a b" echo $GH_TOKEN'),
-        ("Bash", "cd && cat .npmrc"),
-        ("PowerShell", '"key: $env:GH_TOKEN" 2>$null'),
-        ("PowerShell", "$env:GH_TOKEN 2>&1"),
-        ("PowerShell", "& { Write-Host $env:GH_TOKEN } > f"),
-        ("Bash", "(cd ~ && cat .npmrc)"),
-    ],
-)
-def test_round2_secrets_denied(repo, tool, command):
-    assert ask(repo, command, tool) == "deny"
 
 
 @pytest.mark.parametrize(
@@ -535,9 +502,26 @@ def test_round2_secrets_denied(repo, tool, command):
         ("PowerShell", "if ($env:API_KEY) { Write-Host ok }"),
         ("Bash", "cd ~ && grep .npmrc .gitignore"),
         ("Bash", "(cd ~ && ls); cat .npmrc"),
+        # round3 secrets not denied
+        ("PowerShell", "($env:X_API_KEY).Length"),
+        ("PowerShell", '($env:X_API_KEY) -ne ""'),
+        ("PowerShell", "($env:X_API_KEY) -ne $null"),
+        ("PowerShell", '$env:X_API_KEY.StartsWith("sk-")'),
+        ("PowerShell", "Write-Host ($env:X_API_KEY).Length"),
+        ("PowerShell", "if($env:X_API_KEY){Write-Host ok}"),
+        ("PowerShell", "$h = @{ k = $env:X_API_KEY }"),
+        ("Bash", 'echo "Set \\$env:API_KEY"'),
+        ("Bash", 'grep -n ");" src/app.ts'),
+        # round 4: the same shapes check that a variable exists, so no loose expression is read
+        ("PowerShell", '"Key: " + $env:X_API_KEY'),
+        ("PowerShell", '"{0}" -f $env:X_API_KEY'),
+        ("PowerShell", '"X: " + [bool]$env:X_API_KEY'),
+        ("PowerShell", '"set: " + !$env:API_KEY'),
+        ("PowerShell", '"set: {0}" -f [bool]$env:API_KEY'),
+        ("PowerShell", '"present: " + [string]::IsNullOrEmpty($env:X_API_KEY)'),
     ],
 )
-def test_round2_secrets_not_denied(repo, tool, command):
+def test_review_rounds_secrets_not_denied(repo, tool, command):
     assert ask(repo, command, tool) != "deny"
 
 
@@ -587,51 +571,6 @@ def test_screen_truth_table(tool, command, shown):
     from aifw.shell import shows_secret
 
     assert shows_secret(command) is shown
-
-
-@pytest.mark.parametrize(
-    ("tool", "command"),
-    [
-        ("PowerShell", "if($?){Write-Host $env:X_API_KEY}"),
-        ("PowerShell", "try{Write-Host $env:X_API_KEY}catch{}"),
-        ("PowerShell", "if ($?) { ls } else{Write-Host $env:X_API_KEY}"),
-        ("PowerShell", "1 | ForEach-Object{Write-Host $env:X_API_KEY}"),
-        ("Bash", "{ bash -c 'echo $GH_TOKEN'; }"),
-        ("PowerShell", "if ($true) { pwsh -Command 'Write-Host $env:GH_TOKEN' }"),
-        ("Bash", "cd ~ && cat ./.npmrc"),
-        ("PowerShell", "Set-Location ~; Get-Content .\\.npmrc"),
-        ("PowerShell", "$env:X_API_KEY.Substring(0, [Math]::Min(8, 9))"),
-        ("PowerShell", "Write-Host [string]::IsNullOrEmpty($env:X_API_KEY)"),
-        ("PowerShell", "Write-Host $env:X_API_KEY -ne $null"),
-    ],
-)
-def test_round3_secrets_denied(repo, tool, command):
-    assert ask(repo, command, tool) == "deny"
-
-
-@pytest.mark.parametrize(
-    ("tool", "command"),
-    [
-        ("PowerShell", "($env:X_API_KEY).Length"),
-        ("PowerShell", '($env:X_API_KEY) -ne ""'),
-        ("PowerShell", "($env:X_API_KEY) -ne $null"),
-        ("PowerShell", '$env:X_API_KEY.StartsWith("sk-")'),
-        ("PowerShell", "Write-Host ($env:X_API_KEY).Length"),
-        ("PowerShell", "if($env:X_API_KEY){Write-Host ok}"),
-        ("PowerShell", "$h = @{ k = $env:X_API_KEY }"),
-        ("Bash", 'echo "Set \\$env:API_KEY"'),
-        ("Bash", 'grep -n ");" src/app.ts'),
-        # round 4: the same shapes check that a variable exists, so no loose expression is read
-        ("PowerShell", '"Key: " + $env:X_API_KEY'),
-        ("PowerShell", '"{0}" -f $env:X_API_KEY'),
-        ("PowerShell", '"X: " + [bool]$env:X_API_KEY'),
-        ("PowerShell", '"set: " + !$env:API_KEY'),
-        ("PowerShell", '"set: {0}" -f [bool]$env:API_KEY'),
-        ("PowerShell", '"present: " + [string]::IsNullOrEmpty($env:X_API_KEY)'),
-    ],
-)
-def test_round3_secrets_not_denied(repo, tool, command):
-    assert ask(repo, command, tool) != "deny"
 
 
 def test_round3_a_quoted_parenthesis_is_no_separator():
@@ -692,62 +631,7 @@ def test_refusal_1_a_command_not_understood_ends_the_trust_in_the_switch(repo, m
         "git checkout -b y && git add . && git commit -m \"$(cat <<'EOF'\nfeat: it's (done)\nEOF\n)\" && git push",
         "git switch -c y && git status && echo ok && ls && git push -u origin HEAD",
         "git checkout -b y && git checkout -- notes.txt && git log --oneline && git push",
-    ],
-)
-def test_refusal_1_understood_chains_still_run(repo, command):
-    assert ask(repo, command, cwd=repo.parent / "main") is None
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "wrangler deploy --local",
-        "wrangler pages deploy dist --local",
-        "wrangler pages deploy dist --dry-run",
-        "wrangler deploy --dry-run false",
-        "wrangler deploy --dry-run=false",
-        "npx wrangler deploy --help",
-        "wrangler deploy -h",
-        "wrangler deploy -- --dry-run",
-        "heroku run -a prod -- ./x.sh --help",
-        "supabase db push --dry-run false",
-    ],
-)
-def test_refusal_2_deploys_ask(repo, command):
-    assert ask(repo, command) == "ask"
-
-
-def test_refusal_2_dry_run_true_runs(repo):
-    assert ask(repo, "wrangler deploy --dry-run=true") is None
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        'git -C "$WT" checkout -b x && git push',
-        'git -C "$WT" checkout -b x && git push origin HEAD',
-        'git -C "$WT" switch topic && git push',
-        "git switch -c y && git switch -- main && git push",
-        "git switch -c y && git switch --quiet -- main && git push origin HEAD",
-        "git switch -c y && git checkout -qB main HEAD && git push",
-        "git switch -c y && git checkout -fB main origin/main && git push",
-        "git checkout -qbmain && git push",
-        "git checkout -qb main && git push",
-        "git switch -qc main && git push",
-        "git switch -qC main && git push",
-        "env -C {wt} git checkout -b x && git push origin HEAD",
-        "uv run --directory {wt} git checkout -b x && git push origin HEAD",
-        "GIT_WORK_TREE={wt} git checkout -b x && git push origin HEAD",
-        "git checkout -b x && env -C {main} git push",
-    ],
-)
-def test_review_2_switches_the_hook_misread_ask(repo, command):
-    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
+        # review 2 work branches still run
         'git -C "$WT" checkout -b x && git push -u origin x',
         "git checkout -qb x && git push",
         "git switch -qc x && git push",
@@ -755,5 +639,9 @@ def test_review_2_switches_the_hook_misread_ask(repo, command):
         "git switch -- topic && git push",
     ],
 )
-def test_review_2_work_branches_still_run(repo, command):
+def test_understood_chains_still_run(repo, command):
     assert ask(repo, command, cwd=repo.parent / "main") is None
+
+
+def test_refusal_2_dry_run_true_runs(repo):
+    assert ask(repo, "wrangler deploy --dry-run=true") is None

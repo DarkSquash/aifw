@@ -202,7 +202,6 @@ READS = (
     "gh config",
     "gh",
     "gh gist create --help",
-    "gh pr merge --help",
     "gh secret set --help",
     "gh -R o/r pr list",
     "gh pr -R o/r list",
