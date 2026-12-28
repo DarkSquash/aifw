@@ -8,7 +8,7 @@ operations:
   added:
   - id: REQ-HOOK-SECRET-LEAVES
     strength: MUST
-    statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica ou escreve fora da máquina, também num serviço da allowlist. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo. Escrita em localhost não conta como saída.
+    statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica, faz deploy ou escreve fora da máquina, também num serviço da allowlist, ou quando um git add do arquivo vem junto de um git push. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo; a chave de identidade do ssh, scp, rsync e curl não conta. Escrita em localhost não conta como saída.
     scenarios:
     - id: SCN-HOOK-SECRET-SENT
       given:
@@ -26,7 +26,7 @@ operations:
       - Todos rodam sem confirmação.
   - id: REQ-HOOK-DATABASE-DELETE
     strength: MUST
-    statement: 'O hook deve negar o comando que apaga em banco de dados remoto, também com o serviço na allowlist: DELETE e equivalentes de clientes de banco com destino remoto (destino em variável conta como remoto), comandos de gerência que apagam banco ou branch, dropdb em qualquer destino (apaga o banco inteiro), requisição DELETE a um serviço de banco conhecido e ssh cujo comando remoto apaga. DELETE em banco desta máquina deve rodar, DROP e TRUNCATE são negados em qualquer banco, também em código passado a um interpretador na linha (python -c, node -e), e citá-los numa busca, num texto do git ou do gh ou em outro comando de leitura não conta. O hook só vê o que está escrito no comando: arquivo .sql, migração, script e conector MCP ficam fora.'
+    statement: 'O hook só deve julgar SQL e exclusão em banco em programa que pode executá-los (clientes de banco, wrangler, supabase, turso, pscale, neonctl, prisma, gcloud sql, ssh, docker, podman, kubectl e xargs que nomeiam um deles, e python -c ou node -e), lendo argumentos, heredoc e pipe; em qualquer outro é citação. DROP TABLE, DATABASE ou SCHEMA, TRUNCATE, .drop(), dropDatabase(), dropdb e mysqladmin drop são negados em qualquer banco. DELETE FROM, os demais DROP de objeto SQL, exclusões do mongo e comandos de exclusão do Redis são negados só com destino remoto (opção de host, URL, endereço do mongosh ou variável na posição de destino; ssh é sempre remoto). delete e destroy de neonctl, neon, turso e pscale, gcloud sql delete e requisição DELETE a serviço de banco conhecido são negados, também com o serviço na allowlist. O hook só vê o que está escrito no comando: arquivo .sql, migração, script, heredoc de Python ou JavaScript e conector MCP ficam fora.'
     scenarios:
     - id: SCN-HOOK-DATABASE-REMOTE
       given:

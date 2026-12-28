@@ -31,7 +31,7 @@ Em uma thread do Claude Projects (a sessão tem a ferramenta de card de decisão
 - o que já era decisão humana: impasse, Charter, adoção e decisões;
 - o que o projeto configurou para perguntar (`installs: ask`, `commits: ask`, `mcpServers.ask`, `protectedPaths`, `human-approval`) e erro do hook.
 
-O hook nega sem perguntar (ADR-0108): push na branch padrão, de tags ou de várias branches, force sem lease, apagar branch remota, merge, `gh` desconhecido, deploy de produção (`denied`), sessão na nuvem, exclusões graves (raiz, `.aifw`, `.claude`, `DROP`, `TRUNCATE`, `dd`, `format`, `mkfs`, `shred`), apagar em banco remoto e segredo junto de envio para fora. Negado não para a tarefa: siga o motivo, faça o resto e entregue no fim o comando que é da pessoa.
+O hook nega sem perguntar (ADR-0108): push na branch padrão, de tags ou de várias branches, force sem lease, apagar branch remota, merge, `gh` desconhecido, deploy de produção (`denied`), sessão na nuvem, exclusões graves (raiz, `.aifw`, `.claude`, `DROP TABLE`, `TRUNCATE`, `dd`, `format`, `mkfs`, `shred`), apagar em banco remoto, apagar release e segredo junto de envio. Negado não para a tarefa: siga o motivo, faça o resto e entregue no fim o comando que é da pessoa.
 
 O resto roda, inclusive commit, push de branch de trabalho, PR, escrita externa e publicação (salvo `writes: denied` ou `human-approval` e dados sensíveis). Segredos nunca são lidos.
 

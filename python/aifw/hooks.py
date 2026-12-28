@@ -36,7 +36,16 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import BLOCK, EMBEDDED, analyze, domains_for, secret_file, service_of, simple_commands
+from .shell import (
+    BLOCK,
+    EMBEDDED,
+    analyze,
+    domains_for,
+    only_verifies,
+    secret_file,
+    service_of,
+    simple_commands,
+)
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -365,8 +374,20 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     allowlist, classification, shown = project_settings(root)
     request = classify(tool_name, tool_input, service_domains(policy, allowlist), cwd or root)
     findings = []
+    # The project's own checks run during an impasse: `make test` writes, but only to verify.
+    checks = (
+        tool_name in SHELL_TOOLS
+        and not request.get("destructive")
+        and {r["kind"] for r in request.get("requests", [])}
+        <= {"filesystem-write", "read-only", "install"}  # `npx vitest` installs
+        and only_verifies(tool_input.get("command", ""))
+    )
     for case in load_cases(root):
-        if request["mutation"] and not mutation_allowed(case, request.get("destructive", False)):
+        if (
+            request["mutation"]
+            and not checks
+            and not mutation_allowed(case, request.get("destructive", False))
+        ):
             findings.append(
                 (
                     "deny",
@@ -379,10 +400,12 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         item = dict(item, cwd=cwd or root)
         findings += item_findings(root, policy, item, allowlist, classification, shown)
     sends = any(
-        i["kind"] == "publish" or (i["kind"] == "external-write" and not (i.get("local") or i.get("code")))
+        i["kind"] in {"publish", "deploy"}
+        or (i["kind"] == "external-write" and not (i.get("local") or i.get("code")))
         for i in items
     )
-    if sends and any(i.get("mention") for i in items):
+    pushes_it = any("push" in i for i in items) and any(i.get("staged") for i in items)
+    if pushes_it or (sends and any(i.get("mention") for i in items)):
         reason = (
             "sends or publishes beside a file that usually holds secrets; leave the secret out of the call"
         )

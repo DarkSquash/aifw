@@ -28,7 +28,7 @@ Ressalvas do Merger no PR 93: duas docstrings desatualizadas, a forma `PAGER=x e
 - O hook só vê o que está escrito no comando: exclusão dentro de arquivo `.sql`, de migração (`prisma`, `alembic`, `drizzle-kit`), de script Python ou JavaScript ou por conector MCP roda como hoje.
 - `DELETE` em banco nesta máquina: livre. `DROP` e `TRUNCATE` seguem o item 5, em qualquer banco.
 - Dados `confidential` ou `restricted`: publicação e escrita externa seguem negadas.
-- Chaves que a pessoa liga para perguntar (`installs: ask`, `commits: ask`, `mcpServers.ask`, `protectedPaths`, valores `human-approval`) seguem perguntando.
+- Chaves que a pessoa liga para perguntar (`installs: ask`, `commits: ask`, `mcpServers.ask`, `protectedPaths`, valores `human-approval`) seguem perguntando. `destructiveChanges: human-approval` é a exceção: os destrutivos do item 5 são negados.
 - `.aifw/permissions.yaml` deste repositório não muda: tocá-lo sobe o impacto para L3 e o merge passaria à pessoa. Dois comentários dele ficam desatualizados, e a chave `opaqueCode` continua lá.
 
 ## Acceptance
