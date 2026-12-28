@@ -1,0 +1,143 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ed2b6a8..be192d7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,12 +7,13 @@
+ - Skills obrigatórias por tipo de tarefa (ADR-0100): `aifw claude install` cria `~/.claude/skill-packs.yaml` e registra no `~/.claude/settings.json` o hook do comando novo `aifw-skills`, que em qualquer projeto exige as skills antes de editar ou rodar o passo que elas cobrem e a linha `Skills:` ao delegar; `aifw claude check` avisa hook ausente e não cobra mais `grill-me`. `HOW_TO_USE.md` deixa de citar as skills removidas, e `scripts/skill_usage.py` conta o uso nas sessões gravadas. Atenção ao atualizar: `uv tool install --force .` (o comando é novo), `aifw claude install` e `aifw claude enable`; para desligar, `enabled: false` na tabela.
+ - Mapa do projeto no intake (ADR-0091, PRAC-54): o modelo `project-blueprint.md` tem sete seções (produto, funcionalidades e ordem de entrega, dados, tecnologia e arquitetura, padrões, integrações e publicação, riscos e dúvidas) e vira `docs/project-blueprint.md`. `intake status` traz a avaliação `project-blueprint` e `intake approve` exige todas as seções preenchidas, numa aprovação só para o Charter e o mapa; a entrevista cobre as sete áreas, e em projeto novo as skills não escrevem código do produto antes da aprovação. Atenção ao atualizar: intake completo volta a incompleto até ter o mapa (só aviso; ver `docs/migrations.md`); rode `aifw claude install` e `aifw claude enable`.
+ - Documentos do projeto no intake (ADR-0088, PRAC-53): o Charter ganha `documents` (lista de `{id, path}`: `c4`, `openapi`, `asyncapi`, `design-tokens`, `storybook`, `runbook`, `observability`; `[]` para nenhum). `intake status` pergunta enquanto a chave falta e mostra em `found` o que parece já existir, e o gate `project-documents` (`audit`, nos projetos novos e no profile python) avisa o que falta. Atenção ao atualizar: atualize o `aifw` antes de responder, porque uma versão antiga recusa o Charter com o campo; o intake de um projeto pronto volta a pedir essa resposta; projetos já criados acrescentam o gate à mão (ver `docs/migrations.md`); rode `aifw claude install` (o comando global `/aifw` mudou) e `aifw claude enable`.
+-- Atualização automática no Windows (ADR-0081, PRAC-36): `scripts/update-local.ps1 -Install` troca a instalação para `git+https://github.com/DarkSquash/aifw@main` e registra a tarefa `aifw-update` (a cada 10 min, sem janela), que faz `uv tool upgrade aifw-cli`, avança a pasta principal por fast-forward e roda `aifw claude enable` quando a `origin/main` muda e nenhuma sessão gravou registro nos últimos 15 min; em outra branch só a instalação é atualizada. Falha vai ao log (`%LOCALAPPDATA%\aifw\update.log`) e avisa uma vez por commit. Migração: rode o `-Install` uma vez; o comando só funciona no Windows.
++- Atualização automática no Windows (ADR-0081, PRAC-36): `scripts/update-local.ps1 -Install` troca a instalação para `git+https://github.com/DarkSquash/aifw@main` e registra a tarefa `aifw-update` (a cada 10 min, sem janela), que faz `uv tool install --upgrade` dessa origem, avança a pasta principal por fast-forward e roda `aifw claude enable` quando a `origin/main` muda e nenhuma sessão gravou registro nos últimos 5 min e não há `aifw` instalado em execução; em outra branch só a instalação é atualizada. Falha vai ao log (`%LOCALAPPDATA%\aifw\update.log`) e avisa uma vez por commit. Migração: rode o `-Install` uma vez; o comando só funciona no Windows.
+ - `spec.multica` no `aifw.yaml` (ADR-0071): a skill `aifw-workflow` e as instruções do Claude Projects trazem as regras de trabalho do projeto (issue em Em andamento e Em revisão, Merger, idioma, push só por PR, lembrete pós-merge). Migração: um `aifw` instalado antigo recusa o `aifw.yaml` com `spec.multica` até rodar `uv tool install --force .` (ou atualizar a instalação).
+ - `aifw claude enable --headroom on|off` (ADR-0066): liga ou desliga, por projeto, o proxy local headroom gravando `ANTHROPIC_BASE_URL` e `ENABLE_TOOL_SEARCH` em `.claude/settings.local.json`, só com o `headroom` no PATH e o proxy respondendo em `/health`; sem a opção nada muda. `aifw claude check` avisa quando o headroom está ligado e o proxy não responde.
+ 
+ ### Alterado
+ 
++- Atualização automática espera 5 minutos sem sessão ativa, em vez de 15, adia enquanto há um `aifw` instalado em execução e instala sempre da `main` do GitHub com `uv tool install --upgrade` (PRAC-76; altera ADR-0081): depois de um `uv tool install --force .`, o `uv tool upgrade` não fazia nada e o commit era marcado como aplicado. Atenção ao atualizar: a primeira rodada depois do merge ainda usa a cópia antiga do script; se a instalação veio da pasta local, rode `uv tool install --upgrade git+https://github.com/DarkSquash/aifw@main` uma vez, sem sessão aberta.
+ - Intake e adoção aprovados com um "sim" no chat, e gate de testes pela stack (ADR-0102, PRAC-73; altera ADR-0049 e ADR-0037): `aifw intake request-approval` pede uma só aprovação para descoberta, Charter e mapa (`adopt approve` e `intake approve` ficam como reserva no terminal da pessoa), e o `aifw init` sem profile preenche o comando do gate `tests` quando a raiz mostra uma única stack com testes. Atenção ao atualizar: `uv tool install --force .`, `aifw claude install` e `aifw claude enable`; projeto já inicializado não ganha o comando do gate sozinho.
+ - Saem as opções `opaqueCode` e `changeScope` (ADR-0105, PRAC-67; altera ADR-0019, ADR-0025, ADR-0030, ADR-0034, ADR-0037, ADR-0039, ADR-0041, ADR-0056, ADR-0077, ADR-0090 e ADR-0094): código que o hook não lê (`eval`, `python -c`, scripts) roda sem pedir, e editar fora dos `paths` do plano não pede; as duas chaves continuam aceitas no `permissions.yaml` e são ignoradas. Saem também o aviso de script alterado no mesmo comando e as marcas de ilegível por variável de ambiente, configuração do git e `script-shell`: o comando que vem com elas é julgado pelo que é. Um comando escrito no valor de uma delas não é visto, e `git config` de chave que roda programa conta como alteração local do git. Atenção ao atualizar: projeto com `opaqueCode: ask`, ou sem a chave, passa a valer como `allow`; passam a pedir `PAGER=x gh pr merge 1`, `git -c core.hooksPath=x push origin main` e `git -c <chave>=... push` numa branch de trabalho; rode `uv tool install --force .` e `aifw claude enable`.
+ - O graphify mapeia o projeto, não a ferramenta (ADR-0103, PRAC-74; altera ADR-0045): `aifw claude enable` acrescenta ao `.graphifyignore` as exclusões dos arquivos do AIFW (ficam o Charter e as specs aceitas) e refaz uma vez, com `--force`, um grafo já existente; a skill, os subagentes e as instruções do Claude Projects perdem o texto que só vale no repositório do aifw. Atenção ao atualizar: `uv tool install --force .`, `aifw claude install`, `aifw claude enable`, versione o `.graphifyignore` e cole de novo a saída de `aifw claude projects`.
+diff --git a/docs/claude-code.md b/docs/claude-code.md
+index 8085548..0583591 100644
+--- a/docs/claude-code.md
++++ b/docs/claude-code.md
+@@ -21,8 +21,8 @@ Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não es
+ `scripts/update-local.ps1` mantém o `aifw` instalado e a pasta principal iguais à `main` do GitHub, sem rodar `git pull`, `uv tool install --force .`, `aifw claude enable` e `aifw claude install` à mão (ADR-0081). Uma tarefa agendada `aifw-update`, do seu usuário e sem janela, roda a cada 10 minutos:
+ 
+ - sem commit novo na `origin/main`, termina em segundos; sem internet, só grava no log;
+-- com `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` alterado há menos de 15 minutos, espera a próxima rodada;
+-- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw` e o hook das skills obrigatórias). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
++- com `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` alterado há menos de 5 minutos, ou com um comando do `aifw` instalado em execução, espera a próxima rodada;
++- senão, `uv tool install --upgrade git+https://github.com/DarkSquash/aifw@main` (vale mesmo que o `aifw` tenha sido reinstalado da pasta local); com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw` e o hook das skills obrigatórias). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
+ - falha: o `msg.exe` avisa uma vez por commit e a próxima rodada tenta de novo.
+ 
+ Ligar (uma vez, na pasta principal do aifw, não numa worktree, e com as sessões paradas; troca a instalação para a `main` do GitHub e registra a tarefa):
+diff --git a/docs/decisions/ADR-0081-local-auto-update.md b/docs/decisions/ADR-0081-local-auto-update.md
+index 2ca88f7..bc7096a 100644
+--- a/docs/decisions/ADR-0081-local-auto-update.md
++++ b/docs/decisions/ADR-0081-local-auto-update.md
+@@ -18,8 +18,8 @@ A sonda da `TASK-PROBE` (`evidence/uv-probe.md`, uv 0.12.7) mediu no Windows, co
+ ## Decisão
+ 
+ 1. Tarefa agendada `aifw-update` do usuário atual (sem admin, sem janela: `conhost.exe --headless powershell.exe ...`), a cada 10 min, `MultipleInstances IgnoreNew`, limite de 30 min. Roda `scripts/update-local.ps1 -Root <pasta principal>`.
+-2. A instalação passa a vir de `git+https://github.com/DarkSquash/aifw@main` (repositório público, `main` só recebe PR com os checks obrigatórios), instalada por `-Install` com `uv tool install` sem `--force`. O comando do dia a dia é `uv tool upgrade aifw-cli`, nunca `install --force`. Instalação editável fica descartada: um arquivo quebrado na pasta pararia o hook de todas as sessões, como em 2026-10-18.
+-3. Cada rodada: `git fetch origin main` (falha de rede só vai ao log); termina se a `origin/main` é o commit aplicado; adia se algum `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` mudou há menos de 15 min; `uv tool upgrade`; só com a pasta na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install`. Em outra branch pula os três e não marca o commit como aplicado, para completar quando a pasta voltar à `main`. Nunca troca de branch, nem faz stash, reset, checkout ou clean. Com o commit aplicado, uma notificação do Windows ("aifw atualizado" e o commit) sai de um `powershell` filho; falha nela só vai ao log. O `aifw claude install` foi acrescentado em 2026-12-25 (PRAC-60), porque o comando global `/aifw` ficava desatualizado depois dos merges. A notificação foi acrescentada no mesmo dia e na mesma issue, porque não dava para saber quando o PC estava atualizado.
++2. A instalação passa a vir de `git+https://github.com/DarkSquash/aifw@main` (repositório público, `main` só recebe PR com os checks obrigatórios), instalada por `-Install` com `uv tool install` sem `--force`. O comando do dia a dia é `uv tool install --upgrade git+https://github.com/DarkSquash/aifw@main`, nunca `install --force`. Até 2026-12-28 era `uv tool upgrade aifw-cli`, que segue a origem gravada: com o aifw reinstalado da pasta local, respondia "Nothing to upgrade" e o commit era marcado como aplicado (PRAC-76). Instalação editável fica descartada: um arquivo quebrado na pasta pararia o hook de todas as sessões, como em 2026-10-18.
++3. Cada rodada: `git fetch origin main` (falha de rede só vai ao log); termina se a `origin/main` é o commit aplicado; adia se algum `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` mudou há menos de 5 min, ou se há um processo do `aifw` instalado (mesmo caminho) em execução; `uv tool install --upgrade`; só com a pasta na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install`. Em outra branch pula os três e não marca o commit como aplicado, para completar quando a pasta voltar à `main`. Nunca troca de branch, nem faz stash, reset, checkout ou clean. Com o commit aplicado, uma notificação do Windows ("aifw atualizado" e o commit) sai de um `powershell` filho; falha nela só vai ao log. O `aifw claude install` foi acrescentado em 2026-12-25 (PRAC-60), porque o comando global `/aifw` ficava desatualizado depois dos merges. A notificação foi acrescentada no mesmo dia e na mesma issue, porque não dava para saber quando o PC estava atualizado. Em 2026-12-28 (PRAC-76) a espera caiu de 15 para 5 min, a pedido da pessoa, o processo do `aifw` em execução passou a adiar e o comando passou a ser o do item 2.
+ 4. Falha no `upgrade` ou no `merge`/`enable`/`install` (incluindo `aifw-hook.exe` em uso e alteração local que conflita): vai ao log, o `msg.exe` avisa uma vez por commit e a próxima rodada tenta de novo.
+ 5. Estado em `%LOCALAPPDATA%\aifw`: `update.log`, commit aplicado, commit já avisado e uma cópia do script. A tarefa roda a cópia, para funcionar com a pasta em outra branch; depois de um merge bem-sucedido, a cópia é renovada a partir de `scripts/`.
+ 6. Limite conhecido: depois do PR da PRAC-30 (ADR-0079), projeto, worktree ou pasta em outra branch sem `aifw claude enable` tem o passo negado, com o comando que corrige na mensagem; a tarefa não roda o `enable` neles.
+@@ -27,7 +27,7 @@ A sonda da `TASK-PROBE` (`evidence/uv-probe.md`, uv 0.12.7) mediu no Windows, co
+ ## Consequências
+ 
+ - Sem comandos manuais depois do merge; com sessões trabalhando sem pausa, a atualização espera.
+-- Uma sessão que volta a trabalhar durante os segundos da troca pode ter uma ação negada pelo hook; repetir a ação resolve. Uma etapa sem chamada registrada por mais de 15 min parece parada.
++- Uma sessão que volta a trabalhar durante os segundos da troca pode ter uma ação negada pelo hook; repetir a ação resolve. Uma etapa sem chamada registrada por mais de 5 min parece parada (era 15 até 2026-12-28, PRAC-76); um comando do `aifw` instalado ainda em execução, como um `aifw validate` longo, também adia.
+ - O `enable` só roda na pasta principal: outros projetos com AIFW e worktrees já abertas continuam com as cópias antigas em `.claude/` até alguém rodar o `enable` neles, embora o executável instalado seja o novo.
+ - O hook não vê o `uv` dentro do script, então rodar o script pelo agente não pede a confirmação de instalação do ADR-0025. O `-Install` é para a pessoa rodar; ele recusa pasta que não seja a principal (worktree ou fora de repositório).
+ - As dependências do PyPI seguem as faixas do `pyproject.toml` e não passam pela `main`, como no install manual.
+diff --git a/scripts/update-local.ps1 b/scripts/update-local.ps1
+index 161a123..3f2770e 100644
+--- a/scripts/update-local.ps1
++++ b/scripts/update-local.ps1
+@@ -60,15 +60,21 @@ if ((Invoke-Native git -C $Root fetch origin main) -ne 0) { exit 0 }
+ $target = (& git -C $Root rev-parse origin/main).Trim()
+ if ($target -eq (Read-State $Applied)) { exit 0 }
+ 
+-# 2. A session wrote a record in the last 15 minutes: try again next round.
++# 2. A session wrote a record in the last 5 minutes: try again next round.
+ $folders = @($Root) + @(Get-ChildItem -LiteralPath (Join-Path $Root '.claude\worktrees') -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName)
+ $busy = $folders | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $_ '.aifw\runs') -Filter *.jsonl -ErrorAction SilentlyContinue } |
+-    Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-15) }
++    Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-5) }
+ if ($busy) { Write-Log "active session ($($busy[0].FullName)); postponed $target"; exit 0 }
++# A long aifw validate writes no record; match by path, this repo's own tests run under an aifw from another one.
++$installed = (Get-Command aifw -ErrorAction SilentlyContinue).Source
++if ($installed -and (Get-Process -Name aifw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installed })) {
++    Write-Log "aifw is running ($installed); postponed $target"; exit 0
++}
+ 
+ # 3 and 4. Upgrade the install; fast-forward the folder and refresh .claude/ only when it is on main.
+ $step = $null
+-if ((Invoke-Native uv tool upgrade aifw-cli) -ne 0) { $step = 'uv tool upgrade' }
++# Not "uv tool upgrade": it follows the recorded source and does nothing after a reinstall from the local folder.
++if ((Invoke-Native uv tool install --upgrade $Source) -ne 0) { $step = 'uv tool install --upgrade' }
+ $onMain = (& git -C $Root branch --show-current) -eq 'main'
+ if (-not $step -and $onMain) {
+     if ((Invoke-Native git -C $Root merge --ff-only --no-overwrite-ignore origin/main) -ne 0) { $step = 'git merge --ff-only' }
+diff --git a/tests_python/test_update_local.py b/tests_python/test_update_local.py
+index e926c12..bc90383 100644
+--- a/tests_python/test_update_local.py
++++ b/tests_python/test_update_local.py
+@@ -134,7 +134,9 @@ def test_applies_the_new_commit_once(box):
+     new = commit(box.origin, "f.txt", "dois\n")
+     done = box.run()
+     assert done.returncode == 0, done.stdout + done.stderr
+-    assert [x.split(" ", 2)[2] for x in box.lines("uv")] == ["tool upgrade aifw-cli"]
++    assert [x.split(" ", 2)[2] for x in box.lines("uv")] == [
++        "tool install --upgrade git+https://github.com/DarkSquash/aifw@main"
++    ]
+     assert [x.split(" ", 2)[2] for x in box.lines("aifw")] == ["claude enable", "claude install"]
+     assert box.lines("aifw")[0].split(" ")[1] == str(box.root)
+     assert (box.root / "f.txt").read_text() == "dois\n"
+@@ -152,7 +154,7 @@ def test_waits_while_a_worktree_session_is_recent(box):
+     assert box.lines("uv") == [] and box.lines("aifw") == [] and box.lines("powershell") == []
+     assert (box.root / "f.txt").read_text() == "um\n"
+     assert box.applied() is None
+-    # Once the record is older than 15 minutes the next run goes ahead.
++    # Once the record is older than 5 minutes the next run goes ahead.
+     box.session(box.root, age_minutes=60)
+     for f in (box.root / ".claude").rglob("s.jsonl"):
+         os.utime(f, (time.time() - 3600,) * 2)
+@@ -160,6 +162,31 @@ def test_waits_while_a_worktree_session_is_recent(box):
+     assert len(box.lines("uv")) == 1 and box.applied() is not None
+ 
+ 
++@pytest.mark.parametrize("age_minutes, updates", [(3, False), (7, True)])
++def test_session_is_active_for_five_minutes(box, age_minutes, updates):
++    commit(box.origin, "f.txt", "dois\n")
++    box.session(box.root, age_minutes)
++    assert box.run().returncode == 0
++    assert len(box.lines("uv")) == int(updates)
++
++
++def test_waits_while_the_installed_aifw_is_running(box):
++    commit(box.origin, "f.txt", "dois\n")
++    # An .exe wins over the .cmd double on PATH; ping stands in for a long aifw validate.
++    exe = box.bin / "aifw.exe"
++    shutil.copy(Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE", exe)
++    running = subprocess.Popen([str(exe), "-n", "120", "127.0.0.1"], stdout=subprocess.DEVNULL)
++    try:
++        done = box.run()
++        assert running.poll() is None
++    finally:
++        running.kill()
++        running.wait()
++    assert done.returncode == 0, done.stdout + done.stderr
++    assert box.lines("uv") == [] and box.lines("msg") == [] and box.lines("powershell") == []
++    assert box.applied() is None and "postponed" in box.log()
++
++
+ def test_other_branch_keeps_the_folder_and_completes_when_back_on_main(box):
+     new = commit(box.origin, "f.txt", "dois\n")
+     git(box.root, "switch", "-q", "-c", "feature")

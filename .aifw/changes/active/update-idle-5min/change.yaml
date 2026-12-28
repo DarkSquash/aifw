@@ -6,4 +6,4 @@ metadata:
   level: L1
   createdAt: '2026-12-28T04:21:42.440Z'
 summary: O update-local.ps1 espera 5 minutos sem sessão ativa, em vez de 15, e instala sempre da main do GitHub, mesmo que o aifw tenha sido reinstalado da pasta local.
-status: draft
+status: ready
