@@ -134,7 +134,9 @@ def test_applies_the_new_commit_once(box):
     new = commit(box.origin, "f.txt", "dois\n")
     done = box.run()
     assert done.returncode == 0, done.stdout + done.stderr
-    assert [x.split(" ", 2)[2] for x in box.lines("uv")] == ["tool upgrade aifw-cli"]
+    assert [x.split(" ", 2)[2] for x in box.lines("uv")] == [
+        "tool install --upgrade git+https://github.com/DarkSquash/aifw@main"
+    ]
     assert [x.split(" ", 2)[2] for x in box.lines("aifw")] == ["claude enable", "claude install"]
     assert box.lines("aifw")[0].split(" ")[1] == str(box.root)
     assert (box.root / "f.txt").read_text() == "dois\n"
@@ -152,12 +154,37 @@ def test_waits_while_a_worktree_session_is_recent(box):
     assert box.lines("uv") == [] and box.lines("aifw") == [] and box.lines("powershell") == []
     assert (box.root / "f.txt").read_text() == "um\n"
     assert box.applied() is None
-    # Once the record is older than 15 minutes the next run goes ahead.
+    # Once the record is older than 5 minutes the next run goes ahead.
     box.session(box.root, age_minutes=60)
     for f in (box.root / ".claude").rglob("s.jsonl"):
         os.utime(f, (time.time() - 3600,) * 2)
     assert box.run().returncode == 0
     assert len(box.lines("uv")) == 1 and box.applied() is not None
+
+
+@pytest.mark.parametrize("age_minutes, updates", [(3, False), (7, True)])
+def test_session_is_active_for_five_minutes(box, age_minutes, updates):
+    commit(box.origin, "f.txt", "dois\n")
+    box.session(box.root, age_minutes)
+    assert box.run().returncode == 0
+    assert len(box.lines("uv")) == int(updates)
+
+
+def test_waits_while_the_installed_aifw_is_running(box):
+    commit(box.origin, "f.txt", "dois\n")
+    # An .exe wins over the .cmd double on PATH; ping stands in for a long aifw validate.
+    exe = box.bin / "aifw.exe"
+    shutil.copy(Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE", exe)
+    running = subprocess.Popen([str(exe), "-n", "120", "127.0.0.1"], stdout=subprocess.DEVNULL)
+    try:
+        done = box.run()
+        assert running.poll() is None
+    finally:
+        running.kill()
+        running.wait()
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert box.lines("uv") == [] and box.lines("msg") == [] and box.lines("powershell") == []
+    assert box.applied() is None and "postponed" in box.log()
 
 
 def test_other_branch_keeps_the_folder_and_completes_when_back_on_main(box):

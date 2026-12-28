@@ -60,15 +60,21 @@ if ((Invoke-Native git -C $Root fetch origin main) -ne 0) { exit 0 }
 $target = (& git -C $Root rev-parse origin/main).Trim()
 if ($target -eq (Read-State $Applied)) { exit 0 }
 
-# 2. A session wrote a record in the last 15 minutes: try again next round.
+# 2. A session wrote a record in the last 5 minutes: try again next round.
 $folders = @($Root) + @(Get-ChildItem -LiteralPath (Join-Path $Root '.claude\worktrees') -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $busy = $folders | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $_ '.aifw\runs') -Filter *.jsonl -ErrorAction SilentlyContinue } |
-    Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-15) }
+    Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-5) }
 if ($busy) { Write-Log "active session ($($busy[0].FullName)); postponed $target"; exit 0 }
+# A long aifw validate writes no record; match by path, this repo's own tests run under an aifw from another one.
+$installed = (Get-Command aifw -ErrorAction SilentlyContinue).Source
+if ($installed -and (Get-Process -Name aifw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installed })) {
+    Write-Log "aifw is running ($installed); postponed $target"; exit 0
+}
 
 # 3 and 4. Upgrade the install; fast-forward the folder and refresh .claude/ only when it is on main.
 $step = $null
-if ((Invoke-Native uv tool upgrade aifw-cli) -ne 0) { $step = 'uv tool upgrade' }
+# Not "uv tool upgrade": it follows the recorded source and does nothing after a reinstall from the local folder.
+if ((Invoke-Native uv tool install --upgrade $Source) -ne 0) { $step = 'uv tool install --upgrade' }
 $onMain = (& git -C $Root branch --show-current) -eq 'main'
 if (-not $step -and $onMain) {
     if ((Invoke-Native git -C $Root merge --ff-only --no-overwrite-ignore origin/main) -ne 0) { $step = 'git merge --ff-only' }
