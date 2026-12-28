@@ -25,3 +25,10 @@ links:
 - {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: governedBy, to: adr-0105}
 - {from: REQ-HOOK-GIT-EXEC, relation: verifiedBy, to: test-code}
 - {from: REQ-HOOK-GIT-EXEC, relation: governedBy, to: adr-0105}
+- {from: SCN-AUTONOMY-APPROVED-SCOPE, relation: verifiedBy, to: test-options}
+- {from: SCN-AUTONOMY-EXTERNAL-WRITES, relation: verifiedBy, to: test-network}
+- {from: SCN-HOOK-BROKEN-PLAN, relation: verifiedBy, to: test-plan}
+- {from: SCN-HOOK-CODE-NETWORK, relation: verifiedBy, to: test-network}
+- {from: SCN-HOOK-UNREADABLE-CODE, relation: verifiedBy, to: test-code}
+- {from: SCN-GRAPHIFY-HOOK-UNCHANGED, relation: verifiedBy, to: test-graphify}
+- {from: SCN-HOOK-GIT-EXEC, relation: verifiedBy, to: test-code}
