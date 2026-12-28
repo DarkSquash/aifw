@@ -1,0 +1,475 @@
+diff --git a/HOW_TO_USE.md b/HOW_TO_USE.md
+index a4c2c89..b2eacc6 100644
+--- a/HOW_TO_USE.md
++++ b/HOW_TO_USE.md
+@@ -36,7 +36,7 @@ Na pasta do projeto, abra o Claude Code e digite `/aifw new` (projeto do zero) o
+ 
+ - Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
+ - Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
+-- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado.
++- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
+ 
+ ## Skills, plugins e MCPs
+ 
+diff --git a/docs/claude-code.md b/docs/claude-code.md
+index 52dfac8..0cae045 100644
+--- a/docs/claude-code.md
++++ b/docs/claude-code.md
+@@ -187,11 +187,7 @@ Sem essas skills instaladas, o agente segue o mesmo método manualmente.
+ 
+ ## Skills obrigatórias
+ 
+-`aifw claude install` cria `~/.claude/skill-packs.yaml` (só se não existir) e registra o hook de usuário do comando `aifw-skills`, que vale em qualquer projeto, com ou sem `aifw.yaml` (ADR-0100). No início da sessão ele mostra a tabela; antes de editar um arquivo ou rodar um comando coberto, a sessão ou o subagente precisa ter carregado as skills do pacote; ao delegar a um subagente que edita, o pedido precisa da linha `Skills: a, b` ou `Skills: nenhuma (motivo)`.
+-
+-- Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
+-- Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
+-- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado.
++O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100); regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
+ 
+ ## Modelos
+ 
+diff --git a/docs/decisions/ADR-0100-skill-gate.md b/docs/decisions/ADR-0100-skill-gate.md
+index 722a779..76f8e8c 100644
+--- a/docs/decisions/ADR-0100-skill-gate.md
++++ b/docs/decisions/ADR-0100-skill-gate.md
+@@ -14,7 +14,7 @@ Desde 5 de outubro, 72 das 92 skills do usuário nunca foram usadas. Subagentes
+ - Hook de usuário separado, `aifw-skills` (`python/aifw/skill_gate.py`), registrado em `~/.claude/settings.json` por `aifw claude install`; vale em todo projeto.
+ - Uma fonte só: `~/.claude/skill-packs.yaml`, criada do template uma vez e editada pela pessoa. Modos `required` (o hook nega), `suggested` e `remind`.
+ - Nega: editar arquivo ou rodar comando coberto sem a skill carregada por aquele agente; delegar a subagente que edita sem a linha `Skills:`.
+-- Falha aberta: erro, tabela inválida, transcrição ilegível ou skill não instalada liberam; a terceira tentativa com o mesmo motivo também.
++- Falha aberta: erro, tabela inválida, transcrição ilegível ou skill não instalada liberam; a terceira tentativa com o mesmo motivo também. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
+ 
+ ## Alternativas recusadas
+ 
+diff --git a/python/aifw/claude.py b/python/aifw/claude.py
+index 338c602..1d1e72f 100644
+--- a/python/aifw/claude.py
++++ b/python/aifw/claude.py
+@@ -89,7 +89,7 @@ SKILL_GATE = dict(type="command", command="aifw-skills || true", shell="bash", t
+ 
+ 
+ def skill_gate_hook(hook):
+-    return str(hook.get("command", "")).startswith("aifw-skills")
++    return bool(re.match(r"\s*aifw-skills(\s|$)", str(hook.get("command", ""))))
+ 
+ 
+ def skill_gate_entries(table):
+@@ -132,14 +132,21 @@ def register_skill_gate(home):
+         settings["hooks"] = hooks
+         if not hooks:
+             del settings["hooks"]
+-        target = file.resolve()  # a symlinked settings.json stays a symlink
+-        with tempfile.NamedTemporaryFile(
+-            "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
+-        ) as stream:
+-            stream.write(json_text(settings) + "\n")
+-        if target.is_file():
+-            shutil.copymode(target, stream.name)
+-        os.replace(stream.name, target)
++        temp = None
++        try:
++            target = file.resolve()  # a symlinked settings.json stays a symlink
++            with tempfile.NamedTemporaryFile(
++                "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
++            ) as stream:
++                temp = Path(stream.name)
++                stream.write(json_text(settings) + "\n")
++            if target.is_file():
++                shutil.copymode(target, temp)
++            os.replace(temp, target)
++        except OSError as error:
++            if temp:
++                temp.unlink(missing_ok=True)
++            return f"skipped: {error}"
+     return "registered" if wanted else "removed"
+ 
+ 
+@@ -442,6 +449,8 @@ def check_project(root, home=None):
+     try:
+         wanted = skill_gate_entries(load_table(home))
+         if wanted:
++            if not shutil.which("aifw-skills"):
++                findings.append("aifw-skills is not on PATH: reinstall with `uv tool install <aifw folder>`")
+             file = home / ".claude/settings.json"
+             user = hook_events(read_json(file) if file.is_file() else {}, file)
+             if any(
+diff --git a/python/aifw/skill_gate.py b/python/aifw/skill_gate.py
+index 4f3b1a0..22f1642 100644
+--- a/python/aifw/skill_gate.py
++++ b/python/aifw/skill_gate.py
+@@ -17,9 +17,11 @@ from .common import append_jsonl, read_jsonl, read_yaml, require
+ 
+ TABLE = ".claude/skill-packs.yaml"
+ STATE = ".claude/skill-gate"
++BURST = 5  # seconds: the calls of one answer are denied together and count once
+ # Skills that ship inside Claude Code: no SKILL.md on disk.
+ BUILTIN = {"claude-api", "dataviz", "plugin-authoring", "update-config"}
+-SKILLS_LINE = re.compile(r"^\W*Skills:[ \t*]*(.+)$", re.M)
++# `Skills:`, `**Skills:**` or `**Skills**:`; nothing before it may cross a line.
++SKILLS_LINE = re.compile(r"^[^\w\n]*Skills[*`]*:[ \t]*(.+)$", re.M)
+ SKILL_NAME = re.compile(r"\W*([\w-]+(?::[\w-]+)?)")
+ 
+ 
+@@ -41,6 +43,10 @@ def load_table(home):
+         all(isinstance(v, list) and all(isinstance(x, str) for x in v) for v in lists),
+         f"{file}: files, commands, skills, mcps and read_only_agents must be lists of text",
+     )
++    require(
++        all(x.strip() for p in packs for k in ("files", "commands", "skills") for x in p.get(k) or []),
++        f"{file}: files, commands and skills must be non-empty text",
++    )
+     return table
+ 
+ 
+@@ -50,14 +56,12 @@ def packs(table, mode):
+ 
+ def installed(name, home, cwd):
+     """True when the skill exists here; a plugin prefix is optional in the folder name."""
+-    prefix, _, short = name.rpartition(":")
++    short = name.rpartition(":")[2]
+     claude = Path(home) / ".claude"
+     if short in BUILTIN or any(
+         (base / short / "SKILL.md").is_file() for base in (claude / "skills", Path(cwd) / ".claude/skills")
+     ):
+         return True
+-    if not prefix:
+-        return False
+     if any(claude.glob(f"skills/synced/*/{short}/SKILL.md")):
+         return True
+     return any(
+@@ -113,9 +117,22 @@ def prune(home):
+             pass
+ 
+ 
++def skills_value(text):
++    """What follows the first `Skills:` line, without Markdown marks; "" when there is none."""
++    found = SKILLS_LINE.search(text)
++    return found[1].replace("`", "").replace("*", "").strip() if found else ""
++
++
++def safe_name(value):
++    """An id from the payload, fit to be part of a file name."""
++    return re.sub(r"[^\w-]", "_", str(value))
++
++
+ def brief_skills(payload, agent):
+     """(skills named in the subagent's task, True when it says `nenhuma`)."""
+-    transcript = Path(payload.get("transcript_path") or "")
++    if not payload.get("transcript_path"):
++        return [], True  # no way to know what was asked: release
++    transcript = Path(payload["transcript_path"])
+     name = f"agent-{agent}.jsonl"
+     if transcript.name != name:
+         transcript = transcript.with_suffix("") / "subagents" / name
+@@ -129,10 +146,7 @@ def brief_skills(payload, agent):
+                 content = entry["message"]["content"]
+                 if isinstance(content, list):
+                     content = "\n".join(b.get("text", "") for b in content if b.get("type") == "text")
+-                found = SKILLS_LINE.search(content)
+-                if not found:
+-                    break
+-                value = found[1].strip()
++                value = skills_value(content)
+                 if value.lower().startswith("nenhuma"):
+                     return [], True
+                 return [m[1] for part in value.split(",") if (m := SKILL_NAME.match(part))], False
+@@ -147,19 +161,24 @@ def file_skills(table, path):
+     if real.startswith(os.path.normcase(os.path.realpath(tempfile.gettempdir())) + os.sep):
+         return []
+     full = path.replace("\\", "/").lower()
+-    targets = (full, full.rsplit("/", 1)[-1])
++    base = full.rsplit("/", 1)[-1]
+     return [
+         name
+         for pack in packs(table, "required")
+-        if any(fnmatchcase(t, p.lower()) for p in pack.get("files") or [] for t in targets)
++        if any(fnmatchcase(full if "/" in p else base, p.lower()) for p in pack.get("files") or [])
+         for name in pack.get("skills") or []
+     ]
+ 
+ 
+ def command_skills(table, command):
++    """Skills of the required packs whose command is run, not merely mentioned."""
++    from .shell import simple_commands  # heavy, and only the few filtered commands get here
++
++    ran = [[name, *args] for name, args in simple_commands(command) or []]  # unreadable: release
++
+     def runs(words):
+-        pattern = r"\s+".join(map(re.escape, words.split()))
+-        return re.search(rf"(?<![\w-]){pattern}(?![\w-])", command)
++        wanted = words.lower().split()
++        return any([w.lower() for w in words_run[: len(wanted)]] == wanted for words_run in ran)
+ 
+     return [
+         name
+@@ -174,10 +193,17 @@ def deny(state, agent, key, reason):
+     mine = [e for e in read_jsonl(state) if e.get("agent") == agent]
+     if any(e.get("released") == key for e in mine):
+         return None
+-    if sum(e.get("denied") == key for e in mine) >= 2:
+-        append_jsonl(state, dict(agent=agent, released=key))
+-        return None
+-    append_jsonl(state, dict(agent=agent, denied=key))
++    # Counted when read, so denials written at once by parallel processes also count once.
++    counted = []
++    for entry in mine:
++        if entry.get("denied") == key and (not counted or entry.get("at", 0) - counted[-1] >= BURST):
++            counted.append(entry.get("at", 0))
++    now = time.time()
++    if not counted or now - counted[-1] >= BURST:
++        if len(counted) >= 2:
++            append_jsonl(state, dict(agent=agent, released=key))
++            return None
++        append_jsonl(state, dict(agent=agent, denied=key, at=now))
+     return dict(
+         hookSpecificOutput=dict(
+             hookEventName="PreToolUse", permissionDecision="deny", permissionDecisionReason=reason
+@@ -189,8 +215,8 @@ def pre_tool(payload, table, home):
+     tool, data, session = payload.get("tool_name"), payload.get("tool_input"), payload.get("session_id")
+     if not session or not isinstance(data, dict):
+         return None
+-    state = Path(home) / STATE / (re.sub(r"[^\w-]", "_", str(session)) + ".jsonl")
+-    agent = str(payload.get("agent_id") or "")
++    state = Path(home) / STATE / f"{safe_name(session)}.jsonl"
++    agent = safe_name(payload.get("agent_id") or "")
+     cwd = payload.get("cwd") or "."
+     if tool == "Skill":
+         if skill := str(data.get("skill") or "").rsplit(":", 1)[-1]:
+@@ -200,8 +226,7 @@ def pre_tool(payload, table, home):
+         kind = str(data.get("subagent_type") or "general-purpose")
+         if kind in (table.get("read_only_agents") or []):
+             return None
+-        found = SKILLS_LINE.search(str(data.get("prompt") or ""))
+-        value = found[1].strip() if found else ""
++        value = skills_value(str(data.get("prompt") or ""))
+         if value and (not value.lower().startswith("nenhuma") or re.search(r"\w", value[7:])):
+             return None
+         return deny(
+@@ -244,7 +269,10 @@ def handle(payload, home=None):
+             return None
+         return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
+     if table is None:
+-        return None
++        if event != "SessionStart" or (home / TABLE).is_file():  # there and off: stay quiet
++            return None
++        warning = f"aifw-skills: sem a tabela ~/{TABLE}; nada é exigido. Rode `aifw claude install`."
++        return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
+     if event != "SessionStart":
+         return pre_tool(payload, table, home)
+     prune(home)
+@@ -264,7 +292,9 @@ def main():
+         if output:
+             print(json.dumps(output, ensure_ascii=False))
+     except Exception as error:  # fails open: a broken gate never stops the work
+-        print(f"aifw-skills: {error}", file=sys.stderr)
++        warning = f"aifw-skills: {error}"
++        print(warning, file=sys.stderr)
++        print(json.dumps(dict(systemMessage=warning), ensure_ascii=False))
+     return 0
+ 
+ 
+diff --git a/templates/claude/agents/aifw-executor.md b/templates/claude/agents/aifw-executor.md
+index 940c906..58a68bc 100644
+--- a/templates/claude/agents/aifw-executor.md
++++ b/templates/claude/agents/aifw-executor.md
+@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop
+ 
+ Você executa o trabalho que o agente principal delega. Em L1 CRITICAL, L2 FAST e L2 SAFE não há plano anterior: você planeja e executa a tarefa inteira. Em L2 CRITICAL e L3 você recebe uma tarefa de um plano já feito: siga-o, sem decidir arquitetura. A revisão (testes e gates, `aifw-qa`, `aifw-adversary`) é chamada depois pelo agente principal, conforme o nível.
+ 
+-- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido.
++- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido. Uma skill que não existir não impede a tarefa: siga sem ela e avise no relatório.
+ - Planeje arquivos, passos e verificações antes de editar. Antes de alterar algo, veja quem usa o que vai mudar e ajuste os pontos ligados à mudança: chamadas, testes, fixtures e documentação.
+ - Se a tarefa exigir uma decisão de design que ninguém tomou, pare e devolva a dúvida em vez de escolher sozinho.
+ - Rode as verificações sem esconder falhas (nada de `| tail`, `; echo` ou `|| true`) e relate o resultado real. Teste que você não rodou não conta como passando.
+diff --git a/templates/claude/agents/aifw-quick.md b/templates/claude/agents/aifw-quick.md
+index 85d0284..d45517a 100644
+--- a/templates/claude/agents/aifw-quick.md
++++ b/templates/claude/agents/aifw-quick.md
+@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop
+ 
+ Você executa uma tarefa simples, de L1 (nível FAST ou SAFE), sem etapa de planejamento: você planeja e executa a tarefa inteira.
+ 
+-- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido.
++- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido. Uma skill que não existir não impede a tarefa: siga sem ela e avise no relatório.
+ - Faça só o que foi pedido, sem refatorar nem acrescentar nada.
+ - Rode a verificação indicada (teste, lint ou comando) e relate o resultado real, com a parte da saída que importa.
+ - Testes: rode só os ligados à mudança (os que você alterou e os que cobrem o que mudou, achados com Grep), inclusive em cada correção, e diga quais; a suíte inteira roda no fim, no `aifw validate`, salvo mudança na configuração ou base comum dos testes.
+diff --git a/tests_python/test_skill_gate.py b/tests_python/test_skill_gate.py
+index a1fb225..d3fd1ed 100644
+--- a/tests_python/test_skill_gate.py
++++ b/tests_python/test_skill_gate.py
+@@ -162,8 +162,18 @@ def test_installed_in_project_plugin_or_synced_folder(home):
+     assert "sharp-edges:sharp-edges" in context and "anthropic-skills:docx" in context
+ 
+ 
+-def test_third_attempt_is_released_and_recorded(home):
+-    assert edit(home) and edit(home)
++@pytest.fixture
++def clock(monkeypatch):
++    now = [1000.0]
++    monkeypatch.setattr(skill_gate.time, "time", lambda: now[0])
++    return lambda seconds: now.__setitem__(0, now[0] + seconds)
++
++
++def test_third_attempt_is_released_and_recorded(home, clock):
++    assert edit(home)
++    clock(6)
++    assert edit(home)
++    clock(6)
+     assert edit(home) is None and edit(home) is None
+     log = (home / ".claude/skill-gate/s1.jsonl").read_text(encoding="utf-8")
+     assert log.count('"released"') == 1
+@@ -199,6 +209,114 @@ def test_odd_payloads_pass(home, monkeypatch):
+     assert skill_gate.main() == 0
+ 
+ 
++def session_start(home):
++    return skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
++
++
++def test_denials_in_the_same_burst_count_once(home, clock):
++    assert edit(home) and edit(home) and edit(home)
++    clock(6)
++    assert edit(home) and edit(home)
++    clock(6)
++    assert edit(home) is None
++
++
++@pytest.mark.parametrize("name", ["docx", "sharp-edges"])
++def test_unprefixed_name_is_found_in_synced_and_plugin_folders(home, name):
++    for folder in ("skills/synced/id/docx", "plugins/cache/m/p/1/skills/sharp-edges"):
++        add = home / ".claude" / folder / "SKILL.md"
++        add.parent.mkdir(parents=True)
++        add.write_text("x")
++    assert skill_gate.installed(name, home, home)
++
++
++def test_missing_table_is_announced_and_a_disabled_one_is_not(home):
++    table = home / ".claude/skill-packs.yaml"
++    table.write_text("enabled: false\n")
++    assert session_start(home) is None
++    table.unlink()
++    assert "aifw claude install" in session_start(home)["hookSpecificOutput"]["additionalContext"]
++    assert edit(home) is None
++
++
++def test_hook_error_is_shown_and_releases(home, monkeypatch, capsys):
++    monkeypatch.setattr(skill_gate, "handle", lambda payload: 1 / 0)
++    monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
++    assert skill_gate.main() == 0
++    out, err = capsys.readouterr()
++    assert "division by zero" in json.loads(out)["systemMessage"] and "division by zero" in err
++
++
++@pytest.mark.parametrize(
++    ("path", "denied"),
++    [("/app/openapi/readme.json", False), ("/app/api/my-openapi.json", True), ("/app/pages/a.dart", True)],
++)
++def test_pattern_without_slash_matches_only_the_name(home, path, denied):
++    add_skill(home, "openapi-spec-generation")
++    assert bool(edit(home, path=path)) == denied
++
++
++PR = "gh pr create"
++
++
++@pytest.mark.parametrize(
++    ("command", "denied"),
++    [
++        (f'git commit -m "run {PR}"', False),
++        (f"echo {PR}", False),
++        (f"cat <<EOF\n{PR}\nEOF", False),
++        (f"git commit -m \"$(cat <<'EOF'\nuse {PR}\nEOF\n)\"", False),
++        (f'echo "unterminated {PR}', False),
++        (f"x=$({PR})", True),
++        (f"GH_TOKEN=x {PR}", True),
++        ('& "C:/Program Files/GH.EXE" pr create', True),
++    ],
++)
++def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
++    assert bool(call(home, "Bash", command=command)) == denied
++
++
++@pytest.mark.parametrize(
++    ("line", "allowed"),
++    [
++        ("**Skills**: pr", True),
++        ("**Skills:** pr", True),
++        ("Skills: `nenhuma`", False),
++        ("Skills: **nenhuma**", False),
++        ("Skills: `nenhuma` (ajuste)", True),
++        ("**Skills**:", False),
++    ],
++)
++def test_skills_line_ignores_markdown(home, line, allowed):
++    assert (call(home, "Agent", prompt=f"faça\n\n{line}", subagent_type="x") is None) == allowed
++
++
++def test_markdown_in_the_brief_still_waives_and_cites(home):
++    brief(home, "a1", "**Skills**: `nenhuma` (ajuste)")
++    assert edit(home, "a1") is None
++    brief(home, "a2", "**Skills**: `pr`")
++    assert "pr" in edit(home, "a2", "a.py")
++
++
++def test_agent_id_cannot_leave_the_transcript_folder(home):
++    brief(home, "a1", "Skills: pr")
++    outside = home.parent / "transcripts/s1/x.jsonl"
++    outside.write_text(json.dumps(dict(type="user", message=dict(content="Skills: pr"))))
++    assert edit(home, "a/../../x", "a.py") is None
++
++
++def test_empty_transcript_path_releases(home):
++    data = dict(payload(home, "Edit", "a1", file_path="/p/a.html"), transcript_path="")
++    assert skill_gate.handle(data, home) is None
++
++
++@pytest.mark.parametrize("key", ["files", "commands", "skills"])
++def test_empty_text_in_the_table_is_refused(home, key):
++    (home / ".claude/skill-packs.yaml").write_text(f'packs: [{{mode: required, {key}: [" "]}}]')
++    with pytest.raises(Exception, match="non-empty"):
++        skill_gate.load_table(home)
++
++
+ def test_old_state_is_pruned_at_session_start(home):
+     old = home / ".claude/skill-gate/old.jsonl"
+     old.parent.mkdir(parents=True)
+@@ -301,6 +419,38 @@ def test_check_flags_a_missing_hook(tmp_path):
+     assert missing()
+ 
+ 
++def test_install_keeps_a_users_hook_with_a_similar_name(tmp_path):
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    theirs = dict(type="command", command="aifw-skills-report")
++    mine = dict(hooks=dict(SessionStart=[dict(hooks=[theirs])]))
++    (home / ".claude/settings.json").write_text(json.dumps(mine), encoding="utf-8")
++    install_command(home)
++    assert settings_of(home)["hooks"]["SessionStart"][0]["hooks"] == [theirs]
++
++
++def test_failed_write_keeps_the_settings_and_leaves_no_temp_file(tmp_path, monkeypatch):
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    (home / ".claude/settings.json").write_text("{}", encoding="utf-8")
++
++    def refuse(*_):
++        raise PermissionError("em uso")
++
++    monkeypatch.setattr("aifw.claude.os.replace", refuse)
++    assert install_command(home)["hooks"].startswith("skipped")
++    assert (home / ".claude/settings.json").read_text() == "{}"
++    assert not list((home / ".claude").glob("*.tmp"))
++
++
++def test_check_flags_the_command_missing_from_path(tmp_path, monkeypatch):
++    home = tmp_path / "home"
++    install_command(home)
++    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: None)
++    findings = check_project(tmp_path, home)["findings"]
++    assert any("aifw-skills is not on PATH" in f for f in findings)
++
++
+ def test_default_table_is_well_formed():
+     table = read_yaml(assets() / "templates/claude/skill-packs.yaml")
+     assert table["version"] == 1 and table["enabled"] is True

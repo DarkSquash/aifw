@@ -36,7 +36,7 @@ Na pasta do projeto, abra o Claude Code e digite `/aifw new` (projeto do zero) o
 
 - Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
 - Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
-- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado.
+- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
 
 ## Skills, plugins e MCPs
 

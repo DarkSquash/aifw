@@ -187,11 +187,7 @@ Sem essas skills instaladas, o agente segue o mesmo método manualmente.
 
 ## Skills obrigatórias
 
-`aifw claude install` cria `~/.claude/skill-packs.yaml` (só se não existir) e registra o hook de usuário do comando `aifw-skills`, que vale em qualquer projeto, com ou sem `aifw.yaml` (ADR-0100). No início da sessão ele mostra a tabela; antes de editar um arquivo ou rodar um comando coberto, a sessão ou o subagente precisa ter carregado as skills do pacote; ao delegar a um subagente que edita, o pedido precisa da linha `Skills: a, b` ou `Skills: nenhuma (motivo)`.
-
-- Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
-- Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
-- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado.
+O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100); regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
 
 ## Modelos
 

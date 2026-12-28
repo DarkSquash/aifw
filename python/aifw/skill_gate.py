@@ -17,9 +17,11 @@ from .common import append_jsonl, read_jsonl, read_yaml, require
 
 TABLE = ".claude/skill-packs.yaml"
 STATE = ".claude/skill-gate"
+BURST = 5  # seconds: the calls of one answer are denied together and count once
 # Skills that ship inside Claude Code: no SKILL.md on disk.
 BUILTIN = {"claude-api", "dataviz", "plugin-authoring", "update-config"}
-SKILLS_LINE = re.compile(r"^\W*Skills:[ \t*]*(.+)$", re.M)
+# `Skills:`, `**Skills:**` or `**Skills**:`; nothing before it may cross a line.
+SKILLS_LINE = re.compile(r"^[^\w\n]*Skills[*`]*:[ \t]*(.+)$", re.M)
 SKILL_NAME = re.compile(r"\W*([\w-]+(?::[\w-]+)?)")
 
 
@@ -41,6 +43,10 @@ def load_table(home):
         all(isinstance(v, list) and all(isinstance(x, str) for x in v) for v in lists),
         f"{file}: files, commands, skills, mcps and read_only_agents must be lists of text",
     )
+    require(
+        all(x.strip() for p in packs for k in ("files", "commands", "skills") for x in p.get(k) or []),
+        f"{file}: files, commands and skills must be non-empty text",
+    )
     return table
 
 
@@ -50,14 +56,12 @@ def packs(table, mode):
 
 def installed(name, home, cwd):
     """True when the skill exists here; a plugin prefix is optional in the folder name."""
-    prefix, _, short = name.rpartition(":")
+    short = name.rpartition(":")[2]
     claude = Path(home) / ".claude"
     if short in BUILTIN or any(
         (base / short / "SKILL.md").is_file() for base in (claude / "skills", Path(cwd) / ".claude/skills")
     ):
         return True
-    if not prefix:
-        return False
     if any(claude.glob(f"skills/synced/*/{short}/SKILL.md")):
         return True
     return any(
@@ -113,9 +117,22 @@ def prune(home):
             pass
 
 
+def skills_value(text):
+    """What follows the first `Skills:` line, without Markdown marks; "" when there is none."""
+    found = SKILLS_LINE.search(text)
+    return found[1].replace("`", "").replace("*", "").strip() if found else ""
+
+
+def safe_name(value):
+    """An id from the payload, fit to be part of a file name."""
+    return re.sub(r"[^\w-]", "_", str(value))
+
+
 def brief_skills(payload, agent):
     """(skills named in the subagent's task, True when it says `nenhuma`)."""
-    transcript = Path(payload.get("transcript_path") or "")
+    if not payload.get("transcript_path"):
+        return [], True  # no way to know what was asked: release
+    transcript = Path(payload["transcript_path"])
     name = f"agent-{agent}.jsonl"
     if transcript.name != name:
         transcript = transcript.with_suffix("") / "subagents" / name
@@ -129,10 +146,7 @@ def brief_skills(payload, agent):
                 content = entry["message"]["content"]
                 if isinstance(content, list):
                     content = "\n".join(b.get("text", "") for b in content if b.get("type") == "text")
-                found = SKILLS_LINE.search(content)
-                if not found:
-                    break
-                value = found[1].strip()
+                value = skills_value(content)
                 if value.lower().startswith("nenhuma"):
                     return [], True
                 return [m[1] for part in value.split(",") if (m := SKILL_NAME.match(part))], False
@@ -147,19 +161,24 @@ def file_skills(table, path):
     if real.startswith(os.path.normcase(os.path.realpath(tempfile.gettempdir())) + os.sep):
         return []
     full = path.replace("\\", "/").lower()
-    targets = (full, full.rsplit("/", 1)[-1])
+    base = full.rsplit("/", 1)[-1]
     return [
         name
         for pack in packs(table, "required")
-        if any(fnmatchcase(t, p.lower()) for p in pack.get("files") or [] for t in targets)
+        if any(fnmatchcase(full if "/" in p else base, p.lower()) for p in pack.get("files") or [])
         for name in pack.get("skills") or []
     ]
 
 
 def command_skills(table, command):
+    """Skills of the required packs whose command is run, not merely mentioned."""
+    from .shell import simple_commands  # heavy, and only the few filtered commands get here
+
+    ran = [[name, *args] for name, args in simple_commands(command) or []]  # unreadable: release
+
     def runs(words):
-        pattern = r"\s+".join(map(re.escape, words.split()))
-        return re.search(rf"(?<![\w-]){pattern}(?![\w-])", command)
+        wanted = words.lower().split()
+        return any([w.lower() for w in words_run[: len(wanted)]] == wanted for words_run in ran)
 
     return [
         name
@@ -174,10 +193,17 @@ def deny(state, agent, key, reason):
     mine = [e for e in read_jsonl(state) if e.get("agent") == agent]
     if any(e.get("released") == key for e in mine):
         return None
-    if sum(e.get("denied") == key for e in mine) >= 2:
-        append_jsonl(state, dict(agent=agent, released=key))
-        return None
-    append_jsonl(state, dict(agent=agent, denied=key))
+    # Counted when read, so denials written at once by parallel processes also count once.
+    counted = []
+    for entry in mine:
+        if entry.get("denied") == key and (not counted or entry.get("at", 0) - counted[-1] >= BURST):
+            counted.append(entry.get("at", 0))
+    now = time.time()
+    if not counted or now - counted[-1] >= BURST:
+        if len(counted) >= 2:
+            append_jsonl(state, dict(agent=agent, released=key))
+            return None
+        append_jsonl(state, dict(agent=agent, denied=key, at=now))
     return dict(
         hookSpecificOutput=dict(
             hookEventName="PreToolUse", permissionDecision="deny", permissionDecisionReason=reason
@@ -189,8 +215,8 @@ def pre_tool(payload, table, home):
     tool, data, session = payload.get("tool_name"), payload.get("tool_input"), payload.get("session_id")
     if not session or not isinstance(data, dict):
         return None
-    state = Path(home) / STATE / (re.sub(r"[^\w-]", "_", str(session)) + ".jsonl")
-    agent = str(payload.get("agent_id") or "")
+    state = Path(home) / STATE / f"{safe_name(session)}.jsonl"
+    agent = safe_name(payload.get("agent_id") or "")
     cwd = payload.get("cwd") or "."
     if tool == "Skill":
         if skill := str(data.get("skill") or "").rsplit(":", 1)[-1]:
@@ -200,8 +226,7 @@ def pre_tool(payload, table, home):
         kind = str(data.get("subagent_type") or "general-purpose")
         if kind in (table.get("read_only_agents") or []):
             return None
-        found = SKILLS_LINE.search(str(data.get("prompt") or ""))
-        value = found[1].strip() if found else ""
+        value = skills_value(str(data.get("prompt") or ""))
         if value and (not value.lower().startswith("nenhuma") or re.search(r"\w", value[7:])):
             return None
         return deny(
@@ -244,7 +269,10 @@ def handle(payload, home=None):
             return None
         return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
     if table is None:
-        return None
+        if event != "SessionStart" or (home / TABLE).is_file():  # there and off: stay quiet
+            return None
+        warning = f"aifw-skills: sem a tabela ~/{TABLE}; nada é exigido. Rode `aifw claude install`."
+        return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
     if event != "SessionStart":
         return pre_tool(payload, table, home)
     prune(home)
@@ -264,7 +292,9 @@ def main():
         if output:
             print(json.dumps(output, ensure_ascii=False))
     except Exception as error:  # fails open: a broken gate never stops the work
-        print(f"aifw-skills: {error}", file=sys.stderr)
+        warning = f"aifw-skills: {error}"
+        print(warning, file=sys.stderr)
+        print(json.dumps(dict(systemMessage=warning), ensure_ascii=False))
     return 0
 
 

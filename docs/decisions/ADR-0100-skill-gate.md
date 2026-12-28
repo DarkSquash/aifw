@@ -14,7 +14,7 @@ Desde 5 de outubro, 72 das 92 skills do usuário nunca foram usadas. Subagentes 
 - Hook de usuário separado, `aifw-skills` (`python/aifw/skill_gate.py`), registrado em `~/.claude/settings.json` por `aifw claude install`; vale em todo projeto.
 - Uma fonte só: `~/.claude/skill-packs.yaml`, criada do template uma vez e editada pela pessoa. Modos `required` (o hook nega), `suggested` e `remind`.
 - Nega: editar arquivo ou rodar comando coberto sem a skill carregada por aquele agente; delegar a subagente que edita sem a linha `Skills:`.
-- Falha aberta: erro, tabela inválida, transcrição ilegível ou skill não instalada liberam; a terceira tentativa com o mesmo motivo também.
+- Falha aberta: erro, tabela inválida, transcrição ilegível ou skill não instalada liberam; a terceira tentativa com o mesmo motivo também. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
 
 ## Alternativas recusadas
 

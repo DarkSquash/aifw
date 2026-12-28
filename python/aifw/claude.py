@@ -89,7 +89,7 @@ SKILL_GATE = dict(type="command", command="aifw-skills || true", shell="bash", t
 
 
 def skill_gate_hook(hook):
-    return str(hook.get("command", "")).startswith("aifw-skills")
+    return bool(re.match(r"\s*aifw-skills(\s|$)", str(hook.get("command", ""))))
 
 
 def skill_gate_entries(table):
@@ -132,14 +132,21 @@ def register_skill_gate(home):
         settings["hooks"] = hooks
         if not hooks:
             del settings["hooks"]
-        target = file.resolve()  # a symlinked settings.json stays a symlink
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
-        ) as stream:
-            stream.write(json_text(settings) + "\n")
-        if target.is_file():
-            shutil.copymode(target, stream.name)
-        os.replace(stream.name, target)
+        temp = None
+        try:
+            target = file.resolve()  # a symlinked settings.json stays a symlink
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
+            ) as stream:
+                temp = Path(stream.name)
+                stream.write(json_text(settings) + "\n")
+            if target.is_file():
+                shutil.copymode(target, temp)
+            os.replace(temp, target)
+        except OSError as error:
+            if temp:
+                temp.unlink(missing_ok=True)
+            return f"skipped: {error}"
     return "registered" if wanted else "removed"
 
 
@@ -442,6 +449,8 @@ def check_project(root, home=None):
     try:
         wanted = skill_gate_entries(load_table(home))
         if wanted:
+            if not shutil.which("aifw-skills"):
+                findings.append("aifw-skills is not on PATH: reinstall with `uv tool install <aifw folder>`")
             file = home / ".claude/settings.json"
             user = hook_events(read_json(file) if file.is_file() else {}, file)
             if any(

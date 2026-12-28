@@ -162,8 +162,18 @@ def test_installed_in_project_plugin_or_synced_folder(home):
     assert "sharp-edges:sharp-edges" in context and "anthropic-skills:docx" in context
 
 
-def test_third_attempt_is_released_and_recorded(home):
-    assert edit(home) and edit(home)
+@pytest.fixture
+def clock(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(skill_gate.time, "time", lambda: now[0])
+    return lambda seconds: now.__setitem__(0, now[0] + seconds)
+
+
+def test_third_attempt_is_released_and_recorded(home, clock):
+    assert edit(home)
+    clock(6)
+    assert edit(home)
+    clock(6)
     assert edit(home) is None and edit(home) is None
     log = (home / ".claude/skill-gate/s1.jsonl").read_text(encoding="utf-8")
     assert log.count('"released"') == 1
@@ -197,6 +207,114 @@ def test_odd_payloads_pass(home, monkeypatch):
     assert skill_gate.handle(dict(payload(home, "Edit"), tool_input="?"), home) is None
     monkeypatch.setattr("sys.stdin", io.StringIO("nada"))
     assert skill_gate.main() == 0
+
+
+def session_start(home):
+    return skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
+
+
+def test_denials_in_the_same_burst_count_once(home, clock):
+    assert edit(home) and edit(home) and edit(home)
+    clock(6)
+    assert edit(home) and edit(home)
+    clock(6)
+    assert edit(home) is None
+
+
+@pytest.mark.parametrize("name", ["docx", "sharp-edges"])
+def test_unprefixed_name_is_found_in_synced_and_plugin_folders(home, name):
+    for folder in ("skills/synced/id/docx", "plugins/cache/m/p/1/skills/sharp-edges"):
+        add = home / ".claude" / folder / "SKILL.md"
+        add.parent.mkdir(parents=True)
+        add.write_text("x")
+    assert skill_gate.installed(name, home, home)
+
+
+def test_missing_table_is_announced_and_a_disabled_one_is_not(home):
+    table = home / ".claude/skill-packs.yaml"
+    table.write_text("enabled: false\n")
+    assert session_start(home) is None
+    table.unlink()
+    assert "aifw claude install" in session_start(home)["hookSpecificOutput"]["additionalContext"]
+    assert edit(home) is None
+
+
+def test_hook_error_is_shown_and_releases(home, monkeypatch, capsys):
+    monkeypatch.setattr(skill_gate, "handle", lambda payload: 1 / 0)
+    monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
+    assert skill_gate.main() == 0
+    out, err = capsys.readouterr()
+    assert "division by zero" in json.loads(out)["systemMessage"] and "division by zero" in err
+
+
+@pytest.mark.parametrize(
+    ("path", "denied"),
+    [("/app/openapi/readme.json", False), ("/app/api/my-openapi.json", True), ("/app/pages/a.dart", True)],
+)
+def test_pattern_without_slash_matches_only_the_name(home, path, denied):
+    add_skill(home, "openapi-spec-generation")
+    assert bool(edit(home, path=path)) == denied
+
+
+PR = "gh pr create"
+
+
+@pytest.mark.parametrize(
+    ("command", "denied"),
+    [
+        (f'git commit -m "run {PR}"', False),
+        (f"echo {PR}", False),
+        (f"cat <<EOF\n{PR}\nEOF", False),
+        (f"git commit -m \"$(cat <<'EOF'\nuse {PR}\nEOF\n)\"", False),
+        (f'echo "unterminated {PR}', False),
+        (f"x=$({PR})", True),
+        (f"GH_TOKEN=x {PR}", True),
+        ('& "C:/Program Files/GH.EXE" pr create', True),
+    ],
+)
+def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
+    assert bool(call(home, "Bash", command=command)) == denied
+
+
+@pytest.mark.parametrize(
+    ("line", "allowed"),
+    [
+        ("**Skills**: pr", True),
+        ("**Skills:** pr", True),
+        ("Skills: `nenhuma`", False),
+        ("Skills: **nenhuma**", False),
+        ("Skills: `nenhuma` (ajuste)", True),
+        ("**Skills**:", False),
+    ],
+)
+def test_skills_line_ignores_markdown(home, line, allowed):
+    assert (call(home, "Agent", prompt=f"faça\n\n{line}", subagent_type="x") is None) == allowed
+
+
+def test_markdown_in_the_brief_still_waives_and_cites(home):
+    brief(home, "a1", "**Skills**: `nenhuma` (ajuste)")
+    assert edit(home, "a1") is None
+    brief(home, "a2", "**Skills**: `pr`")
+    assert "pr" in edit(home, "a2", "a.py")
+
+
+def test_agent_id_cannot_leave_the_transcript_folder(home):
+    brief(home, "a1", "Skills: pr")
+    outside = home.parent / "transcripts/s1/x.jsonl"
+    outside.write_text(json.dumps(dict(type="user", message=dict(content="Skills: pr"))))
+    assert edit(home, "a/../../x", "a.py") is None
+
+
+def test_empty_transcript_path_releases(home):
+    data = dict(payload(home, "Edit", "a1", file_path="/p/a.html"), transcript_path="")
+    assert skill_gate.handle(data, home) is None
+
+
+@pytest.mark.parametrize("key", ["files", "commands", "skills"])
+def test_empty_text_in_the_table_is_refused(home, key):
+    (home / ".claude/skill-packs.yaml").write_text(f'packs: [{{mode: required, {key}: [" "]}}]')
+    with pytest.raises(Exception, match="non-empty"):
+        skill_gate.load_table(home)
 
 
 def test_old_state_is_pruned_at_session_start(home):
@@ -299,6 +417,38 @@ def test_check_flags_a_missing_hook(tmp_path):
     assert missing() == []
     (home / ".claude/settings.json").unlink()
     assert missing()
+
+
+def test_install_keeps_a_users_hook_with_a_similar_name(tmp_path):
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    theirs = dict(type="command", command="aifw-skills-report")
+    mine = dict(hooks=dict(SessionStart=[dict(hooks=[theirs])]))
+    (home / ".claude/settings.json").write_text(json.dumps(mine), encoding="utf-8")
+    install_command(home)
+    assert settings_of(home)["hooks"]["SessionStart"][0]["hooks"] == [theirs]
+
+
+def test_failed_write_keeps_the_settings_and_leaves_no_temp_file(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".claude/settings.json").write_text("{}", encoding="utf-8")
+
+    def refuse(*_):
+        raise PermissionError("em uso")
+
+    monkeypatch.setattr("aifw.claude.os.replace", refuse)
+    assert install_command(home)["hooks"].startswith("skipped")
+    assert (home / ".claude/settings.json").read_text() == "{}"
+    assert not list((home / ".claude").glob("*.tmp"))
+
+
+def test_check_flags_the_command_missing_from_path(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    install_command(home)
+    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: None)
+    findings = check_project(tmp_path, home)["findings"]
+    assert any("aifw-skills is not on PATH" in f for f in findings)
 
 
 def test_default_table_is_well_formed():
