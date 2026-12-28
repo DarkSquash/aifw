@@ -279,9 +279,13 @@ def approval_digest(root):
 
 def request_approval(root, at):
     """Mark the intake as waiting for the person's reply in the chat."""
-    intake_request(root).unlink(missing_ok=True)  # a failed request leaves none pending
-    covers = approval_covers(root)
-    write_yaml(intake_request(root), dict(requestedAt=at, digest=approval_digest(root)))
+    try:
+        covers = approval_covers(root)
+        seen = approval_digest(root)
+    except Exception:
+        drop_intake_request(root)  # a failed request leaves neither a request nor its owner
+        raise
+    write_yaml(intake_request(root), dict(requestedAt=at, digest=seen))
     return dict(status="awaiting-approval", covers=covers)
 
 

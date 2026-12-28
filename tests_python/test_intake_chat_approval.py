@@ -103,7 +103,7 @@ def test_not_ready_leaves_no_request(tmp_path, existing, breaking, missing):  # 
     breaking(tmp_path)
     with pytest.raises(AifwError, match=missing) as error:
         intake.request_approval(tmp_path, AT)
-    assert error.value.code == "NOT_READY" and not pending(tmp_path)
+    assert error.value.code == "NOT_READY" and not pending(tmp_path) and not owner(tmp_path).exists()
 
 
 def test_with_nothing_to_approve_it_fails(tmp_path):
@@ -291,6 +291,12 @@ def test_every_way_of_running_it_is_recognized(tmp_path, tool, command):
     project(tmp_path)
     call(tmp_path, tool, command=command)
     assert owner(tmp_path).read_text(encoding="utf-8") == "s"
+
+
+def test_a_request_that_succeeds_keeps_its_owner(tmp_path):
+    project(tmp_path)
+    ask(tmp_path)
+    assert pending(tmp_path) and owner(tmp_path).read_text(encoding="utf-8") == "s"
 
 
 def delete_charter(root):

@@ -226,7 +226,11 @@ def tests_command(root):
         declared = " ".join([str(project), *lines])
         return ["python", "-m", "pytest", "-q"] if re.search(r"\bpytest\b", declared) else None
     if stacks[0] == "go":
-        return ["go", "test", "./..."] if re.search(r"(?m)^module\s", read_text(root / "go.mod")) else None
+        return (
+            ["go", "test", "./..."]
+            if re.search(r"(?m)^module[ \t]+(?!//)\S", read_text(root / "go.mod"))
+            else None
+        )
     if stacks[0] == "rust":
         cargo = read_manifest(root, "Cargo.toml", read_toml, [])
         return ["cargo", "test"] if cargo and ("package" in cargo or "workspace" in cargo) else None
