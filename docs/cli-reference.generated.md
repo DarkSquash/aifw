@@ -75,7 +75,8 @@ options:
 ```text
 usage: aifw intake approve [-h] [--json] --by BY [--at AT]
 
-persist human approval of a ready charter and a filled project blueprint
+persist human approval of a ready charter and a filled, reviewed project
+blueprint
 
 options:
   -h, --help  show this help message and exit

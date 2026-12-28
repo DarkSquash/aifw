@@ -38,9 +38,17 @@ docs/project-blueprint.md guarda o que foi decidido no começo, em projeto novo 
 aifw template copy --name project-blueprint.md --output docs/project-blueprint.md
 ```
 
-Toda seção precisa de texto próprio: "Não se aplica" vale, seção vazia ou só com subtítulos não. O conteúdo não é julgado. `aifw intake approve` exige o mapa preenchido, e a aprovação vale para o Charter e o mapa. Depois, o mapa é um documento vivo: a mudança que altera uma decisão dele o atualiza, sem nova aprovação. Um ponto pode ficar para depois como `- <ponto>: decidir antes de <momento>`; o que impede começar vai em `unknowns` do Charter com `blocking: true`.
+Toda seção precisa de texto próprio: "Não se aplica" vale, seção vazia ou só com subtítulos não. O código só vê seção vazia; o conteúdo é conferido antes da aprovação (abaixo). `aifw intake approve` exige o mapa preenchido e conferido, e a aprovação vale para o Charter e o mapa. Depois, o mapa é um documento vivo: a mudança que altera uma decisão dele o atualiza, sem nova aprovação. Um ponto pode ficar para depois como `- <ponto>: decidir antes de <momento>`; o que impede começar vai em `unknowns` do Charter com `blocking: true`.
 
 Em projeto novo, o agente não escreve código do produto antes da aprovação; em projeto existente, a falta do mapa é só aviso. São regras das skills: o hook não as impõe.
+
+### Conferência antes da aprovação
+
+Com o Charter pronto, não aprovado, e o mapa preenchido, a avaliação `project-blueprint` de `aifw intake status --json` traz o `reviewDigest`, o digest do conteúdo do Charter e do mapa, e o `nextAction` pede a conferência. O subagente `aifw-qa` confere o mapa contra o Charter, o repositório e ele mesmo, e só reprova com prova: contradição, ou resposta que não decide nada e não está como `decidir antes de`. Se a decisão é boa, quem julga é a pessoa. A sessão grava a resposta em `.aifw/intake-review.md`, e `aifw intake approve` falha com `NOT_READY` se o arquivo faltar, não tiver a linha `Digest: <reviewDigest>` atual ou não terminar em `Resultado: aprovado` ou `aprovado com ressalvas`. Mudar o Charter ou o mapa antes da aprovação exige nova conferência; depois de aprovado, editar só o mapa não exige, e projetos já aprovados não mudam.
+
+### Mapa em dia
+
+Com o mapa no projeto, o gate `independent-review` exige no `independent-review.md` a linha `Mapa: atualizado` ou `Mapa: sem efeito`; sem ela, ou com `Mapa: desatualizado`, a mudança L2/L3 não passa ([Quality gates](quality-gates.md)). Limite: mudança sem pasta de spec (risco baixo ou médio) não tem revisão gravada, e nela a regra do mapa continua só nas skills.
 
 ## O agente descobre
 
@@ -60,7 +68,7 @@ Em projeto novo, ele pesquisa opções compatíveis com as decisões humanas e a
 
 A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). Ela cobre as perguntas de `aifw intake status` e as sete seções do mapa; em projeto existente, o agente lê o código antes, preenche o que já está decidido e pergunta o que falta ou se contradiz. O agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
 
-`intake status` só confere se cada campo está preenchido: "a definir" passa. Nenhum modelo avalia as respostas (ADR-0076); julgar se uma resposta é vaga cabe à entrevista.
+`intake status` só confere se cada campo está preenchido: "a definir" passa. O comando não avalia as respostas do Charter; julgar se uma é vaga cabe à entrevista e, no mapa, à conferência antes da aprovação (ADR-0101).
 
 ## Avaliações técnicas do agente
 
@@ -68,19 +76,19 @@ O intake também acompanha tarefas que pertencem ao agente, sem transformá-las 
 
 `aifw intake status` separa dois conceitos:
 
-- `ready`: as decisões do Charter estão prontas; a aprovação exige também o mapa do projeto preenchido;
+- `ready`: as decisões do Charter estão prontas; a aprovação exige também o mapa do projeto preenchido e conferido;
 - `complete`: o Charter está aprovado e inalterado desde a aprovação (`charterApproved`), e todas as avaliações técnicas obrigatórias do intake estão atuais. Editar um Charter aprovado exige aprová-lo de novo.
 
 Cada item em `agentAssessments` declara responsável, estado (`pending`, `current`, `stale` ou `invalid`), artefato e próxima ação. Uma avaliação pendente não inventa uma nova decisão humana e mantém o intake incompleto. Só `project-blueprint` impede também a aprovação do Charter.
 
 ## Estados
 
-O Charter começa `draft`. `aifw intake status` retorna perguntas faltantes, unknowns bloqueantes e avaliações técnicas do agente. Aprovação só é possível quando as decisões humanas estão prontas e o mapa está `current`; ela registra humano, instante e digest do conteúdo.
+O Charter começa `draft`. `aifw intake status` retorna perguntas faltantes, unknowns bloqueantes e avaliações técnicas do agente. Aprovação só é possível quando as decisões humanas estão prontas, o mapa está `current` e a conferência do conteúdo atual não reprovou; ela registra humano, instante e digest do conteúdo.
 
 ```text
-draft → ready → human approval → approved ─┐
-                                             ├→ intake complete
-             agent assessments ─────────────┘
+draft → ready → conferência do mapa → human approval → approved ─┐
+                                                                  ├→ intake complete
+             agent assessments ───────────────────────────────────┘
 ```
 
 Alteração material depois da aprovação cria Change Case, reaprovação proporcional e novo digest. A aprovação do Charter não aprova automaticamente produção, custos ou mudanças futuras.
