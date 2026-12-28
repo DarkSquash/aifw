@@ -40,4 +40,4 @@ Explique as duas opções em duas linhas e pare.
 
 ## Ao terminar
 
-Diga ao usuário para abrir uma nova sessão do Claude Code neste projeto. A partir dela valem o hook de permissões e impasses (`.claude/settings.json`) e a skill `aifw-workflow` do projeto.
+Diga ao usuário para abrir uma nova sessão do Claude Code neste projeto. A nova sessão garante carregados o hook de permissões e impasses (`.claude/settings.json`), a skill `aifw-workflow` do projeto e os subagentes.

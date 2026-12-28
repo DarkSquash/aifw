@@ -5,6 +5,7 @@
 - Impact: L2
 - Change: `remove-unused-profiles`
 - Amends: ADR-0004 (perfil `flutter-mobile` e receitas de gates) e ADR-0006 (flags `--flutter` e `--web` do `init`)
+- Emenda: o [ADR-0102](ADR-0102-intake-chat-approval.md) faz o `init` sem profile preencher o gate `tests` pela stack da raiz; "os gates saem do intake" não vale mais para esse gate.
 
 ## Contexto
 
