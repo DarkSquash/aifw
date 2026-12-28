@@ -436,6 +436,16 @@ def test_qa_searches_outside_the_diff_and_a_qa_failure_goes_back_to_the_qa():
     assert "a correção volta só a ele, e no perfil leve o `aifw-qa` é o único" in rounds
 
 
+# PRAC-75: only the tests tied to the change run until the final validate
+def test_only_related_tests_run_while_implementing():
+    for name in ("aifw-executor", "aifw-quick"):
+        assert "só os ligados à mudança" in template(name) and "`aifw validate`" in template(name)
+    refs = TEMPLATES / "skills/aifw-workflow/references"
+    changes = (refs / "mudancas.md").read_text(encoding="utf-8")
+    assert "Testes localizados" in changes and "o `validate` final é a sessão principal" in changes
+    assert "só os testes ligados à correção" in (refs / "revisao.md").read_text(encoding="utf-8")
+
+
 def test_skill_briefs_exact_paths_and_not_the_suite():
     text = whole_skill()
     assert "caminho absoluto exato de cada arquivo" in text
