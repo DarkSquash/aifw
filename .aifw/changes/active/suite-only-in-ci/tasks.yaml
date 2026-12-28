@@ -1,0 +1,39 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: suite-only-in-ci
+tasks:
+- id: TASK-VERIFY-GATE
+  title: Validate sem gate tests não conta como verificação
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-HOOK-TEST-RECOGNITION
+  paths:
+  - python/aifw/hook_session.py
+  - tests_python/test_verification.py
+  - docs/claude-code.md
+- id: TASK-SHARED-REPOS
+  title: Repositório git compartilhado nos dois arquivos pesados
+  status: pending
+  dependsOn:
+  - TASK-VERIFY-GATE
+  requirementIds:
+  - REQ-HOOK-TEST-RECOGNITION
+  paths:
+  - tests_python/test_hook_protections.py
+  - tests_python/test_verification.py
+- id: TASK-CI-RULES
+  title: Gate tests fora do repositório, regras da skill e do QA, ADR e CHANGELOG
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-SUBAGENTS-QA-ONE-RUN
+  - REQ-SUBAGENTS-REVIEW-FLOW
+  paths:
+  - .aifw/gates.yaml
+  - templates/claude/
+  - tests_python/test_cascade_new_roles.py
+  - docs/
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

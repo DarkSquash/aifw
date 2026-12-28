@@ -1,0 +1,35 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: suite-only-in-ci
+capability: claude-hook
+title: Hook do Claude Code
+purpose: Decidir cada ação do agente pela política do projeto, lendo o código que ela executa, sem liberar o que não conseguir ler.
+operations:
+  added: []
+  modified:
+  - id: REQ-HOOK-TEST-RECOGNITION
+    strength: MUST
+    statement: O log da sessão só deve contar como verificação um comando que roda testes, reconhecendo os executores comuns de Python e JavaScript, tox, nox e make test, também por npx; ajuda, versão, listagem de testes e aifw validate num nível sem o gate tests (L0, ou um projeto cujo .aifw/gates.yaml não tem o gate) não contam, e esse reconhecimento não muda nenhuma decisão de permissão.
+    scenarios:
+    - id: SCN-HOOK-TEST-NOT-RUN
+      given:
+      - Uma sessão com código editado.
+      when:
+      - Rodam pytest --version, pytest --collect-only ou aifw validate --level L0.
+      then:
+      - O Stop continua bloqueando.
+    - id: SCN-HOOK-TEST-RUNNERS
+      given:
+      - Uma sessão com código editado.
+      when:
+      - Passa python -m unittest, npx vitest run, npm run test:unit, bun test, tox ou make test.
+      then:
+      - O Stop passa, e a decisão do hook para cada comando é a mesma de antes.
+    - id: SCN-HOOK-TEST-NO-GATE
+      given:
+      - Um projeto sem o gate tests no .aifw/gates.yaml e uma sessão com código editado.
+      when:
+      - Passa aifw validate --level L1 e, depois, um teste localizado.
+      then:
+      - O Stop continua bloqueando depois do validate e passa depois do teste.
+  removed: []

@@ -48,19 +48,6 @@ gates:
   - tests_python
   - scripts
   - setup.py
-- id: tests
-  enforcement: hard
-  levels:
-  - L1
-  - L2
-  - L3
-  command:
-  - python
-  - -m
-  - pytest
-  - -q
-  - -n
-  - auto
 - id: build
   enforcement: hard
   levels:

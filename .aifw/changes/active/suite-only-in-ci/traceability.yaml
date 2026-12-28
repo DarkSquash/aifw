@@ -1,0 +1,47 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: suite-only-in-ci
+artifacts:
+- id: TEST-VERIFY
+  type: test
+  path: tests_python/test_verification.py
+  status: planned
+- id: TEST-ROLES
+  type: test
+  path: tests_python/test_cascade_new_roles.py
+  status: planned
+- id: ADR-CI
+  type: adr
+  path: docs/decisions/ADR-0106-suite-only-in-ci.md
+  status: planned
+links:
+- from: SCN-HOOK-TEST-NOT-RUN
+  relation: verifiedBy
+  to: TEST-VERIFY
+- from: SCN-HOOK-TEST-RUNNERS
+  relation: verifiedBy
+  to: TEST-VERIFY
+- from: SCN-HOOK-TEST-NO-GATE
+  relation: verifiedBy
+  to: TEST-VERIFY
+- from: SCN-SUBAGENTS-QA-ONE-RUN
+  relation: verifiedBy
+  to: TEST-ROLES
+- from: SCN-SUBAGENTS-QA-CI-SUITE
+  relation: verifiedBy
+  to: TEST-ROLES
+- from: SCN-SUBAGENTS-REVIEW-FLOW
+  relation: verifiedBy
+  to: TEST-ROLES
+- from: SCN-SUBAGENTS-REVIEW-PARALLEL-QA
+  relation: verifiedBy
+  to: TEST-ROLES
+- from: REQ-HOOK-TEST-RECOGNITION
+  relation: governedBy
+  to: ADR-CI
+- from: REQ-SUBAGENTS-QA-ONE-RUN
+  relation: governedBy
+  to: ADR-CI
+- from: REQ-SUBAGENTS-REVIEW-FLOW
+  relation: governedBy
+  to: ADR-CI

@@ -1,6 +1,6 @@
 # ADR-0073: Rodada 1 da revisão em paralelo e espera pelo envelope completo
 
-- Status: accepted; a espera do `agy` (300 s, duas tentativas) foi revista pelo [ADR-0078](ADR-0078-review-delays.md)
+- Status: accepted; a espera do `agy` (300 s, duas tentativas) foi revista pelo [ADR-0078](ADR-0078-review-delays.md); o `aifw-qa` depois da rodada 1 e a suíte dentro do `validate` foram revistos pelo [ADR-0106](ADR-0106-suite-only-in-ci.md)
 - Date: 2026-12-18
 - Impact: L2
 - Change: sem pasta de change (L2 SAFE), PRAC-20, PR 54

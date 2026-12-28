@@ -1,24 +1,33 @@
 """TEST-VERIFY: only a test run that finished well counts as a verification (ADR-0089)."""
 
 import os
+import shutil
 import threading
 
 import pytest
 
 from aifw import cli, gates, specs
-from aifw.common import append_jsonl, read_jsonl
+from aifw.common import append_jsonl, read_jsonl, read_yaml, write_yaml
 from test_hardening import commit, event
 from test_workflows import init
 
 LOG = ".aifw/runs/s.jsonl"
 
 
+@pytest.fixture(scope="module")
+def committed(tmp_path_factory):
+    """Built once: init and the git commit cost more than the tests; each test gets its own copy."""
+    root = tmp_path_factory.mktemp("committed")
+    init(root)
+    (root / "app.py").write_text("x = 1\n")
+    commit(root)
+    return root
+
+
 @pytest.fixture
-def edited(tmp_path):
+def edited(tmp_path, committed):
     """A session with a code file edited and not yet verified."""
-    init(tmp_path)
-    (tmp_path / "app.py").write_text("x = 1\n")
-    commit(tmp_path)
+    shutil.copytree(committed, tmp_path, dirs_exist_ok=True)
     event(tmp_path, "SessionStart")
     (tmp_path / "app.py").write_text("x = 2\n")
     return tmp_path
@@ -45,6 +54,8 @@ def test_a_background_test_does_not_verify(edited, tool, launch):
     run(edited, "python -m pytest -q", tool, **launch)
     reason = event(edited, "Stop")["reason"]
     assert "app.py" in reason and "background" in reason
+    assert "Run the tests or `aifw validate` before" in reason
+    assert "use `aifw validate`, which records its own result." in reason
     entry = read_jsonl(edited / LOG)[-1]
     assert entry["ok"] is None and entry["background"] and "tree" not in entry
 
@@ -289,6 +300,61 @@ def test_a_line_with_an_l0_validate_does_not_verify(edited, line):
     )
     run(edited, line)
     assert "app.py" in event(edited, "Stop")["reason"]
+
+
+# SCN-HOOK-TEST-NO-GATE: without the `tests` gate the suite is CI's, so validate runs no test
+
+
+@pytest.fixture
+def no_gate(edited):
+    file = edited / ".aifw/gates.yaml"
+    value = read_yaml(file)
+    value["gates"] = [g for g in value["gates"] if g["id"] != "tests"]
+    write_yaml(file, value)
+    specs.create_change(
+        edited, dict(id="x", title="X", summary="S", level="L1", createdAt="2026-12-24T00:00:00.000Z")
+    )
+    return edited
+
+
+@pytest.mark.parametrize("args", [("--level", "L1"), ("--level=L1",), ("--change", "x")])
+def test_validate_without_a_test_gate_does_not_verify(no_gate, monkeypatch, args):
+    command = " ".join(("aifw validate", *args))
+    run(no_gate, command)  # foreground
+    assert "app.py" in event(no_gate, "Stop")["reason"]
+    run(no_gate, command, run_in_background=True)
+    before = (no_gate / LOG).read_bytes()
+    assert validate(no_gate, monkeypatch, args=args) == 0  # no entry of its own
+    assert (no_gate / LOG).read_bytes() == before
+    run(no_gate, "pytest -q", run_in_background=True)
+    reason = event(no_gate, "Stop")["reason"]
+    assert "app.py" in reason and "Run the tests before" in reason
+    assert reason.endswith("run it in the foreground.") and "aifw validate" not in reason
+    run(no_gate, "pytest -q")
+    assert event(no_gate, "Stop") is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["pytest && aifw validate --level L1", "aifw validate --change x; pytest -q"],
+)
+def test_a_test_beside_validate_counts_without_a_test_gate(no_gate, line):
+    run(no_gate, line)
+    assert event(no_gate, "Stop") is None
+
+
+@pytest.mark.parametrize("line", ["pytest; aifw validate --level L1", "pytest || aifw validate --change x"])
+def test_validate_without_a_test_gate_hides_no_exit_status(no_gate, line):
+    run(no_gate, line)
+    assert "hides its exit status" in event(no_gate, "Stop")["reason"]
+
+
+def test_an_unreadable_gates_file_keeps_validate_counting(no_gate, monkeypatch):
+    (no_gate / ".aifw/gates.yaml").write_text("gates: [", encoding="utf-8")
+    run(no_gate, "aifw validate --level L1")
+    assert event(no_gate, "Stop") is None
+    assert validate(no_gate, monkeypatch) == 0
+    assert read_jsonl(no_gate / LOG)[-1]["tool"] == "Validate"
 
 
 # SCN-HOOK-LOG-LOCKED

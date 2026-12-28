@@ -446,6 +446,17 @@ def test_only_related_tests_run_while_implementing():
     assert "só os testes ligados à correção" in (refs / "revisao.md").read_text(encoding="utf-8")
 
 
+def test_without_the_tests_gate_the_suite_belongs_to_the_pr_ci():
+    refs = TEMPLATES / "skills/aifw-workflow/references"
+    for text in (template("aifw-qa"), (refs / "mudancas.md").read_text(encoding="utf-8")):
+        assert "sem o gate `tests`" in text and "CI obrigatório do PR" in text
+    rounds = (refs / "revisao.md").read_text(encoding="utf-8")
+    later = rounds.split("da rodada 2 em diante")[1]
+    assert "do adversário ou do `aifw-tester`: chame na mesma mensagem quem reprovou e o `aifw-qa`" in later
+    gates = yaml.safe_load((TEMPLATES.parent.parent / ".aifw/gates.yaml").read_text(encoding="utf-8"))
+    assert "tests" not in [gate["id"] for gate in gates["gates"]]
+
+
 def test_skill_briefs_exact_paths_and_not_the_suite():
     text = whole_skill()
     assert "caminho absoluto exato de cada arquivo" in text

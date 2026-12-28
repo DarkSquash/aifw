@@ -9,9 +9,11 @@ from test_ask_only_what_matters import configure
 from test_hooks import decision
 
 
-@pytest.fixture
-def repo(tmp_path, repo_template):
-    """A project in feat/x, its main folder's twin on main (`main`) and a worktree in feat/z (`wt`)."""
+@pytest.fixture(scope="module")
+def repo(tmp_path_factory, repo_template):
+    """A project in feat/x, its main folder's twin on main (`main`) and a worktree in feat/z (`wt`).
+    Built once for the module: a hook decision writes nothing in it."""
+    tmp_path = tmp_path_factory.mktemp("protections")
     root = tmp_path / "project"
     shutil.copytree(repo_template, root)
     configure(root)

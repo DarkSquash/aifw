@@ -106,15 +106,20 @@ def record(root, payload):
         command = redact(raw)[:300]
         validates, alone = validate_runs(raw)
         # an L0 change anywhere in the line: its exit status may be the only one the line reports
-        idle = any(l0_change(root, args) for args in validates)
-        entry.update(command=command, verification=runs_tests(raw) and not idle)
+        l0 = any(validate_level(root, args) == "L0" for args in validates)
+
+        def idle(args):
+            level = validate_level(root, args)
+            return level is not None and not runs_test_gate(root, level)
+
+        entry.update(command=command, verification=runs_tests(raw, idle) and not l0)
         response = payload.get("tool_response")
         launched = tool_input.get("run_in_background") or (
             isinstance(response, dict) and response.get("backgroundTaskId")
         )
         if entry["verification"] and entry["ok"] and launched:
             entry.update(ok=None, background=True)  # the response arrives before any exit status
-        elif entry["verification"] and entry["ok"] and not verification_visible(raw):
+        elif entry["verification"] and entry["ok"] and not verification_visible(raw, idle):
             entry.update(ok=None, masked=True)
         if entry["verification"] and entry["ok"]:
             own = validate_entry(root, payload) if alone else None
@@ -126,16 +131,31 @@ def record(root, payload):
     return append(root, payload, entry)
 
 
-def l0_change(root, args):
-    """Whether `aifw validate` was given an active L0 change, whose level runs no test gate."""
+def validate_level(root, args):
+    """The level of an `aifw validate`, from --level or the --change it names; None when unknown."""
     from .specs import change_dir
 
+    for i, arg in enumerate(args):
+        if arg.startswith("--level="):
+            return arg.split("=", 1)[1]
+        if arg == "--level" and args[i + 1 : i + 2]:
+            return args[i + 1]
     given = next((b for a, b in zip(args, args[1:]) if a == "--change"), None)
     given = next((a.split("=", 1)[1] for a in args if a.startswith("--change=")), given)
     try:
-        return read_yaml(change_dir(root, given) / "change.yaml")["metadata"]["level"] == "L0"
+        return read_yaml(change_dir(root, given) / "change.yaml")["metadata"]["level"]
     except Exception:  # noqa: BLE001 - no --change or an unreadable change counts as before
-        return False
+        return None
+
+
+def runs_test_gate(root, level):
+    """Whether validate at this level (None: at any) runs the `tests` gate; without it the suite is left to
+    CI. An unreadable gates file counts as before."""
+    try:
+        gates = read_yaml(Path(root) / ".aifw/gates.yaml")["gates"]
+        return any(g["id"] == "tests" and (level is None or level in g["levels"]) for g in gates)
+    except Exception:  # noqa: BLE001 - recording never breaks on a broken gates file
+        return True
 
 
 def validate_entry(root, payload):
@@ -157,7 +177,7 @@ def record_validation(root, command, level, run):
     not recorded: two in a row would make the session-conformance gate fail the next run."""
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
     log, seen = run_log(root, dict(session_id=session)), None
-    if session and level != "L0" and log.is_file():
+    if session and level != "L0" and log.is_file() and runs_test_gate(root, level):
         try:
             seen = baseline(root)
         except Exception:  # noqa: BLE001 - recording never changes what validate reports
@@ -377,20 +397,23 @@ def stop(root, payload):
         return None
     masked = any(e.get("masked") for e in entries)
     background = any(e.get("background") for e in entries)
+    suite = runs_test_gate(root, None)  # without the gate, validate is no test to suggest
     return dict(
         decision="block",
         reason=(
             "AIFW: code changed after the last successful verification ("
             + ", ".join(pending[:5])
-            + "). Run the tests or `aifw validate` before concluding, or state explicitly why they do not apply."
+            + "). Run the tests"
+            + (" or `aifw validate`" if suite else "")
+            + " before concluding, or state explicitly why they do not apply."
             + (
                 " A test command ending in | ; || or & hides its exit status; run it on its own or with && only."
                 if masked
                 else ""
             )
             + (
-                " A test started in the background does not count at launch; run it in the foreground or"
-                " use `aifw validate`, which records its own result."
+                " A test started in the background does not count at launch; run it in the foreground"
+                + (" or use `aifw validate`, which records its own result." if suite else ".")
                 if background
                 else ""
             )
