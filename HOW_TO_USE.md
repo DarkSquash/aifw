@@ -14,7 +14,7 @@ aifw claude install
 aifw --version
 ```
 
-`aifw claude install` coloca o comando `/aifw` no Claude Code. Ele não liga nada sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
+`aifw claude install` coloca o comando `/aifw` no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
 
 Também é possível instalar com `python -m pip install .`.
 
@@ -43,6 +43,14 @@ Se usar uma instalação separada, reinstale o wheel recém-gerado nela. A insta
 
 Na pasta do projeto, abra o Claude Code e digite `/aifw new` (projeto do zero) ou `/aifw adopt` (projeto existente). O hook, a skill `aifw-workflow` e os subagentes por papel (`.claude/agents/aifw-*.md`) ficam gravados em `.claude/` do próprio projeto. Veja [instalação e uso no Claude Code](docs/claude-code.md).
 
+## Skills obrigatórias
+
+`aifw claude install` cria `~/.claude/skill-packs.yaml` (só se não existir) e registra o hook de usuário do comando `aifw-skills`, que vale em qualquer projeto, com ou sem `aifw.yaml` (ADR-0100). No início da sessão ele mostra a tabela; antes de editar um arquivo ou rodar um comando coberto, a sessão ou o subagente precisa ter carregado as skills do pacote; ao delegar a um subagente que edita, o pedido precisa da linha `Skills: a, b` ou `Skills: nenhuma (motivo)`.
+
+- Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
+- Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
+- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
+
 ## Skills, plugins e MCPs
 
 Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o [CLI `skills`](https://github.com/vercel-labs/skills); plugins usam o comando `/plugin` dentro do Claude Code. Se `claude-plugins-official` não estiver disponível, rode antes `/plugin marketplace add anthropics/claude-plugins-official`.
@@ -53,14 +61,14 @@ Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o 
 | --- | --- | --- |
 | Python 3.11+, [uv](https://docs.astral.sh/uv/), Claude Code | executar o CLI e o agente | instaladores oficiais |
 | [Git](https://git-scm.com/) | o AIFW usa o git para saber quais arquivos fazem parte do projeto (respeitando o `.gitignore`) e para derivar sinais de risco do diff; o `/aifw` roda `git init` se o projeto ainda não tiver | instalador oficial |
-| CLI do AIFW | `aifw`, `aifw-hook` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
-| `grilling` e `grill-me` | entrevista do intake | ver comando abaixo |
+| CLI do AIFW | `aifw`, `aifw-hook`, `aifw-skills` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
+| `grilling` | entrevista do intake | ver comando abaixo |
 | `code-review` | revisão do diff contra os padrões documentados do repositório | ver comando abaixo |
 | `setup-matt-pocock-skills` | o `code-review` exige `docs/agents/issue-tracker.md`, criado por ela; rode `/setup-matt-pocock-skills` uma vez por projeto | ver comando abaixo |
 | `handoff` | passar o trabalho para outra sessão | ver comando abaixo |
 
 ```bash
-npx skills add mattpocock/skills --skill grilling --skill grill-me --skill code-review --skill setup-matt-pocock-skills --skill handoff -g -a claude-code -y
+npx skills add mattpocock/skills --skill grilling --skill code-review --skill setup-matt-pocock-skills --skill handoff -g -a claude-code -y
 ```
 
 Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
@@ -71,9 +79,9 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 
 | Item | Para quê | Instalação |
 | --- | --- | --- |
-| superpowers | depuração sistemática, TDD, verificação antes de concluir, planos executados por subagentes; combina com impasse, evidência e a tabela de modelos | `npx skills add obra/superpowers -g -a claude-code -y` |
+| superpowers (parte) | ideias, planos, TDD, resposta a revisão, tarefas em paralelo e criação de skills | `npx skills add obra/superpowers --skill brainstorming --skill writing-plans --skill writing-skills --skill receiving-code-review --skill test-driven-development --skill dispatching-parallel-agents -g -a claude-code -y` |
 | ponytail | menor mudança completa, sem código especulativo | `/plugin marketplace add DietrichGebert/ponytail` e `/plugin install ponytail@ponytail` |
-| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `to-spec`, `to-tickets`, `triage`, `prototype`, `research`, `pr`, `retro`, `git-guardrails-claude-code`, `setup-pre-commit` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
+| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `diagnosing-bugs`, `prototype`, `pr`, `retro` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
 | wshobson/agents | `architecture-decision-records` e `openapi-spec-generation`, para ADRs e contratos | `npx skills add wshobson/agents --skill architecture-decision-records --skill openapi-spec-generation -g -a claude-code -y` |
 | claude-code-setup | recomenda hooks, skills e MCPs para o projeto | `/plugin install claude-code-setup@claude-plugins-official` |
 | Instruções universais | regras de comunicação, fatos e verificação | copie [AGENTS.md](AGENTS.md) para `~/.claude/CLAUDE.md` |
@@ -104,7 +112,6 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | `web-design-guidelines`, `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines --skill vercel-react-best-practices -g -a claude-code -y` |
 | `shadcn` | `npx skills add shadcn-ui/ui -g -a claude-code -y` |
 | `design-motion-principles` | `npx skills add kylezantos/design-motion-principles -g -a claude-code -y` |
-| `design-mobile-apps` | `npx skills add designed-by-ai/skills --skill design-mobile-apps -g -a claude-code -y` |
 | Figma (plugin com MCP; exige autorização da conta) | diretório de plugins do Claude |
 
 **Dados, documentos e produto**

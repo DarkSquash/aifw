@@ -163,7 +163,10 @@ def create_parser():
     option(leaf, "--change")
     option(leaf, "--output")
     option(command("runs show", "summarize recorded Claude sessions against the workflow rules"), "--session")
-    command("claude install", "install the /aifw command in ~/.claude (it activates nothing by itself)")
+    command(
+        "claude install",
+        "install the /aifw command and the skills gate in ~/.claude (activates AIFW nowhere)",
+    )
     leaf = command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder")
     option(leaf, "--no-graphify", action="store_true")
     command("claude disable", "remove the AIFW hooks, skill and subagents from this project's .claude folder")

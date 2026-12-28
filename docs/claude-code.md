@@ -1,6 +1,6 @@
 # AIFW no Claude Code
 
-O AIFW fica desligado até você habilitá-lo num projeto. Nada roda nas sessões de projetos que não o usam.
+O AIFW fica desligado até você habilitá-lo num projeto. Nas sessões de projetos que não o usam, só roda o hook das [skills obrigatórias](#skills-obrigatórias), depois do `aifw claude install`.
 
 ## Instalação (uma vez por máquina)
 
@@ -11,8 +11,8 @@ uv tool install C:\caminho\para\aifw
 aifw claude install
 ```
 
-- O primeiro comando instala os executáveis `aifw` e `aifw-hook` no PATH (`~/.local/bin`). Com `--editable`, mudanças na pasta do AIFW valem na hora, sem reinstalar.
-- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho.
+- O primeiro comando instala os executáveis `aifw`, `aifw-hook` e `aifw-skills` no PATH (`~/.local/bin`). Com `--editable`, mudanças na pasta do AIFW valem na hora, sem reinstalar.
+- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho. Ele também cria a tabela e o hook das [skills obrigatórias](#skills-obrigatórias).
 
 Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não está no PATH, rode `uv tool update-shell` e abra um terminal novo.
 
@@ -22,7 +22,7 @@ Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não es
 
 - sem commit novo na `origin/main`, termina em segundos; sem internet, só grava no log;
 - com `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` alterado há menos de 15 minutos, espera a próxima rodada;
-- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw`). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
+- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw` e o hook das skills obrigatórias). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
 - falha: o `msg.exe` avisa uma vez por commit e a próxima rodada tenta de novo.
 
 Ligar (uma vez, na pasta principal do aifw, não numa worktree, e com as sessões paradas; troca a instalação para a `main` do GitHub e registra a tarefa):
@@ -180,10 +180,14 @@ Se o `aifw-hook` não estiver instalado, o hook de antes de cada ação bloqueia
 
 A skill `aifw-workflow` delega duas etapas a skills do host ([ADR-0013](decisions/ADR-0013-skill-delegation.md)):
 
-- `grilling` (ou `grill-me`) conduz a entrevista do intake;
+- `grilling` conduz a entrevista do intake;
 - `code-review` revisa o diff, contra os padrões documentados do repositório e a lista de smells da skill.
 
 Sem essas skills instaladas, o agente segue o mesmo método manualmente.
+
+## Skills obrigatórias
+
+O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100); regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
 
 ## Modelos
 

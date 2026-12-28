@@ -76,7 +76,7 @@ uv tool install .
 aifw claude install
 ```
 
-Depois, na pasta de um projeto, abra o Claude Code e digite `/aifw new` (do zero) ou `/aifw adopt` (projeto existente). O AIFW fica desligado nos demais projetos. Detalhes em [Claude Code](docs/claude-code.md). Skills, plugins e MCPs obrigatórios e recomendados: [HOW_TO_USE](HOW_TO_USE.md#skills-plugins-e-mcps).
+Depois, na pasta de um projeto, abra o Claude Code e digite `/aifw new` (do zero) ou `/aifw adopt` (projeto existente). O AIFW fica desligado nos demais projetos; só o hook das [skills obrigatórias](HOW_TO_USE.md#skills-obrigatórias) vale em todos. Detalhes em [Claude Code](docs/claude-code.md). Skills, plugins e MCPs obrigatórios e recomendados: [HOW_TO_USE](HOW_TO_USE.md#skills-plugins-e-mcps).
 
 Para inicializar um projeto:
 
