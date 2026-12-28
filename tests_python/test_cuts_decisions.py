@@ -262,8 +262,8 @@ def attempts(impact, outcomes):
 @pytest.mark.parametrize(
     ("impact", "outcomes"),
     [
-        ("L2", ["inconclusive", "inconclusive"]),
-        ("L2", ["failure", "inconclusive"]),
+        ("L2", ["inconclusive"] * 5),
+        ("L3", ["failure", "inconclusive"] * 2 + ["failure"]),
         ("L0", ["inconclusive"] * 5),
         ("L1", ["inconclusive", "failure"] * 2 + ["inconclusive"]),
     ],
@@ -273,8 +273,9 @@ def test_every_unsuccessful_attempt_counts_toward_the_limit(impact, outcomes):
     assert (case["state"], case["openReason"]) == ("OPEN", "distinct-attempt-limit")
 
 
-def test_four_attempts_in_l0_stay_suspected():
-    case = attempts("L0", ["inconclusive"] * 4)
+@pytest.mark.parametrize("impact", ["L0", "L1", "L2", "L3"])
+def test_four_attempts_stay_suspected(impact):
+    case = attempts(impact, ["inconclusive"] * 4)
     assert case["state"] == "SUSPECTED" and "openReason" not in case
 
 
