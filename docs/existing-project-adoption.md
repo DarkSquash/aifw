@@ -63,7 +63,7 @@ A aprovação muda os candidatos descobertos para `confidence: confirmed`, regis
 
 ## 6. Escrever o mapa do projeto
 
-O intake só fica completo com docs/project-blueprint.md preenchido ([Project Intake](project-intake.md)). O agente lê o código, preenche o que já está decidido e pergunta o que falta ou se contradiz; uma contradição achada no código vira mudança própria. O mapa não conta como fato da descoberta: criá-lo não conta como mudança no repositório.
+O intake só fica completo com docs/project-blueprint.md preenchido, e a aprovação do Charter exige a conferência dele ([Project Intake](project-intake.md)). O agente lê o código, preenche o que já está decidido e pergunta o que falta ou se contradiz; uma contradição achada no código vira mudança própria. O mapa não conta como fato da descoberta: criá-lo não conta como mudança no repositório.
 
 ## O que é automático e o que não é
 

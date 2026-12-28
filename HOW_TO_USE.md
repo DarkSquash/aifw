@@ -193,7 +193,7 @@ Se a stack ainda não foi decidida, omita `--python`. O agente pesquisa e recome
 3. intake status
 4. respostas humanas registradas no Charter e no mapa do projeto (docs/project-blueprint.md)
 5. avaliações técnicas do agente, incluindo princípios e baseline brownfield
-6. aprovação humana do Charter e do mapa
+6. conferência do mapa pelo aifw-qa e aprovação humana do Charter e do mapa
 7. decisão arquitetural quando necessária
 8. map build
 9. classificação L0-L3 da mudança
@@ -221,7 +221,7 @@ aifw validate --level L1
 aifw map check
 ```
 
-O campo `ready` do intake significa “o Charter está pronto”; a aprovação ainda exige o mapa do projeto preenchido. O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra os padrões documentados do repositório e apresenta findings concretos.
+O campo `ready` do intake significa “o Charter está pronto”; a aprovação ainda exige o mapa do projeto preenchido e conferido pelo `aifw-qa` (`.aifw/intake-review.md`). O campo `complete` significa “decisões humanas e avaliações técnicas do agente estão concluídas”. O agente conduz a entrevista com a skill `grilling`, usando as perguntas de `intake status`. Você não precisa escolher manualmente SOLID ou Clean Code; o agente revisa o diff com a skill `code-review` contra os padrões documentados do repositório e apresenta findings concretos.
 
 ## Ajuda e saída JSON
 
@@ -323,7 +323,7 @@ Estados da avaliação técnica: `pending`, `current`, `stale` e `invalid`. Reto
 
 ### `aifw intake approve`
 
-Aprova o Project Charter e o mapa do projeto quando as decisões humanas estão prontas e `docs/project-blueprint.md` tem as sete seções preenchidas; sem isso falha com `NOT_READY` e diz o que falta. A identidade deve começar com `human:`. A aprovação não autoriza automaticamente deploy, gastos ou mudanças futuras.
+Aprova o Project Charter e o mapa do projeto quando as decisões humanas estão prontas e `docs/project-blueprint.md` tem as sete seções preenchidas e `.aifw/intake-review.md` traz a conferência do conteúdo atual sem reprovação ([Project Intake](docs/project-intake.md)); sem isso falha com `NOT_READY` e diz o que falta. A identidade deve começar com `human:`. A aprovação não autoriza automaticamente deploy, gastos ou mudanças futuras.
 
 ```powershell
 aifw intake approve --by "human:proprietario"

@@ -1,6 +1,6 @@
 # ADR-0076: Cortes e decisões (auditoria geral, etapa 3)
 
-- Status: accepted; o que ficou de `assess report` e `assess verdict` foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md); o limite de tentativas do impasse em L2 e L3 foi revisto pelo [ADR-0099](ADR-0099-attempt-limit-five.md)
+- Status: accepted; o que ficou de `assess report` e `assess verdict` foi revisto pelo [ADR-0088](ADR-0088-intake-documents.md); o limite de tentativas do impasse em L2 e L3 foi revisto pelo [ADR-0099](ADR-0099-attempt-limit-five.md); o corte da avaliação das respostas por um modelo foi revisto em parte pelo [ADR-0101](ADR-0101-blueprint-review.md)
 - Date: 2026-12-20
 - Impact: L2
 - Change: `audit-cuts-decisions`, PRAC-23

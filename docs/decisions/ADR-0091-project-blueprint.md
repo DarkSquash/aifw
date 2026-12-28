@@ -1,6 +1,6 @@
 # ADR-0091: Mapa do projeto aprovado no intake
 
-- Status: accepted
+- Status: accepted; os itens 2 e 3 foram revistos em parte pelo [ADR-0101](ADR-0101-blueprint-review.md)
 - Date: 2026-12-24
 - Impact: L2
 - Change: `project-blueprint`, PRAC-54
