@@ -213,6 +213,12 @@ def session_start(home):
     return skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
 
 
+def test_invalid_table_is_announced_at_session_start(home):
+    (home / ".claude/skill-packs.yaml").write_text("packs: {a: 1}", encoding="utf-8")
+    assert "tabela inválida" in session_start(home)["hookSpecificOutput"]["additionalContext"]
+    assert edit(home) is None
+
+
 def test_denials_in_the_same_burst_count_once(home, clock):
     assert edit(home) and edit(home) and edit(home)
     clock(6)

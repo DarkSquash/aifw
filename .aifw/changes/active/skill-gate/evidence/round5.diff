@@ -1,0 +1,53 @@
+diff --git a/docs/decisions/ADR-0013-skill-delegation.md b/docs/decisions/ADR-0013-skill-delegation.md
+index 4dd8fff..a339871 100644
+--- a/docs/decisions/ADR-0013-skill-delegation.md
++++ b/docs/decisions/ADR-0013-skill-delegation.md
+@@ -1,6 +1,6 @@
+ # ADR-0013 — Delegar entrevista e revisão de princípios a skills do host
+ 
+-- Status: accepted. Itens 3 e 4 (`principle-catalogs/` e `aifw principle list` restantes) substituídos pelo [ADR-0061](ADR-0061-remove-decision-catalogs.md)
++- Status: accepted. Itens 3 e 4 (`principle-catalogs/` e `aifw principle list` restantes) substituídos pelo [ADR-0061](ADR-0061-remove-decision-catalogs.md). A alternativa `grill-me` do item 2 deixou de ser instalada ([ADR-0100](ADR-0100-skill-gate.md))
+ - Date: 2026-10-11
+ - Impact: L3
+ - Approved by: human:DarkSquash
+diff --git a/docs/decisions/ADR-0016-per-project-activation.md b/docs/decisions/ADR-0016-per-project-activation.md
+index 4d1fc31..5b6611c 100644
+--- a/docs/decisions/ADR-0016-per-project-activation.md
++++ b/docs/decisions/ADR-0016-per-project-activation.md
+@@ -1,6 +1,6 @@
+ # ADR-0016 — Ativação do AIFW por projeto no Claude Code
+ 
+-- Status: accepted
++- Status: accepted. Emendado pelo [ADR-0100](ADR-0100-skill-gate.md) (hook de usuário `aifw-skills`) em três pontos: `aifw claude install` deixa de instalar só o comando `/aifw`, volta a existir um hook global e projetos sem AIFW carregam esse hook
+ - Date: 2026-10-11
+ - Impact: L3
+ - Approved by: human:DarkSquash
+diff --git a/docs/decisions/ADR-0100-skill-gate.md b/docs/decisions/ADR-0100-skill-gate.md
+index 76f8e8c..291ad62 100644
+--- a/docs/decisions/ADR-0100-skill-gate.md
++++ b/docs/decisions/ADR-0100-skill-gate.md
+@@ -4,6 +4,7 @@
+ - Date: 2026-12-27
+ - Impact: L2
+ - Change: `skill-gate`
++- Amends: ADR-0016 (`aifw claude install` instalava só o comando `/aifw`, não havia hook global e projetos sem AIFW não carregavam hook) e ADR-0013 (item 2, `grill-me` como alternativa)
+ 
+ ## Contexto
+ 
+diff --git a/tests_python/test_skill_gate.py b/tests_python/test_skill_gate.py
+index aaf487d..fb872e2 100644
+--- a/tests_python/test_skill_gate.py
++++ b/tests_python/test_skill_gate.py
+@@ -213,6 +213,12 @@ def session_start(home):
+     return skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
+ 
+ 
++def test_invalid_table_is_announced_at_session_start(home):
++    (home / ".claude/skill-packs.yaml").write_text("packs: {a: 1}", encoding="utf-8")
++    assert "tabela inválida" in session_start(home)["hookSpecificOutput"]["additionalContext"]
++    assert edit(home) is None
++
++
+ def test_denials_in_the_same_burst_count_once(home, clock):
+     assert edit(home) and edit(home) and edit(home)
+     clock(6)

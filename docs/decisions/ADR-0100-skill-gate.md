@@ -4,6 +4,7 @@
 - Date: 2026-12-27
 - Impact: L2
 - Change: `skill-gate`
+- Amends: ADR-0016 (`aifw claude install` instalava só o comando `/aifw`, não havia hook global e projetos sem AIFW não carregavam hook) e ADR-0013 (item 2, `grill-me` como alternativa)
 
 ## Contexto
 
