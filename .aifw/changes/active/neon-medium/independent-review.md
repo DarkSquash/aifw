@@ -1,5 +1,13 @@
 # Revisão independente: neon-medium
 
+## Security
+
+Modelo: gemini-4-neon-medium; conversation_id: dab16cf9-7afe-49c2-9b61-02a66b8df65e; 22,5 s, `status: SUCCESS`.
+
+Achados: nenhum. O diff não toca hook, permissão, dependência, autenticação nem segredo; o id novo não tem metacaractere de shell e os invólucros continuam com `--mode plan`.
+
+Ressalva: o médio pode detectar menos falhas sutis; não medido, registrado no design e no ADR-0107.
+
 ## QA
 
 Revisor único (eixos Standards e Spec), sobre o commit `b9c5d16` (`git show HEAD`).

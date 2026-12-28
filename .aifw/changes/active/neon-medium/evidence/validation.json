@@ -81,7 +81,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:[\n  {\n    \"session\": \"98fc2e7a-09b3-4660-b978-97cd0bc02432\",\n    \"calls\": 33,\n    \"edits\": 0,\n    \"verifications\": 3,\n    \"failedVerifications\": 0,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+        "stdout:[\n  {\n    \"session\": \"98fc2e7a-09b3-4660-b978-97cd0bc02432\",\n    \"calls\": 34,\n    \"edits\": 0,\n    \"verifications\": 3,\n    \"failedVerifications\": 0,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
       ]
     },
     {
@@ -94,9 +94,9 @@
   ],
   "changeId": "neon-medium",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-28T22:34:44.197Z",
+  "validatedAt": "2026-12-28T22:35:02.420Z",
   "inputs": {
-    "change": "2b33f22137f192777ed731c2724beed3e335cda3c409cf7772da51ce3f2f4d46",
+    "change": "fdbc7ec54ab3a2a5dd69b353d03fcd93f6e886f32f259522c14d48407a11f752",
     "workspace": "8fae9e6ff018406b80bcd931ffa80f136efad6471b690dd430613290e465dd25"
   }
 }
