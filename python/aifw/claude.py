@@ -151,15 +151,17 @@ def register_skill_gate(home):
 
 
 def install_command(home=None):
-    """Install the user-invoked /aifw command and the skills gate; neither activates AIFW by itself."""
+    """Install the /aifw command, the my-style skill and the skills gate; neither activates AIFW by itself."""
     home = Path(home or Path.home())
-    target = home / ".claude/skills/aifw/SKILL.md"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(assets() / "templates/claude/skills/aifw/SKILL.md", target)
+    target, style = (home / f".claude/skills/{name}/SKILL.md" for name in ("aifw", "my-style"))
+    for skill in (target, style):
+        skill.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(assets() / f"templates/claude/skills/{skill.parent.name}/SKILL.md", skill)
     table = home / TABLE
     if not table.exists():
         shutil.copyfile(assets() / "templates/claude/skill-packs.yaml", table)
-    return dict(status="installed", skill=str(target), table=str(table), hooks=register_skill_gate(home))
+    hooks = register_skill_gate(home)
+    return dict(status="installed", skill=str(target), style=str(style), table=str(table), hooks=hooks)
 
 
 def projects_instructions():
