@@ -81,7 +81,7 @@
       "status": "pass",
       "summary": "Command passed.",
       "evidence": [
-        "stdout:[\n  {\n    \"session\": \"c1bb92d8-4820-46ff-a5a6-745472013369\",\n    \"calls\": 400,\n    \"edits\": 6,\n    \"verifications\": 31,\n    \"failedVerifications\": 2,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+        "stdout:[\n  {\n    \"session\": \"c1bb92d8-4820-46ff-a5a6-745472013369\",\n    \"calls\": 411,\n    \"edits\": 6,\n    \"verifications\": 33,\n    \"failedVerifications\": 2,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
       ]
     },
     {
@@ -103,9 +103,9 @@
   ],
   "changeId": "trim-hook-tests",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-28T03:22:51.988Z",
+  "validatedAt": "2026-12-28T03:37:13.845Z",
   "inputs": {
-    "change": "066d94b647c91c04e17ffbd89f9bbcf1e96f20f852155583a423cca31da18eb9",
+    "change": "f02b6baef98ed833cdebacff6095f469d6b0c14dd2cc0b533276abeda2a3df8c",
     "workspace": "b11e64ed9dc6af77783a39a113f4f072d90f63c0c14601c4124ecbbd82f563d6"
   }
 }
