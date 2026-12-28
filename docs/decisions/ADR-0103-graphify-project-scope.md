@@ -12,7 +12,7 @@ A pessoa pediu que o graphify mapeie o projeto em que se trabalha e, do AIFW, s�
 
 ## Decisão
 
-1. O `enable` acrescenta ao `.graphifyignore` da raiz as linhas que faltam: `.aifw/*`, `!.aifw/charter.yaml`, `!.aifw/specs/`, `aifw.yaml`, `.claude/settings.json`, `.claude/skills/aifw-workflow/` e `.claude/agents/aifw-*.md`. Como a última regra que casa vence, depois de uma exclusão acrescentada as negações são escritas de novo.
+1. O `enable` acrescenta ao `.graphifyignore` da raiz as linhas que faltam: `.aifw/*`, `!.aifw/charter.yaml`, `!.aifw/specs/`, `aifw.yaml`, `.claude/settings*.json`, `.claude/skills/aifw-workflow/` e `.claude/agents/aifw-*.md`. Como a última regra que casa vence, depois de uma exclusão acrescentada as negações são escritas de novo.
 2. Com grafo existente e linhas novas, roda `graphify update . --force` uma vez: sem `--force`, o graphify mantém os nós dos arquivos agora ignorados.
 3. Falha ao ler ou gravar o `.graphifyignore` vira uma nota na linha `graphify`.
 4. Charter, specs aceitas, `PROJECT_MAP.md`, `docs/`, `contracts/`, skills e subagentes que não são do AIFW continuam no grafo.

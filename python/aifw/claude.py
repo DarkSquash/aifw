@@ -193,7 +193,7 @@ GRAPH_EXCLUDED = (
     "!.aifw/charter.yaml",
     "!.aifw/specs/",
     "aifw.yaml",
-    ".claude/settings.json",
+    ".claude/settings*.json",
     ".claude/skills/aifw-workflow/",
     ".claude/agents/aifw-*.md",
 )

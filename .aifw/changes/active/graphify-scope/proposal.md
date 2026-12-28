@@ -17,7 +17,7 @@ Pedido da pessoa em 2026-12-27: o graphify "deve mapear apenas os arquivos dos p
 
 ## Acceptance
 
-1. Num projeto adotado, o grafo não tem nó de `aifw.yaml`, `.aifw/` (salvo Charter e specs aceitas), `.claude/settings.json`, skill `aifw-workflow` nem subagentes `aifw-*`.
+1. Num projeto adotado, o grafo não tem nó de `aifw.yaml`, `.aifw/` (salvo Charter e specs aceitas), `.claude/settings*.json`, skill `aifw-workflow` nem subagentes `aifw-*`.
 2. Linhas da pessoa no `.graphifyignore` ficam; repetir o `enable` não muda o arquivo; um grafo antigo é refeito uma vez.
 3. Arquivo ilegível ou não gravável não faz o `enable` falhar.
 4. O README não cita profile que não existe em `profiles/`.

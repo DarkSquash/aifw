@@ -395,7 +395,9 @@ def ignore_local_logs(root, entries=LOCAL_LOGS, name=".gitignore", header="AIFW 
     missing = []
     for entry in entries:
         # the last matching rule wins: a negation is written again after an exclusion appended now
-        if entry.rstrip("/") not in present or (missing and entry.startswith("!")):
+        if entry.rstrip("/") not in present or (
+            entry.startswith("!") and any(line[0] != "!" for line in missing)
+        ):
             missing.append(entry)
     if missing:
         lines = [f"# {header}", *missing]

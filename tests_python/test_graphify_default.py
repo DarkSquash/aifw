@@ -182,6 +182,16 @@ def test_one_missing_line_keeps_exclude_before_include(tmp_path, graphify, gone)
     assert graphifyignore(root) == lines
 
 
+def test_present_negation_is_not_rewritten_without_a_new_exclusion(tmp_path, graphify):
+    root = git_project(tmp_path)
+    kept = [line for line in GRAPH_EXCLUDED if line != "!.aifw/charter.yaml"] + [".aifw/specs/"]
+    (root / ".graphifyignore").write_text("\n".join(kept) + "\n", encoding="utf-8")
+    enable_project(root)
+    lines = graphifyignore(root)
+    assert lines[: len(kept)] == kept
+    assert [line for line in lines[len(kept) :] if not line.startswith("#")] == ["!.aifw/charter.yaml"]
+
+
 def test_forced_update_failure_names_the_forced_command(tmp_path, graphify):
     root = git_project(tmp_path)
     (root / "graphify-out").mkdir()

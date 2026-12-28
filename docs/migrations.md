@@ -214,3 +214,4 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto: com o graphify no PATH, um grafo existente é refeito quando o comando acrescenta linhas ao `.graphifyignore`. Se as linhas já vieram pelo git, rode `graphify update . --force` para tirar os nós antigos na hora.
 2. Versione o `.graphifyignore`.
+3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
