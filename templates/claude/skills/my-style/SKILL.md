@@ -12,7 +12,7 @@ description: Estilo de nomes e organização do dono para código novo, em qualq
 3. O nome termina no papel: `_page`, `_controller`, `_module`, `_repository`, `_service`, `_model`, `_list_tile`. O arquivo segue a classe no formato da linguagem (`customer_detail_page.dart` → `CustomerDetailPage`).
 4. Tudo em inglês: arquivos, pastas, classes, funções, variáveis, widgets, rotas. Comentários em português. O idioma do texto para o usuário (telas, mensagens) não é regra do estilo: siga o projeto ou pergunte.
 5. Imports absolutos do pacote, não relativos.
-6. Quando a chamada quebra, um parâmetro por linha e vírgula no último argumento.
+6. Quando a chamada quebra, um parâmetro por linha e, onde a linguagem permitir, vírgula no último argumento.
 
 ## Fora do estilo (não copie, e por quê)
 
