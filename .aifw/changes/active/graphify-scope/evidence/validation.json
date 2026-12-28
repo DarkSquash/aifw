@@ -76,9 +76,9 @@
   ],
   "changeId": "graphify-scope",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-28T00:59:21.984Z",
+  "validatedAt": "2026-12-28T01:29:00.702Z",
   "inputs": {
-    "change": "e776dda93c4c0ba53a2074868a59b85de791f438768264693b7382a421dd87e1",
-    "workspace": "5b8ba4771698592f2d1f7382c12aaa91e669038117cdd9c9afe49154714901ef"
+    "change": "6d30b05ada558d5edb24e5fe85557168d8255c3920f495e051a41d7b45549197",
+    "workspace": "71f63fff4e0b81323c4669e511d69648ac4911ce4fe78e7db3736cb0dfd0ec79"
   }
 }
