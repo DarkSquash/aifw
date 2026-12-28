@@ -1,0 +1,8 @@
+# AIFW files, out of the graph
+.aifw/*
+!.aifw/charter.yaml
+!.aifw/specs/
+aifw.yaml
+.claude/settings.json
+.claude/skills/aifw-workflow/
+.claude/agents/aifw-*.md

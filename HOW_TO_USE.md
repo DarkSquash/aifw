@@ -6,15 +6,7 @@ Guia do AIFW v0.5.0. O núcleo e a CLI usam Python 3.11+, sem Node.js. O agente 
 
 ## Preparar o ambiente
 
-Na pasta do AIFW, com uv instalado:
-
-```powershell
-uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q -n auto
-uv run --no-sync aifw --version
-```
-
-Para ter `aifw` disponível fora dessa pasta:
+Para usar o AIFW em outro projeto, instale-o a partir da pasta do AIFW, com uv instalado:
 
 ```powershell
 uv tool install .
@@ -24,7 +16,19 @@ aifw --version
 
 `aifw claude install` coloca o comando `/aifw` no Claude Code. Ele não liga nada sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
 
-Também é possível instalar com `python -m pip install .`. No ambiente virtual deste checkout, o executável Windows é `.venv/Scripts/aifw.exe`. Ative o ambiente ou use o caminho absoluto ao trabalhar em outro projeto.
+Também é possível instalar com `python -m pip install .`.
+
+## Desenvolver o próprio AIFW
+
+Na pasta do AIFW, com uv instalado:
+
+```powershell
+uv sync --locked --extra dev
+uv run --no-sync python -m pytest -q -n auto
+uv run --no-sync aifw --version
+```
+
+No ambiente virtual deste checkout, o executável Windows é `.venv/Scripts/aifw.exe`. Ative o ambiente ou use o caminho absoluto ao trabalhar em outro projeto.
 
 ## Integração com Claude Code
 
@@ -135,6 +139,7 @@ Abra o PowerShell na raiz do projeto:
 ```powershell
 Set-Location "C:\caminho\para\meu_app"
 aifw init --id meu-app --name "Meu App" --existing
+aifw claude enable
 aifw doctor
 aifw map check
 aifw adopt analyze --json
@@ -143,6 +148,8 @@ aifw adopt apply
 aifw adopt approve --by "human:proprietario"
 aifw intake status --json
 ```
+
+O `aifw claude enable` liga os hooks no projeto. `adopt approve` e `intake approve` só rodam no terminal da pessoa, não no shell do agente.
 
 Em seguida, peça ao Claude:
 
@@ -158,22 +165,27 @@ O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod,
 
 ## Primeiro uso em outros projetos
 
+Depois de qualquer `init`, rode `aifw claude enable`; `adopt approve` e `intake approve` só rodam no terminal da pessoa.
+
 Projeto Web/React/JavaScript/TypeScript existente (sem flag de stack; os gates saem do intake):
 
 ```powershell
 aifw init --id meu-site --name "Meu Site" --existing
+aifw claude enable
 ```
 
 Projeto Python existente:
 
 ```powershell
 aifw init --id minha-api --name "Minha API" --python --existing
+aifw claude enable
 ```
 
 Projeto novo:
 
 ```powershell
 aifw init --id novo-produto --name "Novo Produto"
+aifw claude enable
 ```
 
 Se a stack ainda não foi decidida, omita `--python`. O agente pesquisa e recomenda uma opção na entrevista do intake, antes da aprovação do mapa. Só existe o profile `python`; para outras stacks, omita a flag.
@@ -421,7 +433,7 @@ Mostra o que falta para o Claude Code operar o AIFW no projeto. `aifw doctor` in
 
 ### `aifw claude disable`
 
-Desfaz o `aifw claude enable` no `.claude/` do projeto: hooks do AIFW, skill e subagentes intactos. Cópias que você editou ficam e são listadas; `aifw.yaml`, `.aifw/`, `.gitignore` e os git hooks do graphify não mudam. Só roda no seu terminal, com o id do projeto digitado por você. Detalhes em [Claude Code](docs/claude-code.md).
+Desfaz o `aifw claude enable` no `.claude/` do projeto: hooks do AIFW, skill e subagentes intactos. Cópias que você editou ficam e são listadas; `aifw.yaml`, `.aifw/`, `.gitignore`, `.graphifyignore` e os git hooks do graphify não mudam. Só roda no seu terminal, com o id do projeto digitado por você. Detalhes em [Claude Code](docs/claude-code.md).
 
 ### `aifw hook explain`
 

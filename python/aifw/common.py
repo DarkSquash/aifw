@@ -382,19 +382,23 @@ def project_path(root, relative, *, file=False):
 LOCAL_LOGS = (".aifw/runs/", ".aifw/assessments/")
 
 
-def ignore_local_logs(root, entries=LOCAL_LOGS):
-    """Add AIFW's local files (session commands, shadow assessments, ...) to .gitignore; returns the entries added."""
-    file = project_path(root, ".gitignore")
+def ignore_local_logs(root, entries=LOCAL_LOGS, name=".gitignore", header="AIFW local files (not versioned)"):
+    """Add the missing lines to an ignore file (by default AIFW's local logs to .gitignore); returns them."""
+    file = project_path(root, name)
     try:
         text = file.read_text(encoding="utf-8") if file.is_file() else ""
     except UnicodeDecodeError as error:
         raise AifwError(
-            "POLICY_CONFLICT", f"{file} is not UTF-8: save .gitignore as UTF-8 and run the command again."
+            "POLICY_CONFLICT", f"{file} is not UTF-8: save {name} as UTF-8 and run the command again."
         ) from error
     present = {line.strip().lstrip("/").rstrip("/") for line in text.splitlines()}
-    missing = [entry for entry in entries if entry.rstrip("/") not in present]
+    missing = []
+    for entry in entries:
+        # the last matching rule wins: a negation is written again after an exclusion appended now
+        if entry.rstrip("/") not in present or (missing and entry.startswith("!")):
+            missing.append(entry)
     if missing:
-        lines = ["# AIFW local files (not versioned)", *missing]
+        lines = [f"# {header}", *missing]
         prefix = "\n" if text and not text.endswith("\n") else ""
         with file.open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(prefix + "\n".join(lines) + "\n")

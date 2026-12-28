@@ -1,0 +1,43 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: graphify-scope
+capability: claude-graphify
+title: Graphify por padrão no enable
+operations:
+  added: []
+  modified:
+  - id: REQ-GRAPHIFY-ENABLE
+    strength: MUST
+    statement: Com o graphify no PATH (executável fora da raiz do projeto), o aifw claude enable deve acrescentar graphify-out/ ao .gitignore (salvo se a pasta já existir), deixar fora do grafo, pelo .graphifyignore, os arquivos da ferramenta AIFW (configuração, estado, skill aifw-workflow, subagentes aifw-* e .claude/settings.json), mantendo o Charter, as specs aceitas, o PROJECT_MAP.md, docs/, contracts/ e o resto do projeto; rodar graphify update . uma vez quando não há graphify-out/graph.json, ou com --force quando o grafo existe e o .graphifyignore ganhou linhas; e rodar graphify hook install quando o projeto tem .git e core.hooksPath não está definido, nessa ordem, sem shell e com tempo limite. Sem o graphify no PATH, deve fazer só o que fazia e acrescentar ao resultado a linha graphify informando que pulou, sem rodar subprocesso nem alterar o .gitignore por causa dele.
+    scenarios:
+    - id: SCN-GRAPHIFY-ENABLE
+      given:
+      - Um projeto git com aifw.yaml, sem graphify-out/ e sem core.hooksPath.
+      - Dublê do graphify no PATH que registra as chamadas.
+      when:
+      - O aifw claude enable roda duas vezes seguidas.
+      then:
+      - Na primeira execução, o .gitignore ganha graphify-out/ e o .graphifyignore ganha as exclusões do AIFW, depois chega graphify update . com cwd na raiz do projeto e depois graphify hook install, nessa ordem, e o resultado traz a chave graphify descrevendo as etapas.
+      - Na segunda execução, com graphify-out/graph.json já criado pelo dublê, nenhum update roda, o .gitignore e o .graphifyignore não mudam e graphify hook install roda de novo sem erro.
+    - id: SCN-GRAPHIFY-ENABLE-ABSENT
+      given:
+      - Um projeto com aifw.yaml e o graphify fora do PATH.
+      when:
+      - O aifw claude enable roda.
+      then:
+      - 'Nenhum subprocesso roda, o .gitignore fica igual ao que o enable já gravava, e o resultado é o de antes mais a chave graphify com "graphify not found on PATH: skipped".'
+    - id: SCN-GRAPHIFY-ENABLE-SKIPS
+      given:
+      - Projetos com graphify no PATH e, um por vez, core.hooksPath definido, sem .git, graphify-out/ já existente, o executável do graphify dentro da raiz do projeto, ou o enable chamado com --no-graphify.
+      when:
+      - O aifw claude enable roda.
+      then:
+      - Com core.hooksPath ou sem .git, graphify hook install não roda e a linha diz por quê; com graphify-out/ existente, o .gitignore não muda (o update só é pulado quando graphify-out/graph.json existe); com --no-graphify, nenhuma chamada ao graphify acontece; com o executável achado dentro da raiz do projeto (ou por caminho relativo), nada do graphify roda e a linha diz que foi pulado. Em todos o enable termina com sucesso e as demais chaves do resultado não mudam.
+    - id: SCN-GRAPHIFY-SCOPE
+      given:
+      - Um projeto com um grafo já criado e um .graphifyignore só com linhas da pessoa, e outro cujo .graphifyignore não pode ser lido ou gravado.
+      when:
+      - O aifw claude enable roda.
+      then:
+      - No primeiro, as linhas da pessoa ficam, as exclusões entram no fim e chega graphify update . --force; no segundo, o enable termina com sucesso e a linha graphify diz que o arquivo não foi atualizado.
+  removed: []

@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTraceability
+changeId: graphify-scope
+artifacts:
+  - {id: TEST-GRAPHIFY, type: test, path: tests_python/test_graphify_default.py, status: passed}
+  - {id: TEST-WORK-RULES, type: test, path: tests_python/test_project_work_rules.py, status: passed}
+links:
+  - {from: REQ-GRAPHIFY-ENABLE, relation: provedBy, to: TASK-GRAPHIFY-SCOPE}
+  - {from: REQ-WORK-SKILL-RULES, relation: provedBy, to: TASK-COPY-README}
+  - {from: SCN-GRAPHIFY-ENABLE, relation: verifiedBy, to: TEST-GRAPHIFY}
+  - {from: SCN-GRAPHIFY-ENABLE-ABSENT, relation: verifiedBy, to: TEST-GRAPHIFY}
+  - {from: SCN-GRAPHIFY-ENABLE-SKIPS, relation: verifiedBy, to: TEST-GRAPHIFY}
+  - {from: SCN-GRAPHIFY-SCOPE, relation: verifiedBy, to: TEST-GRAPHIFY}
+  - {from: SCN-WORK-SKILL-RULES, relation: verifiedBy, to: TEST-WORK-RULES}

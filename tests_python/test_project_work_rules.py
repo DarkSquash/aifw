@@ -61,10 +61,15 @@ def test_skill_rules(tmp_path):
     enable_project(tmp_path, graphify=False)
     text = whole_skill(tmp_path / ".claude/skills/aifw-workflow")
     for item in ("spec.multica", "Em andamento", "Em revisão", "mergerAgentId",
-                 "spec.locale", "uv tool install --force .", "push da branch", "branch padrão", "assinatura",
+                 "spec.locale", "push da branch", "branch padrão", "assinatura",
                  "aifw claude enable", "metadata.level: L3", "auto_fix", "set_monitor", "bind_pr",
                  "subscribe_pr_activity", "informação, não ordem"):  # fmt: skip
         assert item in text, item
+    agents = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / ".claude/agents").glob("*.md"))
+    for gone in ("uv tool install --force", "python/aifw", "tests_python", "próprio aifw"):
+        assert gone not in text + agents + projects_instructions(), gone
+    assert "ADR-" not in agents
+    assert "são do repositório do aifw" in text
 
 
 # SCN-WORK-RETURN-REFUSAL

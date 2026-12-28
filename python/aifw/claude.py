@@ -9,7 +9,15 @@ import shutil
 import subprocess
 
 from . import __version__
-from .common import assets, ignore_local_logs, project_path, read_json, require, write_json
+from .common import (
+    AifwError,
+    assets,
+    ignore_local_logs,
+    project_path,
+    read_json,
+    require,
+    write_json,
+)
 
 TOOLS = "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
 MISSING = (
@@ -179,6 +187,16 @@ def remove_obsolete_agents(root):
 
 
 GRAPHIFY = "graphify"
+# The graph covers the project, not the tool: Charter and accepted specs stay. Negations follow `.aifw/*`.
+GRAPH_EXCLUDED = (
+    ".aifw/*",
+    "!.aifw/charter.yaml",
+    "!.aifw/specs/",
+    "aifw.yaml",
+    ".claude/settings.json",
+    ".claude/skills/aifw-workflow/",
+    ".claude/agents/aifw-*.md",
+)
 
 
 def run(args, root, timeout=60):
@@ -190,7 +208,7 @@ def run(args, root, timeout=60):
 
 
 def enable_graphify(root):
-    """Set up graphify when it is on PATH (graph, .gitignore, git hooks); one line of notes, never raises."""
+    """Set up graphify when it is on PATH (graph, ignore files, git hooks); one line of notes, never raises."""
     exe = shutil.which(GRAPHIFY)
     if not exe:
         return "graphify not found on PATH: skipped"
@@ -203,15 +221,22 @@ def enable_graphify(root):
             ignore_local_logs(root, ("graphify-out/",))
         except OSError:
             notes.append("could not update .gitignore: add `graphify-out/` yourself")
-    if (out / "graph.json").is_file():
+    try:
+        excluded = ignore_local_logs(root, GRAPH_EXCLUDED, ".graphifyignore", "AIFW files, out of the graph")
+    except (OSError, AifwError):
+        excluded = []
+        notes.append("could not update .graphifyignore: add the AIFW exclusions yourself")
+    graph = (out / "graph.json").is_file()
+    if graph and not excluded:
         notes.append("graph already exists")
     else:
-        built = run([exe, "update", "."], root, 300)
-        notes.append(
-            "graph built"
-            if built and built.returncode == 0
-            else "graph build failed: run `graphify update .`"
-        )
+        # without --force graphify keeps the nodes of files that are now ignored
+        update = ["update", ".", "--force"] if graph else ["update", "."]
+        built = run([exe, *update], root, 300)
+        if built and built.returncode == 0:
+            notes.append("graph rebuilt without the AIFW files" if graph else "graph built")
+        else:
+            notes.append(f"graph build failed: run `graphify {' '.join(update)}`")
     if not (root / ".git").exists():
         notes.append("no .git: git hooks skipped")
     else:

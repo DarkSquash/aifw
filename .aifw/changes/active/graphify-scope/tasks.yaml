@@ -1,0 +1,16 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: graphify-scope
+tasks:
+  - id: TASK-GRAPHIFY-SCOPE
+    title: Exclusões do aifw no .graphifyignore, com testes
+    status: done
+    dependsOn: []
+    requirementIds: [REQ-GRAPHIFY-ENABLE]
+    paths: [python/aifw/claude.py, python/aifw/common.py, tests_python/, .graphifyignore]
+  - id: TASK-COPY-README
+    title: README, guia e cópias sem o que é só do aifw
+    status: done
+    dependsOn: []
+    requirementIds: [REQ-WORK-SKILL-RULES]
+    paths: [README.md, HOW_TO_USE.md, CHANGELOG.md, docs/, templates/claude/, tests_python/, .aifw/changes/, .aifw/specs/current/]

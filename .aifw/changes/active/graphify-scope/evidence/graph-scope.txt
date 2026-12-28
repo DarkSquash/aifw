@@ -1,0 +1,49 @@
+graphify 0.9.107
+== before (graph built with no exclusions)
+nodes: 145
+   2  .aifw/adoption/README.md
+  18  .aifw/catalog.yaml
+   2  .aifw/changes/active/README.md
+   2  .aifw/changes/archive/README.md
+  15  .aifw/charter.yaml
+   9  .aifw/gates.yaml
+  14  .aifw/permissions.yaml
+   2  .aifw/specs/current/README.md
+   5  .claude/agents/aifw-adversary.md
+   1  .claude/agents/aifw-executor.md
+   1  .claude/agents/aifw-explorer.md
+   6  .claude/agents/aifw-qa.md
+   1  .claude/agents/aifw-quick.md
+   5  .claude/agents/aifw-security.md
+   4  .claude/agents/aifw-tester.md
+   8  .claude/skills/aifw-workflow/SKILL.md
+   6  .claude/skills/aifw-workflow/references/intake-impasse.md
+   6  .claude/skills/aifw-workflow/references/mudancas.md
+   2  .claude/skills/aifw-workflow/references/multica.md
+   6  .claude/skills/aifw-workflow/references/revisao.md
+   7  PROJECT_MAP.md
+  15  aifw.yaml
+   2  app.py
+   2  contracts/README.md
+   2  docs/adr/README.md
+   2  docs/runbooks/README.md
+== aifw claude enable
+  "graphify": "graph rebuilt without the AIFW files; git hooks installed"
+== after
+nodes: 32
+  15  .aifw/charter.yaml
+   2  .aifw/specs/current/README.md
+   7  PROJECT_MAP.md
+   2  app.py
+   2  contracts/README.md
+   2  docs/adr/README.md
+   2  docs/runbooks/README.md
+== .graphifyignore
+# AIFW files, out of the graph
+.aifw/*
+!.aifw/charter.yaml
+!.aifw/specs/
+aifw.yaml
+.claude/settings.json
+.claude/skills/aifw-workflow/
+.claude/agents/aifw-*.md
