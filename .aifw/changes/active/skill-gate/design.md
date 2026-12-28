@@ -21,5 +21,5 @@ O hook do aifw só roda em projeto com `aifw.yaml`. Das pastas de projeto do usu
 ## Risks and rollback
 
 - Custo de contexto: cerca de 10 mil tokens na primeira tela editada por agente. `Skills: nenhuma (motivo)` dispensa um ajuste pequeno.
-- Latência de um processo por edição; medir antes do PR.
+- Latência de um processo por edição: medida em 2026-12-28 no PC do usuário, com outras sessões abertas, cerca de 0,4 s por edição sem pacote (mediana de 6, duas vezes: 389 e 463 ms), dos quais 0,2 s são só o Python abrir.
 - Rollback: `enabled: false` na tabela desliga na hora, e o próximo `aifw claude install` tira o bloco do `settings.json` (a atualização automática o recolocaria se fosse só apagado à mão). Nenhum dado é migrado.

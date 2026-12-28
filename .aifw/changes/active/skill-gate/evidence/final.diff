@@ -1,0 +1,1440 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a3514d8..5289b2a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,7 @@
+ 
+ ### Adicionado
+ 
++- Skills obrigatórias por tipo de tarefa (ADR-0100): `aifw claude install` cria `~/.claude/skill-packs.yaml` e registra no `~/.claude/settings.json` o hook do comando novo `aifw-skills`, que em qualquer projeto exige as skills antes de editar ou rodar o passo que elas cobrem e a linha `Skills:` ao delegar; `aifw claude check` avisa hook ausente e não cobra mais `grill-me`. `HOW_TO_USE.md` deixa de citar as skills removidas, e `scripts/skill_usage.py` conta o uso nas sessões gravadas. Atenção ao atualizar: `uv tool install --force .` (o comando é novo), `aifw claude install` e `aifw claude enable`; para desligar, `enabled: false` na tabela.
+ - Mapa do projeto no intake (ADR-0091, PRAC-54): o modelo `project-blueprint.md` tem sete seções (produto, funcionalidades e ordem de entrega, dados, tecnologia e arquitetura, padrões, integrações e publicação, riscos e dúvidas) e vira `docs/project-blueprint.md`. `intake status` traz a avaliação `project-blueprint` e `intake approve` exige todas as seções preenchidas, numa aprovação só para o Charter e o mapa; a entrevista cobre as sete áreas, e em projeto novo as skills não escrevem código do produto antes da aprovação. Atenção ao atualizar: intake completo volta a incompleto até ter o mapa (só aviso; ver `docs/migrations.md`); rode `aifw claude install` e `aifw claude enable`.
+ - Documentos do projeto no intake (ADR-0088, PRAC-53): o Charter ganha `documents` (lista de `{id, path}`: `c4`, `openapi`, `asyncapi`, `design-tokens`, `storybook`, `runbook`, `observability`; `[]` para nenhum). `intake status` pergunta enquanto a chave falta e mostra em `found` o que parece já existir, e o gate `project-documents` (`audit`, nos projetos novos e no profile python) avisa o que falta. Atenção ao atualizar: atualize o `aifw` antes de responder, porque uma versão antiga recusa o Charter com o campo; o intake de um projeto pronto volta a pedir essa resposta; projetos já criados acrescentam o gate à mão (ver `docs/migrations.md`); rode `aifw claude install` (o comando global `/aifw` mudou) e `aifw claude enable`.
+ - Atualização automática no Windows (ADR-0081, PRAC-36): `scripts/update-local.ps1 -Install` troca a instalação para `git+https://github.com/DarkSquash/aifw@main` e registra a tarefa `aifw-update` (a cada 10 min, sem janela), que faz `uv tool upgrade aifw-cli`, avança a pasta principal por fast-forward e roda `aifw claude enable` quando a `origin/main` muda e nenhuma sessão gravou registro nos últimos 15 min; em outra branch só a instalação é atualizada. Falha vai ao log (`%LOCALAPPDATA%\aifw\update.log`) e avisa uma vez por commit. Migração: rode o `-Install` uma vez; o comando só funciona no Windows.
+diff --git a/HOW_TO_USE.md b/HOW_TO_USE.md
+index f412acf..d4793ab 100644
+--- a/HOW_TO_USE.md
++++ b/HOW_TO_USE.md
+@@ -22,7 +22,7 @@ aifw claude install
+ aifw --version
+ ```
+ 
+-`aifw claude install` coloca o comando `/aifw` no Claude Code. Ele não liga nada sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
++`aifw claude install` coloca o comando `/aifw` no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
+ 
+ Também é possível instalar com `python -m pip install .`. No ambiente virtual deste checkout, o executável Windows é `.venv/Scripts/aifw.exe`. Ative o ambiente ou use o caminho absoluto ao trabalhar em outro projeto.
+ 
+@@ -30,6 +30,14 @@ Também é possível instalar com `python -m pip install .`. No ambiente virtual
+ 
+ Na pasta do projeto, abra o Claude Code e digite `/aifw new` (projeto do zero) ou `/aifw adopt` (projeto existente). O hook, a skill `aifw-workflow` e os subagentes por papel (`.claude/agents/aifw-*.md`) ficam gravados em `.claude/` do próprio projeto. Veja [instalação e uso no Claude Code](docs/claude-code.md).
+ 
++## Skills obrigatórias
++
++`aifw claude install` cria `~/.claude/skill-packs.yaml` (só se não existir) e registra o hook de usuário do comando `aifw-skills`, que vale em qualquer projeto, com ou sem `aifw.yaml` (ADR-0100). No início da sessão ele mostra a tabela; antes de editar um arquivo ou rodar um comando coberto, a sessão ou o subagente precisa ter carregado as skills do pacote; ao delegar a um subagente que edita, o pedido precisa da linha `Skills: a, b` ou `Skills: nenhuma (motivo)`.
++
++- Editar a tabela: o arquivo é seu e o aifw não o sobrescreve. Depois de mudar os `commands` de um pacote, rode `aifw claude install`.
++- Desligar: `enabled: false` vale na hora; o próximo `aifw claude install` tira o hook do `~/.claude/settings.json`.
++- Limites: o hook prova que a skill foi carregada, não que foi seguida; arquivo escrito pelo terminal não é visto; o pedido do subagente é lido da transcrição, formato interno do Claude Code (se não puder ser lido, nada é cobrado dele); comando `/skill` digitado por você não conta como carregado; na terceira tentativa com o mesmo motivo o passo é liberado. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
++
+ ## Skills, plugins e MCPs
+ 
+ Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o [CLI `skills`](https://github.com/vercel-labs/skills); plugins usam o comando `/plugin` dentro do Claude Code. Se `claude-plugins-official` não estiver disponível, rode antes `/plugin marketplace add anthropics/claude-plugins-official`.
+@@ -40,14 +48,14 @@ Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o
+ | --- | --- | --- |
+ | Python 3.11+, [uv](https://docs.astral.sh/uv/), Claude Code | executar o CLI e o agente | instaladores oficiais |
+ | [Git](https://git-scm.com/) | o AIFW usa o git para saber quais arquivos fazem parte do projeto (respeitando o `.gitignore`) e para derivar sinais de risco do diff; o `/aifw` roda `git init` se o projeto ainda não tiver | instalador oficial |
+-| CLI do AIFW | `aifw`, `aifw-hook` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
+-| `grilling` e `grill-me` | entrevista do intake | ver comando abaixo |
++| CLI do AIFW | `aifw`, `aifw-hook`, `aifw-skills` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
++| `grilling` | entrevista do intake | ver comando abaixo |
+ | `code-review` | revisão do diff contra os padrões documentados do repositório | ver comando abaixo |
+ | `setup-matt-pocock-skills` | o `code-review` exige `docs/agents/issue-tracker.md`, criado por ela; rode `/setup-matt-pocock-skills` uma vez por projeto | ver comando abaixo |
+ | `handoff` | passar o trabalho para outra sessão | ver comando abaixo |
+ 
+ ```bash
+-npx skills add mattpocock/skills --skill grilling --skill grill-me --skill code-review --skill setup-matt-pocock-skills --skill handoff -g -a claude-code -y
++npx skills add mattpocock/skills --skill grilling --skill code-review --skill setup-matt-pocock-skills --skill handoff -g -a claude-code -y
+ ```
+ 
+ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
+@@ -58,9 +66,9 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
+ 
+ | Item | Para quê | Instalação |
+ | --- | --- | --- |
+-| superpowers | depuração sistemática, TDD, verificação antes de concluir, planos executados por subagentes; combina com impasse, evidência e a tabela de modelos | `npx skills add obra/superpowers -g -a claude-code -y` |
++| superpowers (parte) | ideias, planos, TDD, resposta a revisão, tarefas em paralelo e criação de skills | `npx skills add obra/superpowers --skill brainstorming --skill writing-plans --skill writing-skills --skill receiving-code-review --skill test-driven-development --skill dispatching-parallel-agents -g -a claude-code -y` |
+ | ponytail | menor mudança completa, sem código especulativo | `/plugin marketplace add DietrichGebert/ponytail` e `/plugin install ponytail@ponytail` |
+-| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `to-spec`, `to-tickets`, `triage`, `prototype`, `research`, `pr`, `retro`, `git-guardrails-claude-code`, `setup-pre-commit` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
++| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `diagnosing-bugs`, `prototype`, `pr`, `retro` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
+ | wshobson/agents | `architecture-decision-records` e `openapi-spec-generation`, para ADRs e contratos | `npx skills add wshobson/agents --skill architecture-decision-records --skill openapi-spec-generation -g -a claude-code -y` |
+ | claude-code-setup | recomenda hooks, skills e MCPs para o projeto | `/plugin install claude-code-setup@claude-plugins-official` |
+ | Instruções universais | regras de comunicação, fatos e verificação | copie [AGENTS.md](AGENTS.md) para `~/.claude/CLAUDE.md` |
+@@ -91,7 +99,6 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
+ | `web-design-guidelines`, `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines --skill vercel-react-best-practices -g -a claude-code -y` |
+ | `shadcn` | `npx skills add shadcn-ui/ui -g -a claude-code -y` |
+ | `design-motion-principles` | `npx skills add kylezantos/design-motion-principles -g -a claude-code -y` |
+-| `design-mobile-apps` | `npx skills add designed-by-ai/skills --skill design-mobile-apps -g -a claude-code -y` |
+ | Figma (plugin com MCP; exige autorização da conta) | diretório de plugins do Claude |
+ 
+ **Dados, documentos e produto**
+diff --git a/README.md b/README.md
+index 8f4fb18..2db7c09 100644
+--- a/README.md
++++ b/README.md
+@@ -82,7 +82,7 @@ uv tool install .
+ aifw claude install
+ ```
+ 
+-Depois, na pasta de um projeto, abra o Claude Code e digite `/aifw new` (do zero) ou `/aifw adopt` (projeto existente). O AIFW fica desligado nos demais projetos. Detalhes em [Claude Code](docs/claude-code.md). Skills, plugins e MCPs obrigatórios e recomendados: [HOW_TO_USE](HOW_TO_USE.md#skills-plugins-e-mcps).
++Depois, na pasta de um projeto, abra o Claude Code e digite `/aifw new` (do zero) ou `/aifw adopt` (projeto existente). O AIFW fica desligado nos demais projetos; só o hook das [skills obrigatórias](HOW_TO_USE.md#skills-obrigatórias) vale em todos. Detalhes em [Claude Code](docs/claude-code.md). Skills, plugins e MCPs obrigatórios e recomendados: [HOW_TO_USE](HOW_TO_USE.md#skills-plugins-e-mcps).
+ 
+ Para inicializar um projeto:
+ 
+diff --git a/docs/claude-code.md b/docs/claude-code.md
+index 7bcdd8e..ca1559f 100644
+--- a/docs/claude-code.md
++++ b/docs/claude-code.md
+@@ -1,6 +1,6 @@
+ # AIFW no Claude Code
+ 
+-O AIFW fica desligado até você habilitá-lo num projeto. Nada roda nas sessões de projetos que não o usam.
++O AIFW fica desligado até você habilitá-lo num projeto. Nas sessões de projetos que não o usam, só roda o hook das [skills obrigatórias](#skills-obrigatórias), depois do `aifw claude install`.
+ 
+ ## Instalação (uma vez por máquina)
+ 
+@@ -11,8 +11,8 @@ uv tool install C:\caminho\para\aifw
+ aifw claude install
+ ```
+ 
+-- O primeiro comando instala os executáveis `aifw` e `aifw-hook` no PATH (`~/.local/bin`). Com `--editable`, mudanças na pasta do AIFW valem na hora, sem reinstalar.
+-- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho.
++- O primeiro comando instala os executáveis `aifw`, `aifw-hook` e `aifw-skills` no PATH (`~/.local/bin`). Com `--editable`, mudanças na pasta do AIFW valem na hora, sem reinstalar.
++- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho. Ele também cria a tabela e o hook das [skills obrigatórias](#skills-obrigatórias).
+ 
+ Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não está no PATH, rode `uv tool update-shell` e abra um terminal novo.
+ 
+@@ -22,7 +22,7 @@ Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não es
+ 
+ - sem commit novo na `origin/main`, termina em segundos; sem internet, só grava no log;
+ - com `.aifw/runs/*.jsonl` da pasta principal ou de `.claude/worktrees/*` alterado há menos de 15 minutos, espera a próxima rodada;
+-- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw`). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
++- senão, `uv tool upgrade aifw-cli`; com a pasta principal na `main`, `git merge --ff-only --no-overwrite-ignore origin/main`, `aifw claude enable` e `aifw claude install` (atualiza o comando global `/aifw` e o hook das skills obrigatórias). Quando a atualização termina, uma notificação do Windows mostra "aifw atualizado" e o commit (no PC com a tarefa já instalada, a partir da segunda atualização depois do merge, porque a primeira ainda roda a cópia antiga do script). Em outra branch, só a instalação é atualizada e o commit fica pendente até a pasta voltar à `main`. Nunca troca de branch nem mexe em alterações locais;
+ - falha: o `msg.exe` avisa uma vez por commit e a próxima rodada tenta de novo.
+ 
+ Ligar (uma vez, na pasta principal do aifw, não numa worktree, e com as sessões paradas; troca a instalação para a `main` do GitHub e registra a tarefa):
+@@ -180,11 +180,15 @@ Se o `aifw-hook` não estiver instalado, o hook de antes de cada ação bloqueia
+ 
+ A skill `aifw-workflow` delega duas etapas a skills do host ([ADR-0013](decisions/ADR-0013-skill-delegation.md)):
+ 
+-- `grilling` (ou `grill-me`) conduz a entrevista do intake;
++- `grilling` conduz a entrevista do intake;
+ - `code-review` revisa o diff, contra os padrões documentados do repositório e a lista de smells da skill.
+ 
+ Sem essas skills instaladas, o agente segue o mesmo método manualmente.
+ 
++## Skills obrigatórias
++
++O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100); regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
++
+ ## Modelos
+ 
+ O Claude Code não troca o modelo da sessão por comando do AIFW. O avaliador de tarefas escolhe o caminho (complexidade e nível), e a skill delega a subagentes por papel, cujo modelo e esforço ficam na definição. Consulte [Roteamento](routing.md).
+diff --git a/docs/cli-reference.generated.md b/docs/cli-reference.generated.md
+index a51c704..46e4367 100644
+--- a/docs/cli-reference.generated.md
++++ b/docs/cli-reference.generated.md
+@@ -456,7 +456,8 @@ options:
+ ```text
+ usage: aifw claude install [-h] [--json]
+ 
+-install the /aifw command in ~/.claude (it activates nothing by itself)
++install the /aifw command and the skills gate in ~/.claude (activates AIFW
++nowhere)
+ 
+ options:
+   -h, --help  show this help message and exit
+diff --git a/docs/cli.md b/docs/cli.md
+index eadde63..d3be398 100644
+--- a/docs/cli.md
++++ b/docs/cli.md
+@@ -24,7 +24,7 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
+ | `context index/check` | inventaria os documentos e confere se links, dependências e fontes locais existem e ficam no projeto, sem gravar nada |
+ | `change assess` | avaliador de tarefas: avalia um pedido e registra o caminho |
+ | `runs show` | resume as sessões gravadas contra as regras do fluxo |
+-| `claude install/enable/check/projects` | comando `/aifw`, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
++| `claude install/enable/check/projects` | comando `/aifw` e hook das skills obrigatórias, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
+ | `doctor` | diagnostica Python, Git e a integração com o Claude Code |
+ 
+ ## Seleção de stack no `init`
+diff --git a/docs/decisions/ADR-0100-skill-gate.md b/docs/decisions/ADR-0100-skill-gate.md
+new file mode 100644
+index 0000000..76f8e8c
+--- /dev/null
++++ b/docs/decisions/ADR-0100-skill-gate.md
+@@ -0,0 +1,32 @@
++# ADR-0100: Skills obrigatórias por tipo de tarefa
++
++- Status: accepted
++- Date: 2026-12-27
++- Impact: L2
++- Change: `skill-gate`
++
++## Contexto
++
++Desde 5 de outubro, 72 das 92 skills do usuário nunca foram usadas. Subagentes com uma skill citada no pedido carregaram alguma em 87 de 123 casos; sem citação, em 13 de 121. A pessoa pediu uso obrigatório, não sugerido. O `aifw-hook` só roda em projeto com `aifw.yaml`, e das pastas de projeto dela só o próprio aifw o tem.
++
++## Decisão
++
++- Hook de usuário separado, `aifw-skills` (`python/aifw/skill_gate.py`), registrado em `~/.claude/settings.json` por `aifw claude install`; vale em todo projeto.
++- Uma fonte só: `~/.claude/skill-packs.yaml`, criada do template uma vez e editada pela pessoa. Modos `required` (o hook nega), `suggested` e `remind`.
++- Nega: editar arquivo ou rodar comando coberto sem a skill carregada por aquele agente; delegar a subagente que edita sem a linha `Skills:`.
++- Falha aberta: erro, tabela inválida, transcrição ilegível ou skill não instalada liberam; a terceira tentativa com o mesmo motivo também. Arquivo na pasta temporária do sistema não é cobrado; negações iguais em menos de 5 segundos contam como uma.
++
++## Alternativas recusadas
++
++- Regra dentro do `aifw-hook`: não alcança projeto sem `aifw.yaml`.
++- Só texto no `CLAUDE.md`: já era sugestão, e os números acima são o resultado.
++
++## Consequências
++
++- Cerca de 10 mil tokens na primeira tela editada por agente; `Skills: nenhuma (motivo)` dispensa um ajuste pequeno.
++- Um processo por edição e por delegação.
++- Prova que a skill foi carregada, não seguida; escrita pelo terminal não é vista; o formato da transcrição é interno ao Claude Code e pode mudar.
++
++## Reversão
++
++`enabled: false` na tabela desliga na hora, e o próximo `aifw claude install` tira o hook. Nenhum dado é migrado.
+diff --git a/docs/project-intake.md b/docs/project-intake.md
+index 04dfad6..649ae1b 100644
+--- a/docs/project-intake.md
++++ b/docs/project-intake.md
+@@ -66,7 +66,7 @@ Em projeto novo, ele pesquisa opções compatíveis com as decisões humanas e a
+ 
+ ## Entrevista
+ 
+-A entrevista é conduzida pela skill `grilling` (ou `grill-me`, que a invoca). Ela cobre as perguntas de `aifw intake status` e as sete seções do mapa; em projeto existente, o agente lê o código antes, preenche o que já está decidido e pergunta o que falta ou se contradiz. O agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
++A entrevista é conduzida pela skill `grilling`. Ela cobre as perguntas de `aifw intake status` e as sete seções do mapa; em projeto existente, o agente lê o código antes, preenche o que já está decidido e pergunta o que falta ou se contradiz. O agente pergunta em rodadas, recomenda uma resposta para cada pergunta, descobre sozinho os fatos que estão no repositório e só leva ao usuário as decisões. Cada resposta é gravada com `aifw intake set --field <campo> --value <valor>`, que valida o schema (num campo de texto o valor é gravado cru, como digitado; num campo de lista ou objeto é lido como YAML, e um texto solto num campo de lista vira lista de um item); a skill não substitui o Charter nem a aprovação humana. Em um host sem essa skill, siga o mesmo método manualmente.
+ 
+ `intake status` só confere se cada campo está preenchido: "a definir" passa. O comando não avalia as respostas do Charter; julgar se uma é vaga cabe à entrevista e, no mapa, à conferência antes da aprovação (ADR-0101).
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index fc2a026..737b2aa 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -14,6 +14,7 @@ dependencies = ["PyYAML>=6.0.2,<7", "jsonschema>=4.23,<5"]
+ [project.scripts]
+ aifw = "aifw.cli:main"
+ aifw-hook = "aifw.hooks:main"
++aifw-skills = "aifw.skill_gate:main"
+ 
+ [project.optional-dependencies]
+ dev = ["pytest>=8,<10", "build>=1.2,<2", "ruff>=0.12,<1", "setuptools>=75", "wheel>=0.45", "pytest-xdist>=3.6,<4"]
+diff --git a/python/aifw/claude.py b/python/aifw/claude.py
+index 1e557ee..1d1e72f 100644
+--- a/python/aifw/claude.py
++++ b/python/aifw/claude.py
+@@ -7,9 +7,20 @@ import os
+ import re
+ import shutil
+ import subprocess
++import tempfile
+ 
+ from . import __version__
+-from .common import assets, ignore_local_logs, project_path, read_json, require, write_json
++from .common import (
++    AifwError,
++    assets,
++    ignore_local_logs,
++    json_text,
++    project_path,
++    read_json,
++    require,
++    write_json,
++)
++from .skill_gate import TABLE, load_table
+ 
+ TOOLS = "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
+ MISSING = (
+@@ -43,7 +54,7 @@ def entries_for(event):
+     return [HOOKS[event]]
+ 
+ 
+-REQUIRED_SKILLS = ("grilling", "grill-me", "code-review", "setup-matt-pocock-skills", "handoff")
++REQUIRED_SKILLS = ("grilling", "code-review", "setup-matt-pocock-skills", "handoff")
+ STAMP = "<!-- aifw-version: {} -->"
+ HASH = "<!-- aifw-sha256: {} -->"
+ INSTALLED = re.compile(
+@@ -73,12 +84,82 @@ SKILL_FILES = tuple(
+ OBSOLETE_AGENTS = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
+ 
+ 
++# The skills gate (ADR-0100) lives in the user's settings, apart from the project hooks above.
++SKILL_GATE = dict(type="command", command="aifw-skills || true", shell="bash", timeout=10)
++
++
++def skill_gate_hook(hook):
++    return bool(re.match(r"\s*aifw-skills(\s|$)", str(hook.get("command", ""))))
++
++
++def skill_gate_entries(table):
++    """The hooks the user's table asks for; none when there is no table or it is turned off."""
++    if table is None:
++        return {}
++    commands = [c for p in table["packs"] if p.get("mode") == "required" for c in p.get("commands") or []]
++    pre = [dict(matcher="Skill|Edit|Write|Agent|Task", hooks=[SKILL_GATE])]
++    if commands:
++        # One `if` rule per handler, and it names one tool; it spares every other command the process.
++        handlers = [
++            {**SKILL_GATE, "if": f"{tool}({command} *)"}
++            for command in commands
++            for tool in ("Bash", "PowerShell")
++        ]
++        pre.append(dict(matcher="Bash|PowerShell", hooks=handlers))
++    return dict(SessionStart=[dict(hooks=[SKILL_GATE])], PreToolUse=pre)
++
++
++def register_skill_gate(home):
++    """Add or remove our hooks in ~/.claude/settings.json; an unreadable file or table is left alone."""
++    file = home / ".claude/settings.json"
++    try:
++        table = load_table(home)
++        settings = read_json(file) if file.is_file() else {}
++        hooks = hook_events(settings, file)
++    except (AifwError, OSError, UnicodeError) as error:
++        return f"skipped: {error}"
++    wanted, changed = skill_gate_entries(table), False
++    for event in dict.fromkeys([*hooks, *wanted]):
++        entries, new = hooks.get(event, []), wanted.get(event, [])
++        if [e for e in entries if ours(e, skill_gate_hook)] == new:
++            continue
++        changed = True
++        if kept := without_ours(entries, skill_gate_hook) + deepcopy(new):
++            hooks[event] = kept
++        else:
++            del hooks[event]
++    if changed:
++        settings["hooks"] = hooks
++        if not hooks:
++            del settings["hooks"]
++        temp = None
++        try:
++            target = file.resolve()  # a symlinked settings.json stays a symlink
++            with tempfile.NamedTemporaryFile(
++                "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
++            ) as stream:
++                temp = Path(stream.name)
++                stream.write(json_text(settings) + "\n")
++            if target.is_file():
++                shutil.copymode(target, temp)
++            os.replace(temp, target)
++        except OSError as error:
++            if temp:
++                temp.unlink(missing_ok=True)
++            return f"skipped: {error}"
++    return "registered" if wanted else "removed"
++
++
+ def install_command(home=None):
+-    """Install the user-invoked /aifw command; it never activates AIFW by itself."""
+-    target = Path(home or Path.home()) / ".claude/skills/aifw/SKILL.md"
++    """Install the user-invoked /aifw command and the skills gate; neither activates AIFW by itself."""
++    home = Path(home or Path.home())
++    target = home / ".claude/skills/aifw/SKILL.md"
+     target.parent.mkdir(parents=True, exist_ok=True)
+     shutil.copyfile(assets() / "templates/claude/skills/aifw/SKILL.md", target)
+-    return dict(status="installed", skill=str(target))
++    table = home / TABLE
++    if not table.exists():
++        shutil.copyfile(assets() / "templates/claude/skill-packs.yaml", table)
++    return dict(status="installed", skill=str(target), table=str(table), hooks=register_skill_gate(home))
+ 
+ 
+ def projects_instructions():
+@@ -94,16 +175,16 @@ def our_hook(hook):
+     return isinstance(hook, dict) and bool(OUR_COMMAND.match(str(hook.get("command", ""))))
+ 
+ 
+-def ours(entry):
+-    return any(our_hook(h) for h in entry.get("hooks", []))
++def ours(entry, match=our_hook):
++    return any(match(h) for h in entry.get("hooks", []))
+ 
+ 
+-def without_ours(entries):
++def without_ours(entries, match=our_hook):
+     """The entries with the AIFW commands taken out; an entry left with no hook is dropped."""
+     kept = []
+     for entry in entries:
+-        if ours(entry):
+-            entry = {**entry, "hooks": [h for h in entry["hooks"] if not our_hook(h)]}
++        if ours(entry, match):
++            entry = {**entry, "hooks": [h for h in entry["hooks"] if not match(h)]}
+             if not entry["hooks"]:
+                 continue
+         kept.append(entry)
+@@ -365,6 +446,20 @@ def check_project(root, home=None):
+         findings.append("global /aifw command missing: run `aifw claude install`")
+     elif command.read_bytes() != (assets() / "templates/claude/skills/aifw/SKILL.md").read_bytes():
+         findings.append("global /aifw command is outdated: run `aifw claude install`")
++    try:
++        wanted = skill_gate_entries(load_table(home))
++        if wanted:
++            if not shutil.which("aifw-skills"):
++                findings.append("aifw-skills is not on PATH: reinstall with `uv tool install <aifw folder>`")
++            file = home / ".claude/settings.json"
++            user = hook_events(read_json(file) if file.is_file() else {}, file)
++            if any(
++                [e for e in user.get(event, []) if ours(e, skill_gate_hook)] != entries
++                for event, entries in wanted.items()
++            ):
++                findings.append("hook aifw-skills missing or outdated: run `aifw claude install`")
++    except (AifwError, OSError, UnicodeError) as error:
++        findings.append(f"skills gate not checked: {error}")
+     findings += [
+         f"required skill {name} is not installed (see HOW_TO_USE, Skills, plugins e MCPs)"
+         for name in REQUIRED_SKILLS
+diff --git a/python/aifw/cli.py b/python/aifw/cli.py
+index 9c29c97..b6c28dc 100644
+--- a/python/aifw/cli.py
++++ b/python/aifw/cli.py
+@@ -163,7 +163,10 @@ def create_parser():
+     option(leaf, "--change")
+     option(leaf, "--output")
+     option(command("runs show", "summarize recorded Claude sessions against the workflow rules"), "--session")
+-    command("claude install", "install the /aifw command in ~/.claude (it activates nothing by itself)")
++    command(
++        "claude install",
++        "install the /aifw command and the skills gate in ~/.claude (activates AIFW nowhere)",
++    )
+     leaf = command("claude enable", "add the AIFW hooks and workflow skill to this project's .claude folder")
+     option(leaf, "--no-graphify", action="store_true")
+     command("claude disable", "remove the AIFW hooks, skill and subagents from this project's .claude folder")
+diff --git a/python/aifw/skill_gate.py b/python/aifw/skill_gate.py
+new file mode 100644
+index 0000000..3a78086
+--- /dev/null
++++ b/python/aifw/skill_gate.py
+@@ -0,0 +1,313 @@
++"""User-level hook `aifw-skills`: the skills of a task must be loaded before the step they cover (ADR-0100).
++
++Independent of `aifw-hook`: it runs in any project. It guards against forgetting, not against bad faith,
++so it fails open: any doubt lets the step through.
++"""
++
++from fnmatch import fnmatchcase
++from pathlib import Path
++import json
++import os
++import re
++import sys
++import tempfile
++import time
++
++from .common import append_jsonl, read_jsonl, read_yaml, require
++
++TABLE = ".claude/skill-packs.yaml"
++STATE = ".claude/skill-gate"
++BURST = 5  # seconds: the calls of one answer are denied together and count once
++# Skills that ship inside Claude Code: no SKILL.md on disk.
++BUILTIN = {"claude-api", "dataviz", "plugin-authoring", "update-config"}
++# `Skills:`, `**Skills:**` or `**Skills**:`; nothing before it may cross a line.
++SKILLS_LINE = re.compile(r"^[^\w\n]*Skills[*`]*:[ \t]*(.+)$", re.M)
++SKILL_NAME = re.compile(r"\W*([\w-]+(?::[\w-]+)?)")
++
++
++def load_table(home):
++    """The user's table, or None when there is none or it is turned off; raises when it cannot be used."""
++    file = Path(home) / TABLE
++    if not file.is_file():
++        return None
++    table = read_yaml(file)
++    require(isinstance(table, dict), f"{file}: the table must be a YAML object")
++    if table.get("enabled") is False:
++        return None
++    packs = table.get("packs")
++    require(isinstance(packs, list) and all(isinstance(p, dict) for p in packs), f"{file}: bad packs")
++    # A bare string would be read letter by letter, and "*" matches every file.
++    lists = [p.get(k) or [] for p in packs for k in ("files", "commands", "skills", "mcps")]
++    lists.append(table.get("read_only_agents") or [])
++    require(
++        all(isinstance(v, list) and all(isinstance(x, str) for x in v) for v in lists),
++        f"{file}: files, commands, skills, mcps and read_only_agents must be lists of text",
++    )
++    require(
++        all(x.strip() for p in packs for k in ("files", "commands", "skills") for x in p.get(k) or []),
++        f"{file}: files, commands and skills must be non-empty text",
++    )
++    return table
++
++
++def packs(table, mode):
++    return [p for p in table["packs"] if p.get("mode") == mode]
++
++
++def installed(name, home, cwd):
++    """True when the skill exists here; a plugin prefix is optional in the folder name."""
++    short = name.rpartition(":")[2]
++    claude = Path(home) / ".claude"
++    if short in BUILTIN or any(
++        (base / short / "SKILL.md").is_file() for base in (claude / "skills", Path(cwd) / ".claude/skills")
++    ):
++        return True
++    if any(claude.glob(f"skills/synced/*/{short}/SKILL.md")):
++        return True
++    return any(
++        any((claude / "plugins" / folder).glob(pattern))
++        for folder in ("cache", "synced")
++        for pattern in (f"**/skills/{short}/SKILL.md", f"**/commands/{short}.md")
++    )
++
++
++def session_context(table, home, cwd):
++    lines = [
++        "Skills obrigatórias (tabela ~/.claude/skill-packs.yaml).",
++        "Antes do passo que um pacote exigido cobre, carregue pela ferramenta Skill as skills dele;"
++        " sem elas o hook nega.",
++        "Ao delegar a um subagente que edita, o pedido leva a linha `Skills: a, b` ou"
++        " `Skills: nenhuma (motivo)`; ele carrega as citadas antes de editar.",
++        "Subagente não acessa MCP que a lista de ferramentas dele não tem: use o MCP antes, na sessão,"
++        " e passe o resultado no pedido.",
++    ]
++    missing = []
++    titles = dict(
++        required="Exigidas:", suggested="Sugeridas:", remind="Só a pessoa digita; lembre o comando:"
++    )
++    for mode, title in titles.items():
++        lines.append(title)
++        for pack in packs(table, mode):
++            names = pack.get("skills") or []
++            found = [n for n in names if installed(n, home, cwd)]
++            if mode == "required":
++                missing += [n for n in names if n not in found and n not in missing]
++            parts = ["/" + n for n in found] if mode == "remind" else found
++            text = ", ".join(parts)
++            if pack.get("mcps"):
++                text = "; ".join(filter(None, [text, "MCP: " + ", ".join(pack["mcps"])]))
++            if not text:
++                continue
++            triggers = (pack.get("files") or []) + (pack.get("commands") or [])
++            where = f" [{' '.join(triggers)}]" if triggers else ""
++            note = f" ({pack['note']})" if pack.get("note") else ""
++            lines.append(f"- {pack.get('task')}{where}: {text}{note}")
++    if missing:
++        lines.append(f"Skills exigidas não instaladas, que o hook não cobra: {', '.join(missing)}.")
++    return "\n".join(lines)
++
++
++def prune(home):
++    limit = time.time() - 30 * 86400
++    for file in (Path(home) / STATE).glob("*.jsonl"):
++        try:
++            if file.stat().st_mtime < limit:
++                file.unlink()
++        except OSError:
++            pass
++
++
++def skills_value(text):
++    """What follows the first `Skills:` line, without Markdown marks; "" when there is none."""
++    found = SKILLS_LINE.search(text)
++    return found[1].replace("`", "").replace("*", "").strip() if found else ""
++
++
++def safe_name(value):
++    """An id from the payload, fit to be part of a file name."""
++    return re.sub(r"[^\w-]", "_", str(value))
++
++
++def brief_skills(payload, agent):
++    """(skills named in the subagent's task, True when it says `nenhuma`)."""
++    if not payload.get("transcript_path"):
++        return [], True  # no way to know what was asked: release
++    transcript = Path(payload["transcript_path"])
++    name = f"agent-{agent}.jsonl"
++    if transcript.name != name:
++        transcript = transcript.with_suffix("") / "subagents" / name
++    # Claude Code's internal format: whatever cannot be read requires nothing.
++    try:
++        with transcript.open(encoding="utf-8", errors="replace") as stream:
++            for line in stream:
++                entry = json.loads(line)
++                if entry.get("type") != "user":
++                    continue
++                content = entry["message"]["content"]
++                if isinstance(content, list):
++                    content = "\n".join(b.get("text", "") for b in content if b.get("type") == "text")
++                value = skills_value(content)
++                if value.lower().startswith("nenhuma"):
++                    return [], True
++                return [m[1] for part in value.split(",") if (m := SKILL_NAME.match(part))], False
++    except (OSError, ValueError, KeyError, TypeError, AttributeError):
++        pass
++    return [], False
++
++
++def file_skills(table, path):
++    """Skills of the required packs whose patterns match the file's name or whole path."""
++    real = os.path.normcase(os.path.realpath(path))
++    if real.startswith(os.path.normcase(os.path.realpath(tempfile.gettempdir())) + os.sep):
++        return []
++    full = path.replace("\\", "/").lower()
++    base = full.rsplit("/", 1)[-1]
++    return [
++        name
++        for pack in packs(table, "required")
++        if any(fnmatchcase(full if "/" in p else base, p.lower()) for p in pack.get("files") or [])
++        for name in pack.get("skills") or []
++    ]
++
++
++def starts_a_command(words, command):
++    """Text rule where the shell reader falls short: the words open a line or follow `;|&({`."""
++    program, *rest = map(re.escape, words.split())
++    path = r"(?:[^\s;|&\"'(){}]*[\\/])?"  # unquoted: .\.venv\Scripts\aifw.exe
++    spelled = r"[ \t]+".join([path + program + r"(?:\.exe)?", *rest])
++    return re.search(rf"(?im)(?:^|[;|&({{])[ \t]*(?:\$[\w:]+[ \t]*=[ \t]*)?{spelled}(?![\w-])", command)
++
++
++def command_skills(table, tool, command):
++    """Skills of the required packs whose command is run, not merely mentioned."""
++    from .shell import simple_commands  # heavy, and only the few filtered commands get here
++
++    ran = simple_commands(command)
++    # The reader knows bash: PowerShell, and whatever it cannot read, also go by the text rule.
++    by_text = ran is None or tool == "PowerShell"
++
++    def runs(words):
++        wanted = words.lower().split()
++        read = any([w.lower() for w in [name, *args][: len(wanted)]] == wanted for name, args in ran or [])
++        return read or (by_text and starts_a_command(words, command))
++
++    return [
++        name
++        for pack in packs(table, "required")
++        if any(map(runs, pack.get("commands") or []))
++        for name in pack.get("skills") or []
++    ]
++
++
++def deny(state, agent, key, reason):
++    """Deny, unless the same agent was already denied twice for the same reason."""
++    mine = [e for e in read_jsonl(state) if e.get("agent") == agent]
++    if any(e.get("released") == key for e in mine):
++        return None
++    # Counted when read, so denials written at once by parallel processes also count once.
++    counted = []
++    for entry in mine:
++        if entry.get("denied") == key and (not counted or entry.get("at", 0) - counted[-1] >= BURST):
++            counted.append(entry.get("at", 0))
++    now = time.time()
++    if not counted or now - counted[-1] >= BURST:
++        if len(counted) >= 2:
++            append_jsonl(state, dict(agent=agent, released=key))
++            return None
++        append_jsonl(state, dict(agent=agent, denied=key, at=now))
++    return dict(
++        hookSpecificOutput=dict(
++            hookEventName="PreToolUse", permissionDecision="deny", permissionDecisionReason=reason
++        )
++    )
++
++
++def pre_tool(payload, table, home):
++    tool, data, session = payload.get("tool_name"), payload.get("tool_input"), payload.get("session_id")
++    if not session or not isinstance(data, dict):
++        return None
++    state = Path(home) / STATE / f"{safe_name(session)}.jsonl"
++    agent = safe_name(payload.get("agent_id") or "")
++    cwd = payload.get("cwd") or "."
++    if tool == "Skill":
++        if skill := str(data.get("skill") or "").rsplit(":", 1)[-1]:
++            append_jsonl(state, dict(agent=agent, skill=skill))
++        return None
++    if tool in ("Agent", "Task"):
++        kind = str(data.get("subagent_type") or "general-purpose")
++        if kind in (table.get("read_only_agents") or []):
++            return None
++        value = skills_value(str(data.get("prompt") or ""))
++        if value and (not value.lower().startswith("nenhuma") or re.search(r"\w", value[7:])):
++            return None
++        return deny(
++            state,
++            agent,
++            f"brief:{kind}",
++            f"O pedido ao subagente {kind} precisa de uma linha `Skills: a, b` (as que ele deve carregar)"
++            " ou `Skills: nenhuma (motivo)`.",
++        )
++    required = []
++    if tool in ("Edit", "Write"):
++        cited, waived = brief_skills(payload, agent) if agent else ([], False)
++        if not waived:
++            required = file_skills(table, str(data.get("file_path") or "")) + cited
++    elif tool in ("Bash", "PowerShell"):
++        required = command_skills(table, tool, str(data.get("command") or ""))
++    if not required:
++        return None
++    loaded = {e.get("skill") for e in read_jsonl(state) if e.get("agent") == agent}
++    missing = sorted({n for n in required if n.rsplit(":", 1)[-1] not in loaded and installed(n, home, cwd)})
++    if not missing:
++        return None
++    return deny(
++        state,
++        agent,
++        ",".join(missing),
++        f"Carregue pela ferramenta Skill, antes deste passo: {', '.join(missing)}.",
++    )
++
++
++def handle(payload, home=None):
++    home = Path(home or Path.home())
++    event = payload.get("hook_event_name")
++    try:
++        table = load_table(home)
++    except Exception as error:
++        warning = f"aifw-skills desligado, tabela inválida: {error}"
++        print(warning, file=sys.stderr)
++        if event != "SessionStart":
++            return None
++        return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
++    if table is None:
++        if event != "SessionStart" or (home / TABLE).is_file():  # there and off: stay quiet
++            return None
++        warning = f"aifw-skills: sem a tabela ~/{TABLE}; nada é exigido. Rode `aifw claude install`."
++        return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=warning))
++    if event != "SessionStart":
++        return pre_tool(payload, table, home)
++    prune(home)
++    context = session_context(table, home, payload.get("cwd") or ".")
++    return dict(hookSpecificOutput=dict(hookEventName=event, additionalContext=context))
++
++
++def main():
++    if hasattr(sys.stdin, "reconfigure"):
++        sys.stdin.reconfigure(encoding="utf-8")
++    for stream in (sys.stdout, sys.stderr):  # Claude Code reads UTF-8 whatever the system code page is
++        if hasattr(stream, "reconfigure"):
++            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
++    try:
++        payload = json.load(sys.stdin)
++        output = handle(payload) if isinstance(payload, dict) else None
++        if output:
++            print(json.dumps(output, ensure_ascii=False))
++    except Exception as error:  # fails open: a broken gate never stops the work
++        warning = f"aifw-skills: {error}"
++        print(warning, file=sys.stderr)
++        print(json.dumps(dict(systemMessage=warning), ensure_ascii=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/skill_usage.py b/scripts/skill_usage.py
+new file mode 100644
+index 0000000..3406894
+--- /dev/null
++++ b/scripts/skill_usage.py
+@@ -0,0 +1,62 @@
++"""Count skill use in recorded Claude Code transcripts. Read-only; prints no conversation content."""
++
++from collections import Counter
++from pathlib import Path
++import json
++import sys
++
++from aifw.common import assets, read_yaml
++
++
++def skills_of(file):
++    used = set()
++    with file.open(encoding="utf-8", errors="replace") as stream:
++        for line in stream:
++            if '"Skill"' not in line:
++                continue
++            try:
++                content = json.loads(line)["message"]["content"]
++                used |= {b["input"]["skill"] for b in content if b.get("name") == "Skill"}
++            except (ValueError, KeyError, TypeError, AttributeError):
++                continue
++    return used
++
++
++def agent_type(transcript):
++    try:
++        return json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))["agentType"]
++    except (OSError, ValueError, KeyError, TypeError):
++        return "unknown"
++
++
++def report(projects):
++    read_only = set(read_yaml(assets() / "templates/claude/skill-packs.yaml")["read_only_agents"])
++    total, loaded, by_skill = Counter(), Counter(), {}
++    for file in Path(projects).rglob("*.jsonl"):
++        if "subagents" not in file.parts:
++            kinds = ["sessões"]
++        elif file.name.startswith("agent-"):
++            kind = agent_type(file)
++            executes = kind not in read_only | {"unknown"}
++            kinds = ["subagentes"] + ["subagentes de execução"] * executes
++        else:
++            continue
++        used = skills_of(file)
++        total.update(kinds)
++        loaded.update(kinds if used else [])
++        for skill in used:
++            by_skill.setdefault(skill, Counter())[kinds[0]] += 1
++    lines = [
++        f"{kind}: {total[kind]}, com skill: {loaded[kind]}"
++        for kind in ("sessões", "subagentes", "subagentes de execução")
++    ]
++    lines += [
++        f"{skill}: {count['sessões']} sessões, {count['subagentes']} subagentes"
++        for skill, count in sorted(by_skill.items(), key=lambda item: (-item[1].total(), item[0]))
++    ]
++    return "\n".join(lines)
++
++
++if __name__ == "__main__":
++    sys.stdout.reconfigure(encoding="utf-8")
++    print(report(sys.argv[1] if len(sys.argv) > 1 else Path.home() / ".claude/projects"))
+diff --git a/templates/claude/agents/aifw-executor.md b/templates/claude/agents/aifw-executor.md
+index 38d313e..58a68bc 100644
+--- a/templates/claude/agents/aifw-executor.md
++++ b/templates/claude/agents/aifw-executor.md
+@@ -8,6 +8,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop
+ 
+ Você executa o trabalho que o agente principal delega. Em L1 CRITICAL, L2 FAST e L2 SAFE não há plano anterior: você planeja e executa a tarefa inteira. Em L2 CRITICAL e L3 você recebe uma tarefa de um plano já feito: siga-o, sem decidir arquitetura. A revisão (testes e gates, `aifw-qa`, `aifw-adversary`) é chamada depois pelo agente principal, conforme o nível.
+ 
++- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido. Uma skill que não existir não impede a tarefa: siga sem ela e avise no relatório.
+ - Planeje arquivos, passos e verificações antes de editar. Antes de alterar algo, veja quem usa o que vai mudar e ajuste os pontos ligados à mudança: chamadas, testes, fixtures e documentação.
+ - Se a tarefa exigir uma decisão de design que ninguém tomou, pare e devolva a dúvida em vez de escolher sozinho.
+ - Rode as verificações sem esconder falhas (nada de `| tail`, `; echo` ou `|| true`) e relate o resultado real. Teste que você não rodou não conta como passando.
+diff --git a/templates/claude/agents/aifw-quick.md b/templates/claude/agents/aifw-quick.md
+index 997e0bb..d45517a 100644
+--- a/templates/claude/agents/aifw-quick.md
++++ b/templates/claude/agents/aifw-quick.md
+@@ -8,6 +8,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, Monitor, TaskStop
+ 
+ Você executa uma tarefa simples, de L1 (nível FAST ou SAFE), sem etapa de planejamento: você planeja e executa a tarefa inteira.
+ 
++- Antes de editar, carregue pela ferramenta Skill as skills da linha `Skills:` do pedido. Uma skill que não existir não impede a tarefa: siga sem ela e avise no relatório.
+ - Faça só o que foi pedido, sem refatorar nem acrescentar nada.
+ - Rode a verificação indicada (teste, lint ou comando) e relate o resultado real, com a parte da saída que importa.
+ - Testes: rode só os ligados à mudança (os que você alterou e os que cobrem o que mudou, achados com Grep), inclusive em cada correção, e diga quais; a suíte inteira roda no fim, no `aifw validate`, salvo mudança na configuração ou base comum dos testes.
+diff --git a/templates/claude/skill-packs.yaml b/templates/claude/skill-packs.yaml
+new file mode 100644
+index 0000000..7307b55
+--- /dev/null
++++ b/templates/claude/skill-packs.yaml
+@@ -0,0 +1,88 @@
++# Skills por tipo de tarefa, lida pelo hook aifw-skills (ADR-0100). Este arquivo é seu: o aifw não o sobrescreve.
++# required: o hook nega o passo (files ou commands) sem a skill; suggested: o Claude carrega sozinho;
++# remind: só você pode digitar, o Claude lembra o comando. enabled: false desliga tudo.
++version: 1
++enabled: true
++read_only_agents: [Explore, Plan, claude-code-guide, statusline-setup, fork, aifw-explorer, aifw-security,
++  aifw-adversary, aifw-tester, aifw-qa, "differential-review:adversarial-modeler",
++  "sharp-edges:sharp-edges-analyzer"]
++packs:
++- task: Tela web
++  mode: required
++  files: ["*.html", "*.css", "*.scss", "*.tsx", "*.jsx", "*.vue", "*.svelte", "*.astro"]
++  skills: [ui-ux-pro-max, impeccable, modern-web-guidance, web-design-guidelines]
++  note: web-design-guidelines revisa no fim; busque as regras dela com `firecrawl scrape`, porque WebFetch pode estar bloqueado
++- task: Tela Flutter
++  mode: required
++  files: ["*/screens/*.dart", "*/pages/*.dart", "*/widgets/*.dart", "*/views/*.dart", "*/ui/*.dart",
++    "*_page.dart", "*_screen.dart", "*_widget.dart", "*_view.dart"]
++  skills: [ui-ux-pro-max, impeccable]
++- task: SQL ou migração
++  mode: required
++  files: ["*.sql", "*/migrations/*"]
++  skills: [supabase-postgres-best-practices]
++- task: Contrato OpenAPI
++  mode: required
++  files: ["*openapi*.yaml", "*openapi*.yml", "*openapi*.json"]
++  skills: [openapi-spec-generation]
++- task: Decisão técnica (ADR)
++  mode: required
++  files: ["*/ADR-*.md", "*/adr/*.md"]
++  skills: [architecture-decision-records]
++- task: Instrução para agentes
++  mode: required
++  files: [SKILL.md, CLAUDE.md, AGENTS.md]
++  skills: [writing-for-agents]
++- task: Abrir PR
++  mode: required
++  commands: [gh pr create]
++  skills: [pr]
++  note: "mantenha as linhas que o projeto exige no corpo (atribuição, `AIFW:`)"
++- task: Plano para aprovar no aifw
++  mode: required
++  commands: [aifw spec request-approval]
++  skills: [writing-plans]
++  note: grave o plano na pasta da mudança e ignore a passagem final para executing-plans e subagent-driven-development
++
++- {task: bug, mode: suggested, skills: [diagnosing-bugs, test-driven-development]}
++- {task: função nova, mode: suggested, skills: [test-driven-development]}
++- {task: API ou configuração sensível, mode: suggested, skills: ["sharp-edges:sharp-edges", "insecure-defaults:audit"]}
++- {task: dependência nova, mode: suggested, skills: ["supply-chain-risk-auditor:supply-chain-risk-auditor"]}
++- {task: "validação, conversão, parser", mode: suggested, skills: ["property-based-testing:property-based-testing"]}
++- {task: corrigir revisão ou recusa de PR, mode: suggested, skills: [receiving-code-review]}
++- {task: pedido novo e vago, mode: suggested, skills: [brainstorming]}
++- {task: dúvida de tela ou lógica antes de construir, mode: suggested, skills: [prototype]}
++- {task: tarefas independentes, mode: suggested, skills: [dispatching-parallel-agents]}
++- {task: módulos, mode: suggested, skills: [codebase-design, domain-modeling]}
++- {task: código grande, mode: suggested, skills: [graphify]}
++- task: auditoria de segurança do projeto inteiro, só a pedido
++  mode: suggested
++  skills: [security-audit, "static-analysis:semgrep", "supply-chain-risk-auditor:supply-chain-risk-auditor"]
++- {task: React, mode: suggested, skills: [vercel-react-best-practices]}
++- {task: shadcn, mode: suggested, skills: [shadcn]}
++- {task: animação, mode: suggested, skills: [design-motion-principles]}
++- {task: texto de venda, mode: suggested, skills: [copywriting]}
++- {task: gráfico ou painel, mode: suggested, skills: [dataviz]}
++- {task: página baseada em outro site, mode: suggested, skills: [firecrawl-website-design-clone]}
++- {task: Figma, mode: suggested, skills: ["figma:figma-design-to-code"], mcps: [figma]}
++- {task: testar tela, mode: suggested, skills: [playwright-cli]}
++- {task: recurso com IA, mode: suggested, skills: [claude-api], mcps: [claude-platform docs]}
++- {task: "ler PDF, Word, Excel, PowerPoint", mode: suggested, mcps: [markitdown]}
++- task: criar ou editar documento
++  mode: suggested
++  skills: ["anthropic-skills:docx", "anthropic-skills:pdf", "anthropic-skills:pptx", "anthropic-skills:xlsx"]
++- {task: Google Drive/Docs/Sheets/Slides, mode: suggested, skills: ["anthropic-skills:google-workspace"]}
++- {task: imagem nova, mode: suggested, mcps: [nano-banana], note: cobra por imagem}
++- {task: biblioteca, mode: suggested, skills: [find-docs]}
++- {task: pesquisa na web, mode: suggested, skills: [firecrawl-search]}
++- {task: página conhecida, mode: suggested, skills: [firecrawl-scrape]}
++- {task: configurar o Claude Code, mode: suggested, skills: [update-config]}
++- {task: painel ou tema do Claude Code, mode: suggested, skills: [plugin-authoring]}
++- {task: criar uma skill, mode: suggested, skills: [writing-skills]}
++- {task: passo que só a pessoa pode fazer, mode: suggested, skills: [wizard]}
++
++- {task: "uma vez por projeto, antes da primeira code-review", mode: remind, skills: [setup-matt-pocock-skills]}
++- {task: código difícil de mudar, mode: remind, skills: [improve-codebase-architecture]}
++- {task: decisão que depende de outra pessoa, mode: remind, skills: [to-questionnaire]}
++- {task: começar artigo, mode: remind, skills: [writing-fragments]}
++- {task: montar o artigo, mode: remind, skills: [writing-shape]}
+diff --git a/templates/claude/skills/aifw-workflow/references/mudancas.md b/templates/claude/skills/aifw-workflow/references/mudancas.md
+index 75f1b72..3473e33 100644
+--- a/templates/claude/skills/aifw-workflow/references/mudancas.md
++++ b/templates/claude/skills/aifw-workflow/references/mudancas.md
+@@ -6,6 +6,8 @@ Lido antes de implementar, validar ou concluir qualquer mudança (com ou sem spe
+ 
+ - L2 CRITICAL e L3: você planeja (arquivos, passos, verificações, divisão em tarefas pequenas), delega cada tarefa ao executor da tabela de "Modelos por classe" do `SKILL.md` e confere a entrega antes de chamar os revisores. Tarefas independentes podem ir em paralelo.
+ - O plano entregue a quem executa nomeia arquivos, passos e verificações; quem executa não decide arquitetura. Se a tarefa exigir uma decisão que ninguém tomou, o executor devolve a dúvida a você.
++- O plano de L2 CRITICAL e L3 segue a skill `writing-plans` e fica em `.aifw/changes/active/<id>/plan.md`; no lugar da passagem final dela para `executing-plans` ou `subagent-driven-development`, execute pela cascata.
++- Todo pedido a um executor leva a linha `Skills: a, b` (as que ele carrega antes de editar) ou `Skills: nenhuma (motivo)`.
+ 
+ ## Pedido de aprovação
+ 
+diff --git a/tests_python/test_skill_gate.py b/tests_python/test_skill_gate.py
+new file mode 100644
+index 0000000..aaf487d
+--- /dev/null
++++ b/tests_python/test_skill_gate.py
+@@ -0,0 +1,506 @@
++import importlib.util
++import io
++import json
++import os
++import time
++
++import pytest
++
++from aifw import skill_gate
++from aifw.claude import check_project, install_command
++from aifw.common import assets, read_yaml
++
++PACK_SKILLS = ("ui-ux-pro-max", "impeccable", "modern-web-guidance", "web-design-guidelines", "pr")
++
++
++def add_skill(home, name):
++    path = home / ".claude/skills" / name / "SKILL.md"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text("x", encoding="utf-8")
++
++
++@pytest.fixture
++def home(tmp_path, monkeypatch):
++    # tmp_path lives in the system temp folder, whose files the gate ignores.
++    monkeypatch.setattr(skill_gate.tempfile, "gettempdir", lambda: str(tmp_path / "scratch"))
++    home = tmp_path / "home"
++    for name in PACK_SKILLS:
++        add_skill(home, name)
++    table = home / ".claude/skill-packs.yaml"
++    table.write_bytes((assets() / "templates/claude/skill-packs.yaml").read_bytes())
++    return home
++
++
++def payload(home, tool=None, agent=None, session="s1", **tool_input):
++    data = dict(session_id=session, cwd=str(home.parent / "proj"), hook_event_name="PreToolUse")
++    data["transcript_path"] = str(home.parent / "transcripts/s1.jsonl")
++    if agent:
++        data["agent_id"] = agent
++    return dict(data, tool_name=tool, tool_input=tool_input)
++
++
++def call(home, tool, agent=None, **tool_input):
++    out = skill_gate.handle(payload(home, tool, agent, **tool_input), home)
++    return out and out["hookSpecificOutput"].get("permissionDecisionReason")
++
++
++def load(home, *names, agent=None):
++    for name in names:
++        assert call(home, "Skill", agent, skill=name) is None
++
++
++def edit(home, agent=None, path="C:\\proj\\web\\Page.TSX"):
++    return call(home, "Edit", agent, file_path=path, old_string="a", new_string="b")
++
++
++def brief(home, agent, text):
++    file = home.parent / f"transcripts/s1/subagents/agent-{agent}.jsonl"
++    file.parent.mkdir(parents=True, exist_ok=True)
++    lines = [
++        dict(type="attachment"),
++        dict(type="user", message=dict(content=[dict(type="text", text=text)])),
++        dict(type="user", message=dict(content="Skills: pr")),
++    ]
++    file.write_text("\n".join(json.dumps(x) for x in lines), encoding="utf-8")
++
++
++UI = PACK_SKILLS[:4]
++
++
++def test_file_is_denied_until_the_pack_skills_are_loaded(home):
++    """SCN-SKILL-GATE-FILE"""
++    reason = edit(home)
++    assert all(name in reason for name in UI)
++    load(home, "ui-ux-pro-max", "plugin:impeccable", "modern-web-guidance", "web-design-guidelines")
++    assert edit(home) is None
++
++
++def test_skills_loaded_by_the_session_do_not_count_for_a_subagent(home):
++    load(home, *UI)
++    assert edit(home) is None
++    assert edit(home, "a1") is not None
++
++
++@pytest.mark.parametrize("command", ["gh pr create --fill", "cd x && gh   pr create"])
++def test_command_is_denied_without_its_skill(home, command):
++    """SCN-SKILL-GATE-COMMAND"""
++    assert "pr" in call(home, "Bash", command=command)
++    load(home, "pr")
++    assert call(home, "PowerShell", command=command) is None
++
++
++def test_other_commands_pass(home):
++    assert call(home, "Bash", command="gh pr view 1") is None
++
++
++def test_delegation_needs_the_skills_line(home):
++    """SCN-SKILL-GATE-BRIEF"""
++    assert "Skills:" in call(home, "Agent", prompt="faça", subagent_type="aifw-executor")
++    assert call(home, "Task", prompt="faça")  # no type is general-purpose, which edits
++    assert call(home, "Agent", prompt="faça", subagent_type="Explore") is None
++    assert call(home, "Agent", prompt="x\n**Skills:** pr\ny", subagent_type="aifw-quick") is None
++    assert call(home, "Agent", prompt="Skills: nenhuma (ajuste de uma linha)", subagent_type="a") is None
++    assert call(home, "Agent", prompt="Skills: nenhuma", subagent_type="b")
++    assert call(home, "Agent", prompt="Skills:\nfaça", subagent_type="c")
++
++
++def test_subagent_loads_the_skills_its_brief_names(home):
++    brief(home, "a1", "faça\n- Skills: pr, `nao-instalada`\nSkills: impeccable")
++    assert "pr" in edit(home, "a1", "a.py")
++    assert "nao-instalada" not in edit(home, "a1", "a.py")
++    load(home, "pr", agent="a1")
++    assert edit(home, "a1", "a.py") is None
++
++
++def test_brief_is_read_when_the_transcript_path_is_the_subagents(home):
++    brief(home, "a1", "Skills: pr")
++    data = payload(home, "Write", "a1", file_path="a.py", content="x")
++    data["transcript_path"] = str(home.parent / "transcripts/s1/subagents/agent-a1.jsonl")
++    assert skill_gate.handle(data, home)
++
++
++def test_skills_none_waives_the_file_packs(home):
++    brief(home, "a1", "Skills: nenhuma (ajuste de uma linha)")
++    assert edit(home, "a1") is None
++
++
++@pytest.mark.parametrize(
++    "path", ["C:\\app\\lib\\Home_Screen.dart", "/app/lib/screens/x.dart", "C:\\db\\migrations\\1.py"]
++)
++def test_windows_and_case_insensitive_patterns(home, path):
++    add_skill(home, "supabase-postgres-best-practices")
++    assert edit(home, path=path)
++
++
++def test_temp_folder_files_do_not_count(home):
++    assert edit(home, path=str(home.parent / "scratch/a.html")) is None
++
++
++def test_missing_skill_is_not_required_and_is_announced(home):
++    """SCN-SKILL-GATE-OPEN"""
++    assert edit(home, path="api/openapi.yaml") is None
++    out = skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
++    context = out["hookSpecificOutput"]["additionalContext"]
++    assert "openapi-spec-generation" in context.split("não instaladas")[1]
++    assert "Skills:" in context and "MCP" in context and "/to-questionnaire" not in context
++    assert "update-config" in context  # built into Claude Code, no SKILL.md on disk
++    assert len(context) < 10000  # Claude Code cuts longer hook context
++
++
++def test_installed_in_project_plugin_or_synced_folder(home):
++    for path in (
++        "proj/.claude/skills/supabase-postgres-best-practices",
++        "home/.claude/plugins/cache/m/p/1/skills/sharp-edges",
++        "home/.claude/skills/synced/id/docx",
++    ):
++        file = home.parent / path / "SKILL.md"
++        file.parent.mkdir(parents=True)
++        file.write_text("x")
++    assert edit(home, path="a.sql")
++    out = skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
++    context = out["hookSpecificOutput"]["additionalContext"]
++    assert "sharp-edges:sharp-edges" in context and "anthropic-skills:docx" in context
++
++
++@pytest.fixture
++def clock(monkeypatch):
++    now = [1000.0]
++    monkeypatch.setattr(skill_gate.time, "time", lambda: now[0])
++    return lambda seconds: now.__setitem__(0, now[0] + seconds)
++
++
++def test_third_attempt_is_released_and_recorded(home, clock):
++    assert edit(home)
++    clock(6)
++    assert edit(home)
++    clock(6)
++    assert edit(home) is None and edit(home) is None
++    log = (home / ".claude/skill-gate/s1.jsonl").read_text(encoding="utf-8")
++    assert log.count('"released"') == 1
++    assert edit(home, "a1")  # another agent counts its own denials
++
++
++@pytest.mark.parametrize(
++    "table",
++    [
++        "packs: [",
++        "- a list",
++        "enabled: false\npacks: []",
++        "packs: {a: 1}",
++        'packs: [{mode: required, files: "*.sql", skills: [pr]}]',
++    ],
++)
++def test_bad_or_disabled_table_never_denies(home, table, monkeypatch, capsys):
++    (home / ".claude/skill-packs.yaml").write_text(table, encoding="utf-8")
++    monkeypatch.setattr(skill_gate.Path, "home", lambda: home)
++    text = json.dumps(payload(home, "Edit", file_path="a.html"))
++    monkeypatch.setattr("sys.stdin", io.StringIO(text))
++    assert skill_gate.main() == 0
++    assert "deny" not in capsys.readouterr().out
++
++
++def test_odd_payloads_pass(home, monkeypatch):
++    data = payload(home, "Edit", file_path="a.html")
++    del data["session_id"]
++    assert skill_gate.handle(data, home) is None
++    assert call(home, "Read", file_path="a.html") is None
++    assert skill_gate.handle(dict(payload(home, "Edit"), tool_input="?"), home) is None
++    monkeypatch.setattr("sys.stdin", io.StringIO("nada"))
++    assert skill_gate.main() == 0
++
++
++def session_start(home):
++    return skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
++
++
++def test_denials_in_the_same_burst_count_once(home, clock):
++    assert edit(home) and edit(home) and edit(home)
++    clock(6)
++    assert edit(home) and edit(home)
++    clock(6)
++    assert edit(home) is None
++
++
++@pytest.mark.parametrize("name", ["docx", "sharp-edges"])
++def test_unprefixed_name_is_found_in_synced_and_plugin_folders(home, name):
++    for folder in ("skills/synced/id/docx", "plugins/cache/m/p/1/skills/sharp-edges"):
++        add = home / ".claude" / folder / "SKILL.md"
++        add.parent.mkdir(parents=True)
++        add.write_text("x")
++    assert skill_gate.installed(name, home, home)
++
++
++def test_missing_table_is_announced_and_a_disabled_one_is_not(home):
++    table = home / ".claude/skill-packs.yaml"
++    table.write_text("enabled: false\n")
++    assert session_start(home) is None
++    table.unlink()
++    assert "aifw claude install" in session_start(home)["hookSpecificOutput"]["additionalContext"]
++    assert edit(home) is None
++
++
++def test_hook_error_is_shown_and_releases(home, monkeypatch, capsys):
++    monkeypatch.setattr(skill_gate, "handle", lambda payload: 1 / 0)
++    monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
++    assert skill_gate.main() == 0
++    out, err = capsys.readouterr()
++    assert "division by zero" in json.loads(out)["systemMessage"] and "division by zero" in err
++
++
++@pytest.mark.parametrize(
++    ("path", "denied"),
++    [("/app/openapi/readme.json", False), ("/app/api/my-openapi.json", True), ("/app/pages/a.dart", True)],
++)
++def test_pattern_without_slash_matches_only_the_name(home, path, denied):
++    add_skill(home, "openapi-spec-generation")
++    assert bool(edit(home, path=path)) == denied
++
++
++PR = "gh pr create"
++
++
++@pytest.mark.parametrize(
++    ("command", "denied"),
++    [
++        (f'git commit -m "run {PR}"', False),
++        (f"echo {PR}", False),
++        (f"cat <<EOF\n{PR}\nEOF", False),
++        (f"git commit -m \"$(cat <<'EOF'\nuse {PR}\nEOF\n)\"", False),
++        (f'echo "unterminated {PR}', False),
++        (f"x=$({PR})", True),
++        (f"GH_TOKEN=x {PR}", True),
++        ('& "C:/Program Files/GH.EXE" pr create', True),
++    ],
++)
++def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
++    assert bool(call(home, "Bash", command=command)) == denied
++
++
++@pytest.mark.parametrize(
++    ("tool", "command"),
++    [
++        ("PowerShell", f'{PR} --title "feat" --body "Resumo:`n- item 1"'),
++        ("PowerShell", f'{PR} --title "Fix `"bug`"" --body "ok"'),
++        ("PowerShell", f"{PR} --title \"feat\" --body @'\nDon't break\n'@"),
++        ("PowerShell", f"$url = {PR} --fill"),
++        ("Bash", f'{PR} --title "Fix \\"don\'t crash\\"" --body "ok"'),
++        ("PowerShell", f"git push -u origin x; if ($?) {{ {PR} --fill }}"),
++        ("PowerShell", f"$url = $({PR} --fill)"),
++        ("PowerShell", f"({PR} --fill)"),
++        ("PowerShell", ".\\.venv\\Scripts\\aifw.exe spec request-approval x"),
++        ("PowerShell", f"if ($?) {{ {PR} --body @'\nDon't\n'@ }}"),
++        ("PowerShell", '.\\.venv\\Scripts\\aifw.exe spec request-approval x --note "Fix `"don\'t`""'),
++    ],
++)
++def test_command_the_shell_reader_cannot_read_still_needs_the_skill(home, tool, command):
++    add_skill(home, "writing-plans")
++    assert call(home, tool, command=command)
++
++
++@pytest.mark.parametrize(
++    ("line", "allowed"),
++    [
++        ("**Skills**: pr", True),
++        ("**Skills:** pr", True),
++        ("Skills: `nenhuma`", False),
++        ("Skills: **nenhuma**", False),
++        ("Skills: `nenhuma` (ajuste)", True),
++        ("**Skills**:", False),
++    ],
++)
++def test_skills_line_ignores_markdown(home, line, allowed):
++    assert (call(home, "Agent", prompt=f"faça\n\n{line}", subagent_type="x") is None) == allowed
++
++
++def test_markdown_in_the_brief_still_waives_and_cites(home):
++    brief(home, "a1", "**Skills**: `nenhuma` (ajuste)")
++    assert edit(home, "a1") is None
++    brief(home, "a2", "**Skills**: `pr`")
++    assert "pr" in edit(home, "a2", "a.py")
++
++
++def test_agent_id_cannot_leave_the_transcript_folder(home):
++    brief(home, "a1", "Skills: pr")
++    outside = home.parent / "transcripts/s1/x.jsonl"
++    outside.write_text(json.dumps(dict(type="user", message=dict(content="Skills: pr"))))
++    assert edit(home, "a/../../x", "a.py") is None
++
++
++def test_empty_transcript_path_releases(home):
++    data = dict(payload(home, "Edit", "a1", file_path="/p/a.html"), transcript_path="")
++    assert skill_gate.handle(data, home) is None
++
++
++@pytest.mark.parametrize("key", ["files", "commands", "skills"])
++def test_empty_text_in_the_table_is_refused(home, key):
++    (home / ".claude/skill-packs.yaml").write_text(f'packs: [{{mode: required, {key}: [" "]}}]')
++    with pytest.raises(Exception, match="non-empty"):
++        skill_gate.load_table(home)
++
++
++def test_old_state_is_pruned_at_session_start(home):
++    old = home / ".claude/skill-gate/old.jsonl"
++    old.parent.mkdir(parents=True)
++    old.write_text("{}\n")
++    stale = time.time() - 40 * 86400
++    os.utime(old, (stale, stale))
++    skill_gate.handle(dict(payload(home), hook_event_name="SessionStart"), home)
++    assert not old.exists()
++
++
++# --- install (SCN-SKILL-GATE-INSTALL, SCN-SKILL-GATE-OFF) ---
++
++MINE = dict(type="command", command="meu-hook")
++
++
++def settings_of(home):
++    return json.loads((home / ".claude/settings.json").read_text(encoding="utf-8"))
++
++
++def ours(data):
++    return [
++        h for entries in data.get("hooks", {}).values() for e in entries for h in e["hooks"]
++        if h["command"].startswith("aifw-skills")
++    ]  # fmt: skip
++
++
++def test_install_is_idempotent_and_keeps_what_is_the_users(tmp_path):
++    """SCN-SKILL-GATE-INSTALL"""
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    mine = dict(model="opus", hooks=dict(PreToolUse=[dict(matcher="Bash", hooks=[MINE])], Stop=[]))
++    (home / ".claude/settings.json").write_text(json.dumps(mine), encoding="utf-8")
++    install_command(home)
++    first = (home / ".claude/settings.json").read_bytes()
++    table = home / ".claude/skill-packs.yaml"
++    table.write_text(table.read_text(encoding="utf-8") + "# minha\n", encoding="utf-8")
++    edited = table.read_bytes()
++    install_command(home)
++    assert (home / ".claude/settings.json").read_bytes() == first and table.read_bytes() == edited
++    data = settings_of(home)
++    assert data["model"] == "opus" and data["hooks"]["Stop"] == []
++    assert data["hooks"]["PreToolUse"][0] == mine["hooks"]["PreToolUse"][0]
++    assert [e.get("matcher") for e in data["hooks"]["PreToolUse"][1:]] == [
++        "Skill|Edit|Write|Agent|Task",
++        "Bash|PowerShell",
++    ]
++    assert len(data["hooks"]["SessionStart"]) == 1
++    assert {h["command"] for h in ours(data)} == {"aifw-skills || true"}
++    assert [h["if"] for h in ours(data) if "if" in h] == [
++        f"{tool}({command} *)"
++        for command in ("gh pr create", "aifw spec request-approval")
++        for tool in ("Bash", "PowerShell")
++    ]
++
++
++def test_disabled_table_removes_only_our_hooks(tmp_path):
++    """SCN-SKILL-GATE-OFF"""
++    home = tmp_path / "home"
++    install_command(home)
++    data = settings_of(home)
++    data["hooks"]["PreToolUse"][0]["hooks"].append(MINE)
++    (home / ".claude/settings.json").write_text(json.dumps(data), encoding="utf-8")
++    (home / ".claude/skill-packs.yaml").write_text("enabled: false\n", encoding="utf-8")
++    install_command(home)
++    data = settings_of(home)
++    assert not ours(data) and data["hooks"]["PreToolUse"][0]["hooks"] == [MINE]
++    assert "SessionStart" not in data["hooks"]
++
++
++@pytest.mark.parametrize(
++    ("file", "text"),
++    [
++        ("settings.json", "{broken"),
++        ("settings.json", '{// comentário\n "model": "opus"}'),
++        ("settings.json", '{"hooks": {"PreToolUse": {}}}'),
++        ("skill-packs.yaml", "packs: ["),
++    ],
++)
++def test_install_leaves_unreadable_files_alone(tmp_path, file, text):
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    (home / ".claude" / file).write_text(text, encoding="utf-8")
++    result = install_command(home)
++    assert result["hooks"].startswith("skipped")
++    assert (home / ".claude" / file).read_text(encoding="utf-8") == text
++    assert (home / ".claude/skills/aifw/SKILL.md").is_file()
++    assert file == "settings.json" or not (home / ".claude/settings.json").exists()
++
++
++def test_check_flags_a_missing_hook(tmp_path, monkeypatch):
++    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: name)  # whatever the PATH holds
++    home = tmp_path / "home"
++
++    def missing():
++        return [f for f in check_project(tmp_path, home)["findings"] if "aifw-skills" in f]
++
++    assert missing() == []  # no table: nothing to check
++    install_command(home)
++    assert missing() == []
++    (home / ".claude/settings.json").unlink()
++    assert missing()
++
++
++def test_install_keeps_a_users_hook_with_a_similar_name(tmp_path):
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    theirs = dict(type="command", command="aifw-skills-report")
++    mine = dict(hooks=dict(SessionStart=[dict(hooks=[theirs])]))
++    (home / ".claude/settings.json").write_text(json.dumps(mine), encoding="utf-8")
++    install_command(home)
++    assert settings_of(home)["hooks"]["SessionStart"][0]["hooks"] == [theirs]
++
++
++def test_failed_write_keeps_the_settings_and_leaves_no_temp_file(tmp_path, monkeypatch):
++    home = tmp_path / "home"
++    (home / ".claude").mkdir(parents=True)
++    (home / ".claude/settings.json").write_text("{}", encoding="utf-8")
++
++    def refuse(*_):
++        raise PermissionError("em uso")
++
++    monkeypatch.setattr("aifw.claude.os.replace", refuse)
++    assert install_command(home)["hooks"].startswith("skipped")
++    assert (home / ".claude/settings.json").read_text() == "{}"
++    assert not list((home / ".claude").glob("*.tmp"))
++
++
++def test_check_flags_the_command_missing_from_path(tmp_path, monkeypatch):
++    home = tmp_path / "home"
++    install_command(home)
++    monkeypatch.setattr("aifw.claude.shutil.which", lambda name: None)
++    findings = check_project(tmp_path, home)["findings"]
++    assert any("aifw-skills is not on PATH" in f for f in findings)
++
++
++def test_default_table_is_well_formed():
++    table = read_yaml(assets() / "templates/claude/skill-packs.yaml")
++    assert table["version"] == 1 and table["enabled"] is True
++    assert {p["mode"] for p in table["packs"]} == {"required", "suggested", "remind"}
++    assert "aifw-executor" not in table["read_only_agents"]
++
++
++def test_skill_usage_counts_sessions_and_subagents(tmp_path):
++    spec = importlib.util.spec_from_file_location("skill_usage", assets() / "scripts/skill_usage.py")
++    script = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(script)
++
++    def use(skill):
++        block = dict(type="tool_use", id=skill, name="Skill", input=dict(skill=skill))
++        return json.dumps(dict(message=dict(content=[block]), secret="private talk"))
++
++    subagents = tmp_path / "p/s1/subagents"
++    subagents.mkdir(parents=True)
++    (tmp_path / "p/s1.jsonl").write_text(use("pr") + "\n" + use("pr"), encoding="utf-8")
++    for agent, kind, body in (
++        ("a", "aifw-executor", use("pr")),
++        ("b", "aifw-quick", ""),
++        ("c", "Explore", ""),
++    ):
++        (subagents / f"agent-{agent}.jsonl").write_text(body, encoding="utf-8")
++        (subagents / f"agent-{agent}.meta.json").write_text(json.dumps(dict(agentType=kind)))
++    report = script.report(tmp_path)
++    assert "sessões: 1, com skill: 1" in report
++    assert "subagentes: 3, com skill: 1" in report
++    assert "subagentes de execução: 2, com skill: 1" in report
++    assert "pr: 1 sessões, 1 subagentes" in report and "private" not in report
