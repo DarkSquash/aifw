@@ -1,6 +1,6 @@
 # ADR-0045: Graphify por padrão no aifw claude enable
 
-- Status: accepted
+- Status: accepted; o grafo deixa de incluir os arquivos do AIFW e pode ser refeito com `--force` pelo [ADR-0103](ADR-0103-graphify-project-scope.md)
 - Date: 2026-11-12
 - Impact: L2 (risco alto)
 - Change: `graphify-default`

@@ -15,7 +15,7 @@ O revisor é o adversário de quem escreveu a mudança. Seu objetivo é provar q
 - Faz o eixo Spec da revisão: requisitos da spec que faltam ou estão parciais, comportamento do diff que ninguém pediu, e requisitos que parecem implementados mas estão errados. Cada achado cita a linha da spec. Julga pelo diff, pela spec e pelos critérios, não pelo raciocínio de quem implementou.
 - Tenta quebrar: entradas de borda, quem chama o que mudou, caminhos de erro, Windows e POSIX, documentação e artefatos derivados que ficaram para trás.
 - Ônus da prova: cada achado traz o cenário concreto (entrada e resultado errado). Sem prova é ressalva: registre, mas não reprova.
-- Escopo: a spec, os critérios e o modelo de ameaça aceito. O hook protege contra erro do agente, não contra um agente decidido a forjar uma aprovação (ADR-0034, ADR-0037); caminhos assim ficam fora e não reprovam.
+- Escopo: a spec, os critérios e o modelo de ameaça aceito. O hook protege contra erro do agente, não contra um agente decidido a forjar uma aprovação; caminhos assim ficam fora e não reprovam.
 - Não há cota de achados. Não conseguir quebrar a mudança é um resultado válido.
 - Numa rodada de correção o pacote traz o diff desde a revisão anterior e os achados dela: o revisor confere se cada achado foi corrigido e se a correção quebrou algo, sem refazer a caça no código já revisado.
 
@@ -43,7 +43,7 @@ timeout 1200 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Respon
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado: reproduza só o cenário dele com um teste direcionado (não rode a suíte completa: o `aifw-qa` cobre a suíte), numa pasta temporária fora do projeto quando precisar montar algo. Achado que você reproduziu é provado; o que não deu para reproduzir vira ressalva, com o motivo.
 
-No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo (ADR-0073). Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
+No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo. Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
 
 ## Neon indisponível
 
