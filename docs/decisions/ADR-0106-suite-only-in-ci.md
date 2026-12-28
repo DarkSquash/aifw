@@ -4,7 +4,7 @@
 - Date: 2026-12-28
 - Impact: L2
 - Change: `suite-only-in-ci`, PRAC-78
-- Revê em parte: [ADR-0104](ADR-0104-focused-tests-and-tmp-cleanup.md) e [ADR-0073](ADR-0073-parallel-review-round.md)
+- Revê em parte: [ADR-0104](ADR-0104-focused-tests-and-tmp-cleanup.md), [ADR-0073](ADR-0073-parallel-review-round.md) e [ADR-0089](ADR-0089-reliable-verification.md)
 
 ## Contexto
 
@@ -14,7 +14,7 @@ Medição da PRAC-77, PRs 88 a 95: 16 validações locais com a suíte inteira, 
 
 - Gate `tests` ausente do `.aifw/gates.yaml` significa que a suíte inteira é do CI obrigatório do PR. O `aifw-qa` roda em primeiro plano os testes ligados ao diff e o `aifw validate`, sem suíte avulsa, e o `validate` sem esse gate não conta como verificação para o Stop. Gate presente sem comando continua bloqueando.
 - Só o repositório do aifw retira o gate. Scaffold, profiles e outros projetos não mudam.
-- A rodada 1 da revisão fica como está. Da rodada 2 em diante, o revisor que reprovou e o `aifw-qa` são chamados na mesma mensagem e devolvem as seções na resposta; se o primeiro reprovar de novo, a seção do QA é descartada. A reprovação do próprio QA volta só a ele.
+- A rodada 1 da revisão fica como está. Da rodada 2 em diante, quando quem reprovou foi o `aifw-adversary` (sozinho ou com o `aifw-security`) e a classe tem `aifw-qa`, quem reprovou e o `aifw-qa` são chamados na mesma mensagem e devolvem as seções na resposta; se qualquer um dos que voltaram reprovar, a seção do QA é descartada e ele recebe o brief completo depois da correção. Se só o `aifw-security` ou o `aifw-tester` reprovou, volta só ele e o QA vem depois. A reprovação do próprio QA volta só a ele.
 - O `aifw validate --change <id> --write` final é da sessão principal, com o arquivo de revisão completo, porque editar o arquivo invalida o relatório.
 
 ## Alternativas recusadas
@@ -25,7 +25,7 @@ Medição da PRAC-77, PRs 88 a 95: 16 validações locais com a suíte inteira, 
 ## Consequências
 
 - Risco aceito: uma falha fora da área testada só aparece no CI, com o PR aberto.
-- Quando o primeiro revisor reprova de novo, o trabalho do QA daquela rodada é perdido.
+- Quando um dos que voltaram reprova de novo, o trabalho do QA daquela rodada é perdido.
 
 ## Reversão
 

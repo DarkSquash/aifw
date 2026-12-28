@@ -13,7 +13,7 @@ Lido antes de chamar `aifw-security`, `aifw-adversary`, `aifw-tester` ou `aifw-q
 
 - Os revisores recebem só o diff, a spec e os critérios, sem o contexto da implementação. No brief dos invólucros (`aifw-security` e `aifw-adversary`), passe o caminho absoluto exato de cada arquivo (o diff, cada delta da spec, a proposta), sem padrão nem pasta. O `aifw-adversary` faz o eixo Spec e o `aifw-qa` o eixo Standards do `code-review` (quando revisa sozinho, o `aifw-qa` faz os dois), cada um no próprio contexto e sem lançar subagentes. Cada achado precisa de prova (ônus da prova); o escopo é a spec, os critérios e o modelo de ameaça aceito, e o limite de rodadas é o de "Rodadas" abaixo. O hook nega a eles editar o projeto além do `independent-review.md` e rodar comando que escreve no projeto, commita ou muda o repositório dele; temporários fora do projeto passam (ADR-0096).
 - O hook não vê todo destino de escrita. Antes de cada revisor, guarde `git status --porcelain`, o hash de `git diff HEAD` (`git diff HEAD | git hash-object --stdin`), o `git rev-parse HEAD` e a branch atual (`git branch --show-current`) e compare quando ele terminar. Mudança fora do `independent-review.md` e de `evidence/` invalida a revisão: leve à pessoa, e desfaça com ela o que mudou.
-- Quando o `aifw-qa` já gravou a evidência dos testes (a suíte ou, sem o gate `tests`, os ligados ao diff) e do `validate` para o diff final, a sua sessão não roda a suíte completa de novo; só roda de novo se mudou algo depois dele.
+- Quando o `aifw-qa` já gravou a evidência dos testes (a suíte ou, sem o gate `tests`, os ligados ao diff) e do `validate` para o diff final, a sua sessão não roda a suíte completa de novo. Se mudou algo depois dele, rode de novo o `validate`; sem o gate `tests`, rode antes só os testes ligados à mudança.
 
 ## Etapas do `independent-review.md`
 
@@ -31,7 +31,8 @@ O gate `independent-review` lê a linha `Resultado:`: sem ela, ou com `reprovado
 
 Quem volta, da rodada 2 em diante:
 
-- Reprovação do `aifw-security`, do adversário ou do `aifw-tester`: chame na mesma mensagem quem reprovou e o `aifw-qa`, cada um com a instrução "revisão em paralelo: não escreva no arquivo, devolva a seção na resposta"; a sessão grava as seções. O `aifw-qa` que ainda não revisou recebe o brief completo. Se o primeiro reprovar de novo, descarte a seção do `aifw-qa`: ele volta depois da correção. Com o `aifw-tester` pedido e ainda não rodado, ele vem antes do `aifw-qa`, sem paralelo.
-- Quando a reprovação foi do próprio `aifw-qa`, a correção volta só a ele, e no perfil leve o `aifw-qa` é o único.
+- Reprovação do `aifw-adversary`, sozinho ou com o `aifw-security`, em classe com `aifw-qa`: chame na mesma mensagem quem reprovou e o `aifw-qa`, cada um com a instrução "revisão em paralelo: não escreva no arquivo, devolva a seção na resposta"; a sessão grava as seções. O `aifw-qa` que ainda não revisou recebe o brief completo. Se qualquer um dos que voltaram reprovar, descarte a seção do `aifw-qa`: depois da correção ele recebe o brief completo. Com o `aifw-tester` pedido e ainda não rodado, ele vem antes do `aifw-qa`, sem paralelo.
+- Só o `aifw-security` ou só o `aifw-tester` reprovou: volta só ele, e o `aifw-qa`, se a classe o tem, vem depois.
+- Reprovação do próprio `aifw-qa`: a correção volta só a ele, e no perfil leve o `aifw-qa` é o único.
 
 O `aifw validate --change <id> --write` final é da sessão principal, com o arquivo de revisão já completo: editar o arquivo invalida o relatório.

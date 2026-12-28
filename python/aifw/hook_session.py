@@ -109,8 +109,7 @@ def record(root, payload):
         l0 = any(validate_level(root, args) == "L0" for args in validates)
 
         def idle(args):
-            level = validate_level(root, args)
-            return level is not None and not runs_test_gate(root, level)
+            return not runs_test_gate(root, validate_level(root, args))  # unknown level: any gate counts
 
         entry.update(command=command, verification=runs_tests(raw, idle) and not l0)
         response = payload.get("tool_response")
@@ -132,20 +131,20 @@ def record(root, payload):
 
 
 def validate_level(root, args):
-    """The level of an `aifw validate`, from --level or the --change it names; None when unknown."""
+    """The level of an `aifw validate`, from --level or the --change it names; None when unknown or not L0-L3."""
     from .specs import change_dir
 
-    for i, arg in enumerate(args):
-        if arg.startswith("--level="):
-            return arg.split("=", 1)[1]
-        if arg == "--level" and args[i + 1 : i + 2]:
-            return args[i + 1]
-    given = next((b for a, b in zip(args, args[1:]) if a == "--change"), None)
-    given = next((a.split("=", 1)[1] for a in args if a.startswith("--change=")), given)
-    try:
-        return read_yaml(change_dir(root, given) / "change.yaml")["metadata"]["level"]
-    except Exception:  # noqa: BLE001 - no --change or an unreadable change counts as before
-        return None
+    def value(option):
+        found = next((b for a, b in zip(args, args[1:]) if a == option), None)
+        return next((a.split("=", 1)[1] for a in args if a.startswith(f"{option}=")), found)
+
+    level = value("--level")
+    if level is None:
+        try:
+            level = read_yaml(change_dir(root, value("--change")) / "change.yaml")["metadata"]["level"]
+        except Exception:  # noqa: BLE001 - no --change or an unreadable change
+            return None
+    return level if level in ("L0", "L1", "L2", "L3") else None
 
 
 def runs_test_gate(root, level):

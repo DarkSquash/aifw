@@ -41,7 +41,7 @@ timeout 1200 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Respon
    Com `no output produced` ou resposta vazia (o modo plano não consegue pedir a permissão `command` e o `agy` não tem flag documentada para evitar isso; `--dangerously-skip-permissions` fica fora), tente mais uma vez, uma só; falhando de novo, siga a seção abaixo. Tempo esgotado (`exited with code 124`) não ganha nova tentativa: vá direto para "Neon indisponível". Nas rodadas 2 e seguintes o pacote traz só o diff desde a revisão anterior e os achados dela.
 
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
-5. Confira a prova de cada achado: reproduza só o cenário dele com um teste direcionado (não rode a suíte completa: o `aifw-qa` cobre a suíte), numa pasta temporária fora do projeto quando precisar montar algo. Achado que você reproduziu é provado; o que não deu para reproduzir vira ressalva, com o motivo.
+5. Confira a prova de cada achado: reproduza só o cenário dele com um teste direcionado (não rode a suíte completa: a suíte é do gate `tests` ou do CI), numa pasta temporária fora do projeto quando precisar montar algo. Achado que você reproduziu é provado; o que não deu para reproduzir vira ressalva, com o motivo.
 
 No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo. Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
 

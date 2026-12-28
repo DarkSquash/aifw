@@ -7,6 +7,24 @@ purpose: Decidir cada ação do agente pela política do projeto, lendo o códig
 operations:
   added: []
   modified:
+  - id: REQ-HOOK-BACKGROUND-VERIFICATION
+    strength: MUST
+    statement: Um teste lançado em segundo plano não deve contar como verificação no lançamento; aifw validate com nível acima de L0 que termina sem bloqueio dentro de uma sessão do Claude Code deve gravar a verificação no log dela, com o estado do código de quando começou. Num projeto sem o gate tests no nível do validate, ele não roda teste e não grava essa verificação (ADR-0106).
+    scenarios:
+    - id: SCN-HOOK-BACKGROUND-LAUNCH
+      given:
+      - Uma sessão com código editado.
+      when:
+      - Um pytest é lançado em segundo plano, a pedido ou movido pelo Claude Code, e o hook recebe Stop.
+      then:
+      - O Stop bloqueia e explica que teste em segundo plano não conta.
+    - id: SCN-HOOK-VALIDATE-RECORDS
+      given:
+      - Uma sessão com código editado e aifw validate em execução.
+      when:
+      - O comando termina sem bloqueio.
+      then:
+      - O Stop passa para o código que existia no início, cobra o que foi editado durante a execução, e um validate com bloqueio não grava nada.
   - id: REQ-HOOK-TEST-RECOGNITION
     strength: MUST
     statement: O log da sessão só deve contar como verificação um comando que roda testes, reconhecendo os executores comuns de Python e JavaScript, tox, nox e make test, também por npx; ajuda, versão, listagem de testes e aifw validate num nível sem o gate tests (L0, ou um projeto cujo .aifw/gates.yaml não tem o gate) não contam, e esse reconhecimento não muda nenhuma decisão de permissão.

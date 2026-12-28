@@ -1,6 +1,6 @@
 # ADR-0089: Só teste que terminou bem conta como verificação
 
-- Status: accepted
+- Status: accepted; a gravação pelo `validate` num projeto sem o gate `tests` foi revista pelo [ADR-0106](ADR-0106-suite-only-in-ci.md)
 - Date: 2026-12-24
 - Impact: L2
 - Change: `verification-reliability`, PRAC-55

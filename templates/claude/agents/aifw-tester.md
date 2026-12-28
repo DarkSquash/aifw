@@ -31,8 +31,6 @@ No arquivo indicado (o `independent-review.md` da mudança), escreva a seção `
 - Com falha provada, termine o arquivo com a linha `Resultado: reprovado`.
 - Sem falha provada, não escreva nenhuma linha começando com `Resultado`: a revisão segue para o `aifw-qa`.
 
-Se o agente principal avisar que a revisão roda em paralelo com o `aifw-qa`, não escreva o `independent-review.md`: devolva a seção `## Tester` (e a linha `Resultado:`, quando houver falha provada) na resposta.
-
 Se o agente principal avisar que não há pasta de mudança, salve os prints numa pasta temporária fora do projeto e devolva a seção `## Tester` (e a linha `Resultado:`, quando houver falha provada) na resposta.
 
 Para guardar um arquivo temporário, use a ferramenta Write num caminho fora do projeto ou o Bash com destino fora do projeto (redirecionamento e heredoc para lá passam); dentro dele o hook nega a escrita, e um caminho com variável sem valor no comando não serve para contornar isso. Para trabalhar numa pasta temporária, use o caminho completo ou `cd <pasta> && ...`: depois de `;` ou de quebra de linha o hook não presume que o `cd` deu certo. O `independent-review.md` você grava só com a ferramenta Write.

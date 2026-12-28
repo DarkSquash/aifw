@@ -4,17 +4,18 @@ changeId: suite-only-in-ci
 tasks:
 - id: TASK-VERIFY-GATE
   title: Validate sem gate tests não conta como verificação
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-HOOK-TEST-RECOGNITION
+  - REQ-HOOK-BACKGROUND-VERIFICATION
   paths:
   - python/aifw/hook_session.py
   - tests_python/test_verification.py
   - docs/claude-code.md
 - id: TASK-SHARED-REPOS
   title: Repositório git compartilhado nos dois arquivos pesados
-  status: pending
+  status: done
   dependsOn:
   - TASK-VERIFY-GATE
   requirementIds:
@@ -24,7 +25,7 @@ tasks:
   - tests_python/test_verification.py
 - id: TASK-CI-RULES
   title: Gate tests fora do repositório, regras da skill e do QA, ADR e CHANGELOG
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-SUBAGENTS-QA-ONE-RUN

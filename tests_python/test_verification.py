@@ -349,6 +349,30 @@ def test_validate_without_a_test_gate_hides_no_exit_status(no_gate, line):
     assert "hides its exit status" in event(no_gate, "Stop")["reason"]
 
 
+UNKNOWN_LEVEL = [
+    '--change "$ID"',
+    "--change $ID",
+    "--lev L1",
+    "--ch x",
+    "--change inexistente",
+    '--level "$L"',
+]
+
+
+@pytest.mark.parametrize("args", UNKNOWN_LEVEL)
+def test_validate_of_an_unknown_level_does_not_verify_without_a_test_gate(no_gate, args):
+    run(no_gate, f"aifw validate {args}")
+    assert "app.py" in event(no_gate, "Stop")["reason"]
+
+
+def test_validate_of_an_unknown_level_verifies_with_a_test_gate(edited):
+    run(edited, 'aifw validate --change "$ID"')
+    assert event(edited, "Stop") is None
+    (edited / "app.py").write_text("x = 3\n")
+    run(edited, 'aifw validate --level "$L"')
+    assert event(edited, "Stop") is None
+
+
 def test_an_unreadable_gates_file_keeps_validate_counting(no_gate, monkeypatch):
     (no_gate / ".aifw/gates.yaml").write_text("gates: [", encoding="utf-8")
     run(no_gate, "aifw validate --level L1")
