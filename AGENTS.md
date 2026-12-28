@@ -33,3 +33,7 @@
 ## Uso
 
 Estas instruções são independentes de linguagem, ferramenta e framework. Acrescente abaixo regras específicas do projeto quando necessário, respeitando as instruções de maior prioridade e os pedidos explícitos do usuário.
+
+## Regras do projeto
+
+- Mudou o hook (`python/aifw/shell.py`, `hooks*.py`, `hook_*.py`, `indirect.py`, `permissions.py`, `impasse.py`, `common.py`): rode `python scripts/compare_hook.py` antes da revisão e de novo antes do PR; todo comando que ficou mais livre precisa ser intencional e listado no PR. Comandos inventados entram por `--extra arquivo.json`. Ele só compara comandos Bash e PowerShell, na decisão da sessão e na do revisor: guardas de edição, delegação, leitura obrigatória, aprovação e Stop, e mudanças em `.aifw/permissions.yaml` ou `aifw.yaml`, não aparecem e precisam de teste próprio. No que ele cobre, é o comparador com a `main`: não escreva outro.
