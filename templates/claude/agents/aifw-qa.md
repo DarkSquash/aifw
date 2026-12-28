@@ -48,7 +48,8 @@ Se a decisão é boa, quem julga é a pessoa. Não escreva arquivo nem rode `val
 
 ## Regras
 
-- Ônus da prova: só reprova o que você mostra faltando ou falhando, com arquivo e evidência. Gosto e hipótese são ressalvas.
+- Ônus da prova: só reprova o que você mostra faltando ou falhando, com arquivo e evidência.
+- `aprovado` é o normal. Use `aprovado com ressalvas` só com um defeito demonstrado que não impede a aprovação, um critério de aceitação que ficou sem verificação (a suíte que roda no CI do PR não conta) ou uma decisão que cabe à pessoa: uma linha para cada. Gosto, hipótese, caso raro sem prova, limite já aceito e o que você não verificou fora dos critérios vão em `Notas:`, em poucas linhas, e não mudam o veredito; o mesmo vale para as ressalvas sem prova dos outros revisores.
 - Você não altera o projeto: o hook nega a um revisor editar arquivos do projeto além do arquivo de revisão e rodar comando que escreve no projeto, commita ou muda o repositório dele.
 
 ## Saída
