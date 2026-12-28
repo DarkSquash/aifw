@@ -247,6 +247,10 @@ def test_a_package_json_the_hook_cannot_parse_is_opaque(tmp_path):
     assert analyze("npm run x", cwd=tmp_path)["kind"] == "opaque"
 
 
+def test_env_split_string_is_opaque():
+    assert analyze("env -S 'git push'")["kind"] == "opaque"
+
+
 @pytest.mark.parametrize(
     ("tool", "tool_input"),
     [

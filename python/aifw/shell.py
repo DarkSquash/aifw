@@ -633,20 +633,6 @@ def logical_lines(command, anywhere=False):
 GLUED_SEPARATOR = re.compile(r"""("(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<!\S)#[^\n]*)|\)(?=[;&|])""")
 
 
-def split_env(words, anywhere=False):
-    """`env -S X` runs the words of X, so X is read in place of the option."""
-    i = 0
-    while i < len(words):
-        found = re.fullmatch(r"(?:-[iv0]*S|--split-string(?:=|$))(.*)", words[i], re.DOTALL)
-        # program_at: otherwise the -S belongs to another program
-        if found and any(name_of(w) == "env" for w in words[:i]) and program_at(words[:i]) == i:
-            end = i + 1 if found[1] or words[i].endswith("=") else i + 2
-            words = words[:i] + lex(found[1] or "".join(words[i + 1 : end]), anywhere) + words[end:]
-        else:
-            i += 1
-    return words
-
-
 def segments(command, anywhere=False):
     """[(words, operator after)] for each simple command; the last operator is "". None if unreadable."""
     out = []
@@ -655,11 +641,11 @@ def segments(command, anywhere=False):
             words = []
             for token in lex(GLUED_SEPARATOR.sub(lambda m: m[1] or ") ", line), anywhere):
                 if token in SEPARATORS:
-                    out.append((split_env(words, anywhere), token))
+                    out.append((words, token))
                     words = []
                 else:
                     words.append(token)
-            out.append((split_env(words, anywhere), ";"))
+            out.append((words, ";"))
     except ValueError:
         return None
     out = [(w, op) for w, op in out if w]
@@ -768,6 +754,14 @@ def program_at(words):
         else:
             return i
     return i
+
+
+def env_splits(words):
+    """`env -S "cmd args"` splits one word into a command the reader sees as a single program name."""
+    head = words[: program_at(words)]
+    return any(name_of(w) == "env" for w in head) and any(
+        w == "-S" or w.startswith("--split-string") for w in head
+    )
 
 
 def program(words):
@@ -1670,6 +1664,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         or interpreted
         or name == "script"
         or (name in SHELLS and (set(lowered) & ENCODED or (piped and not args)))
+        or env_splits(words)
     ):
         found.append(request("opaque"))
     elif name in SHELLS and inline is not None:

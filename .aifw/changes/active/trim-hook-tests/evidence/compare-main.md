@@ -13,3 +13,5 @@ Nenhuma decisão ficou mais livre e nenhum comando deu erro. As 16 mudanças do 
 Os casos da brecha (`PAGER=x gh pr merge 1`, `git -c core.hooksPath=x push origin main` e afins) não estavam em nenhum dos três grupos. Estão em `test_a_setting_on_the_line_does_not_hide_the_action`, em `tests_python/test_hooks.py`.
 
 Limites: o histórico é só deste repositório, os comandos rodaram sem os arquivos e as branches de cada momento, e a política de comparação tem `opaqueCode: allow`. Com `ask`, a mudança deixa de pedir de propósito.
+
+Depois da correção de `env -S` (rodada 2 da revisão), a comparação foi repetida nos dois grupos do histórico, 6.542 comandos, com o mesmo resultado.
