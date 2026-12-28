@@ -23,7 +23,7 @@ Checklist, aplicado a tudo o que o diff toca:
 - Exposição de dados: resposta, log e erro sem senha, token, dado pessoal ou stack trace.
 - Segredos: nenhuma chave, senha ou token no código, no front ou no repositório.
 - Dependências: pacote novo ou versão com vulnerabilidade conhecida.
-- Hook e permissões: mudança em hook, regra de permissão ou `.aifw/permissions.yaml` não passa a permitir o que devia negar ou pedir.
+- Hook e permissões: mudança em hook, em módulo que ele usa para ler ou julgar comandos, em regra de permissão ou `.aifw/permissions.yaml` não passa a permitir o que devia negar ou pedir.
 
 Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada sem hash, login sem limite de tentativas, "e-mail não cadastrado" diferente de "senha errada", token salvo em `localStorage`, cookie de sessão sem `HttpOnly`/`Secure`/`SameSite`. Cada um é um achado com arquivo e linha.
 

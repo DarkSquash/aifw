@@ -8,7 +8,7 @@
 
 ## Contexto
 
-A pessoa pediu que o graphify mapeie o projeto em que se trabalha e, do AIFW, só o que tem a ver com ele. Numa simulação de adoção, 3 de 158 nós eram código ou testes do projeto; o resto vinha dos arquivos da ferramenta.
+A pessoa pediu que o graphify mapeie o projeto em que se trabalha e, do AIFW, só o que tem a ver com ele. Numa simulação de adoção, 3 de 158 nós eram código ou testes do projeto; a maioria vinha dos arquivos da ferramenta.
 
 ## Decisão
 
@@ -21,6 +21,8 @@ A pessoa pediu que o graphify mapeie o projeto em que se trabalha e, do AIFW, s�
 
 - O `.graphifyignore` é um arquivo novo para versionar; quem já habilitou roda o `enable` de novo.
 - Uma linha do AIFW apagada volta no próximo `enable`.
+- As negações acrescentadas valem sobre uma linha anterior da pessoa que exclua só o Charter ou só as specs; para excluí-los, escreva a linha dela depois das do AIFW.
+- O grafo só é refeito quando o `enable` acrescenta linhas. Se elas já vieram pelo git, os nós antigos saem com `graphify update . --force`.
 - Uma linha da pessoa que exclua a pasta `.aifw/` inteira continua valendo, e o Charter e as specs ficam fora.
 - O `disable` não tira as linhas.
 

@@ -30,6 +30,15 @@ uv run --no-sync aifw --version
 
 No ambiente virtual deste checkout, o executável Windows é `.venv/Scripts/aifw.exe`. Ative o ambiente ou use o caminho absoluto ao trabalhar em outro projeto.
 
+Antes de enviar uma mudança, ou depois de atualizar o checkout:
+
+```powershell
+uv run --no-sync python scripts/generate_cli_reference.py --check
+uv run --no-sync python -m build --no-isolation
+```
+
+Se usar uma instalação separada, reinstale o wheel recém-gerado nela. A instalação local não publica o pacote em nenhum serviço.
+
 ## Integração com Claude Code
 
 Na pasta do projeto, abra o Claude Code e digite `/aifw new` (projeto do zero) ou `/aifw adopt` (projeto existente). O hook, a skill `aifw-workflow` e os subagentes por papel (`.claude/agents/aifw-*.md`) ficam gravados em `.claude/` do próprio projeto. Veja [instalação e uso no Claude Code](docs/claude-code.md).
@@ -120,17 +129,6 @@ O navegador e o controle do computador já vêm no app desktop do Claude. Contex
 | Serviço | Para quê | Configuração |
 | --- | --- | --- |
 | OpenRouter | avaliador de tarefas (`aifw change assess`), com o modelo `perplexity/pplx-decider-v1.3:free`; gratuito (endpoint `:free`) | crie uma chave de API comum (não de gerenciamento) e grave-a na variável de usuário `OPENROUTER_API_KEY`; inclua `openrouter` em `spec.externalAllowlist` e `assessment: {mode: "on"}` em `spec` no `aifw.yaml` |
-
-## Atualizar o ambiente local
-
-```powershell
-uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q -n auto
-uv run --no-sync python scripts/generate_cli_reference.py --check
-uv run --no-sync python -m build --no-isolation
-```
-
-Se usar uma instalação separada, reinstale o wheel recém-gerado nela. A instalação local não publica o pacote em nenhum serviço.
 
 ## Primeiro uso em um projeto Flutter existente
 

@@ -57,4 +57,4 @@ A CLI procura o `aifw.yaml` na pasta corrente e nas de cima, como o hook: um com
 
 ## Runtime
 
-A CLI e o núcleo rodam em Python 3.11 ou superior, sem Node.js. Profiles Web continuam podendo exigir o runtime da própria aplicação nos gates; consulte o [ADR-0011](decisions/ADR-0011-python-runtime.md) e o guia [Windows e WSL](windows-wsl.md).
+A CLI e o núcleo rodam em Python 3.11 ou superior, sem Node.js. Os gates de um projeto de outra stack podem exigir o runtime dela; consulte o [ADR-0011](decisions/ADR-0011-python-runtime.md) e o guia [Windows e WSL](windows-wsl.md).
