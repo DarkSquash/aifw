@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-28T00:55:50.764Z'
 summary: Um hook do usuário mostra a tabela de skills por tarefa e exige carregá-las antes de editar, delegar ou executar o passo correspondente, em qualquer projeto.
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T01:10:03.243Z'
   record: .aifw/changes/active/skill-gate/approval.md
+archivedAt: '2026-12-28T03:29:45.886Z'
