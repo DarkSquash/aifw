@@ -6,11 +6,11 @@ purpose: Manter o aifw instalado no Windows igual à main do GitHub sem comandos
 requirements:
 - id: REQ-LOCAL-UPDATE
   strength: MUST
-  statement: Quando a origin/main tem um commit ainda não aplicado e nenhum registro de sessão da pasta principal ou das worktrees mudou nos últimos 15 minutos, o update-local.ps1 deve atualizar o aifw instalado a partir da main do GitHub e, com a pasta principal na main, avançá-la só por fast-forward e rodar aifw claude enable. Sem commit novo ou com sessão ativa, não deve mudar nada.
+  statement: Quando a origin/main tem um commit ainda não aplicado e nenhum registro de sessão da pasta principal ou das worktrees mudou nos últimos 5 minutos, nem há um comando do aifw instalado em execução, o update-local.ps1 deve instalar o aifw da main do GitHub, mesmo que a instalação atual venha de uma pasta local, e, com a pasta principal na main, avançá-la só por fast-forward e rodar aifw claude enable. Sem commit novo ou com sessão ativa, não deve mudar nada.
   scenarios:
   - id: SCN-LOCAL-UPDATE-APPLY
     given:
-    - Pasta principal na main, atrás da origin/main, e sessões paradas há mais de 15 minutos.
+    - Pasta principal na main, atrás da origin/main, e sessões paradas há mais de 5 minutos.
     when:
     - O script roda duas vezes.
     then:
@@ -18,11 +18,25 @@ requirements:
     - A segunda não chama o uv nem o enable.
   - id: SCN-LOCAL-UPDATE-BUSY
     given:
-    - Commit novo na origin/main e um registro de sessão de uma worktree gravado há menos de 15 minutos.
+    - Commit novo na origin/main e um registro de sessão de uma worktree gravado há menos de 5 minutos.
     when:
     - O script roda.
     then:
     - O uv não é chamado, a pasta não muda e o commit não é marcado como aplicado.
+  - id: SCN-LOCAL-UPDATE-RUNNING
+    given:
+    - Commit novo na origin/main, sessões paradas há mais de 5 minutos e um aifw validate do pacote instalado ainda rodando.
+    when:
+    - O script roda.
+    then:
+    - O uv não é chamado, ninguém é avisado de falha e a próxima execução tenta de novo.
+  - id: SCN-LOCAL-UPDATE-SOURCE
+    given:
+    - O aifw foi reinstalado a partir da pasta local e há commit novo na origin/main.
+    when:
+    - O script roda.
+    then:
+    - O uv recebe a origem do GitHub, e não só o nome do pacote, e a instalação passa a vir da main.
 - id: REQ-LOCAL-UPDATE-PRESERVE
   strength: MUST
   statement: O update-local.ps1 nunca deve trocar a branch da pasta principal nem descartar alterações locais, e uma falha no upgrade, no merge ou no enable deve ir para o log, avisar a pessoa uma vez por commit e ser tentada de novo na próxima execução. Falha do fetch (sem rede) só vai para o log.
