@@ -3,7 +3,7 @@ import io
 import pytest
 
 from aifw import cli
-from aifw.common import AifwError, read_yaml, write_yaml
+from aifw.common import AifwError
 from aifw.hooks import handle
 from aifw.shell import analyze, verification_visible
 from test_workflows import init
@@ -27,9 +27,41 @@ from test_workflows import init
         ("git config list", "read-only"),
         ("git config get user.name", "read-only"),
         ("git remote get-url origin", "read-only"),
+        # sed and awk read unless they write
+        ("sed -n 305,335p hooks.py", "read-only"),
+        ("sed -E -n 's/a/b/p' x.txt", "read-only"),
+        ("sed --silent --expression=1p x.txt", "read-only"),
+        ("sed -i s/a/b/ x.txt", "filesystem-write"),
+        ("sed -i.bak s/a/b/ x.txt", "filesystem-write"),
+        ("sed -Ei s/a/b/ x.txt", "filesystem-write"),
+        ("sed -ni 1p x.txt", "filesystem-write"),
+        ("sed --in-place s/a/b/ x.txt", "filesystem-write"),
+        ("sed --in-place=.bak s/a/b/ x.txt", "filesystem-write"),
+        ("awk 'NR>=310 && NR<=335' x.txt", "read-only"),
+        ("awk 'NR>=310 {print $1}' x.txt", "read-only"),
+        ("gawk '$1 > 5 {print}' x.txt", "read-only"),
+        ("awk '{print \"a;b>c\"}' x.txt", "read-only"),
+        ("awk -i inplace '{print}' x.txt", "filesystem-write"),
+        ("gawk --include=inplace '{print}' x.txt", "filesystem-write"),
+        ("awk '{print > \"x\"}' x.txt", "filesystem-write"),
+        ("awk '{print $1 >> \"x\"}' x.txt", "filesystem-write"),
+        ("awk '{print > $1\".txt\"}' x.txt", "filesystem-write"),
+        ('awk \'{printf("%s\n", $1) > "x"}\' x.txt', "filesystem-write"),
+        ('awk \'{print "a;b" > "x"}\' x.txt', "filesystem-write"),
+        ("awk '{print | \"sort\"}' x.txt", "filesystem-write"),
+        ("awk '{print |& \"sort\"}' x.txt", "filesystem-write"),
+        ("awk '{system(\"touch x\")}' x.txt", "filesystem-write"),
+        # heredoc bodies are data unless they feed code
+        ("cat >> notes.md <<'EOF'\ngit push origin main\npip install x\nEOF", "filesystem-write"),
+        ("python - <<'EOF'\nimport subprocess\nsubprocess.run(['x'])\nEOF", "opaque"),
+        ("bash <<EOF\ngit push\nEOF", "git-remote"),
+        ("cat > a.txt <<EOF\n$(git push)\nEOF", "git-remote"),
+        ("cat > a.txt <<'EOF'\n$(git push)\nEOF", "filesystem-write"),
+        ("cat > a.txt <<'EOF'\nhello\nEOF\ngit push", "git-remote"),
+        ("cat <<-EOF\n\tgit push\n\tEOF", "read-only"),
     ],
 )
-def test_git_listings_read_and_changes_do_not(command, kind):
+def test_command_kind(command, kind):
     assert analyze(command)["kind"] == kind
 
 
@@ -75,38 +107,6 @@ def test_unknown_programs_are_marked(command, unknown):
 def test_shell_reader(command, kind, destructive):
     result = analyze(command)
     assert result["kind"] == kind and bool(result.get("destructive")) == destructive
-
-
-@pytest.mark.parametrize(
-    ("command", "kind"),
-    [
-        ("sed -n 305,335p hooks.py", "read-only"),
-        ("sed -E -n 's/a/b/p' x.txt", "read-only"),
-        ("sed --silent --expression=1p x.txt", "read-only"),
-        ("sed -i s/a/b/ x.txt", "filesystem-write"),
-        ("sed -i.bak s/a/b/ x.txt", "filesystem-write"),
-        ("sed -Ei s/a/b/ x.txt", "filesystem-write"),
-        ("sed -ni 1p x.txt", "filesystem-write"),
-        ("sed --in-place s/a/b/ x.txt", "filesystem-write"),
-        ("sed --in-place=.bak s/a/b/ x.txt", "filesystem-write"),
-        ("awk 'NR>=310 && NR<=335' x.txt", "read-only"),
-        ("awk 'NR>=310 {print $1}' x.txt", "read-only"),
-        ("gawk '$1 > 5 {print}' x.txt", "read-only"),
-        ("awk '{print \"a;b>c\"}' x.txt", "read-only"),
-        ("awk -i inplace '{print}' x.txt", "filesystem-write"),
-        ("gawk --include=inplace '{print}' x.txt", "filesystem-write"),
-        ("awk '{print > \"x\"}' x.txt", "filesystem-write"),
-        ("awk '{print $1 >> \"x\"}' x.txt", "filesystem-write"),
-        ("awk '{print > $1\".txt\"}' x.txt", "filesystem-write"),
-        ('awk \'{printf("%s\n", $1) > "x"}\' x.txt', "filesystem-write"),
-        ('awk \'{print "a;b" > "x"}\' x.txt', "filesystem-write"),
-        ("awk '{print | \"sort\"}' x.txt", "filesystem-write"),
-        ("awk '{print |& \"sort\"}' x.txt", "filesystem-write"),
-        ("awk '{system(\"touch x\")}' x.txt", "filesystem-write"),
-    ],
-)
-def test_sed_and_awk_read_unless_they_write(command, kind):
-    assert analyze(command)["kind"] == kind
 
 
 def test_sed_and_awk_reading_a_control_file_do_not_ask(tmp_path):
@@ -165,15 +165,6 @@ def test_masked_test_run_does_not_count_as_verification(tmp_path):
     assert event("Stop") is None
 
 
-def test_opaque_commands_ask_when_the_project_asks_for_them(tmp_path):
-    init(tmp_path)
-    payload = dict(cwd=str(tmp_path), tool_name="Bash", tool_input=dict(command='eval "$X"'))
-    assert handle(payload) is None  # new projects allow code the hook cannot read (ADR-0037)
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="ask"))
-    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "ask"
-
-
 def test_approvals_refuse_the_agent_shell(monkeypatch):
     monkeypatch.setenv("CLAUDECODE", "1")
     with pytest.raises(AifwError, match="their own terminal"):
@@ -191,22 +182,6 @@ def test_approvals_require_typing_the_project_id(monkeypatch):
     monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True, raising=False)
     with pytest.raises(AifwError, match="did not match"):
         cli.confirm_human("human:me", "demo")
-
-
-@pytest.mark.parametrize(
-    ("command", "kind"),
-    [
-        ("cat >> notes.md <<'EOF'\ngit push origin main\npip install x\nEOF", "filesystem-write"),
-        ("python - <<'EOF'\nimport subprocess\nsubprocess.run(['x'])\nEOF", "opaque"),
-        ("bash <<EOF\ngit push\nEOF", "git-remote"),
-        ("cat > a.txt <<EOF\n$(git push)\nEOF", "git-remote"),
-        ("cat > a.txt <<'EOF'\n$(git push)\nEOF", "filesystem-write"),
-        ("cat > a.txt <<'EOF'\nhello\nEOF\ngit push", "git-remote"),
-        ("cat <<-EOF\n\tgit push\n\tEOF", "read-only"),
-    ],
-)
-def test_heredoc_bodies_are_data_unless_they_feed_code(command, kind):
-    assert analyze(command)["kind"] == kind
 
 
 def test_prompts_are_logged_for_review(tmp_path):

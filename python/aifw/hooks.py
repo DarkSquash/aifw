@@ -19,7 +19,6 @@ from .hook_control import (
     HARD_CONTROL,
     SHELL_TOOLS,
     control_target,
-    outside_plan,
     session_edit,
     session_name,
 )
@@ -243,15 +242,7 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         "restricted",
     }
     if kind == "opaque":
-        if policy.get("opaqueCode", "ask") == "allow":
-            return findings  # the project accepts code the hook cannot read (ADR-0025)
-        findings.append(
-            (
-                "ask",
-                "runs code the hook cannot read (eval, inline code, aliases or piped into a shell);"
-                " write it to a .py or .js file and run that file so the hook can read it",
-            )
-        )
+        pass  # code the hook cannot read runs (ADR-0105)
     elif kind == "secret-read" and item.get("mention"):
         findings.append(("ask", "names a file that usually holds secrets"))
     elif kind == "secret-read":
@@ -295,12 +286,8 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         and policy.get("remoteMutation") == "branches"
     ):
         pass  # PR work reaches the person (ADR-0037), unless writes are denied (ADR-0080)
-    elif (
-        writable
-        and kind == "external-write"
-        and (item.get("local") or (item.get("code") and policy.get("opaqueCode", "ask") == "allow"))
-    ):
-        pass  # this machine, or a network name in code the project lets run (ADR-0090)
+    elif writable and kind == "external-write" and (item.get("local") or item.get("code")):
+        pass  # this machine, or a network name in code (ADR-0090)
     elif (
         kind == "filesystem-write"
         and item.get("lease")
@@ -364,7 +351,6 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         request["mutation"],
         policy.get("protectedPaths", []),
         cwd,
-        scope=policy.get("changeScope", "allow") == "ask",
     )
     if (
         control
@@ -374,8 +360,6 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         findings.append(("deny", f"{control} é editado pela pessoa, não pelo agente (núcleo fixo do AIFW)"))
     elif control:
         findings.append(("ask", f"changes the AIFW control file {control}"))
-    elif scope := outside_plan(root, policy, tool_name, tool_input):
-        findings.append(("ask", scope))
     if request.get("forges"):
         findings.append(
             (

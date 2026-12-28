@@ -1,6 +1,6 @@
 # ADR-0077: Estrutura do hook e comandos novos (auditoria geral, etapa 4)
 
-- Status: accepted; o limite sobre PR e comentário sob `writes: denied` foi revisto pelo [ADR-0080](ADR-0080-deny-discussion-writes.md); a parte do headroom do item 12 foi revista pelo [ADR-0086](ADR-0086-remove-headroom.md); a exclusão de arquivo do AIFW, citada no item 7, deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
+- Status: accepted; o limite sobre PR e comentário sob `writes: denied` foi revisto pelo [ADR-0080](ADR-0080-deny-discussion-writes.md); a parte do headroom do item 12 foi revista pelo [ADR-0086](ADR-0086-remove-headroom.md); a exclusão de arquivo do AIFW, citada no item 7, deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); a opção `changeScope`, citada no item 6, saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md), e a orquestração segue valendo com `tasks.yaml` ilegível
 - Date: 2026-12-20
 - Impact: L3
 - Change: `audit-structure-commands`, PRAC-24

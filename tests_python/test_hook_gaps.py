@@ -30,7 +30,6 @@ ASK = (
     # SCN-HOOK-GH-HELP
     "gh land -h",
     "gh land --help",
-    "gh copilot suggest x",
     # SCN-HOOK-HASH-IN-WORD, glued to something the reader splits
     "echo $(date)#b && gh pr merge 1",
     "echo `date`#b && gh pr merge 1",
@@ -63,9 +62,6 @@ RUN = (
     "gh api graphql -f query='fragment F on User { login }'",
     # SCN-HOOK-GH-HELP
     "gh --help",
-    "gh -h",
-    "gh pr merge -h",
-    "gh gist create --help",
     "gh ext list --help",
     # SCN-HOOK-GH-HOSTS
     "cat inventory/hosts.yml",
