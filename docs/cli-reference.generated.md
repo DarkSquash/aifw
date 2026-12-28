@@ -456,7 +456,8 @@ options:
 ```text
 usage: aifw claude install [-h] [--json]
 
-install the /aifw command in ~/.claude (it activates nothing by itself)
+install the /aifw command and the skills gate in ~/.claude (activates AIFW
+nowhere)
 
 options:
   -h, --help  show this help message and exit

@@ -1,6 +1,6 @@
 # ADR-0016 — Ativação do AIFW por projeto no Claude Code
 
-- Status: accepted
+- Status: accepted. Emendado pelo [ADR-0100](ADR-0100-skill-gate.md) (hook de usuário `aifw-skills`) em três pontos: `aifw claude install` deixa de instalar só o comando `/aifw`, volta a existir um hook global e projetos sem AIFW carregam esse hook
 - Date: 2026-10-11
 - Impact: L3
 - Approved by: human:DarkSquash

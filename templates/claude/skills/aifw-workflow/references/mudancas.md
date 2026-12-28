@@ -6,6 +6,8 @@ Lido antes de implementar, validar ou concluir qualquer mudança (com ou sem spe
 
 - L2 CRITICAL e L3: você planeja (arquivos, passos, verificações, divisão em tarefas pequenas), delega cada tarefa ao executor da tabela de "Modelos por classe" do `SKILL.md` e confere a entrega antes de chamar os revisores. Tarefas independentes podem ir em paralelo.
 - O plano entregue a quem executa nomeia arquivos, passos e verificações; quem executa não decide arquitetura. Se a tarefa exigir uma decisão que ninguém tomou, o executor devolve a dúvida a você.
+- O plano de L2 CRITICAL e L3 segue a skill `writing-plans` e fica em `.aifw/changes/active/<id>/plan.md`; no lugar da passagem final dela para `executing-plans` ou `subagent-driven-development`, execute pela cascata.
+- Todo pedido a um executor leva a linha `Skills: a, b` (as que ele carrega antes de editar) ou `Skills: nenhuma (motivo)`.
 
 ## Pedido de aprovação
 
