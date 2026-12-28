@@ -171,25 +171,25 @@ def file_skills(table, path):
 
 
 def starts_a_command(words, command):
-    """Text rule for what the shell reader cannot read: the words open a line or follow `;`, `|` or `&`."""
+    """Text rule where the shell reader falls short: the words open a line or follow `;|&({`."""
     program, *rest = map(re.escape, words.split())
-    spelled = r"[ \t]+".join([program + r"(?:\.exe)?", *rest])
-    return re.search(rf"(?im)(?:^|[;|&])[ \t]*(?:\$[\w:]+[ \t]*=[ \t]*)?{spelled}(?![\w-])", command)
+    path = r"(?:[^\s;|&\"'(){}]*[\\/])?"  # unquoted: .\.venv\Scripts\aifw.exe
+    spelled = r"[ \t]+".join([path + program + r"(?:\.exe)?", *rest])
+    return re.search(rf"(?im)(?:^|[;|&({{])[ \t]*(?:\$[\w:]+[ \t]*=[ \t]*)?{spelled}(?![\w-])", command)
 
 
 def command_skills(table, tool, command):
     """Skills of the required packs whose command is run, not merely mentioned."""
-    ran = None  # PowerShell, or Bash the reader cannot read: the text rule decides
-    if tool == "Bash":
-        from .shell import simple_commands  # heavy, and only the few filtered commands get here
+    from .shell import simple_commands  # heavy, and only the few filtered commands get here
 
-        ran = simple_commands(command)
+    ran = simple_commands(command)
+    # The reader knows bash: PowerShell, and whatever it cannot read, also go by the text rule.
+    by_text = ran is None or tool == "PowerShell"
 
     def runs(words):
-        if ran is None:
-            return starts_a_command(words, command)
         wanted = words.lower().split()
-        return any([w.lower() for w in [name, *args][: len(wanted)]] == wanted for name, args in ran)
+        read = any([w.lower() for w in [name, *args][: len(wanted)]] == wanted for name, args in ran or [])
+        return read or (by_text and starts_a_command(words, command))
 
     return [
         name

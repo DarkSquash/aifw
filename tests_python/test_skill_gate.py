@@ -284,9 +284,14 @@ def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
         ("PowerShell", f"{PR} --title \"feat\" --body @'\nDon't break\n'@"),
         ("PowerShell", f"$url = {PR} --fill"),
         ("Bash", f'{PR} --title "Fix \\"don\'t crash\\"" --body "ok"'),
+        ("PowerShell", f"git push -u origin x; if ($?) {{ {PR} --fill }}"),
+        ("PowerShell", f"$url = $({PR} --fill)"),
+        ("PowerShell", f"({PR} --fill)"),
+        ("PowerShell", ".\\.venv\\Scripts\\aifw.exe spec request-approval x"),
     ],
 )
 def test_command_the_shell_reader_cannot_read_still_needs_the_skill(home, tool, command):
+    add_skill(home, "writing-plans")
     assert call(home, tool, command=command)
 
 
