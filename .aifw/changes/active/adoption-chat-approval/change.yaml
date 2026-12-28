@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-27T23:59:11.746Z'
 summary: A pessoa aprova descoberta, Charter e mapa com um sim no chat, e o init configura o comando do gate tests pela stack.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T03:09:52.968Z'
