@@ -25,6 +25,8 @@ O comando é executado diretamente, sem shell implícito. `workingDirectory` dev
 
 No Windows, shims batch conhecidos da stack, como `flutter` e `dart`, são resolvidos pelo executor e executados pelo `cmd.exe` de forma explícita. Isso não transforma gates arbitrários em strings de shell. Profiles podem fornecer receitas por ambiente; o projeto copia a receita aplicável para `.aifw/gates.yaml` e mantém evidências de outros executores na CI.
 
+Sem o gate `tests` no `.aifw/gates.yaml`, a suíte inteira é do CI obrigatório do PR: no PC rodam só os testes ligados à mudança, e o `aifw validate` roda os outros gates (ADR-0106). Gate `tests` presente sem comando continua bloqueando. Só o repositório do aifw retirou o gate; scaffold e profiles continuam com ele.
+
 ## Política progressiva
 
 - L0: manifesto, descoberta e evidência.

@@ -1452,7 +1452,7 @@ NOT_A_RUN_FOR = {
 
 
 def verifies(words):
-    """The command runs tests or `aifw validate`, so its success counts in the session log."""
+    """The command runs tests or `aifw validate`; its success counts in the session log unless `counts` drops it."""
     name, args = program(words)
     # mvn -V prints the version and goes on with the build
     if (NOT_A_RUN - ({"-V"} if name in {"mvn", "mvnw"} else set())) & set(args):
@@ -2088,9 +2088,17 @@ def analyze(command, allowlist=(), depth=0, cwd=None):
     )
 
 
-def runs_tests(command):
+def counts(words, idle):
+    """verifies, without an `aifw validate` whose arguments `idle` says run no test."""
+    if not verifies(words):
+        return False
+    name, args = program(words)
+    return not (idle and name == "aifw" and idle(args))
+
+
+def runs_tests(command, idle=None):
     """True only when every reading is readable and has a test: a reading that hides one is no verification."""
-    return all(any(verifies(words) for words, _ in parts or []) for parts in readings(command))
+    return all(any(counts(words, idle) for words, _ in parts or []) for parts in readings(command))
 
 
 def validate_runs(command):
@@ -2100,13 +2108,13 @@ def validate_runs(command):
     return found, bool(found) and len(found) == len(runs)
 
 
-def verification_visible(command):
+def verification_visible(command, idle=None):
     """False when the exit status of the last test command is hidden by a later | ; || or &, in any reading."""
     pipefail = "pipefail" in command
     for parts in readings(command):
         if not parts:
             return False
-        tests = [i for i, (words, _) in enumerate(parts) if verifies(words)]
+        tests = [i for i, (words, _) in enumerate(parts) if counts(words, idle)]
         after = [operator for _, operator in parts[tests[-1] : -1]] if tests else []
         if not all(op == "&&" or (op in {"|", "|&"} and pipefail) for op in after):
             return False

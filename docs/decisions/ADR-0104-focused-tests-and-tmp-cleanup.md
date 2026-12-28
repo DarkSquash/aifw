@@ -1,6 +1,6 @@
 # ADR-0104: Testes localizados na implementação e pasta temporária apagada por teste
 
-- Status: accepted
+- Status: accepted; a suíte no `validate` final foi revista pelo [ADR-0106](ADR-0106-suite-only-in-ci.md)
 - Date: 2026-12-27
 - Impact: L1
 - Change: PRAC-75

@@ -100,8 +100,15 @@ requirements:
     - Sem mudança aprovada ativa, ou com orchestration mode off, a sessão edita python/aifw/claude.py sem negação.
 - id: REQ-SUBAGENTS-QA-ONE-RUN
   strength: MUST
-  statement: O aifw-qa deve rodar a suíte uma vez, pelo gate tests do aifw validate, mesmo que o brief peça a suíte avulsa, e esperar a saída com um laço que termina quando o processo sai, sem sleep fixo; a skill aifw-workflow deve proibir pedir a suíte no brief do aifw-qa.
+  statement: O aifw-qa deve rodar o aifw validate uma vez e, pelo gate tests, a suíte, mesmo que o brief peça a suíte avulsa; num projeto sem o gate tests, em que a suíte é do CI obrigatório do PR, deve rodar só os testes ligados ao diff. Deve esperar a saída com um laço que termina quando o processo sai, sem sleep fixo; a skill aifw-workflow deve proibir pedir a suíte no brief do aifw-qa.
   scenarios:
+  - id: SCN-SUBAGENTS-QA-CI-SUITE
+    given:
+    - Um projeto cujo .aifw/gates.yaml não tem o gate tests.
+    when:
+    - O template do aifw-qa e a skill aifw-workflow são lidos.
+    then:
+    - Eles mandam rodar os testes ligados ao diff e o validate, e deixam a suíte inteira para o CI do PR.
   - id: SCN-SUBAGENTS-QA-ONE-RUN
     given:
     - Um projeto cujo gate tests cobre o diff.
@@ -111,7 +118,7 @@ requirements:
     - O template manda só o validate, com o laço de espera, e a skill manda não pedir a suíte no brief.
 - id: REQ-SUBAGENTS-REVIEW-FLOW
   strength: MUST
-  statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção.
+  statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado na rodada 1, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção. Da rodada 2 em diante, o aifw-qa roda em paralelo com a reconferência do aifw-adversary, quando foi ele que reprovou, sozinho ou junto do aifw-security, e a seção do QA é descartada se algum dos que voltaram reprovar. Com o aifw-tester pedido e ainda não rodado, ele vem antes do aifw-qa, sem paralelo.
   scenarios:
   - id: SCN-SUBAGENTS-REVIEW-FLOW
     given:
@@ -125,6 +132,15 @@ requirements:
     - O adversário cobre o eixo Spec e o QA o eixo Standards do code-review; nenhum dos dois tem a ferramenta Agent.
     - Em L2 SAFE e L3 FAST, o contexto do avaliador cita só o aifw-qa como revisor; em L2 FAST, só testes e gates.
     - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
+  - id: SCN-SUBAGENTS-REVIEW-PARALLEL-QA
+    given:
+    - Uma correção depois de uma reprovação do aifw-adversary, do aifw-security ou do aifw-tester, numa classe com aifw-qa.
+    when:
+    - A sessão pede a rodada 2 ou uma seguinte.
+    then:
+    - Se o aifw-adversary reprovou, ele, o aifw-security se também reprovou, e o aifw-qa são chamados na mesma mensagem; com nova reprovação de um dos dois primeiros, a seção do QA não vale e ele roda de novo depois da correção.
+    - Se só o aifw-security ou o aifw-tester reprovou, volta só ele, e o aifw-qa vem depois.
+    - Com o aifw-tester pedido e ainda não rodado, ele roda antes do aifw-qa, sem paralelo.
 - id: REQ-SUBAGENTS-REVIEW-PROFILE
   strength: MUST
   statement: Em L3 SAFE, a única combinação do ADR-0048 com adversário e nível abaixo de CRITICAL, o agente principal deve declarar no chat, antes de delegar e sem pedir aprovação, o perfil de revisão (completo, interface ou texto); nos perfis interface e texto só o aifw-qa revisa, conferindo primeiro que o diff cabe no perfil e fazendo também o eixo Spec, e, se o diff não couber, ele não escreve Resultado e o agente principal chama o aifw-adversary e depois o aifw-qa com perfil completo. O nível CRITICAL e a dúvida ficam no perfil completo, com os dois revisores. A skill, o aviso do avaliador e o template do aifw-qa devem dizer isso sem fixar nome de skill de front end, e nenhuma guarda do hook nem o gate independent-review passa a depender de o adversário ter rodado.

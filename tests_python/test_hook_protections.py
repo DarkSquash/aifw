@@ -9,9 +9,11 @@ from test_ask_only_what_matters import configure
 from test_hooks import decision
 
 
-@pytest.fixture
-def repo(tmp_path, repo_template):
-    """A project in feat/x, its main folder's twin on main (`main`) and a worktree in feat/z (`wt`)."""
+@pytest.fixture(scope="module")
+def repo(tmp_path_factory, repo_template):
+    """A project in feat/x, its main folder's twin on main (`main`) and a worktree in feat/z (`wt`).
+    Built once for the module: a hook decision writes nothing in it, and a test that does must undo it."""
+    tmp_path = tmp_path_factory.mktemp("protections")
     root = tmp_path / "project"
     shutil.copytree(repo_template, root)
     configure(root)
@@ -628,10 +630,14 @@ def test_round3_long_runs_stay_fast():
 @pytest.mark.parametrize("detached", [False, True])
 def test_refusal_1_a_command_not_understood_ends_the_trust_in_the_switch(repo, move, detached):
     main = repo.parent / "main"
+    command = f"git checkout -b x && {move} && git push origin HEAD"
     if detached:
         git(main, "checkout", "-q", "--detach")
-    command = f"git checkout -b x && {move} && git push origin HEAD"
-    assert ask(repo, command, cwd=main) == "ask"
+    try:
+        assert ask(repo, command, cwd=main) == "ask"
+    finally:
+        if detached:
+            git(main, "checkout", "-q", "main")  # the module shares the folder
 
 
 @pytest.mark.parametrize(
