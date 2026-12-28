@@ -27,7 +27,7 @@ operations:
       - Eles mandam rodar os testes ligados ao diff e o validate, e deixam a suíte inteira para o CI do PR.
   - id: REQ-SUBAGENTS-REVIEW-FLOW
     strength: MUST
-    statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado na rodada 1, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção. Da rodada 2 em diante, o aifw-qa roda em paralelo com a reconferência do aifw-adversary, quando foi ele que reprovou, sozinho ou junto do aifw-security, e a seção do QA é descartada se algum dos que voltaram reprovar.
+    statement: A revisão independente deve seguir a cascata do ADR-0048 com os ajustes do ADR-0055. Em L2 CRITICAL, L3 SAFE e L3 CRITICAL, salvo no perfil leve (REQ-SUBAGENTS-REVIEW-PROFILE), ela tem duas etapas, o aifw-adversary tentando provar que a mudança está errada pelo eixo Spec e, só sem achado provado na rodada 1, o aifw-qa conferindo critérios, evidências, documentação e o eixo Standards; em L2 SAFE e L3 FAST só o aifw-qa revisa e, como revisor único, faz também o eixo Spec; L2 FAST, como L1, fica só com testes e gates. Cada revisor trabalha no próprio contexto e sem lançar subagentes, com ônus da prova e um limite de rodadas de correção. Da rodada 2 em diante, o aifw-qa roda em paralelo com a reconferência do aifw-adversary, quando foi ele que reprovou, sozinho ou junto do aifw-security, e a seção do QA é descartada se algum dos que voltaram reprovar. Com o aifw-tester pedido e ainda não rodado, ele vem antes do aifw-qa, sem paralelo.
     scenarios:
     - id: SCN-SUBAGENTS-REVIEW-FLOW
       given:
@@ -43,10 +43,11 @@ operations:
       - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
     - id: SCN-SUBAGENTS-REVIEW-PARALLEL-QA
       given:
-      - Uma correção depois de o aifw-adversary reprovar.
+      - Uma correção depois de uma reprovação do aifw-adversary, do aifw-security ou do aifw-tester, numa classe com aifw-qa.
       when:
       - A sessão pede a rodada 2 ou uma seguinte.
       then:
-      - O aifw-adversary, o aifw-security se também reprovou, e o aifw-qa são chamados na mesma mensagem; com nova reprovação de um dos dois primeiros, a seção do QA não vale e ele roda de novo depois da correção.
+      - Se o aifw-adversary reprovou, ele, o aifw-security se também reprovou, e o aifw-qa são chamados na mesma mensagem; com nova reprovação de um dos dois primeiros, a seção do QA não vale e ele roda de novo depois da correção.
       - Se só o aifw-security ou o aifw-tester reprovou, volta só ele, e o aifw-qa vem depois.
+      - Com o aifw-tester pedido e ainda não rodado, ele roda antes do aifw-qa, sem paralelo.
   removed: []

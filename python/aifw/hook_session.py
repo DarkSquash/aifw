@@ -172,8 +172,9 @@ def append(root, payload, entry):
 
 def record_validation(root, command, level, run):
     """Run `aifw validate` and let it record itself in the session log: a background launch reports no exit
-    status to the hook. The baseline is the code as it was when the gates started (ADR-0089). A failure is
-    not recorded: two in a row would make the session-conformance gate fail the next run."""
+    status to the hook. Only a level that runs the `tests` gate records (ADR-0106). The baseline is the code as
+    it was when the gates started (ADR-0089). A failure is not recorded: two in a row would make the
+    session-conformance gate fail the next run."""
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
     log, seen = run_log(root, dict(session_id=session)), None
     if session and level != "L0" and log.is_file() and runs_test_gate(root, level):

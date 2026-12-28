@@ -1452,7 +1452,7 @@ NOT_A_RUN_FOR = {
 
 
 def verifies(words):
-    """The command runs tests or `aifw validate`, so its success counts in the session log."""
+    """The command runs tests or `aifw validate`; its success counts in the session log unless `counts` drops it."""
     name, args = program(words)
     # mvn -V prints the version and goes on with the build
     if (NOT_A_RUN - ({"-V"} if name in {"mvn", "mvnw"} else set())) & set(args):

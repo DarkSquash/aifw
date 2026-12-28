@@ -20,7 +20,7 @@ operations:
       - O Stop bloqueia e explica que teste em segundo plano não conta.
     - id: SCN-HOOK-VALIDATE-RECORDS
       given:
-      - Uma sessão com código editado e aifw validate em execução.
+      - Um projeto com o gate tests, uma sessão com código editado e aifw validate em execução.
       when:
       - O comando termina sem bloqueio.
       then:

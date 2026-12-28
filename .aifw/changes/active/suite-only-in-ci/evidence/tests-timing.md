@@ -9,3 +9,5 @@
 | `test_hook_protections.py`, `-n 0` | 463 passando | 50,18 s |
 
 Outro executor editava a worktree durante as medidas.
+
+Medição do QA, `-n 5`: contra a `main`, 575 passando em 114,69 s; na branch, 590 em 48,26 s.
