@@ -1,6 +1,6 @@
 # ADR-0100: Skills obrigatórias por tipo de tarefa
 
-- Status: accepted
+- Status: accepted. Emendado pelo [ADR-0110](ADR-0110-my-style.md) (a tabela do template ganha o pacote exigido "Código" e `aifw claude install` passa a copiar a skill `my-style`)
 - Date: 2026-12-27
 - Impact: L2
 - Change: `skill-gate`

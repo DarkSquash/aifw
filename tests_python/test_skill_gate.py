@@ -510,3 +510,21 @@ def test_skill_usage_counts_sessions_and_subagents(tmp_path):
     assert "subagentes: 3, com skill: 1" in report
     assert "subagentes de execução: 2, com skill: 1" in report
     assert "pr: 1 sessões, 1 subagentes" in report and "private" not in report
+
+
+def test_install_copies_the_owner_style_skill(tmp_path):
+    """SCN-SKILL-GATE-MY-STYLE-INSTALL"""
+    install_command(tmp_path)
+    result = install_command(tmp_path)
+    target = tmp_path / ".claude/skills/my-style/SKILL.md"
+    assert result["style"] == str(target)
+    assert target.read_bytes() == (assets() / "templates/claude/skills/my-style/SKILL.md").read_bytes()
+
+
+@pytest.mark.parametrize("path", ["/app/lib/app/x.dart", "/app/python/aifw/x.py"])
+def test_code_pack_requires_the_owner_style(home, path):
+    """SCN-SKILL-GATE-MY-STYLE-PACK"""
+    add_skill(home, "my-style")
+    assert "my-style" in edit(home, path=path)
+    load(home, "my-style")
+    assert edit(home, path=path) is None

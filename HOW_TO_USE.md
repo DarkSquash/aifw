@@ -14,7 +14,7 @@ aifw claude install
 aifw --version
 ```
 
-`aifw claude install` coloca o comando `/aifw` no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
+`aifw claude install` coloca o comando `/aifw` e a skill `my-style` (estilo de código do dono) no Claude Code e registra o hook das [skills obrigatórias](#skills-obrigatórias). Ele não liga o AIFW sozinho: o AIFW só é habilitado num projeto quando você digita `/aifw new` ou `/aifw adopt`.
 
 Também é possível instalar com `python -m pip install .`.
 
@@ -61,7 +61,7 @@ Instale tudo no escopo do usuário (vale para todos os projetos). Skills usam o 
 | --- | --- | --- |
 | Python 3.11+, [uv](https://docs.astral.sh/uv/), Claude Code | executar o CLI e o agente | instaladores oficiais |
 | [Git](https://git-scm.com/) | o AIFW usa o git para saber quais arquivos fazem parte do projeto (respeitando o `.gitignore`) e para derivar sinais de risco do diff; o `/aifw` roda `git init` se o projeto ainda não tiver | instalador oficial |
-| CLI do AIFW | `aifw`, `aifw-hook`, `aifw-skills` e o comando `/aifw` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
+| CLI do AIFW | `aifw`, `aifw-hook`, `aifw-skills`, o comando `/aifw` e a skill `my-style` | `uv tool install <pasta-do-aifw>` e `aifw claude install` |
 | `grilling` | entrevista do intake | ver comando abaixo |
 | `code-review` | revisão do diff contra os padrões documentados do repositório | ver comando abaixo |
 | `setup-matt-pocock-skills` | o `code-review` exige `docs/agents/issue-tracker.md`, criado por ela; rode `/setup-matt-pocock-skills` uma vez por projeto | ver comando abaixo |

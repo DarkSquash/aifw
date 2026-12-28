@@ -17,6 +17,11 @@ packs:
   files: ["*/screens/*.dart", "*/pages/*.dart", "*/widgets/*.dart", "*/views/*.dart", "*/ui/*.dart",
     "*_page.dart", "*_screen.dart", "*_widget.dart", "*_view.dart"]
   skills: [ui-ux-pro-max, impeccable]
+- task: Código
+  mode: required
+  files: ["*.dart", "*.py", "*.ts", "*.tsx", "*.js", "*.jsx", "*.go", "*.kt", "*.java", "*.cs", "*.rs"]
+  skills: [my-style]
+  note: em projeto com padrão próprio, o padrão dele vence
 - task: SQL ou migração
   mode: required
   files: ["*.sql", "*/migrations/*"]

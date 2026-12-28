@@ -12,7 +12,7 @@ aifw claude install
 ```
 
 - O primeiro comando instala os executáveis `aifw`, `aifw-hook` e `aifw-skills` no PATH (`~/.local/bin`). Com `--editable`, mudanças na pasta do AIFW valem na hora, sem reinstalar.
-- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho. Ele também cria a tabela e o hook das [skills obrigatórias](#skills-obrigatórias).
+- O segundo copia o comando `/aifw` para `~/.claude/skills/aifw/`. Esse comando só roda quando você o digita; o Claude não o aciona sozinho. Ele também copia a skill `my-style` (estilo de código do dono, ADR-0110) para `~/.claude/skills/my-style/`, sobrescrevendo a cada execução, e cria a tabela e o hook das [skills obrigatórias](#skills-obrigatórias).
 
 Confira com `aifw --version`. Se o uv avisar que a pasta de executáveis não está no PATH, rode `uv tool update-shell` e abra um terminal novo.
 
@@ -192,7 +192,7 @@ Sem essas skills instaladas, o agente segue o mesmo método manualmente.
 
 ## Skills obrigatórias
 
-O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100); regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
+O `aifw claude install` também liga, em todos os projetos, o hook que exige as skills de cada tipo de tarefa (ADR-0100). Na tabela do template, o pacote "Código" exige `my-style` ao editar arquivos de código; projeto com padrão próprio segue o dele, e uma tabela já existente precisa receber o pacote à mão. Regras, tabela, como desligar e limites: [HOW_TO_USE](../HOW_TO_USE.md#skills-obrigatórias).
 
 ## Modelos
 
