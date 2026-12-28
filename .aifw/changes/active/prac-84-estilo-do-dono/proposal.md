@@ -1,6 +1,6 @@
 # Proposta — Estilo de código do dono nos projetos do aifw
 
-Os agentes do aifw passam a escrever código no estilo do dono (nomes e organização tirados do app revendedor, sem o que ele faz de ruim), por uma skill instalada pelo `aifw claude install` e exigida pela tabela de skills ao editar código.
+Os agentes do aifw passam a escrever código no estilo do dono (nomes e organização tirados de um app Flutter do dono, sem o que ele faz de ruim), por uma skill instalada pelo `aifw claude install` e exigida pela tabela de skills ao editar código.
 
 ## Critérios de aceitação
 

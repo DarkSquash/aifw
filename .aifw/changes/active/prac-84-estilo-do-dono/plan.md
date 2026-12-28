@@ -2,7 +2,7 @@
 
 > Execução pela cascata do aifw (L2 CRITICAL): `aifw-executor` faz a tarefa; `aifw-security` e `aifw-adversary` revisam em paralelo; depois `aifw-qa`.
 
-**Goal:** os agentes do aifw escrevem código novo no estilo do dono, tirado do app revendedor, sem o que ele faz de ruim.
+**Goal:** os agentes do aifw escrevem código novo no estilo do dono, tirado de um app Flutter do dono, sem o que ele faz de ruim.
 
 **Architecture:** uma skill `my-style` (regras de qualquer linguagem), instalada pelo `aifw claude install` e exigida pelo pacote "Código" da tabela de skills (ADR-0100). Ver `design.md`.
 

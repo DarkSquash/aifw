@@ -2,7 +2,7 @@
 
 ## Context
 
-O dono quer que o código que os agentes do aifw escrevem se pareça com o dele, para ler e mexer sem estranhar. A fonte é o app Flutter `app_revendedor` (218 arquivos Dart, só leitura). Ele pediu para não copiar o que é ruim. Do app entram só regras de estilo, com exemplos neutros: nenhum trecho, nome de tabela, banco ou dado de negócio vai para o repositório.
+O dono quer que o código que os agentes do aifw escrevem se pareça com o dele, para ler e mexer sem estranhar. A fonte é um app Flutter do dono (só leitura). Ele pediu para não copiar o que é ruim. Do app entram só regras de estilo, com exemplos neutros: nenhum trecho, nome de tabela, banco ou dado de negócio vai para o repositório.
 
 Hoje o aifw não tem lugar para o estilo do dono. O mecanismo que já faz agentes seguirem regras por tipo de arquivo é a tabela de skills (`skill-packs.yaml`, ADR-0100), lida pelo hook `aifw-skills`.
 

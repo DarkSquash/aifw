@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-28T23:06:35.593Z'
 summary: Skill estilo-do-dono (regras gerais e de Flutter tiradas do app revendedor), instalada pelo aifw claude install e exigida pela tabela de skills ao editar código.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T23:25:34.349Z'
