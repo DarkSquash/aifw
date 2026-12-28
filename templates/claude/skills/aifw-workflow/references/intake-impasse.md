@@ -4,7 +4,7 @@ Lido no intake e na adoção, e antes de qualquer `aifw impasse` (`open`, `attem
 
 ## Intake e adoção
 
-- Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa que as decisões do Charter estão prontas, e a aprovação exige também o mapa do projeto preenchido; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
+- Resolva informações recuperáveis no repositório antes de perguntar. `ready` significa que as decisões do Charter estão prontas, e a aprovação exige também o mapa do projeto preenchido e conferido; `complete` inclui as avaliações técnicas atuais, não significa por si só que o Charter foi aprovado. Confira seu estado e registro.
 - Para projeto existente sem baseline atual, `aifw adopt analyze --json` descobre fatos. Dentro da adoção autorizada, `adopt analyze --write` e `adopt apply` persistem candidatos para revisão.
 - Não deduza responsabilidade, owner ou relação de runtime apenas por nomes de arquivos. Solicite julgamento humano somente sobre decisões que ainda não estejam resolvidas.
 - O intake termina com duas coisas aprovadas juntas: o Charter e o mapa do projeto, `docs/project-blueprint.md`, que guarda o que foi decidido (o `PROJECT_MAP.md` é gerado e mostra o que existe).
@@ -17,7 +17,9 @@ Lido no intake e na adoção, e antes de qualquer `aifw impasse` (`open`, `attem
 - Ponto que a pessoa quer deixar para depois: aceite, registrando quando decidir, em "Riscos e dúvidas em aberto": `- <ponto>: decidir antes de <momento>`. O que impede começar vai em `unknowns` do Charter com `blocking: true`.
 - Grave cada resposta do Charter com `aifw intake set --field <campo> --value <valor>`; editar um Charter aprovado o reabre. A skill não aprova nada.
 - Na pergunta `documents`, recomende a lista pelo tipo de projeto (API: `openapi`; eventos: `asyncapi`; telas: `design-tokens` e `storybook`; serviço em produção: `runbook` e `observability`; várias partes: `c4`); em projeto existente, parta de `found`, os arquivos que já parecem ser cada documento, e use o caminho deles. Grave com `aifw intake set --field documents --value '[{id: openapi, path: contracts/openapi.yaml}]'`, ou `[]` para nenhum. Cada documento é escrito depois, na mudança que cria ou altera a parte dele.
-- Ao fim, copie o modelo (`aifw template copy --name project-blueprint.md --output docs/project-blueprint.md`) e escreva o mapa curto: toda seção com resposta, "Não se aplica" quando for o caso. Mostre o mapa e o Charter à pessoa e só então peça para ela rodar `aifw intake approve --by human:<nome>`, que vale para os dois.
+- Ao fim, copie o modelo (`aifw template copy --name project-blueprint.md --output docs/project-blueprint.md`) e escreva o mapa curto: toda seção com resposta, "Não se aplica" quando for o caso.
+- Antes de pedir a aprovação, confira o mapa: pegue o `reviewDigest` da avaliação `project-blueprint` em `aifw intake status --json`, leia `revisao.md` (sem essa leitura o hook nega a delegação), delegue a conferência do intake ao `aifw-qa` com ele no brief e grave a resposta inteira em `.aifw/intake-review.md`, substituindo o arquivo todo: acrescentada ao fim, um `Resultado:` antigo valeria para o digest novo. Reprovado: corrija o que o repositório responde, pergunte à pessoa o que é decisão e confira de novo (o digest mudou). Mudar o Charter ou o mapa antes da aprovação também pede nova conferência.
+- Conferência aprovada: mostre à pessoa o mapa, o Charter e as ressalvas, e só então peça para ela rodar `aifw intake approve --by human:<nome>`, que vale para o Charter e o mapa.
 
 ## Documentação existente e contexto
 
