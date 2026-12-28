@@ -4,13 +4,32 @@ changeId: hook-no-prompts
 tasks:
 - id: TASK-HOOK-DECISIONS
   title: Trocar os pedidos do hook por liberar ou negar, com testes
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-AUTONOMY-BRANCH-PUSH
   - REQ-AUTONOMY-EXTERNAL-WRITES
+  - REQ-AUTONOMY-GH-WRITES
+  - REQ-AUTONOMY-LEGACY-BREAKGLASS
   - REQ-AUTONOMY-PUBLISH
+  - REQ-HOOK-SECRET-LEAVES
+  - REQ-HOOK-DATABASE-DELETE
   - REQ-HOOK-ASK-DELETE-INSTALL
+  - REQ-HOOK-CODE-NETWORK
+  - REQ-HOOK-COMMENT-START
+  - REQ-HOOK-COMMIT-BESIDE-REMOTE
+  - REQ-HOOK-DISPOSABLE-WORK
+  - REQ-HOOK-EXPLAIN
+  - REQ-HOOK-GH-HELP-BUILTIN
+  - REQ-HOOK-GITBASH-PATHS
+  - REQ-HOOK-GRAPHQL-VISIBLE
+  - REQ-HOOK-MAKE-GOALS
+  - REQ-HOOK-MONITOR
+  - REQ-HOOK-PRODUCTION-DEPLOY
+  - REQ-HOOK-SCRIPT-FILES
+  - REQ-HOOK-SSH-ALLOWLIST
+  - REQ-HOOK-TASK-RUNNERS
+  - REQ-HOOK-UNREADABLE-CODE
   paths:
   - python/aifw/hooks.py
   - python/aifw/hook_control.py
@@ -21,7 +40,7 @@ tasks:
   - schemas/permissions.schema.json
 - id: TASK-HOOK-TEXTS
   title: Deltas das specs, ADR-0108, documentação e skill
-  status: pending
+  status: done
   dependsOn:
   - TASK-HOOK-DECISIONS
   requirementIds:

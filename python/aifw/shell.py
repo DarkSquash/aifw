@@ -233,8 +233,11 @@ def remote_database(name, args):
 
 
 def deletes_remote_data(name, args, stdin=""):
-    """The command deletes data in a database that is not on this machine; `stdin` is what it is fed."""
+    """The command deletes data in a database that is not on this machine, or drops a whole one with
+    `dropdb`; `stdin` is what it is fed."""
     text = " ".join([*args, stdin])
+    if name == "dropdb":  # a whole database, like DROP, wherever it is
+        return not {"--help", "-?", "--version", "-V"} & set(args)
     if name in DB_CLIENTS:
         return database_deletion(name, text) and remote_database(name, args)
     if name in {"neonctl", "neon", "turso", "pscale"}:
@@ -1479,6 +1482,17 @@ def writes_locally(name, args, piped):
     return name == "ssh" and any("E" in s for s in shorts)  # -E writes a log file
 
 
+def rsync_deletes(name, args):
+    """What an rsync may delete on this machine: the destination with --delete, the sources it removes."""
+    if name != "rsync":
+        return []
+    words = remote_operands(name, args)
+    gone = words[-1:] if any(a.startswith("--del") for a in args) else []
+    if any(a.startswith("--remove-s") for a in args):
+        gone = gone + words[:-1]
+    return [w for w in gone if ":" not in w or remote_host(w) is None]
+
+
 def remote_service(name, args, allowlist, piped=False):
     """The allowlisted service a remote shell command goes to (matched by bare host name), else remote-host."""
     if writes_locally(name, args, piped):
@@ -1806,6 +1820,8 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, feeds=False):
         found.append(request("publish", service="package-registry"))  # allowlist or not
     elif name in REMOTE_SHELL:
         found.append(request("external-write", service=remote_service(name, args, allowlist, piped)))
+        if gone := rsync_deletes(name, args):
+            found.append(request("filesystem-write", destructive=True, deletes=gone))
     elif (
         name in INSTALL
         and lowered[:1]
@@ -1855,7 +1871,9 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, feeds=False):
             found += [r for r in judged if sure or r["kind"] != "filesystem-write"]
     # A search, a `git` or `gh` text only cites SQL; inline shell code is judged command by command.
     cites = (
-        name in {"git", "gh"} or (name in SHELLS and inline is not None) or found[0]["kind"] == "read-only"
+        name in {"git", "gh"}
+        or (name in SHELLS and inline is not None)
+        or (name in READ_ONLY - {""} and found[0]["kind"] == "read-only")  # not interpreter code
     )
     if DESTRUCTIVE_SQL.search(text) and (feeds or not cites):
         found.append(request("filesystem-write", destructive=True, guarded=True))

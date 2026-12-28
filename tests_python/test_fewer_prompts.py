@@ -109,7 +109,8 @@ def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa:
 def test_remote_commands_that_reach_elsewhere_or_write_here_ask(repo, command):  # noqa: F811
     set_allowlist(repo, ["linucao"])
     assert elsewhere(command)
-    assert pre(repo, "Bash", command=command) is None  # runs (PRAC-81)
+    wiped = " .aifw" in command and ("--delete" in command or "--remove-source" in command)
+    assert pre(repo, "Bash", command=command) == ("deny" if wiped else None)  # runs (PRAC-81)
 
 
 def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_project):  # noqa: F811

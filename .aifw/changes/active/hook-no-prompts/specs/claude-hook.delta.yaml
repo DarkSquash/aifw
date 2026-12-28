@@ -26,7 +26,7 @@ operations:
       - Todos rodam sem confirmação.
   - id: REQ-HOOK-DATABASE-DELETE
     strength: MUST
-    statement: 'O hook deve negar o comando que apaga em banco de dados remoto, também com o serviço na allowlist: DELETE e equivalentes de clientes de banco com destino remoto (destino em variável conta como remoto), comandos de gerência que apagam banco ou branch, requisição DELETE a um serviço de banco conhecido e ssh cujo comando remoto apaga. DELETE em banco desta máquina deve rodar, DROP e TRUNCATE são negados em qualquer banco, e citá-los numa busca, num texto do git ou do gh ou em outro comando de leitura não conta. O hook só vê o que está escrito no comando: arquivo .sql, migração, script e conector MCP ficam fora.'
+    statement: 'O hook deve negar o comando que apaga em banco de dados remoto, também com o serviço na allowlist: DELETE e equivalentes de clientes de banco com destino remoto (destino em variável conta como remoto), comandos de gerência que apagam banco ou branch, dropdb em qualquer destino (apaga o banco inteiro), requisição DELETE a um serviço de banco conhecido e ssh cujo comando remoto apaga. DELETE em banco desta máquina deve rodar, DROP e TRUNCATE são negados em qualquer banco, também em código passado a um interpretador na linha (python -c, node -e), e citá-los numa busca, num texto do git ou do gh ou em outro comando de leitura não conta. O hook só vê o que está escrito no comando: arquivo .sql, migração, script e conector MCP ficam fora.'
     scenarios:
     - id: SCN-HOOK-DATABASE-REMOTE
       given:
@@ -46,13 +46,13 @@ operations:
       given:
       - O mesmo projeto.
       when:
-      - O agente roda psql -c "DROP TABLE x" num banco local.
+      - O agente roda psql -c "DROP TABLE x" num banco local, dropdb x ou python -c com DROP TABLE.
       then:
-      - O comando é negado.
+      - Os três são negados.
   modified:
   - id: REQ-HOOK-ASK-DELETE-INSTALL
     strength: MUST
-    statement: O hook deve negar, sem perguntar, excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), DROP e TRUNCATE em banco de dados e dd, format, mkfs e shred, e também as ações remotas que o projeto não libera (REQ-AUTONOMY-BRANCH-PUSH, deploy de produção denied e sessão na nuvem). Comando que só cita um arquivo de segredo roda, e publicação e escrita externa seguem externalServices.writes (allowlist roda). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Só pedem confirmação as chaves que o projeto liga para perguntar (installs ask, commits ask, mcpServers.ask, protectedPaths, valores human-approval) e o erro do próprio hook. Literais e cmdlets de leitura do PowerShell são leitura.
+    statement: O hook deve negar, sem perguntar, excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), também por rsync com --delete ou --remove-source-files, DROP e TRUNCATE em banco de dados e dd, format, mkfs e shred, e também as ações remotas que o projeto não libera (REQ-AUTONOMY-BRANCH-PUSH, deploy de produção denied e sessão na nuvem). Comando que só cita um arquivo de segredo roda, e publicação e escrita externa seguem externalServices.writes (allowlist roda). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Só pedem confirmação as chaves que o projeto liga para perguntar (installs ask, commits ask, mcpServers.ask, protectedPaths, valores human-approval) e o erro do próprio hook. Literais e cmdlets de leitura do PowerShell são leitura.
     scenarios:
     - id: SCN-HOOK-ASK-DELETE-INSTALL
       given:

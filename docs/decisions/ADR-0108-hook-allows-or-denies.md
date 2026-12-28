@@ -16,9 +16,9 @@ A pessoa decidiu em 28/12/2026: o hook libera ou nega. Publicação e escrita ex
 
 - Com `remoteMutation: branches`, são negados: push na branch padrão, de tags ou de várias branches, force push sem `--force-with-lease`, apagar branch remota, `gh pr merge`, push cujo destino o hook não sabe e comando do `gh` desconhecido ou que muda segredo ou configuração.
 - Publicação (pacote, imagem, release, gist) e escrita em serviço fora de `spec.externalAllowlist` seguem `externalServices.writes`: `allowlist` roda, `human-approval` pede, `denied` nega.
-- Apagar em banco de dados remoto é negado, também na allowlist. `DELETE` em banco desta máquina roda. `DROP` e `TRUNCATE` são negados em qualquer banco.
-- São negados: excluir a raiz do projeto, uma pasta que a contenha, `.aifw` ou `.claude` inteiras; `dd`, `format`, `mkfs` e `shred`; sessão na nuvem; comando de shell que altera algo durante impasse `OPEN` ou `HUMAN_REVIEW`.
-- Comando que só cita um arquivo de segredo roda. Na mesma chamada que publica ou escreve fora da máquina, é negado. O `@arquivo` do `curl` conta como citação.
+- Apagar em banco de dados remoto é negado, também na allowlist. `DELETE` em banco desta máquina roda, e `PGHOST` ou o host posicional do `cqlsh` contam como banco local. `DROP`, `TRUNCATE` e `dropdb` são negados em qualquer banco.
+- São negados: excluir a raiz do projeto, uma pasta que a contenha, `.aifw` ou `.claude` inteiras, também por `rsync --delete` ou `--remove-source-files`; `dd`, `format`, `mkfs` e `shred`; sessão na nuvem; comando de shell que altera algo durante impasse `OPEN` ou `HUMAN_REVIEW`.
+- Comando que só cita um arquivo de segredo roda. Na mesma chamada que publica ou escreve fora da máquina, é negado. O `@arquivo` do `curl` conta como citação. A chave de identidade do `ssh`, `scp` e `curl` (`-i`, `--key`, `--cert`) não conta como segredo enviado.
 - Projetos novos nascem com `productionDeployment: denied`.
 - Continuam pedindo: `installs: ask`, `commits: ask`, `mcpServers.ask`, `protectedPaths`, valores `human-approval`, a política ilegível e o erro do próprio hook.
 - Dados `confidential` ou `restricted` e `destructiveChanges: denied` mantêm a decisão que tinham; `writes: denied` passa a negar também a publicação.
