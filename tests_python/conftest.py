@@ -1,6 +1,34 @@
+from contextlib import suppress
+import os
+import shutil
+import stat
 import sys
 
 import pytest
+
+FAILED = pytest.StashKey[bool]()
+
+
+def _force_remove(func, path, _):
+    """rmtree stops at read-only files (git objects on Windows); never fail the test over it."""
+    with suppress(Exception):
+        if not os.path.islink(path):
+            os.chmod(path, stat.S_IRWXU)
+        func(path)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    if report.failed:
+        item.stash[FAILED] = True
+    # Emptied so pytest's later pruning is cheap; the folder stays so no test reuses its path (ADR-0104).
+    path = getattr(item, "funcargs", {}).get("tmp_path")
+    if report.when == "teardown" and path and not item.stash.get(FAILED, False):
+        shutil.rmtree(path, onerror=_force_remove)
+        with suppress(OSError):
+            os.mkdir(path)
+    return report
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +79,6 @@ def repo_template(tmp_path_factory):
 if sys.platform == "win32":
     import ctypes
     import msvcrt
-    import os
 
     import _winapi
 
