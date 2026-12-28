@@ -490,7 +490,12 @@ def prints_environment(words, name, args):
     return (
         name == "printenv"
         or (name in {"set", "export"} and lowered in ([], ["-p"]))
-        or (not name and words and name_of(words[0]) == "env")
+        or (
+            not name
+            and words
+            and name_of(words[0]) == "env"
+            and not any(w.startswith(("-S", "--split-string")) for w in words)
+        )
         or (
             name in {"get-childitem", "gci", "dir", "ls", "get-item", "gi"}
             and any(a.startswith("env:") for a in lowered)

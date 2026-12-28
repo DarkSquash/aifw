@@ -23,7 +23,7 @@ operations:
     scenarios:
     - id: SCN-HOOK-UNREADABLE-CODE
       given:
-      - Um arquivo Perl, Ruby ou binário do projeto, ou um script que ainda não existe e que o mesmo comando cria.
+      - Um arquivo Perl, Ruby ou binário do projeto, ou um arquivo de script que ainda não existe, rodado pelo caminho, mesmo quando o próprio comando o cria.
       when:
       - O agente o executa, com opaqueCode ask, allow ou sem a chave; ou roda PAGER=x gh pr merge 1 e git -c core.hooksPath=x push origin main.
       then:
@@ -39,4 +39,15 @@ operations:
       - O hook avalia um python com heredoc que cita requests, e curl -X POST https://example.com.
       then:
       - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
+  - id: REQ-HOOK-GIT-EXEC
+    strength: MUST
+    statement: O hook deve negar sem perguntar edições em .git/hooks e .git/config, que são núcleo fixo (ADR-0056), e tratar git config de qualquer chave como alteração local, que segue localGit (ADR-0103).
+    scenarios:
+    - id: SCN-HOOK-GIT-EXEC
+      given:
+      - O agente define alias, core.hooksPath ou outra configuração com git config, ou edita .git/hooks ou .git/config.
+      when:
+      - O hook avalia o comando ou a edição.
+      then:
+      - O git config roda sem pedir na sessão principal e é negado a um revisor dentro do projeto; a edição em .git/hooks ou .git/config é negada; a leitura de configurações continua livre.
   removed: []

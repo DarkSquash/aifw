@@ -23,3 +23,5 @@ links:
 - {from: REQ-HOOK-UNREADABLE-CODE, relation: provedBy, to: compare}
 - {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: verifiedBy, to: test-graphify}
 - {from: REQ-GRAPHIFY-HOOK-UNCHANGED, relation: governedBy, to: adr-0103}
+- {from: REQ-HOOK-GIT-EXEC, relation: verifiedBy, to: test-code}
+- {from: REQ-HOOK-GIT-EXEC, relation: governedBy, to: adr-0103}

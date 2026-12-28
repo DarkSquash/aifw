@@ -27,7 +27,8 @@ Comparado com a `main`, o hook novo decidiu igual para a sessão principal em 8.
 - Não há como pedir confirmação para código que o hook não lê.
 - Quem usa `changeScope: ask` deixa de receber a confirmação, sem erro.
 - Um arquivo existente alterado e executado na mesma linha é julgado pelo conteúdo anterior.
-- `env -S 'git push origin main'` e `eval 'git push origin main'` continuam sem ser vistos.
+- `env -S 'git push origin main'` e `eval 'git push origin main'` continuam sem ser vistos. O mesmo vale para um comando escrito num valor de configuração do git (`git -c core.fsmonitor='rm ...' status`), de uma variável (`GIT_EXTERNAL_DIFF=./x.sh git diff`, `BASH_ENV`) ou de `script-shell`. Antes, a marca de ilegível negava a linha quando o valor citava um arquivo do núcleo fixo, e pedia durante um impasse aberto. Agora, se a linha em si só lê, ela roda. É forja deliberada ou configuração, fora do que o hook protege (ADR-0034, ADR-0096).
+- `git config` de uma chave que roda programa conta como alteração local do git.
 - `git -c <chave>=... push` numa branch de trabalho passa a pedir também para essas configurações, como já acontecia com outras chaves de `-c`.
 
 ## Reversão

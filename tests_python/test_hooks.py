@@ -191,7 +191,15 @@ def test_installs_run_unless_the_project_asks(tmp_path, command, expected):
     assert decision(tmp_path, "Bash", command=command) == expected
 
 
-@pytest.mark.parametrize("options", [dict(changeScope="ask", opaqueCode="ask"), {}])
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(changeScope="ask", opaqueCode="ask"),
+        dict(changeScope="off", opaqueCode="allow"),
+        dict(changeScope="allow"),
+        {},
+    ],
+)
 def test_removed_options_are_accepted_and_ignored(tmp_path, options):
     init(tmp_path)
     file = tmp_path / ".aifw/permissions.yaml"
@@ -202,7 +210,14 @@ def test_removed_options_are_accepted_and_ignored(tmp_path, options):
         tool_input = dict(file_path=str(target), old_string=old, new_string=new)
         payload = dict(cwd=str(tmp_path), agent_id="sub", tool_name="Edit", tool_input=tool_input)
         assert handle(payload) is None
-    for command in ('eval "$X"', "python -c \"import subprocess; subprocess.run(['x'])\"", "pip install x"):
+    for command in (
+        'eval "$X"',
+        "python -c \"import subprocess; subprocess.run(['x'])\"",
+        "pip install x",
+        "env --split-string='echo hi'",
+        "env --split-string=ls",
+        "env -S'echo hi'",
+    ):
         assert decision(tmp_path, "Bash", command=command) is None
     hidden = "python -c \"import os, aifw; os.system('x'); aifw.intake.approve_intake('.')\""
     assert decision(tmp_path, "Bash", command=hidden) == "deny"
