@@ -40,11 +40,12 @@ def test_impasse_requires_approval_and_revalidation():
     case = impasse.record_attempt(initial, attempt(1))
     assert initial["attempts"] == []
     assert not impasse.mutation_allowed(case, True)
-    case = impasse.record_attempt(case, attempt(2))
+    for n in (2, 3, 4, 5):
+        case = impasse.record_attempt(case, attempt(n))
     assert case["state"] == "OPEN"
     assert not impasse.mutation_allowed(case, False)
     with pytest.raises(AifwError):
-        impasse.record_attempt(case, attempt(3))
+        impasse.record_attempt(case, attempt(6))
     case = impasse.request_human_review(
         case, dict(suspectedRuleId="rule", explanation="Conflict", proposedChange="Revise")
     )

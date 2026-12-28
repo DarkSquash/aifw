@@ -62,7 +62,7 @@ def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch)
     (tmp_path / "log.txt").write_text("run")
     (tmp_path / "tests.log").write_text("run")
     assert run(tmp_path, "impasse", "open", "--id", "login", "--impact", "L2")[0]["state"] == "NORMAL"
-    for n in (1, 2):
+    for n in range(1, 6):
         case, code = run(
             tmp_path,
             *("impasse", "attempt", "--id", "login", "--outcome", "failure", "--at", AT),

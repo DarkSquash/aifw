@@ -121,7 +121,7 @@ requirements:
     then:
     - Com achado provado, independent-review.md termina em "Resultado - reprovado", o gate falha e a rodada seguinte confere só as correções e o que elas podem ter quebrado; sem prova é ressalva e não reabre rodada.
     - Sem achado provado, o aifw-qa acrescenta a sua seção e escreve o Resultado final.
-    - Uma terceira reprovação para a revisão e leva o caso à pessoa.
+    - Uma quinta reprovação para a revisão e leva o caso à pessoa.
     - O adversário cobre o eixo Spec e o QA o eixo Standards do code-review; nenhum dos dois tem a ferramenta Agent.
     - Em L2 SAFE e L3 FAST, o contexto do avaliador cita só o aifw-qa como revisor; em L2 FAST, só testes e gates.
     - A skill aifw-workflow, o template do aifw-qa, docs/routing.md e o README só descrevem duas etapas em L2 CRITICAL, L3 SAFE e L3 CRITICAL, e o template do aifw-qa manda o revisor único fazer também o eixo Spec.
