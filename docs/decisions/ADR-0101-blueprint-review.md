@@ -4,6 +4,7 @@
 - Date: 2026-12-27
 - Impact: L2
 - Change: `blueprint-review`, PRAC-72
+- Emenda: o [ADR-0102](ADR-0102-intake-chat-approval.md) exige a mesma conferência no `intake request-approval`.
 
 ## Contexto
 

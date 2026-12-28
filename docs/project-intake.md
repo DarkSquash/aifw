@@ -38,13 +38,17 @@ docs/project-blueprint.md guarda o que foi decidido no começo, em projeto novo 
 aifw template copy --name project-blueprint.md --output docs/project-blueprint.md
 ```
 
-Toda seção precisa de texto próprio: "Não se aplica" vale, seção vazia ou só com subtítulos não. O código só vê seção vazia; o conteúdo é conferido antes da aprovação (abaixo). `aifw intake approve` exige o mapa preenchido e conferido, e a aprovação vale para o Charter e o mapa. Depois, o mapa é um documento vivo: a mudança que altera uma decisão dele o atualiza, sem nova aprovação. Um ponto pode ficar para depois como `- <ponto>: decidir antes de <momento>`; o que impede começar vai em `unknowns` do Charter com `blocking: true`.
+Toda seção precisa de texto próprio: "Não se aplica" vale, seção vazia ou só com subtítulos não. O código só vê seção vazia; o conteúdo é conferido antes da aprovação (abaixo). A aprovação exige o mapa preenchido e conferido e vale para o Charter e o mapa. Depois, o mapa é um documento vivo: a mudança que altera uma decisão dele o atualiza, sem nova aprovação. Um ponto pode ficar para depois como `- <ponto>: decidir antes de <momento>`; o que impede começar vai em `unknowns` do Charter com `blocking: true`.
 
 Em projeto novo, o agente não escreve código do produto antes da aprovação; em projeto existente, a falta do mapa é só aviso. São regras das skills: o hook não as impõe.
 
 ### Conferência antes da aprovação
 
-Com o Charter pronto, não aprovado, e o mapa preenchido, a avaliação `project-blueprint` de `aifw intake status --json` traz o `reviewDigest`, o digest do conteúdo do Charter e do mapa, e o `nextAction` pede a conferência. O subagente `aifw-qa` confere o mapa contra o Charter, o repositório e ele mesmo, e só reprova com prova: contradição, ou resposta que não decide nada e não está como `decidir antes de`. Se a decisão é boa, quem julga é a pessoa. A sessão grava a resposta em `.aifw/intake-review.md`, e `aifw intake approve` falha com `NOT_READY` se o arquivo faltar, não tiver a linha `Digest: <reviewDigest>` atual ou não trouxer `Resultado: aprovado` ou `aprovado com ressalvas` (qualquer `reprovado` recusa). Mudar o Charter ou o mapa antes da aprovação exige nova conferência; depois de aprovado, editar só o mapa não exige, e projetos já aprovados não mudam.
+Com o Charter pronto, não aprovado, e o mapa preenchido, a avaliação `project-blueprint` de `aifw intake status --json` traz o `reviewDigest`, o digest do conteúdo do Charter e do mapa, e o `nextAction` pede a conferência. O subagente `aifw-qa` confere o mapa contra o Charter, o repositório e ele mesmo, e só reprova com prova: contradição, ou resposta que não decide nada e não está como `decidir antes de`. Se a decisão é boa, quem julga é a pessoa. A sessão grava a resposta em `.aifw/intake-review.md`, e a aprovação (`aifw intake request-approval` ou `intake approve`) falha com `NOT_READY` se o arquivo faltar, não tiver a linha `Digest: <reviewDigest>` atual ou não trouxer `Resultado: aprovado` ou `aprovado com ressalvas` (qualquer `reprovado` recusa). Mudar o Charter ou o mapa antes da aprovação exige nova conferência; depois de aprovado, editar só o mapa não exige, e projetos já aprovados não mudam.
+
+### Aprovação
+
+O agente mostra a descoberta (em projeto existente), o Charter, o mapa e as ressalvas e roda `aifw intake request-approval`, que confere Charter `ready`, mapa preenchido e conferido e, em projeto existente, a descoberta aplicada; faltando algo, falha com `NOT_READY` e nada fica pendente. Um "sim" no chat aprova tudo de uma vez, com as regras do "sim" de um plano ([Claude Code](claude-code.md#aprovações)): a identidade é o `git config user.name`, qualquer outra resposta cancela e, se um arquivo mudar antes da resposta, nada é aprovado. `aifw adopt approve` e `aifw intake approve` continuam no terminal da pessoa, como reserva.
 
 ### Mapa em dia
 

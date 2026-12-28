@@ -210,6 +210,18 @@ requirements:
     - aifw init --existing roda no primeiro, e aifw init e aifw claude enable no segundo.
     then:
     - O primeiro conclui e o README fica igual; o segundo falha nomeando o .gitignore e nenhum arquivo é criado.
+- id: REQ-AIFW-INIT-TESTS-GATE
+  strength: MUST
+  statement: O init sem profile deve preencher o comando do gate tests quando a raiz mostra uma única stack conhecida com testes declarados, e deixá-lo sem comando nos outros casos.
+  scenarios:
+  - id: SCN-AIFW-INIT-TESTS-GATE
+    given:
+    - Projetos Node (com npm e com pnpm), Flutter, Dart, Python com pytest, Go e Rust; um Node com o script test de exemplo do npm, um sem script, um com duas stacks na raiz e uma pasta vazia.
+    when:
+    - aifw init roda em cada um.
+    then:
+    - Os primeiros recebem o comando de teste da stack
+    - com o gerenciador do lockfile; os quatro últimos ficam com o gate sem comando.
 - id: REQ-AIFW-INTAKE-BLUEPRINT
   strength: MUST
   statement: O intake, em projeto novo ou existente, só deve ficar completo e aceitar a aprovação do Charter com docs/project-blueprint.md presente e as sete seções do modelo preenchidas, dizendo quais faltam.
@@ -235,6 +247,48 @@ requirements:
     - intake status roda sem o mapa, com o modelo recém-copiado, com uma seção vazia e com todas preenchidas.
     then:
     - A avaliação project-blueprint sai pending, invalid com as sete seções, invalid só com a vazia e current.
+- id: REQ-AIFW-INTAKE-CHAT-APPROVAL
+  strength: MUST
+  statement: A pessoa deve poder aprovar o Charter, o mapa do projeto e, em projeto existente, a descoberta com uma só resposta no chat ao pedido de aifw intake request-approval, gravada pelo hook de pedidos com as regras da aprovação de plano; intake approve e adopt approve continuam só no terminal da pessoa.
+  scenarios:
+  - id: SCN-AIFW-INTAKE-CHAT-CHANGED
+    given:
+    - Um pedido pendente e o Charter
+    - o mapa ou a descoberta alterados depois dele.
+    when:
+    - A pessoa responde "sim".
+    then:
+    - Nada é aprovado e o agente recebe o aviso para pedir de novo.
+  - id: SCN-AIFW-INTAKE-CHAT-NOT-READY
+    given:
+    - Um projeto com o Charter incompleto
+    - o mapa com seção vazia
+    - a conferência do mapa ausente
+    - antiga ou reprovada
+    - ou a descoberta não aplicada.
+    when:
+    - O agente roda aifw intake request-approval.
+    then:
+    - O comando falha com NOT_READY
+    - diz o que falta e nenhum pedido fica pendente.
+  - id: SCN-AIFW-INTAKE-CHAT-OTHER
+    given:
+    - Um pedido do intake pendente nesta sessão.
+    when:
+    - A sessão tenta uma ferramenta
+    - e chega uma mensagem automática
+    - um comando de barra
+    - uma resposta em outra sessão ou uma resposta que não aprova.
+    then:
+    - A ferramenta é negada, salvo as que só falam com a pessoa; os três primeiros não aprovam nem cancelam; a última cancela o pedido sem aprovar nada.
+  - id: SCN-AIFW-INTAKE-CHAT-YES
+    given:
+    - Um projeto novo e um existente com a descoberta aplicada
+    - os dois com o Charter pronto e o mapa preenchido e conferido.
+    when:
+    - O agente roda aifw intake request-approval e a pessoa responde "sim".
+    then:
+    - O Charter e a descoberta pendente ficam aprovados com a identidade do git e o intake status sai complete.
 - id: REQ-AIFW-INTAKE-DOCUMENTS
   strength: MUST
   statement: O intake deve perguntar quais documentos o projeto precisa enquanto o Charter não tem a chave documents, mostrar os arquivos que já parecem ser cada documento, aceitar lista vazia como nenhum e recusar id desconhecido ou repetido, item sem caminho e caminho fora do projeto.

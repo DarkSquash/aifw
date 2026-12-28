@@ -451,6 +451,7 @@ def approve_change(root, change_id, approval):
 
 
 APPROVAL_REQUEST = "approval-request.yaml"
+INTAKE_ID = "@intake"  # a change id starts with a letter, so none can collide
 # Replies that approve the plan just presented (ADR-0037): the whole reply is made of these phrases (D2).
 # "pode" approves alone or with a go-ahead verb, never as the start of a request such as "pode me explicar".
 APPROVAL_WORD = (
@@ -503,11 +504,32 @@ def person(root):
     return "human:" + (re.sub(r"\s+", "-", name) or "owner")
 
 
+def intake_request(root):
+    return Path(root) / ".aifw" / APPROVAL_REQUEST
+
+
+def drop_intake_request(root):
+    """The request is answered: it goes, with the note of the session that asked."""
+    from .hook_session import approval_owner
+
+    intake_request(root).unlink(missing_ok=True)
+    approval_owner(root, INTAKE_ID).unlink(missing_ok=True)
+
+
+def pending_requests(root):
+    """(change id or INTAKE_ID, file) of every approval request still waiting for a reply."""
+    files = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
+    found = [(file.parent.name, file) for file in files]
+    if intake_request(root).is_file():
+        found.append((INTAKE_ID, intake_request(root)))
+    return found
+
+
 def requested_at(root, requested=lambda change_id: True):
     """When the latest approval request of this chat session was made, or None without one."""
     times = []
-    for request in (Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"):
-        if requested(request.parent.name):
+    for request_id, request in pending_requests(root):
+        if requested(request_id):
             value = (read_yaml(request) or {}).get("requestedAt")
             if value:
                 times.append(str(value))
@@ -520,18 +542,26 @@ def record_chat_approval(root, prompt, at, requested=lambda change_id: True, whe
     A pending request is consumed by the next message: an approving reply records the approval with
     the message as evidence; anything else drops the request, so a later "sim" cannot approve a plan
     the person moved on from. `requested` keeps only the requests made in this chat session, so a
-    reply in another session leaves them alone. Returns {"approved": id}, {"dropped": [ids]} or None.
+    reply in another session leaves them alone. Returns {"approved": id}, {"dropped": [ids]} or None;
+    the intake's approval also says what it covered.
     """
-    requests = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
-    requests = [r for r in requests if requested(r.parent.name)]
+    requests = [(i, file) for i, file in pending_requests(root) if requested(i)]
     if not requests:
         return None
     who = person(root)  # before the requests go: a failure here must not lose the approval
-    for request in requests:
-        request.unlink()
+    change_id, request = requests[0]
+    seen = (read_yaml(request) or {}).get("digest") if change_id == INTAKE_ID else None
+    for request_id, file in requests:
+        if request_id == INTAKE_ID:
+            drop_intake_request(root)
+        else:
+            file.unlink()
     if len(requests) != 1 or not approving(prompt):
-        return dict(dropped=[r.parent.name for r in requests])
-    change_id = requests[0].parent.name
+        return dict(dropped=[i for i, _ in requests])
+    if change_id == INTAKE_ID:
+        from .intake import approve_from_chat  # intake imports brownfield, which imports this module
+
+        return dict(approved=change_id, covers=approve_from_chat(root, seen, who, at))
     record = change_dir(root, change_id) / "approval.md"
     quoted = "\n".join("> " + line for line in prompt.strip().splitlines())
     record.write_text(

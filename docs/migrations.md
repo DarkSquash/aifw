@@ -230,3 +230,10 @@ Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobr
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
 2. Antes da próxima aprovação do intake é preciso a conferência do `aifw-qa` em `.aifw/intake-review.md`: sem ela `aifw intake approve` falha com `NOT_READY`, também em script. Charter já aprovado continua aprovado.
 3. Mudança L2/L3 em andamento num projeto com docs/project-blueprint.md precisa da linha `Mapa:` no `independent-review.md`, senão o gate `independent-review` falha.
+
+## Não lançado: aprovação do intake no chat e gate de testes pela stack
+
+O intake e a adoção passam a ser aprovados com um "sim" no chat (ADR-0102). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude install` e `aifw claude enable` em cada projeto.
+2. Projeto já inicializado não ganha o comando do gate `tests` sozinho: se ele está sem `command` em `.aifw/gates.yaml`, grave o comando do projeto.

@@ -1,11 +1,13 @@
 """Human product intent and agent-owned readiness assessments."""
 
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 import re
 
-from .brownfield import assess_adoption
+from .brownfield import approve_mapping, assess_adoption, candidate_entities, load_files
 from .common import (
+    AifwError,
     assets,
     digest,
     human,
@@ -21,9 +23,19 @@ from .common import (
 from .context import require_relative
 from .discovery import BLUEPRINT, project_files
 from .gates import APPROVED, marked_lines, review_verdict
+from .specs import drop_intake_request, intake_request
 from .workspace import build_workspace_map, load_catalog, write_catalog
 
 INTAKE_REVIEW = ".aifw/intake-review.md"
+# What a chat approval covers: none of these may change between the request and the reply.
+APPROVAL_FILES = (
+    ".aifw/charter.yaml",
+    BLUEPRINT,
+    INTAKE_REVIEW,
+    ".aifw/catalog.yaml",
+    ".aifw/adoption/status.yaml",
+    ".aifw/adoption/discovery.json",
+)
 REVIEW_DIGEST = re.compile(r"^[\s*_-]*digest[*_]*\s*:[\s*_`]*([a-f0-9]{64})[\s*_`.]*$", re.IGNORECASE)
 
 PROMPTS = {
@@ -178,8 +190,16 @@ def assess_intake(root):
         result["nextAction"] = (
             f"Delegate the content check to aifw-qa and write {INTAKE_REVIEW}: {gap}"
             if gap
-            else "aifw intake approve --by human:<identity>"
+            else "aifw intake request-approval (fallback, in the person's terminal: "
+            "aifw intake approve --by human:<identity>)"
         )
+        # the request would fail until the discovery is applied and current
+        if (
+            not gap
+            and charter["projectType"] == "existing"
+            and agents[0]["status"] not in ("current", "review-required")
+        ):
+            result["nextAction"] = agents[0]["nextAction"]
     return result
 
 
@@ -190,9 +210,7 @@ def charter_approved(charter):
     return charter.get("state") == "approved" and approval.get("contentDigest") == digest(content)
 
 
-def approve_charter(charter, by, at):
-    human(by)
-    timestamp(at)
+def require_ready(charter):
     assessment = assess_charter(charter)
     require(
         assessment["ready"],
@@ -200,23 +218,92 @@ def approve_charter(charter, by, at):
         "NOT_READY",
         [q["field"] for q in assessment["questions"]] + assessment["blockingUnknownIds"],
     )
+
+
+def approve_charter(charter, by, at):
+    human(by)
+    timestamp(at)
+    require_ready(charter)
     approved = dict(deepcopy(charter), state="approved")
     approved.pop("approval", None)
     approved["approval"] = dict(approvedBy=by, approvedAt=at, contentDigest=digest(approved))
     return approved
 
 
-def approve_workspace(root, by, at):
-    charter = approve_charter(load_charter(root), by, at)
+def require_reviewed(root, charter):
+    """Charter ready, map filled and content checked: the intake approval minus the adoption."""
+    require_ready(charter)
     blueprint = assess_blueprint(root)
     require(blueprint["status"] == "current", blueprint["reason"], "NOT_READY")
     gap = review_gap(root, review_digest(root, charter))
     require(not gap, gap, "NOT_READY")
+
+
+def approve_workspace(root, by, at):
+    charter = approve_charter(load_charter(root), by, at)
+    require_reviewed(root, charter)
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     catalog = load_catalog(root)
     catalog["project"]["purpose"] = charter["problem"]
     write_catalog(root, catalog)
+    drop_intake_request(root)  # answered here: the waiting session unfreezes
     return dict(charter=charter, projectMapDigest=build_workspace_map(root, write=True)["digest"])
+
+
+def approval_covers(root):
+    """What one reply would approve now; NOT_READY says what is still missing."""
+    charter = load_charter(root)
+    covers = []
+    # once the Charter is approved the map is a living document: only the adoption is checked
+    if not charter_approved(charter):
+        require_reviewed(root, charter)
+        covers = ["charter", "blueprint"]
+    if charter["projectType"] == "existing":
+        adoption = assess_adoption(root)
+        require(
+            adoption["status"] in ("current", "review-required"),
+            f"{adoption['reason']} Next: {adoption.get('nextAction')}",
+            "NOT_READY",
+        )
+        if adoption["status"] == "review-required":
+            candidate_entities(load_files(root)[0], load_catalog(root))
+            covers.append("adoption")
+    require(covers, "The Charter is approved and no adoption is pending: nothing to approve.", "NOT_READY")
+    return covers
+
+
+def approval_digest(root):
+    files = {name: Path(root) / name for name in APPROVAL_FILES}
+    return digest({name: sha256(f.read_bytes()).hexdigest() for name, f in files.items() if f.is_file()})
+
+
+def request_approval(root, at):
+    """Mark the intake as waiting for the person's reply in the chat."""
+    try:
+        covers = approval_covers(root)
+        seen = approval_digest(root)
+    except Exception:
+        drop_intake_request(root)  # a failed request leaves neither a request nor its owner
+        raise
+    write_yaml(intake_request(root), dict(requestedAt=at, digest=seen))
+    return dict(status="awaiting-approval", covers=covers)
+
+
+def approve_from_chat(root, seen, by, at):
+    """Called for the person's reply only; everything is checked before the first write."""
+    try:
+        covers = approval_covers(root)
+        require(approval_digest(root) == seen, "The intake files changed after the request.", "NOT_READY")
+    except Exception as error:  # noqa: BLE001 - a file gone or garbled must reach the person too
+        raise AifwError(
+            getattr(error, "code", "NOT_READY"),
+            f"{error} Nada foi aprovado; peça de novo com `aifw intake request-approval`.",
+        ) from error
+    if "adoption" in covers:
+        approve_mapping(root, by, at)
+    if "charter" in covers:
+        approve_workspace(root, by, at)
+    return covers
 
 
 EDITABLE_FIELDS = {

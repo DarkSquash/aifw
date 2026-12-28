@@ -1,6 +1,8 @@
 import json
 import subprocess
 
+import pytest
+
 from aifw import specs
 from aifw.common import read_yaml
 from aifw.hook_session import summarize_runs
@@ -8,7 +10,7 @@ from aifw.hooks import handle
 from aifw.permissions import decide_action
 from aifw.secrets import scan
 from aifw.shell import analyze
-from aifw.workspace import adapt_gates
+from aifw.workspace import adapt_gates, initialize_project
 from test_hardening import GIT, commit, pre
 from test_workflows import AT, init
 
@@ -98,3 +100,66 @@ def test_secret_scan_can_read_the_history(tmp_path):
     found = scan(tmp_path, history=True)["findings"]
     assert [(f["path"], f["rule"]) for f in found] == [("config.py", "aws-access-key")]
     assert len(found[0]["commit"]) == 12
+
+
+NODE = json.dumps({"scripts": {"test": "vitest"}})
+FLUTTER = "dependencies:\n  flutter:\n    sdk: flutter\n"
+PYTEST = '[dependency-groups]\ndev = ["pytest"]\n'
+
+
+@pytest.mark.parametrize(
+    "files, command",
+    [
+        ({"package.json": NODE}, ["npm", "run", "test"]),
+        ({"package.json": NODE, "pnpm-lock.yaml": ""}, ["pnpm", "run", "test"]),
+        ({"pubspec.yaml": FLUTTER, "test/a_test.dart": ""}, ["flutter", "test"]),
+        ({"pubspec.yaml": "name: a\n", "test/a_test.dart": ""}, ["dart", "test"]),
+        ({"pubspec.yaml": FLUTTER}, None),
+        ({"pyproject.toml": PYTEST}, ["python", "-m", "pytest", "-q"]),
+        ({"pyproject.toml": PYTEST, "uv.lock": ""}, ["uv", "run", "python", "-m", "pytest", "-q"]),
+        ({"requirements-dev.txt": "pytest\n"}, ["python", "-m", "pytest", "-q"]),
+        ({"pyproject.toml": "[project]\nname = 'a'\n"}, None),
+        ({"pyproject.toml": ""}, None),
+        ({"requirements.txt": "requests\n"}, None),
+        ({"go.mod": "module a\n"}, ["go", "test", "./..."]),
+        ({"go.mod": "// module a\n"}, None),
+        ({"go.mod": "module\n"}, None),
+        ({"go.mod": "module // todo\n"}, None),
+        ({"go.mod": "module\n\ngo 1.22\n"}, None),
+        ({"Cargo.toml": "[workspace]\nmembers = []\n"}, ["cargo", "test"]),
+        ({"Cargo.toml": "[package\n"}, None),
+        ({"Cargo.toml": "[dependencies]\n"}, None),
+        ({"requirements.txt": "requests  # pytest later\n"}, None),
+        ({"pyproject.toml": "# pytest\n[project]\nname = 'a'\n"}, None),
+        ({"pyproject.toml": "[tool.pytest.ini_options]\n"}, ["python", "-m", "pytest", "-q"]),
+        ({"pyproject.toml": "pytest [", "requirements.txt": "pytest\n"}, None),
+        ({"requirements.txt/keep": "", "go.mod": "module a\n"}, ["go", "test", "./..."]),
+        ({"package.json": '{"scripts": {"test": "  "}}'}, None),
+        ({"package.json": NODE, "setup.py": ""}, None),
+        ({"package.json": NODE, "setup.cfg": ""}, None),
+        ({"package.json": NODE, "Pipfile": ""}, None),
+        ({"setup.py": "", "requirements.txt": "pytest\n"}, ["python", "-m", "pytest", "-q"]),
+        ({"setup.py": ""}, None),
+        *[
+            ({"package.json": NODE, other: ""}, None)
+            for other in ("pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Gemfile")
+        ],
+        ({"pom.xml": ""}, None),
+        ({"Cargo.toml": "[package]\n"}, ["cargo", "test"]),
+        ({"package.json": '{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1"}}'}, None),
+        ({"package.json": "{}"}, None),
+        ({"package.json": NODE, "go.mod": "module a\n"}, None),
+        ({}, None),
+        ({"package.json": "{broken"}, None),
+        ({"package.json": "[]"}, None),
+        ({"package.json": '{"scripts": []}'}, None),
+        ({"pubspec.yaml": "a: [", "test/a_test.dart": ""}, None),
+    ],
+)
+def test_init_fills_the_tests_gate_from_the_stack(tmp_path, files, command):
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    initialize_project(tmp_path, dict(id="demo", name="Demo"))
+    gates = {g["id"]: g for g in read_yaml(tmp_path / ".aifw/gates.yaml")["gates"]}
+    assert gates["tests"].get("command") == command

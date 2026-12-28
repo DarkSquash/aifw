@@ -21,6 +21,7 @@ from .common import (
     write_yaml,
 )
 from .discovery import discover_project
+from .specs import drop_intake_request
 from .workspace import build_workspace_map, load_catalog, load_manifest, write_catalog
 
 
@@ -238,6 +239,14 @@ def apply_mapping(root, applied_at):
     )
 
 
+def candidate_entities(report, catalog):
+    """The catalog entities of the discovery's candidates, all of which an approval needs."""
+    ids = {e["id"] for e in report["candidates"]["entities"]}
+    found = [e for e in catalog["entities"] if e["id"] in ids]
+    require(len(found) == len(ids), "Catalog no longer contains every discovery candidate.", "NOT_READY")
+    return found
+
+
 def approve_mapping(root, by, at):
     human(by)
     timestamp(at)
@@ -248,12 +257,10 @@ def approve_mapping(root, by, at):
         "NOT_READY",
     )
     catalog = load_catalog(root)
-    ids = {e["id"] for e in report["candidates"]["entities"]}
-    for entity in catalog["entities"]:
-        if entity["id"] in ids and entity.get("origin") == "discovered":
+    approved = sorted(candidate_entities(report, catalog), key=lambda e: sort_key(e["id"]))
+    for entity in approved:
+        if entity.get("origin") == "discovered":
             entity.update(owner=by, confidence="confirmed")
-    approved = sorted([e for e in catalog["entities"] if e["id"] in ids], key=lambda e: sort_key(e["id"]))
-    require(len(approved) == len(ids), "Catalog no longer contains every discovery candidate.", "NOT_READY")
     state.update(
         status="approved",
         approval=dict(
@@ -264,6 +271,7 @@ def approve_mapping(root, by, at):
     )
     write_catalog(root, catalog)
     write_yaml(Path(root) / ".aifw/adoption/status.yaml", state)
+    drop_intake_request(root)  # answered here: the waiting session unfreezes
     return dict(state=state, projectMap=build_workspace_map(root, write=True))
 
 
@@ -285,6 +293,21 @@ def facts(discovery):
 def changed_facts(root, recorded):
     now, before = facts(discover_project(root)), facts(recorded)
     return dict(added=sorted(now - before), removed=sorted(before - now)) if now != before else None
+
+
+def approval_next_action(root):
+    from .intake import charter_approved, load_charter, require_reviewed  # intake imports this module
+
+    try:
+        charter = load_charter(root)
+        if not charter_approved(charter):
+            require_reviewed(root, charter)
+    except (AifwError, OSError, UnicodeDecodeError):  # never raise: the session start hook calls this
+        return "Finish the intake (aifw intake status): the adoption is approved together with it at the end."
+    return (
+        "aifw intake request-approval (fallback, in the person's terminal: "
+        "aifw adopt approve --by human:<identity>)"
+    )
 
 
 def assess_adoption(root):
@@ -334,7 +357,7 @@ def assess_adoption(root):
                 status="review-required",
                 blockingHumanApproval=True,
                 reason="Factual candidates were written and require human review.",
-                nextAction="aifw adopt approve --by human:<identity>",
+                nextAction=approval_next_action(root),
             )
         return dict(
             result,
