@@ -7,9 +7,20 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 
 from . import __version__
-from .common import assets, ignore_local_logs, project_path, read_json, require, write_json
+from .common import (
+    AifwError,
+    assets,
+    ignore_local_logs,
+    json_text,
+    project_path,
+    read_json,
+    require,
+    write_json,
+)
+from .skill_gate import TABLE, load_table
 
 TOOLS = "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
 MISSING = (
@@ -43,7 +54,7 @@ def entries_for(event):
     return [HOOKS[event]]
 
 
-REQUIRED_SKILLS = ("grilling", "grill-me", "code-review", "setup-matt-pocock-skills", "handoff")
+REQUIRED_SKILLS = ("grilling", "code-review", "setup-matt-pocock-skills", "handoff")
 STAMP = "<!-- aifw-version: {} -->"
 HASH = "<!-- aifw-sha256: {} -->"
 INSTALLED = re.compile(
@@ -73,12 +84,75 @@ SKILL_FILES = tuple(
 OBSOLETE_AGENTS = ("aifw-planner", "aifw-lead", "aifw-worker", "aifw-senior")
 
 
+# The skills gate (ADR-0100) lives in the user's settings, apart from the project hooks above.
+SKILL_GATE = dict(type="command", command="aifw-skills || true", shell="bash", timeout=10)
+
+
+def skill_gate_hook(hook):
+    return str(hook.get("command", "")).startswith("aifw-skills")
+
+
+def skill_gate_entries(table):
+    """The hooks the user's table asks for; none when there is no table or it is turned off."""
+    if table is None:
+        return {}
+    commands = [c for p in table["packs"] if p.get("mode") == "required" for c in p.get("commands") or []]
+    pre = [dict(matcher="Skill|Edit|Write|Agent|Task", hooks=[SKILL_GATE])]
+    if commands:
+        # One `if` rule per handler, and it names one tool; it spares every other command the process.
+        handlers = [
+            {**SKILL_GATE, "if": f"{tool}({command} *)"}
+            for command in commands
+            for tool in ("Bash", "PowerShell")
+        ]
+        pre.append(dict(matcher="Bash|PowerShell", hooks=handlers))
+    return dict(SessionStart=[dict(hooks=[SKILL_GATE])], PreToolUse=pre)
+
+
+def register_skill_gate(home):
+    """Add or remove our hooks in ~/.claude/settings.json; an unreadable file or table is left alone."""
+    file = home / ".claude/settings.json"
+    try:
+        table = load_table(home)
+        settings = read_json(file) if file.is_file() else {}
+        hooks = hook_events(settings, file)
+    except (AifwError, OSError, UnicodeError) as error:
+        return f"skipped: {error}"
+    wanted, changed = skill_gate_entries(table), False
+    for event in dict.fromkeys([*hooks, *wanted]):
+        entries, new = hooks.get(event, []), wanted.get(event, [])
+        if [e for e in entries if ours(e, skill_gate_hook)] == new:
+            continue
+        changed = True
+        if kept := without_ours(entries, skill_gate_hook) + deepcopy(new):
+            hooks[event] = kept
+        else:
+            del hooks[event]
+    if changed:
+        settings["hooks"] = hooks
+        if not hooks:
+            del settings["hooks"]
+        target = file.resolve()  # a symlinked settings.json stays a symlink
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", newline="\n", dir=target.parent, suffix=".tmp", delete=False
+        ) as stream:
+            stream.write(json_text(settings) + "\n")
+        if target.is_file():
+            shutil.copymode(target, stream.name)
+        os.replace(stream.name, target)
+    return "registered" if wanted else "removed"
+
+
 def install_command(home=None):
-    """Install the user-invoked /aifw command; it never activates AIFW by itself."""
-    target = Path(home or Path.home()) / ".claude/skills/aifw/SKILL.md"
+    """Install the user-invoked /aifw command and the skills gate; neither activates AIFW by itself."""
+    home = Path(home or Path.home())
+    target = home / ".claude/skills/aifw/SKILL.md"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(assets() / "templates/claude/skills/aifw/SKILL.md", target)
-    return dict(status="installed", skill=str(target))
+    table = home / TABLE
+    if not table.exists():
+        shutil.copyfile(assets() / "templates/claude/skill-packs.yaml", table)
+    return dict(status="installed", skill=str(target), table=str(table), hooks=register_skill_gate(home))
 
 
 def projects_instructions():
@@ -94,16 +168,16 @@ def our_hook(hook):
     return isinstance(hook, dict) and bool(OUR_COMMAND.match(str(hook.get("command", ""))))
 
 
-def ours(entry):
-    return any(our_hook(h) for h in entry.get("hooks", []))
+def ours(entry, match=our_hook):
+    return any(match(h) for h in entry.get("hooks", []))
 
 
-def without_ours(entries):
+def without_ours(entries, match=our_hook):
     """The entries with the AIFW commands taken out; an entry left with no hook is dropped."""
     kept = []
     for entry in entries:
-        if ours(entry):
-            entry = {**entry, "hooks": [h for h in entry["hooks"] if not our_hook(h)]}
+        if ours(entry, match):
+            entry = {**entry, "hooks": [h for h in entry["hooks"] if not match(h)]}
             if not entry["hooks"]:
                 continue
         kept.append(entry)
@@ -365,6 +439,18 @@ def check_project(root, home=None):
         findings.append("global /aifw command missing: run `aifw claude install`")
     elif command.read_bytes() != (assets() / "templates/claude/skills/aifw/SKILL.md").read_bytes():
         findings.append("global /aifw command is outdated: run `aifw claude install`")
+    try:
+        wanted = skill_gate_entries(load_table(home))
+        if wanted:
+            file = home / ".claude/settings.json"
+            user = hook_events(read_json(file) if file.is_file() else {}, file)
+            if any(
+                [e for e in user.get(event, []) if ours(e, skill_gate_hook)] != entries
+                for event, entries in wanted.items()
+            ):
+                findings.append("hook aifw-skills missing or outdated: run `aifw claude install`")
+    except (AifwError, OSError, UnicodeError) as error:
+        findings.append(f"skills gate not checked: {error}")
     findings += [
         f"required skill {name} is not installed (see HOW_TO_USE, Skills, plugins e MCPs)"
         for name in REQUIRED_SKILLS

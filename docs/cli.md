@@ -24,7 +24,7 @@ A CLI é o **plano de controle** do framework: uma camada pequena que lê fontes
 | `context index/check` | inventaria os documentos e confere se links, dependências e fontes locais existem e ficam no projeto, sem gravar nada |
 | `change assess` | avaliador de tarefas: avalia um pedido e registra o caminho |
 | `runs show` | resume as sessões gravadas contra as regras do fluxo |
-| `claude install/enable/check/projects` | comando `/aifw`, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
+| `claude install/enable/check/projects` | comando `/aifw` e hook das skills obrigatórias, ativação por projeto, diagnóstico da integração e texto para as instruções de um Claude Project |
 | `doctor` | diagnostica Python, Git e a integração com o Claude Code |
 
 ## Seleção de stack no `init`
