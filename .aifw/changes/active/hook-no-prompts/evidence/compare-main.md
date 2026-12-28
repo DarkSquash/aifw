@@ -1,6 +1,6 @@
 # Comparação com a main
 
-`python scripts/compare_hook.py --extra <116 comandos montados para esta mudança>`, base `origin/main` 6e53fcc, 18.702 comandos do histórico e dos casos extras.
+`python scripts/compare_hook.py --extra <117 comandos montados para esta mudança>`, base `origin/main` 6e53fcc, 18.702 comandos do histórico e dos casos extras.
 
 - Sessão: 27 mais livres, 84 mais rígidos. Revisor: 1 mais livre, 6 mais rígidos.
 - `deny` para livre na sessão: nenhum.
