@@ -17,7 +17,7 @@ O scaffold sem profile traz o gate `tests` sem comando, e nenhuma skill manda co
 ## Decisions
 
 - Um pedido para as três partes, em vez de um por parte: a pessoa responde uma vez.
-- O digest existe porque outra sessão pode editar os arquivos durante a espera; a parte do Charter e do mapa é o `review_digest` do ADR-0101.
+- O digest existe porque outra sessão pode editar os arquivos durante a espera. É o sha256 dos arquivos aprovados: Charter, mapa, conferência do mapa, catálogo e adoção.
 - A aprovação passa por `approve_workspace`, a mesma função do terminal: a conferência do mapa vale nos dois caminhos.
 - ADR-0102 (0099 a 0101 reservados por outras conversas), que altera o item 5 do ADR-0049.
 - Impacto L2, como a mudança anterior nas regras de aprovação do hook (`hook-less-strict`).
