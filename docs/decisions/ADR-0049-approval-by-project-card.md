@@ -2,6 +2,7 @@
 
 - Status: aceita; a confirmação de instalar passou a ser opcional pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
 - Complementa: ADR-0037, ADR-0048
+- Emenda: o [ADR-0102](ADR-0102-intake-chat-approval.md) levou a aprovação do Charter, do mapa e da adoção para o chat (item 5).
 
 ## Contexto
 

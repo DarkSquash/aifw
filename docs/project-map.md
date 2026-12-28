@@ -28,4 +28,4 @@ Cada entidade possui ID estável, owner, source e visibility. Entidades vindas d
 - CI executa `map check` para mudanças L1+;
 - edição manual do Markdown gerado é descartada em favor da fonte.
 - `aifw adopt apply` adiciona referências factuais como candidatos e recompila o mapa;
-- `aifw adopt approve` confirma o digest revisado e a autoria humana.
+- a aprovação da adoção (o "sim" ao `aifw intake request-approval`, ou `aifw adopt approve`) confirma o digest revisado e a autoria humana.

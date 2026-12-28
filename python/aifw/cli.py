@@ -106,6 +106,7 @@ def create_parser():
             "persist human approval of a ready charter and a filled, reviewed project blueprint",
         )
     )
+    command("intake request-approval", "mark the intake as awaiting the person's reply in the chat")
     leaf = command("intake set", "record one Charter decision; editing an approved Charter reopens it")
     option(leaf, "--field", required=True)
     option(leaf, "--value", required=True)
@@ -314,6 +315,8 @@ def execute(args, root):
     if action == "intake status":
         value = intake.assess_intake(root)
         return value, 0 if value["complete"] else 2
+    if action == "intake request-approval":
+        return intake.request_approval(root, at), 0
     if action == "intake set":
         return intake.set_charter_field(
             root, args.field, intake.parse_charter_value(args.field, args.value)

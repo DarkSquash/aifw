@@ -18,21 +18,20 @@ O AIFW é ativado por projeto, só quando o usuário pede. Trabalhe apenas na pa
 3. Se a pasta ou uma pasta acima já tiver `aifw.yaml`, não reinicialize (o `aifw init` recusa projeto dentro de projeto): rode `aifw claude enable`, mostre `aifw intake status` e pare. O `enable` não é inofensivo: além de regravar hooks, skill e subagentes, por padrão, com o `graphify` no PATH, acrescenta ao `.graphifyignore` as exclusões dos arquivos do AIFW, gera o grafo (`graphify update`, se ainda não existe; com `--force` se já existe e essas linhas entraram agora) e instala os git hooks do graphify (que valem para todos os worktrees do repositório). Avise o usuário antes.
 4. Numa única pergunta, confirme com o usuário:
    - id do projeto (proponha o nome da pasta em minúsculas, com hífens);
-   - nome de exibição;
-   - identidade para aprovações (`human:<nome>`).
+   - nome de exibição.
 
 ## `new` — projeto do zero
 
 1. `aifw init --id <id> --name "<nome>"`. Acrescente `--python` só se o usuário já tiver dito a stack; caso contrário ela sai do intake.
 2. `aifw claude enable`.
-3. Leia `.claude/skills/aifw-workflow/references/intake-impasse.md` e conduza a entrevista como está lá, até a aprovação do Charter e do mapa. Aprovações só rodam no terminal da pessoa que aprova: o CLI recusa o shell do agente e pede que ela digite o id do projeto. Antes da aprovação, não escreva código do produto.
+3. Leia `.claude/skills/aifw-workflow/references/intake-impasse.md` e conduza a entrevista como está lá, até a aprovação do Charter e do mapa, com um "sim" no chat. Antes da aprovação, não escreva código do produto.
 
 ## `adopt` — projeto existente
 
-1. Detecte a stack: `pyproject.toml` → `--python`; `pubspec.yaml`, `package.json` ou outra → sem flag, os gates saem do intake. Confirme na mesma pergunta do passo 4 acima.
+1. Detecte a stack: `pyproject.toml` → `--python`; `pubspec.yaml`, `package.json` ou outra → sem flag, o `init` configura o gate `tests` pela stack. Confirme na mesma pergunta do passo 4 acima.
 2. `aifw init --id <id> --name "<nome>" --existing [stack]`.
 3. `aifw claude enable`.
-4. `aifw adopt analyze --write` e `aifw adopt apply`. Mostre o que foi descoberto: módulos, contratos, decisões e o que ainda é incerto. Aprovações só rodam no terminal da pessoa que aprova: o CLI recusa o shell do agente e pede que ela digite o id do projeto. Mostre o comando exato e peça para ela rodar `aifw adopt approve --by human:<nome>`.
+4. `aifw adopt analyze --write` e `aifw adopt apply`. Mostre o que foi descoberto: módulos, contratos, decisões e o que ainda é incerto. Não peça aprovação aqui: ela é uma só, no fim da entrevista.
 5. Leia `.claude/skills/aifw-workflow/references/intake-impasse.md` e conduza a entrevista como está lá, partindo do código.
 
 ## Sem argumento ou argumento desconhecido

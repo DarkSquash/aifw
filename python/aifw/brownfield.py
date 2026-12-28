@@ -21,6 +21,7 @@ from .common import (
     write_yaml,
 )
 from .discovery import discover_project
+from .specs import intake_request
 from .workspace import build_workspace_map, load_catalog, load_manifest, write_catalog
 
 
@@ -264,6 +265,7 @@ def approve_mapping(root, by, at):
     )
     write_catalog(root, catalog)
     write_yaml(Path(root) / ".aifw/adoption/status.yaml", state)
+    intake_request(root).unlink(missing_ok=True)  # answered here: the waiting session unfreezes
     return dict(state=state, projectMap=build_workspace_map(root, write=True))
 
 
@@ -285,6 +287,21 @@ def facts(discovery):
 def changed_facts(root, recorded):
     now, before = facts(discover_project(root)), facts(recorded)
     return dict(added=sorted(now - before), removed=sorted(before - now)) if now != before else None
+
+
+def approval_next_action(root):
+    from .intake import charter_approved, load_charter, require_reviewed  # intake imports this module
+
+    try:
+        charter = load_charter(root)
+        if not charter_approved(charter):
+            require_reviewed(root, charter)
+    except (AifwError, OSError, UnicodeDecodeError):  # never raise: the session start hook calls this
+        return "Finish the intake (aifw intake status): the adoption is approved together with it at the end."
+    return (
+        "aifw intake request-approval (fallback, in the person's terminal: "
+        "aifw adopt approve --by human:<identity>)"
+    )
 
 
 def assess_adoption(root):
@@ -334,7 +351,7 @@ def assess_adoption(root):
                 status="review-required",
                 blockingHumanApproval=True,
                 reason="Factual candidates were written and require human review.",
-                nextAction="aifw adopt approve --by human:<identity>",
+                nextAction=approval_next_action(root),
             )
         return dict(
             result,

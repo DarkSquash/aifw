@@ -399,13 +399,16 @@ def evaluate(root, tool_name, tool_input, cwd=None):
 
 
 REQUEST_APPROVAL = re.compile(
-    AIFW_COMMAND + r"\s+spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)",
+    AIFW_COMMAND
+    + r"\s+(?:spec\s+request-approval\s+(?:-\S+\s+)*['\"]?([a-z][a-z0-9-]*)|intake\s+request-approval\b)",
     re.IGNORECASE,
 )
 
 
 def pre_tool_use(root, payload):
     # The agent stays frozen until the person answers the plan; slash commands and automatic messages are not answers.
+    from .specs import INTAKE_ID
+
     waiting = awaiting_reply(root, payload)
     tool = payload.get("tool_name", "")
     # Tools that only talk to the person stay free: they carry the question, not the work (ADR-0056).
@@ -419,8 +422,10 @@ def pre_tool_use(root, payload):
                 hookEventName="PreToolUse",
                 permissionDecision="deny",
                 permissionDecisionReason=(
-                    f"AIFW: o plano da mudança {waiting} aguarda a resposta da pessoa; pare aqui e "
-                    "espere, nenhuma ferramenta roda até ela responder (ADR-0037)"
+                    "AIFW: "
+                    + ("a aprovação do intake" if waiting == INTAKE_ID else f"o plano da mudança {waiting}")
+                    + " aguarda a resposta da pessoa; pare aqui e espere, nenhuma ferramenta roda até ela "
+                    "responder (ADR-0037)"
                 ),
             )
         )
@@ -446,12 +451,13 @@ def pre_tool_use(root, payload):
     except Exception as error:  # noqa: BLE001 - a broken policy must reach the human, not pass silently
         result = "ask", [f"AIFW hook could not evaluate the policy: {error}"]
     command = str((payload.get("tool_input") or {}).get("command") or "")
-    asking = REQUEST_APPROVAL.search(command) if payload.get("tool_name") in SHELL_TOOLS else None
-    if asking and (result is None or result[0] != "deny"):
-        # Kept now, not by the async PostToolUse, so the freeze holds from the very next call.
-        owner = approval_owner(root, asking.group(1))
-        owner.parent.mkdir(parents=True, exist_ok=True)
-        owner.write_text(session_name(payload), encoding="utf-8")
+    asking = REQUEST_APPROVAL.finditer(command) if payload.get("tool_name") in SHELL_TOOLS else ()
+    if result is None or result[0] != "deny":
+        for asked in asking:
+            # Kept now, not by the async PostToolUse, so the freeze holds from the very next call.
+            owner = approval_owner(root, asked.group(1) or INTAKE_ID)
+            owner.parent.mkdir(parents=True, exist_ok=True)
+            owner.write_text(session_name(payload), encoding="utf-8")
     if result is None:
         return None
     level, reasons = result
@@ -497,7 +503,7 @@ def user_prompt(root, payload):
     from .channel import WAKE, instant, person_message, task_text, wake_sent_at
     from .context import redact
     from .routing import default_base
-    from .specs import APPROVAL_REQUEST, approving, record_chat_approval, requested_at
+    from .specs import INTAKE_ID, approving, pending_requests, record_chat_approval, requested_at
 
     prompt = (payload.get("prompt") or "").strip()
     asked = requested_here(root, payload)
@@ -528,22 +534,34 @@ def user_prompt(root, payload):
             context.append(f"AIFW: a aprovação não foi registrada: {error}")
         else:
             approved = bool(reply and reply.get("approved"))
-            if approved:
+            if approved and reply["approved"] == INTAKE_ID:
+                context.append(
+                    "AIFW: aprovação do intake registrada a partir da mensagem da pessoa "
+                    f"({', '.join(reply['covers'])})."
+                )
+            elif approved:
                 context.append(
                     f"AIFW: aprovação da mudança {reply['approved']} registrada a partir da mensagem da pessoa."
                 )
             elif reply:
-                context.append(
-                    f"AIFW: a resposta não aprovou o plano de {', '.join(reply['dropped'])}; o pedido foi "
-                    "cancelado. Ajuste o plano se for o caso e peça de novo com `aifw spec request-approval`."
-                )
-            elif approving(prompt) and any(
-                not approval_owner(root, request.parent.name).exists()
-                for request in (Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}")
-            ):  # the hook never saw the request command, so no session owns it
+                if plans := [i for i in reply["dropped"] if i != INTAKE_ID]:
+                    context.append(
+                        f"AIFW: a resposta não aprovou o plano de {', '.join(plans)}; o pedido foi "
+                        "cancelado. Ajuste o plano se for o caso e peça de novo com `aifw spec request-approval`."
+                    )
+                if INTAKE_ID in reply["dropped"]:
+                    context.append(
+                        "AIFW: a resposta não aprovou o intake; o pedido foi cancelado. Ajuste o que for o "
+                        "caso e peça de novo com `aifw intake request-approval`."
+                    )
+            elif approving(prompt) and (
+                # the hook never saw the request command, so no session owns it
+                unowned := [i for i, _ in pending_requests(root) if not approval_owner(root, i).exists()]
+            ):
+                again = "intake request-approval" if unowned == [INTAKE_ID] else "spec request-approval <id>"
                 context.append(
                     "AIFW: há um pedido de aprovação que não é desta sessão; a resposta não aprovou nada. "
-                    "Peça de novo com `aifw spec request-approval <id>`."
+                    f"Peça de novo com `aifw {again}`."
                 )
     # Slash commands, short replies and automatic messages (subagent reports, other sessions) are not
     # tasks, and their text must not leave the machine.

@@ -4,6 +4,7 @@
 - Date: 2026-12-24
 - Impact: L2
 - Change: `project-blueprint`, PRAC-54
+- Emenda: o [ADR-0102](ADR-0102-intake-chat-approval.md) deixa a aprovação do item 3 ser dada no chat, junto com a adoção.
 
 ## Contexto
 

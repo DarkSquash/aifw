@@ -2,7 +2,7 @@
 
 > Gerado por `python scripts/generate_cli_reference.py`. Guia: [HOW_TO_USE.md](../HOW_TO_USE.md).
 
-Esta referência contém 43 comandos finais e suas opções.
+Esta referência contém 44 comandos finais e suas opções.
 
 ## `aifw --help`
 
@@ -83,6 +83,18 @@ options:
   --json      emit stable machine-readable JSON
   --by BY     by
   --at AT     at
+```
+
+## `aifw intake request-approval`
+
+```text
+usage: aifw intake request-approval [-h] [--json]
+
+mark the intake as awaiting the person's reply in the chat
+
+options:
+  -h, --help  show this help message and exit
+  --json      emit stable machine-readable JSON
 ```
 
 ## `aifw intake set`

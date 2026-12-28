@@ -55,7 +55,9 @@ def test_status_names_the_missing_sections(tmp_path, existing):  # SCN-AIFW-INTA
     status = intake.assess_intake(tmp_path)
     assert "aifw-qa" in status["nextAction"] and intake.INTAKE_REVIEW in status["nextAction"]
     write_review(tmp_path)
-    assert intake.assess_intake(tmp_path)["nextAction"].startswith("aifw intake approve")
+    # an existing project still has its discovery to apply before anything can be requested
+    expected = "aifw adopt analyze" if existing else "aifw intake request-approval"
+    assert intake.assess_intake(tmp_path)["nextAction"].startswith(expected)
 
 
 @pytest.mark.parametrize("body", ["", "### Subtítulo\n#### Outro\n", "<!--\nainda\na responder\n-->\n"])

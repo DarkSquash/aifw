@@ -77,19 +77,23 @@ def section(manifest, key, name, unknowns):
     return {}
 
 
-def discover_project(root, unknowns=None):
-    root = Path(root)
-    unknowns = [] if unknowns is None else unknowns
-    files = [f for f in project_files(root) if f not in GENERATED]
-    package = read_manifest(root, "package.json", read_json, unknowns)
-    pubspec = read_manifest(root, "pubspec.yaml", read_yaml, unknowns)
-    flutter = any(
+def uses_flutter(pubspec, unknowns):
+    return any(
         [
             isinstance(sdk := section(pubspec, group, "pubspec.yaml", unknowns).get(key), dict)
             and sdk.get("sdk") == "flutter"
             for group, key in [("dependencies", "flutter"), ("dev_dependencies", "flutter_test")]
         ]
     )
+
+
+def discover_project(root, unknowns=None):
+    root = Path(root)
+    unknowns = [] if unknowns is None else unknowns
+    files = [f for f in project_files(root) if f not in GENERATED]
+    package = read_manifest(root, "package.json", read_json, unknowns)
+    pubspec = read_manifest(root, "pubspec.yaml", read_yaml, unknowns)
+    flutter = uses_flutter(pubspec, unknowns)
     stacks = (
         (["node"] if (root / "package.json").exists() else [])
         + (["dart"] if (root / "pubspec.yaml").exists() else [])

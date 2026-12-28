@@ -18,6 +18,7 @@ from .common import (
     validate,
     write_yaml,
 )
+from .discovery import read_manifest, uses_flutter
 
 
 def load_manifest(root):
@@ -169,6 +170,41 @@ def adapt_gates(root, gates):
     return gates
 
 
+def tests_command(root):
+    """The test command of the single stack at the root, or None when there is no safe guess."""
+    requirements = sorted(root.glob("requirements*.txt"))
+    stacks = [
+        stack
+        for stack, found in [
+            ("node", (root / "package.json").is_file()),
+            ("dart", (root / "pubspec.yaml").is_file()),
+            ("python", (root / "pyproject.toml").is_file() or requirements),
+            ("go", (root / "go.mod").is_file()),
+            ("rust", (root / "Cargo.toml").is_file()),
+        ]
+        if found
+    ]
+    if len(stacks) != 1:
+        return None
+    if stacks[0] == "node":
+        scripts = read_manifest(root, "package.json", read_json, []).get("scripts")
+        script = scripts.get("test") if isinstance(scripts, dict) else None
+        # `npm init` writes a placeholder script that only fails.
+        ok = isinstance(script, str) and script and "no test specified" not in script
+        return ["npm", "run", "test"] if ok else None
+    if stacks[0] == "dart":
+        pubspec = read_manifest(root, "pubspec.yaml", read_yaml, [])
+        if not pubspec or not (root / "test").is_dir():
+            return None
+        return ["flutter" if uses_flutter(pubspec, []) else "dart", "test"]
+    if stacks[0] == "python":
+        # adapt_gates keeps a command when the manifests are empty, so look for pytest here.
+        manifests = [root / "pyproject.toml", *requirements]
+        declared = " ".join(f.read_text(encoding="utf-8", errors="replace") for f in manifests if f.is_file())
+        return ["python", "-m", "pytest", "-q"] if re.search(r"\bpytest\b", declared) else None
+    return ["go", "test", "./..."] if stacks[0] == "go" else ["cargo", "test"]
+
+
 FOLDER_READMES = {"contracts/README.md", "docs/adr/README.md", "docs/runbooks/README.md"}
 
 
@@ -204,6 +240,11 @@ def initialize_project(root, options):
         files[".aifw/gates.yaml"] = adapt_gates(
             root, validate(read_yaml(recipe), "quality-gates.schema.json")
         )
+    elif command := tests_command(root):
+        gates = files[".aifw/gates.yaml"]
+        tests = next(g for g in gates["gates"] if g["id"] == "tests")
+        tests["command"] = command
+        adapt_gates(root, {"gates": [tests]})
     validate(manifest, "project-manifest.schema.json")
     # Folder READMEs only decorate the scaffold: an existing project keeps its own.
     files = {n: v for n, v in files.items() if not (n in FOLDER_READMES and (root / n).exists())}

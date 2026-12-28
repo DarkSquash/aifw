@@ -94,7 +94,7 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | find-skills | descobrir novas skills | `npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y` |
 | caveman | respostas curtas quando pedido | `npx skills add juliusbrussee/caveman -g -a claude-code -y` |
 
-**Web, mobile e design** (sem profile próprio; os gates saem do intake)
+**Web, mobile e design** (sem profile próprio; o `init` configura o gate `tests` pela stack)
 
 | Item | Instalação |
 | --- | --- |
@@ -143,11 +143,10 @@ aifw map check
 aifw adopt analyze --json
 aifw adopt analyze --write
 aifw adopt apply
-aifw adopt approve --by "human:proprietario"
 aifw intake status --json
 ```
 
-O `aifw claude enable` liga os hooks no projeto. `adopt approve` e `intake approve` só rodam no terminal da pessoa, não no shell do agente.
+O `aifw claude enable` liga os hooks no projeto. A aprovação é um "sim" no chat ao `aifw intake request-approval`, que o agente roda no fim da entrevista; `adopt approve` e `intake approve` ficam como reserva no terminal da pessoa.
 
 Em seguida, peça ao Claude:
 
@@ -163,9 +162,9 @@ O `init` não reorganiza o código Flutter nem escolhe automaticamente Riverpod,
 
 ## Primeiro uso em outros projetos
 
-Depois de qualquer `init`, rode `aifw claude enable`; `adopt approve` e `intake approve` só rodam no terminal da pessoa.
+Depois de qualquer `init`, rode `aifw claude enable`; o intake é aprovado com um "sim" no chat (`intake request-approval`).
 
-Projeto Web/React/JavaScript/TypeScript existente (sem flag de stack; os gates saem do intake):
+Projeto Web/React/JavaScript/TypeScript existente (sem flag de stack; o `init` configura o gate `tests` pelo script `test`):
 
 ```powershell
 aifw init --id meu-site --name "Meu Site" --existing
@@ -192,11 +191,11 @@ Se a stack ainda não foi decidida, omita `--python`. O agente pesquisa e recome
 
 ```text
 1. doctor e map check
-2. se existente: adopt analyze → apply → revisão → approve
+2. se existente: adopt analyze → apply → revisão
 3. intake status
 4. respostas humanas registradas no Charter e no mapa do projeto (docs/project-blueprint.md)
 5. avaliações técnicas do agente, incluindo princípios e baseline brownfield
-6. conferência do mapa pelo aifw-qa e aprovação humana do Charter e do mapa
+6. conferência do mapa pelo aifw-qa e um "sim" no chat (`intake request-approval`) para descoberta, Charter e mapa
 7. decisão arquitetural quando necessária
 8. map build
 9. classificação L0-L3 da mudança
@@ -213,10 +212,9 @@ aifw map check
 aifw adopt analyze --json
 aifw adopt analyze --write
 aifw adopt apply
-aifw adopt approve --by "human:proprietario"
 aifw intake status --json
 aifw template copy --name project-blueprint.md --output docs/project-blueprint.md
-aifw intake approve --by "human:proprietario"
+aifw intake request-approval
 aifw map build
 aifw change classify --behavior-change --local-only --reversible
 aifw spec new add-feature --title "Add feature" --summary "Resultado esperado" --level L2
@@ -287,7 +285,7 @@ aifw adopt status
 aifw adopt approve --by "human:proprietario"
 ```
 
-`approve` confirma o digest revisado e não pode ser executado por uma identidade `agent:`. Edição posterior em candidato confirmado torna o status inválido; refaça `apply` + revisão. Refaça também a análise após mudanças estruturais importantes.
+No Claude Code, o "sim" ao `intake request-approval` já aprova a adoção; `adopt approve` é a reserva no seu terminal. `approve` confirma o digest revisado e não pode ser executado por uma identidade `agent:`. Edição posterior em candidato confirmado torna o status inválido; refaça `apply` + revisão. Refaça também a análise após mudanças estruturais importantes.
 
 ### `aifw spec`
 
@@ -324,7 +322,17 @@ aifw intake status --json
 
 Estados da avaliação técnica: `pending`, `current`, `stale` e `invalid`. Retorna código 2 enquanto `complete` for falso.
 
+### `aifw intake request-approval`
+
+Pede no chat a aprovação da descoberta (em projeto existente), do Charter e do mapa. Faltando algo (Charter incompleto, mapa sem preencher ou sem conferência atual, descoberta não aplicada), falha com `NOT_READY` e nada fica pendente. Depois dele a sessão fica congelada até a resposta: um "sim" aprova tudo, qualquer outra resposta cancela, e se um arquivo mudar antes dela nada é aprovado.
+
+```powershell
+aifw intake request-approval
+```
+
 ### `aifw intake approve`
+
+Reserva no terminal da pessoa para o `intake request-approval`.
 
 Aprova o Project Charter e o mapa do projeto quando as decisões humanas estão prontas e `docs/project-blueprint.md` tem as sete seções preenchidas e `.aifw/intake-review.md` traz a conferência do conteúdo atual sem reprovação ([Project Intake](docs/project-intake.md)); sem isso falha com `NOT_READY` e diz o que falta. A identidade deve começar com `human:`. A aprovação não autoriza automaticamente deploy, gastos ou mudanças futuras.
 

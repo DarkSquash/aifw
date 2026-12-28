@@ -65,12 +65,12 @@ def approval_owner(root, change_id):
 
 
 def awaiting_reply(root, payload):
-    """The change whose plan this session put to the person and that still waits for the reply."""
-    from .specs import APPROVAL_REQUEST
+    """The change (or the intake) this session put to the person and that still waits for the reply."""
+    from .specs import pending_requests
 
-    pending = sorted((Path(root) / ".aifw/changes/active").glob(f"*/{APPROVAL_REQUEST}"))
+    pending = pending_requests(root)
     asked = requested_here(root, payload) if pending else None  # nothing to read without a request
-    return next((p.parent.name for p in pending if asked(p.parent.name) and not approved(p.parent)), None)
+    return next((i for i, file in pending if asked(i) and not approved(file.parent)), None)
 
 
 def approved(folder):

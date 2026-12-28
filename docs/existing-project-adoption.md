@@ -10,7 +10,7 @@ Na raiz real do projeto:
 aifw init --id app --name "Projeto" --existing
 ```
 
-Acrescente `--python` num projeto Python; para qualquer outra stack, ou quando o agente ainda precisar recomendá-la, omita a flag. `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
+Acrescente `--python` num projeto Python; para qualquer outra stack, ou quando o agente ainda precisar recomendá-la, omita a flag (o `init` configura o gate `tests` pela stack da raiz, veja [Quality gates](quality-gates.md)). `init --existing` cria apenas o control plane, os diretórios de specs/changes/adoption e o primeiro `PROJECT_MAP.md`.
 
 ## 2. Descobrir sem escrever
 
@@ -51,7 +51,7 @@ As entidades novas entram como `origin: discovered`, `confidence: candidate` e o
 
 ## 5. Revisar e aprovar
 
-Revise responsabilidades, boundaries, owners, relações e unknowns. Corrija as fontes versionadas quando necessário e então confirme:
+Revise responsabilidades, boundaries, owners, relações e unknowns. Corrija as fontes versionadas quando necessário. No Claude Code a adoção não é aprovada aqui: o agente segue para a entrevista, e um "sim" no chat ao `aifw intake request-approval` aprova descoberta, Charter e mapa juntos ([Project Intake](project-intake.md#aprovação)). Como reserva, no seu terminal:
 
 ```powershell
 aifw adopt approve --by "human:proprietario"
