@@ -1,0 +1,19 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: neon-medium
+tasks:
+- id: TASK-NEON-MEDIUM
+  title: Trocar o id do modelo externo para gemini-4-neon-medium
+  status: done
+  dependsOn: []
+  requirementIds:
+  - REQ-ROLES-NEON-ADVERSARY
+  paths:
+  - aifw.yaml
+  - templates/claude/agents/aifw-adversary.md
+  - templates/claude/agents/aifw-security.md
+  - docs/
+  - tests_python/test_cascade_new_roles.py
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

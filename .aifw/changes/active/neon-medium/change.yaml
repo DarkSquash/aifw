@@ -1,0 +1,13 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: neon-medium
+  title: Neon em reasoning médio
+  level: L2
+  createdAt: '2026-12-28T22:30:36.132Z'
+summary: O modelo externo de revisão passa de gemini-4-neon-high para gemini-4-neon-medium, neste repositório e no padrão dos invólucros.
+status: draft
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-28T22:31:53.809Z'
+  record: .aifw/changes/active/neon-medium/approval.md

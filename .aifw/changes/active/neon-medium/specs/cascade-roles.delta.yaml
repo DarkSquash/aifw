@@ -1,0 +1,35 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: neon-medium
+capability: cascade-roles
+title: Papéis externos e novos da cascata
+purpose: Revisar mudanças com um segundo modelo (Gemini 4 Neon) nos papéis de ataque, testar UI de verdade e delegar o merge rotineiro a um agente, mantendo com a pessoa só o L3 CRITICAL.
+operations:
+  added: []
+  modified:
+  - id: REQ-ROLES-NEON-ADVERSARY
+    strength: MUST
+    statement: O aifw-adversary deve obter a revisão do modelo configurado em review.externalModel pelo agy em modo plano e registrar modelo e conversation_id no independent-review.md; sem agy ou sem login, deve devolver "Neon indisponível" sem linha Resultado, e o orquestrador repete o papel com model opus.
+    scenarios:
+    - id: SCN-ROLES-NEON-DOWN
+      given:
+      - Sem agy no PATH.
+      when:
+      - O invólucro do adversário roda.
+      then:
+      - A resposta diz Neon indisponível e não há linha Resultado.
+    - id: SCN-ROLES-NEON-OK
+      given:
+      - Um dublê de agy no PATH que devolve JSON com status SUCCESS.
+      when:
+      - O invólucro do adversário roda.
+      then:
+      - A seção Adversário traz o modelo e o conversation_id.
+    - id: SCN-ROLES-NEON-MEDIUM
+      given:
+      - Um projeto sem review.externalModel no aifw.yaml.
+      when:
+      - O invólucro do adversário ou da segurança escolhe o modelo.
+      then:
+      - O modelo é gemini-4-neon-medium.
+  removed: []
