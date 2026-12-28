@@ -1,0 +1,22 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: adoption-chat-approval
+tasks:
+  - id: TASK-CHAT-INTAKE
+    title: Pedido de aprovação do intake pelo chat (CLI, hook, congelamento, digest) com testes
+    status: pending
+    dependsOn: []
+    requirementIds: [REQ-AIFW-INTAKE-CHAT-APPROVAL]
+    paths: [python/aifw/, tests_python/]
+  - id: TASK-TESTS-GATE
+    title: Comando do gate tests pela stack no init, com testes
+    status: pending
+    dependsOn: []
+    requirementIds: [REQ-AIFW-INIT-TESTS-GATE]
+    paths: [python/aifw/workspace.py, tests_python/]
+  - id: TASK-ADOPTION-TEXTS
+    title: Skills, documentação, ADR, CHANGELOG e referência da CLI
+    status: pending
+    dependsOn: [TASK-CHAT-INTAKE, TASK-TESTS-GATE]
+    requirementIds: [REQ-AIFW-INTAKE-CHAT-APPROVAL, REQ-AIFW-INIT-TESTS-GATE]
+    paths: [templates/, docs/, README.md, HOW_TO_USE.md, CHANGELOG.md, PROJECT_MAP.md, .aifw/catalog.yaml, .aifw/changes/, .aifw/specs/current/, tests_python/]
