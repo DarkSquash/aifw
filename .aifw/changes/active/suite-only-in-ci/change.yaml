@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-28T15:24:18.617Z'
 summary: A suíte inteira sai do gate local e fica no CI obrigatório do PR; dois arquivos de teste compartilham o repositório git; o aifw-qa roda junto da reconferência do aifw-adversary.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T15:28:21.366Z'
