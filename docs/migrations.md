@@ -208,6 +208,14 @@ O hook nega menos em três regras (ADR-0096). Consulte o [CHANGELOG](../CHANGELO
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto, para os revisores e a skill receberem os textos novos.
 2. Não há dado nem configuração a migrar.
 
+## Não lançado: o graphify sem os arquivos do AIFW
+
+O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto: com o graphify no PATH, um grafo existente é refeito quando o comando acrescenta linhas ao `.graphifyignore`. Se as linhas já vieram pelo git, rode `graphify update . --force` para tirar os nós antigos na hora.
+2. Versione o `.graphifyignore`.
+3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
+
 ## Não lançado: conferência do mapa e linha `Mapa:`
 
 Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).

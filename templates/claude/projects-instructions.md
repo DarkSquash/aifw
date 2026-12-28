@@ -25,4 +25,4 @@ Pull requests
 - Conflito com a branch padrão, com ou sem `spec.multica`: a thread resolve com `git merge` da branch padrão (nunca rebase nem force push), preserva a intenção dos dois lados, roda os testes e faz push; se não der para conciliar sem escolher um lado, pergunta ao usuário. Com `spec.multica`, depois do push comenta no PR um resumo por arquivo (conflito, decisão, testes) e devolve a issue ao Merger só se ela estiver com ele (tira a atribuição e atribui de novo).
 
 Depois do merge
-- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`; `uv tool install --force .` antes do `enable` só no próprio aifw.
+- Após cada PR mergeado, lembre o usuário de rodar, na pasta principal do repositório, `git pull` e `aifw claude enable`.
