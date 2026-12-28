@@ -7,7 +7,7 @@ import pytest
 from aifw import brownfield, intake, specs
 from aifw.common import AifwError, assets, read_yaml, write_yaml
 from test_intake_documents import answered
-from test_workflows import AT, init, write_blueprint
+from test_workflows import AT, init, write_blueprint, write_review
 
 SECTIONS = [
     "Produto",
@@ -52,6 +52,9 @@ def test_status_names_the_missing_sections(tmp_path, existing):  # SCN-AIFW-INTA
     assert assessment(tmp_path)["status"] == "invalid" and missing(tmp_path) == ["Dados"]
     write_blueprint(tmp_path)
     assert assessment(tmp_path)["status"] == "current"
+    status = intake.assess_intake(tmp_path)
+    assert "aifw-qa" in status["nextAction"] and intake.INTAKE_REVIEW in status["nextAction"]
+    write_review(tmp_path)
     assert intake.assess_intake(tmp_path)["nextAction"].startswith("aifw intake approve")
 
 
@@ -141,6 +144,7 @@ def test_approval_needs_the_blueprint(tmp_path, empty, reason):  # SCN-AIFW-INTA
     assert error.value.code == "NOT_READY"
     assert (tmp_path / ".aifw/charter.yaml").read_bytes() == before
     write_blueprint(tmp_path)
+    write_review(tmp_path)
     intake.approve_workspace(tmp_path, "human:me", AT)
     assert intake.assess_intake(tmp_path)["complete"]
 
@@ -161,3 +165,70 @@ def test_a_project_approved_before_keeps_its_approvals(tmp_path):  # SCN-AIFW-IN
     assert brownfield.assess_adoption(tmp_path)["status"] == "current"
     assert intake.assess_intake(tmp_path)["complete"]
     assert read_yaml(tmp_path / ".aifw/charter.yaml") == charter
+
+
+def ready(tmp_path):
+    init(tmp_path)
+    answered(tmp_path, documents=[])
+    write_blueprint(tmp_path)
+
+
+def edit_blueprint(root):
+    path = root / intake.BLUEPRINT
+    path.write_text(path.read_text(encoding="utf-8") + "Mais uma linha.\n", encoding="utf-8")
+
+
+def edit_charter(root):
+    intake.set_charter_field(root, "problem", "Outro problema")
+
+
+def write(text):
+    def change(root):
+        current = assessment(root)["reviewDigest"]
+        (root / intake.INTAKE_REVIEW).write_text(text.format(digest=current), encoding="utf-8")
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "spoil, reason",
+    [
+        (lambda root: (root / intake.INTAKE_REVIEW).unlink(), "does not exist"),
+        (write("Digest: {digest}\nResultado: reprovado\n"), "reprovado"),
+        (write("Digest: {digest}\n"), "Resultado"),
+        (write("Resultado: aprovado\n"), "Digest"),
+        (write("```\nDigest: {digest}\n```\nResultado: aprovado\n"), "Digest"),
+        (edit_blueprint, "Digest"),
+        (edit_charter, "Digest"),
+    ],
+)
+def test_approval_needs_the_content_check(tmp_path, spoil, reason):  # SCN-AIFW-INTAKE-REVIEW-REQUIRED
+    ready(tmp_path)
+    write_review(tmp_path)
+    spoil(tmp_path)
+    before = (tmp_path / ".aifw/charter.yaml").read_bytes()
+    assert "aifw-qa" in intake.assess_intake(tmp_path)["nextAction"]
+    with pytest.raises(AifwError, match=reason) as error:
+        intake.approve_workspace(tmp_path, "human:me", AT)
+    assert error.value.code == "NOT_READY"
+    assert (tmp_path / ".aifw/charter.yaml").read_bytes() == before
+
+
+def test_an_unreadable_content_check_is_no_error_in_status(tmp_path):  # SCN-AIFW-INTAKE-REVIEW-REQUIRED
+    ready(tmp_path)
+    (tmp_path / intake.INTAKE_REVIEW).write_bytes(b"\xff\xfe\x00")
+    assert "cannot be read" in intake.assess_intake(tmp_path)["nextAction"]
+
+
+@pytest.mark.parametrize("verdict", ["aprovado", "aprovado com ressalvas"])
+def test_a_checked_project_is_approved(tmp_path, verdict):  # SCN-AIFW-INTAKE-REVIEW-APPROVED
+    ready(tmp_path)
+    write_review(tmp_path, verdict)
+    # line endings are not content
+    path = tmp_path / intake.BLUEPRINT
+    path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+    intake.approve_workspace(tmp_path, "human:me", AT)
+    edit_blueprint(tmp_path)
+    status = intake.assess_intake(tmp_path)
+    assert status["complete"] and "nextAction" not in status
+    assert "reviewDigest" not in assessment(tmp_path)

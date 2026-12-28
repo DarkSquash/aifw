@@ -215,3 +215,11 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto: com o graphify no PATH, um grafo existente é refeito quando o comando acrescenta linhas ao `.graphifyignore`. Se as linhas já vieram pelo git, rode `graphify update . --force` para tirar os nós antigos na hora.
 2. Versione o `.graphifyignore`.
 3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
+
+## Não lançado: conferência do mapa e linha `Mapa:`
+
+Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
+2. Antes da próxima aprovação do intake é preciso a conferência do `aifw-qa` em `.aifw/intake-review.md`: sem ela `aifw intake approve` falha com `NOT_READY`, também em script. Charter já aprovado continua aprovado.
+3. Mudança L2/L3 em andamento num projeto com docs/project-blueprint.md precisa da linha `Mapa:` no `independent-review.md`, senão o gate `independent-review` falha.
