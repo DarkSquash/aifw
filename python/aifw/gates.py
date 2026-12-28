@@ -22,6 +22,7 @@ from .common import (
     validate,
     write_json,
 )
+from .discovery import BLUEPRINT
 from .workspace import build_workspace_map, load_manifest
 
 
@@ -325,31 +326,67 @@ REVIEW_VERDICT = re.compile(
 )
 
 
-def review_verdict(text):
-    """Every `Resultado:` line outside code fences and quotes counts: any `reprovado` fails, and an approval
-    must end its line ("aprovado somente depois de ..." is none)."""
-    verdicts, fenced = [], False
+MAP_LINE = re.compile(
+    r"^[\s*_-]*mapa[*_]*\s*:[\s*_]*(atualizado|sem efeito|desatualizado)(.*)$", re.IGNORECASE
+)
+APPROVED = {"aprovado", "aprovado com ressalvas"}
+
+
+def marked_lines(text, pattern):
+    """The matches of `pattern` on the lines outside code fences; a quote never matches these patterns."""
+    fenced = False
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
-            continue
-        match = not fenced and REVIEW_VERDICT.match(line)
-        if match:
-            value = match.group(1).lower()
-            if value == "reprovado" or re.fullmatch(r"[\s.!*_]*", match.group(2)):
-                verdicts.append(value)
+        elif not fenced and (match := pattern.match(line)):
+            yield match
+
+
+def review_verdict(text):
+    """Every `Resultado:` line outside code fences and quotes counts: any `reprovado` fails, and an approval
+    must end its line ("aprovado somente depois de ..." is none)."""
+    verdicts = []
+    for match in marked_lines(text, REVIEW_VERDICT):
+        value = match.group(1).lower()
+        if value == "reprovado" or re.fullmatch(r"[\s.!*_]*", match.group(2)):
+            verdicts.append(value)
     return "reprovado" if "reprovado" in verdicts else (verdicts[-1] if verdicts else None)
+
+
+def map_line(text):
+    """Like `review_verdict` for `Mapa:`, where a reason may follow after `(`, `,` or `.`."""
+    values = []
+    for match in marked_lines(text, MAP_LINE):
+        value = match.group(1).lower()
+        if value == "desatualizado" or re.fullmatch(r"[\s!*_]*([(,.].*)?", match.group(2)):
+            values.append(value)
+    return "desatualizado" if "desatualizado" in values else (values[-1] if values else None)
 
 
 def review_result(root, path):
     """The independent-review gate reads the reviewer's verdict, not only that the file exists."""
-    verdict = review_verdict((Path(root) / path).read_text(encoding="utf-8"))
+    text = (Path(root) / path).read_text(encoding="utf-8")
+    verdict = review_verdict(text)
+    ok = verdict in APPROVED
+    summary = (
+        f"Independent review: {verdict}."
+        if verdict
+        else "independent-review.md needs a line `Resultado: aprovado | aprovado com ressalvas | reprovado`."
+    )
+    if (Path(root) / BLUEPRINT).exists():
+        mapped = map_line(text)
+        if mapped in (None, "desatualizado"):
+            problem = (
+                "The review says `Mapa: desatualizado`."
+                if mapped
+                else "independent-review.md needs a line `Mapa: atualizado | sem efeito | desatualizado`."
+            )
+            summary = problem if ok else f"{summary} {problem}"
+            ok = False
     return dict(
         gateId="independent-review",
-        status="pass" if verdict in {"aprovado", "aprovado com ressalvas"} else "fail",
-        summary=f"Independent review: {verdict}."
-        if verdict
-        else "independent-review.md needs a line `Resultado: aprovado | aprovado com ressalvas | reprovado`.",
+        status="pass" if ok else "fail",
+        summary=summary,
         evidence=[path],
     )
 

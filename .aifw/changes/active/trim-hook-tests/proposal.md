@@ -25,7 +25,7 @@ Reduzir as linhas do hook e dos testes dele sem enfraquecer nenhuma regra em uso
 
 - O conteúdo lido de `legacy-parity.json` é igual ao de antes.
 - Nos arquivos de teste juntados, o conjunto de comandos com a decisão esperada é o mesmo de antes, menos os 18 repetidos listados e os casos das duas opções removidas.
-- Com a política padrão, a decisão do hook é a mesma da `main` nos comandos do histórico, nos que ele barrou e nos dos testes, salvo os do item 7 que passam a pedir. Nesses comandos, nenhuma decisão fica mais livre. Fora deles, fica mais livre só a leitura que traz um comando dentro de uma configuração (`git -c core.fsmonitor='rm ...' status`, `GIT_EXTERNAL_DIFF=./x.sh git diff`): deixa de ser negada quando o valor cita o núcleo fixo e de pedir durante um impasse aberto (risco aceito no ADR-0103).
+- Com a política padrão, a decisão do hook é a mesma da `main` nos comandos do histórico, nos que ele barrou e nos dos testes, salvo os do item 7 que passam a pedir. Nesses comandos, nenhuma decisão fica mais livre. Fora deles, fica mais livre a leitura que traz um comando dentro de uma configuração (`git -c core.fsmonitor='rm ...' status`, `GIT_EXTERNAL_DIFF=./x.sh git diff`): deixa de ser negada quando o valor cita o núcleo fixo e de pedir durante um impasse aberto (risco aceito no ADR-0103).
 - Um `permissions.yaml` com `opaqueCode: ask` ou `allow`, ou sem a chave, é válido, e `eval "$X"` roda sem pedir nos três.
 - Rede citada em código segue negada com dados `confidential` ou `restricted` e com escrita externa `denied`.
 - Um `permissions.yaml` com `changeScope: ask`, `allow` ou `off` continua válido, e a edição fora do plano não pede.

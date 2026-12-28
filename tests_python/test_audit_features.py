@@ -10,7 +10,7 @@ from aifw.common import AifwError, read_yaml, write_yaml
 from aifw.hook_session import summarize_runs
 from aifw.hooks import handle
 from test_hardening import pre
-from test_workflows import AT, init, write_blueprint
+from test_workflows import AT, init, write_blueprint, write_review
 
 
 def event(root, name, session="s1", **payload):
@@ -136,6 +136,7 @@ def test_intake_set_records_and_reopens(tmp_path):
     ]:
         intake.set_charter_field(tmp_path, field, value)
     write_blueprint(tmp_path)
+    write_review(tmp_path)
     intake.approve_workspace(tmp_path, "human:me", AT)
     assert intake.set_charter_field(tmp_path, "outcomes", ["Done", "More"])["reopened"]
     assert read_yaml(tmp_path / ".aifw/charter.yaml")["state"] == "draft"

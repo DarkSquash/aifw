@@ -20,7 +20,11 @@ from .common import (
 )
 from .context import require_relative
 from .discovery import BLUEPRINT, project_files
+from .gates import APPROVED, marked_lines, review_verdict
 from .workspace import build_workspace_map, load_catalog, write_catalog
+
+INTAKE_REVIEW = ".aifw/intake-review.md"
+REVIEW_DIGEST = re.compile(r"^[\s*_-]*digest[*_]*\s*:[\s*_`]*([a-f0-9]{64})[\s*_`.]*$", re.IGNORECASE)
 
 PROMPTS = {
     "problem": "Qual problema este projeto precisa resolver?",
@@ -120,6 +124,31 @@ def assess_blueprint(root):
     return dict(result, reason="Every blueprint section is filled.")
 
 
+def review_digest(root, charter):
+    """What the content check covers; approving does not change it, and neither do line endings."""
+    content = {k: v for k, v in charter.items() if k not in ("approval", "state")}
+    text = (Path(root) / BLUEPRINT).read_text(encoding="utf-8-sig")
+    return digest(dict(charter=content, blueprint=text))
+
+
+def review_gap(root, current):
+    """What the content check of `current` still lacks; None when nothing."""
+    try:
+        text = (Path(root) / INTAKE_REVIEW).read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return f"The content check {INTAKE_REVIEW} does not exist."
+    except (OSError, UnicodeDecodeError):
+        # never raise: the session start hook calls this
+        return f"{INTAKE_REVIEW} cannot be read."
+    if current not in [match.group(1).lower() for match in marked_lines(text, REVIEW_DIGEST)]:
+        return f"{INTAKE_REVIEW} has no line `Digest: {current}` for the current Charter and blueprint."
+    verdict = review_verdict(text)
+    if verdict not in APPROVED:
+        found = f"says {verdict}" if verdict else "has no line `Resultado:`"
+        return f"{INTAKE_REVIEW} {found}; it must say aprovado or aprovado com ressalvas."
+    return None
+
+
 def assess_intake(root):
     charter = load_charter(root)
     assessment = assess_charter(charter)
@@ -144,7 +173,13 @@ def assess_intake(root):
         agentAssessments=agents,
     )
     if assessment["ready"] and not approved and blueprint["status"] == "current":
-        result["nextAction"] = "aifw intake approve --by human:<identity>"
+        blueprint["reviewDigest"] = review_digest(root, charter)
+        gap = review_gap(root, blueprint["reviewDigest"])
+        result["nextAction"] = (
+            f"Delegate the content check to aifw-qa and write {INTAKE_REVIEW}: {gap}"
+            if gap
+            else "aifw intake approve --by human:<identity>"
+        )
     return result
 
 
@@ -175,6 +210,8 @@ def approve_workspace(root, by, at):
     charter = approve_charter(load_charter(root), by, at)
     blueprint = assess_blueprint(root)
     require(blueprint["status"] == "current", blueprint["reason"], "NOT_READY")
+    gap = review_gap(root, review_digest(root, charter))
+    require(not gap, gap, "NOT_READY")
     write_yaml(Path(root) / ".aifw/charter.yaml", charter)
     catalog = load_catalog(root)
     catalog["project"]["purpose"] = charter["problem"]

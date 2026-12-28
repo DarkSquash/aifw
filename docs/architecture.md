@@ -24,7 +24,7 @@ Humano + Project Charter + ADRs + contratos
 | Componente | Responsabilidade | Fonte principal |
 | --- | --- | --- |
 | Config | versão, projeto, ambientes, profiles, dados, allowlist | `aifw.yaml` |
-| Intake | decisões humanas, mapa do projeto e unknowns | `.aifw/charter.yaml`, docs/project-blueprint.md |
+| Intake | decisões humanas, mapa do projeto e unknowns | `.aifw/charter.yaml`, docs/project-blueprint.md, `.aifw/intake-review.md` |
 | Lifecycle | L0–L3, artefatos e aprovação | Change Case |
 | Spec Lifecycle | current specs, deltas, tarefas, trace e archive atômico | `.aifw/specs/`, `.aifw/changes/` |
 | Traceability | grafo requisito–tarefa–cenário–teste/evidência | `traceability.yaml` |

@@ -34,6 +34,13 @@ def write_blueprint(root, empty=None, body=""):
     (root / intake.BLUEPRINT).write_text("\n## ".join(parts), encoding="utf-8")
 
 
+def write_review(root, verdict="aprovado"):
+    """The content check of the current Charter and blueprint."""
+    current = intake.review_digest(root, intake.load_charter(root))
+    text = f"Digest: {current}\n\nResultado: {verdict}\n"
+    (root / intake.INTAKE_REVIEW).write_text(text, encoding="utf-8")
+
+
 @pytest.mark.parametrize("profile", [None, "python"])
 def test_scaffold_map_and_intake(tmp_path, profile):
     init(tmp_path, profile)
@@ -83,6 +90,7 @@ def test_complete_charter_approval(tmp_path):
     )
     write_yaml(tmp_path / ".aifw/charter.yaml", charter)
     write_blueprint(tmp_path)
+    write_review(tmp_path)
     approved = intake.approve_workspace(tmp_path, "human:test", AT)["charter"]
     assert approved["approval"]["contentDigest"] == digest(
         {k: v for k, v in approved.items() if k != "approval"}
@@ -175,6 +183,7 @@ def test_editing_an_approved_charter_reopens_intake(tmp_path):
     status = intake.assess_intake(tmp_path)
     assert status["ready"] and not status["complete"] and not status["charterApproved"]
     write_blueprint(tmp_path)
+    write_review(tmp_path)
     intake.approve_workspace(tmp_path, "human:test", AT)
     assert intake.assess_intake(tmp_path)["complete"]
     charter = read_yaml(tmp_path / ".aifw/charter.yaml")

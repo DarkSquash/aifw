@@ -14,4 +14,4 @@ Os casos da brecha (`PAGER=x gh pr merge 1`, `git -c core.hooksPath=x push origi
 
 Limites: o histórico é só deste repositório, os comandos rodaram sem os arquivos e as branches de cada momento, e a política de comparação tem `opaqueCode: allow`. Com `ask`, a mudança deixa de pedir de propósito.
 
-Depois da correção de `env -S` (rodada 2 da revisão), a comparação foi repetida nos dois grupos do histórico, 6.542 comandos, com o mesmo resultado.
+Depois da correção de `env -S` (rodada 2 da revisão), a comparação foi repetida nos dois grupos do histórico, 6.542 comandos, com o mesmo resultado. Ela não foi refeita depois que a marca de `env -S` voltou a ser a da `main` (rodada 3): na rodada 4 o adversário comparou 2.721 comandos, com uma só decisão mais livre, `PAGER=x env -iS ''` antes de um `rm` no núcleo fixo, que não é erro plausível de agente.

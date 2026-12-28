@@ -214,3 +214,11 @@ Código que o hook não lê roda sem pedir, e editar fora dos `paths` do plano n
 
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
 2. As chaves `opaqueCode` e `changeScope` do `.aifw/permissions.yaml` continuam aceitas e são ignoradas. Não há dado nem configuração a migrar.
+
+## Não lançado: conferência do mapa e linha `Mapa:`
+
+Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
+2. Antes da próxima aprovação do intake é preciso a conferência do `aifw-qa` em `.aifw/intake-review.md`: sem ela `aifw intake approve` falha com `NOT_READY`, também em script. Charter já aprovado continua aprovado.
+3. Mudança L2/L3 em andamento num projeto com docs/project-blueprint.md precisa da linha `Mapa:` no `independent-review.md`, senão o gate `independent-review` falha.
