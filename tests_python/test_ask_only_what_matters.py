@@ -23,7 +23,7 @@ def classify_data(root, value):
 @pytest.fixture
 def repo(tmp_path, repo_template):
     shutil.copytree(repo_template, tmp_path, dirs_exist_ok=True)
-    configure(tmp_path, opaqueCode="allow")
+    configure(tmp_path)
     return tmp_path
 
 
@@ -118,7 +118,6 @@ def test_network_names_in_a_script_file_run(repo):
 @pytest.mark.parametrize(
     ("policy", "data", "expected"),
     [
-        (dict(opaqueCode="ask"), "internal", "ask"),
         (dict(externalServices=dict(writes="denied")), "internal", "deny"),
         (dict(), "confidential", "deny"),
         (dict(), "restricted", "deny"),
@@ -129,9 +128,7 @@ def test_network_in_code_and_localhost_keep_their_limits(repo, policy, data, exp
     classify_data(repo, data)
     assert ask(repo, CODE) == expected
     assert ask(repo, "curl -X POST https://example.com") == expected
-    local = ask(repo, LOCAL)
-    # opaqueCode says nothing about localhost
-    assert local == (None if policy.get("opaqueCode") == "ask" else expected)
+    assert ask(repo, LOCAL) == expected
 
 
 def test_other_actions_in_the_same_code_keep_their_rule(repo):

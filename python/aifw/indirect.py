@@ -3,8 +3,8 @@
 A command can run code that is not in its own text: a script file, a local module or a package.json
 script. The hook reads that code with the same rules as the command itself and
 reports as opaque whatever it cannot read with confidence: a binary, a language it does not read, or a
-file that does not exist yet or that the same command changes (the hook reads before the command
-runs). Reading fails closed: an error is opaque.
+file that does not exist yet (the hook reads before the command runs). A file the same command changes
+is judged by what it held before (ADR-0103). Reading fails closed: an error is opaque.
 """
 
 from functools import lru_cache
@@ -301,7 +301,8 @@ def package_requests(name, args, allowlist, depth, cwd):
             continue
         workspace = workspace or key in {"--workspaces", "-ws", "-r", "--recursive"}
         if key == "--script-shell":
-            return opaque()  # the scripts would run in a program the hook does not read
+            i += 1 if "=" in a else 2  # its value is not the npm command
+            continue
         if not a.startswith("-"):
             words.append(a)
         i += 1
@@ -338,8 +339,8 @@ def package_requests(name, args, allowlist, depth, cwd):
         return opaque()
     if bare and keys[1] not in scripts:
         return None  # a builtin such as `yarn why`, or bun running a file
-    if workspace or script_shell(Path(cwd) / folder):
-        return opaque()  # workspace scripts are not read; a configured script shell is not read
+    if workspace:
+        return opaque()  # workspace scripts are not read
     bodies = [scripts[k] for k in keys if k in scripts]
     if keys[1] == "start" and "start" not in scripts:
         bodies.append("node server.js")  # npm's default start
@@ -351,21 +352,6 @@ def package_requests(name, args, allowlist, depth, cwd):
     return _READ[memo]
 
 
-def script_shell(folder):
-    """A .npmrc or .yarnrc in the package folder or above sets the program that runs every script.
-
-    shortcut: the user-level ~/.npmrc is not read; upgrade if a global script shell matters.
-    """
-    for parent in (folder, *folder.resolve().parents):
-        for name in (".npmrc", ".yarnrc", ".yarnrc.yml"):
-            try:
-                if "script-shell" in (parent / name).read_text(encoding="utf-8", errors="replace").lower():
-                    return True
-            except OSError:
-                continue
-    return False
-
-
 def requests(words, name, args, piped, allowlist, depth, cwd):
     """What the code this command runs indirectly does, or None when it runs no such code."""
     if cwd is None:
@@ -374,63 +360,3 @@ def requests(words, name, args, piped, allowlist, depth, cwd):
     if found is None:
         found = runner_requests(name, args, piped, allowlist, depth, cwd)
     return found if found is not None else direct_requests(words, allowlist, depth, cwd)
-
-
-def basename(word):
-    return re.split(r"[\\/]", word)[-1].lower()
-
-
-def files_run(words, cwd):
-    """Lowercase names of the files whose code this command would run, existing or not."""
-    name, args = shell.program(words)
-    names = set()
-    if name in PACKAGE_RUNNERS:
-        names.add("package.json")
-    if name in SOURCES or name in shell.INTERPRETERS or name in shell.SHELLS:
-        suffixes = ("", *SCRIPT_SUFFIXES) if family(name) == "node" else ("",)
-        loaded = [script_argument(name, args)]
-        if family(name) == "node":
-            loaded += [v for f, v in zip(args, args[1:]) if f in NODE_PRELOADS]
-            loaded += [a.split("=", 1)[1] for a in args if a.split("=", 1)[0] in NODE_PRELOADS and "=" in a]
-        names |= {basename(w) + s for w in loaded if w for s in suffixes}
-    i = shell.program_at(words)
-    if 2 <= i < len(words) and words[i - 1] == "-m":
-        parts = words[i].lower().split(".")
-        names |= {parts[0], parts[-1] + ".py", "__main__.py"}
-    elif i < len(words) and re.search(r"[\\/]|\.\w+$", words[i]):
-        names.add(basename(words[i]))
-    return names - {""}
-
-
-def harmless_writer(words):
-    """Changes a file without changing what it runs: chmod, git add."""
-    name, args = shell.program(words)
-    sub = next((a for a in args if not a.startswith("-")), "")
-    return name in {"chmod", "attrib"} or (name == "git" and sub in {"add", "stage", "commit"})
-
-
-def rewritten(per_segment, operators, bodies, cwd):
-    """Opaque when another part of the command changes a file whose code this part runs.
-
-    The hook read that file before the command ran, so what runs may not be what it read. Later
-    parts count only in loops, pipelines and background jobs, which can run before or alongside.
-    """
-    writers = {
-        j: {basename(w) for w in words}
-        for j, (words, found) in enumerate(per_segment)
-        if any(r["mutation"] for r in found) and not harmless_writer(words)
-    }
-    embedded = "\n".join(bodies).lower()
-    if cwd is None or not (writers or embedded):
-        return []  # nothing in the command changes files: what the hook read is what runs
-    loop = bool({"&", "|", "|&"} & set(operators)) or any(
-        w and shell.name_of(w[0]) in {"for", "while", "until", "do", "done"} for w, _ in per_segment
-    )
-    for i, (words, _) in enumerate(per_segment):
-        for name in files_run(words, cwd):
-            mention = re.compile(r"(^|[\s'\"=:/\\<>|;&(])" + re.escape(name) + r"($|[\s'\";|&)<>])")
-            if mention.search(embedded):
-                return opaque()
-            if any(name in names for j, names in writers.items() if j != i and (j < i or loop)):
-                return opaque()
-    return []

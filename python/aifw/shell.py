@@ -84,17 +84,6 @@ WRITES = re.compile(
 )
 DELETES = re.compile(r"rmtree|os\.(remove|unlink)|\.unlink\(|fs\.(rm|unlink)")
 INTERPRETERS = {"python", "python3", "py", "node", "perl", "ruby", "deno", "bun"}
-# Git settings that make git run another program: setting one is running code the hook cannot see.
-EXEC_CONFIG = re.compile(
-    r"(alias\.|include\.path|includeif\.|credential\.|filter\.|pager\.|hook\.|protocol\.|sequence\.editor"
-    r"|diff\.external|web\.browser|uploadpack\.packobjectshook"
-    r"|core\.(hookspath|fsmonitor|sshcommand|pager|editor|askpass|gitproxy)|gpg\.(\w+\.)?program"
-    r"|diff\.[^.=]+\.(command|textconv)|merge\.[^.=]+\.driver|remote\.[^=]+\.(receivepack|uploadpack)"
-    r"|(difftool|mergetool|browser|man|trailer)\.[^=]+\.(cmd|command|path)|submodule\.[^=]+\.update)",
-    re.IGNORECASE,
-)
-# git config options that take a value, so the value is not the key being set.
-CONFIG_VALUE_OPTIONS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value"}
 PUBLISH = {
     "npm": "publish", "pnpm": "publish", "yarn": "publish", "twine": "upload", "docker": "push",
     "podman": "push", "cargo": "publish", "gem": "push", "dart": "publish", "flutter": "publish", "bun": "publish",
@@ -767,50 +756,6 @@ def program_at(words):
     return i
 
 
-def env_splits(words):
-    """`env -S "cmd args"` splits one word into a command the reader sees as a single program name."""
-    head = words[: program_at(words)]
-    return any(name_of(w) == "env" for w in head) and any(
-        w == "-S" or w.startswith("--split-string") for w in head
-    )
-
-
-# Variables that make a program run another program or load code (ADR-0034).
-EXEC_ENVIRONMENT = re.compile(
-    r"^(GIT_(SSH|SSH_COMMAND|EXTERNAL_DIFF|PAGER|EDITOR|SEQUENCE_EDITOR|ASKPASS|PROXY_COMMAND|EXEC_PATH"
-    r"|TEMPLATE_DIR|CONFIG\w*)|NODE_OPTIONS|BASH_ENV|ENV|PROMPT_COMMAND|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_\w+"
-    r"|PYTHONSTARTUP|PERL5OPT|RUBYOPT|EDITOR|VISUAL|PAGER|SHELL|MAKEFLAGS|MAKEFILES|NPM_CONFIG_\w+)=",
-    re.IGNORECASE,
-)
-
-
-def exec_environment(words):
-    """Sets, on this line or with export, a variable that makes a program run code the hook does not read.
-
-    shortcut: only variables named in EXEC_ENVIRONMENT; a tool's own variables beyond those stay unread.
-    """
-    i = program_at(words)
-    assigned = [w for w in words[:i] if ASSIGNMENT.match(w)]
-    if i < len(words) and name_of(words[i]) in {"export", "set", "setx", "declare", "typeset", "readonly"}:
-        assigned += words[i + 1 :]  # later commands inherit it
-    return any(EXEC_ENVIRONMENT.match(w) and not harmless_setting(w) for w in assigned)
-
-
-def harmless_setting(word):
-    """Common values that run nothing new: GIT_EDITOR=true, GIT_PAGER=cat, NODE_OPTIONS without preloads."""
-    key, value = word.split("=", 1)
-    key, value = key.upper(), value.strip().strip("'\"")
-    if key in {"GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_NOGLOBAL"}:
-        return True  # these only switch configuration files off
-    if key == "GIT_CONFIG_GLOBAL" or key == "GIT_CONFIG_SYSTEM":
-        return value.lower() in {"/dev/null", "nul", ""}
-    if key == "NODE_OPTIONS":
-        return not re.search(r"(^|\s)(-r|--require|--import|--loader|--experimental-loader)\b", value)
-    if key in {"GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_PAGER", "EDITOR", "VISUAL", "PAGER"}:
-        return value in {"", "true", "false", ":", "cat", "less", "less -R", "more"}
-    return False
-
-
 def program(words):
     """(name, args) of the program the words run; python -m X runs X."""
     i = program_at(words)
@@ -850,25 +795,11 @@ def simple_commands(command):
 
 
 def git_requests(args):
-    i, configs = 0, []
+    i, configured = 0, False
     while i < len(args) and args[i].startswith("-"):
-        if args[i] in {"-c", "--config-env"} and i + 1 < len(args):
-            configs.append(args[i + 1].lower())
-        elif args[i].startswith("--config-env="):
-            configs.append(args[i].split("=", 1)[1].lower())
+        configured = configured or args[i] in {"-c", "--config-env"} or args[i].startswith("--config-env=")
         i += 2 if args[i] in GIT_VALUE_OPTIONS else 1
     sub, rest = (args[i], args[i + 1 :]) if i < len(args) else ("", [])
-    keys, j = [], 0
-    while sub == "config" and j < len(rest):
-        if not rest[j].startswith("-"):
-            keys.append(rest[j])
-        j += 2 if rest[j] in CONFIG_VALUE_OPTIONS else 1
-    keys = keys[1:] if keys[:1] == ["set"] else keys  # git 2.46+: git config set <key> <value>
-    reads = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "--unset", "--unset-all"}
-    sets = len(keys) >= 2 and keys[0] not in {"get", "list", "unset"} and not reads.intersection(rest)
-    edits = sub == "config" and bool({"-e", "--edit"} & set(rest))  # an editor can write any setting
-    if edits or any(EXEC_CONFIG.match(c) for c in configs) or (sets and EXEC_CONFIG.match(keys[0])):
-        return [request("opaque")]
     destructive = (
         (sub == "reset" and "--hard" in rest)
         or (
@@ -899,7 +830,7 @@ def git_requests(args):
             j += 1
         # The hook checks where it lands: a work branch runs on its own, the default branch asks (ADR-0037).
         push = request("git-remote", push=dict(targets=targets, flags=flags, folder=git_folder(args[:i])))
-        if configs:  # -c remote.origin.push=HEAD:main and friends redirect the push
+        if configured:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
         if force or lease:  # a lease alone is judged by where it lands, under `remoteMutation: branches`
             extra = request("filesystem-write", destructive=True, guarded=True, lease=not force)
@@ -1567,7 +1498,7 @@ def inline_script(name, code):
     if RUNS_PROGRAMS.search(code):
         found.append(request("opaque"))
     if NETWORK.search(code):
-        # a name in code may only be a mention, so `opaqueCode: allow` covers it (ADR-0090)
+        # a name in code may only be a mention, so it runs unless writes or data deny it (ADR-0090)
         found.append(request("external-write", service="unknown", code=True))  # can send data anywhere
     if WRITES.search(code):
         found.append(request("filesystem-write", destructive=bool(DELETES.search(code))))
@@ -1725,8 +1656,6 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         or interpreted
         or name == "script"
         or (name in SHELLS and (set(lowered) & ENCODED or (piped and not args)))
-        or env_splits(words)
-        or exec_environment(words)
     ):
         found.append(request("opaque"))
     elif name in SHELLS and inline is not None:
@@ -1794,7 +1723,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
     else:
         unknown = name not in FILE_WRITERS and not edits_files(name, args)
         found.append(request("filesystem-write", destructive=False, unknown=unknown))
-    # Outside the chain above: a variable set before make (opaque) does not hide what the goals do.
+    # Outside the chain above: an opaque make (too deeply nested) does not hide what the goals do.
     if name in MAKES:
         kinds = make_goal_kinds(args)
         if "deploy" in kinds:
@@ -2015,7 +1944,7 @@ def rank(item):
 
 
 def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
-    found, previous, per_segment, operators = [], "", [], [op for _, op in parts]
+    found, previous = [], ""
     workdir = read_from = ""  # `read_from` follows cd also for relative secret files
     # For pushes, a place is (folder, branch changes). `seen` has every place the line passed through;
     # `current` is what the next command runs in, trusted only along a chain of `&&` of understood commands.
@@ -2053,7 +1982,6 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
         if substituted:  # they run before the command does, or it may run git somewhere else
             current = seen
         here = spread(here, current)
-        per_segment.append((words, here))
         name, args = program(lead)
         moved = None
         if name == "git":
@@ -2105,7 +2033,7 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
         previous = operator
     if used != len(bodies):  # a block the lexer dropped: judge every block wherever the line went
         snapshots = [seen] * len(bodies)
-    return found + indirect.rewritten(per_segment, operators, bodies, cwd), snapshots
+    return found, snapshots
 
 
 def analyze(command, allowlist=(), depth=0, cwd=None):

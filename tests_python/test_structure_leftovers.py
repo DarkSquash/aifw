@@ -16,7 +16,7 @@ from aifw import assessment
 from aifw import common
 from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
-from test_approved_scope import add_change
+from test_orchestration import add_change
 from test_workflows import init
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,9 +122,9 @@ def test_unknown_classification_blocks_the_assessor(tmp_path, monkeypatch):
 
 
 # SCN-HOOK-BROKEN-PLAN
-def test_unreadable_tasks_keep_orchestration_and_scope(tmp_path):
+def test_unreadable_tasks_keep_orchestration(tmp_path):
     init(tmp_path)
-    policy(tmp_path, changeScope="ask", orchestration=dict(mode="required", sessionPaths=[]))
+    policy(tmp_path, orchestration=dict(mode="required", sessionPaths=[]))
     folder = add_change(tmp_path, "plan", paths=["src/"])
     (folder / "tasks.yaml").write_text("tasks: [\n", encoding="utf-8")
     session = hook(tmp_path, "Edit", file_path=str(tmp_path / "src/a.py"), old_string="a", new_string="b")
@@ -132,9 +132,7 @@ def test_unreadable_tasks_keep_orchestration_and_scope(tmp_path):
     sub = hook(
         tmp_path, "Edit", agent_id="sub", file_path=str(tmp_path / "src/a.py"), old_string="a", new_string="b"
     )
-    assert (
-        sub["permissionDecision"] == "ask" and "outside the approved plan" in sub["permissionDecisionReason"]
-    )
+    assert sub is None
 
 
 def test_unreadable_change_yaml_is_still_skipped(tmp_path):
@@ -195,7 +193,7 @@ def test_a_script_in_gitbash_tmp_is_read(tmp_path):
     write_yaml(tmp_path / "aifw.yaml", manifest)
     try:
         out = hook(tmp_path, "Bash", command=f"python /tmp/{name}")
-        assert out["permissionDecision"] == "deny"  # unread, the script would run unasked (opaqueCode allow)
+        assert out["permissionDecision"] == "deny"  # unread, the script would run unasked
     finally:
         script.unlink()
 

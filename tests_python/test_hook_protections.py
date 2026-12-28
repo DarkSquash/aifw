@@ -14,7 +14,7 @@ def repo(tmp_path, repo_template):
     """A project in feat/x, its main folder's twin on main (`main`) and a worktree in feat/z (`wt`)."""
     root = tmp_path / "project"
     shutil.copytree(repo_template, root)
-    configure(root, opaqueCode="allow")
+    configure(root)
     git(root, "worktree", "add", "-q", "-b", "feat/z", str(tmp_path / "wt"))
     git(root, "worktree", "add", "-q", str(tmp_path / "main"), "main")
     git(root, "branch", "topic")
@@ -295,15 +295,6 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
         "kubectl apply -f x.yaml",
         "helm upgrade app ./chart",
         "gcloud run deploy app",
-        # critério 7: backslash at the end of a comment does not join
-        "ls # a\\\ngit push origin main",
-        "# it's a note\\\ngit push origin main",
-        "git \\\npush origin main",
-        'echo "a # b" \\\n; git push origin main',
-        "echo a#b \\\n; git push origin main",
-        # review checkout options
-        "git checkout main 2>err.txt && git push",
-        "git checkout --conflict diff3 main && git push",
         # review writes ask
         "aws s3 cp --acl public-read a s3://b/a",
         'aws s3 sync --exclude "*.map" dist s3://b',
@@ -335,6 +326,24 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
     ],
 )
 def test_6_deploys_ask(repo, command):
+    assert ask(repo, command) == "ask"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # critério 7: backslash at the end of a comment does not join
+        "ls # a\\\ngit push origin main",
+        "# it's a note\\\ngit push origin main",
+        "git \\\npush origin main",
+        'echo "a # b" \\\n; git push origin main',
+        "echo a#b \\\n; git push origin main",
+        # review checkout options
+        "git checkout main 2>err.txt && git push",
+        "git checkout --conflict diff3 main && git push",
+    ],
+)
+def test_7_a_push_after_a_comment_or_a_checkout_asks(repo, command):
     assert ask(repo, command) == "ask"
 
 

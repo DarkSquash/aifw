@@ -1,0 +1,35 @@
+# ADR-0103: Saem as opções `opaqueCode` e `changeScope`
+
+- Status: accepted
+- Date: 2026-12-28
+- Impact: L2
+- Change: `trim-hook-tests`, PRAC-67
+- Altera: [ADR-0025](ADR-0025-approval-scope.md) (código ilegível não pede), [ADR-0034](ADR-0034-hook-indirect-code.md) (código ilegível não pede; saem o aviso de script alterado e as marcas de ilegível), [ADR-0037](ADR-0037-agent-autonomy.md) (sai `opaqueCode`), [ADR-0039](ADR-0039-approved-scope.md) (sai `changeScope`), [ADR-0041](ADR-0041-quiet-enable-and-status.md) (mudar os `paths` do plano não pede), [ADR-0056](ADR-0056-ask-only-delete-install.md) (saem as duas opções) e [ADR-0090](ADR-0090-ask-only-what-matters.md) (rede em código não depende de `opaqueCode`)
+
+## Contexto
+
+O `changeScope: ask` vinha desligado desde o ADR-0056. O aviso de script alterado só marcava o comando como ilegível, o que `opaqueCode: allow`, padrão dos projetos novos, deixava rodar. As marcas de ilegível ainda escondiam ações: `PAGER=x gh pr merge 1` e `git -c core.hooksPath=x push origin main` rodavam sem pedir com `opaqueCode: allow`.
+
+## Decisão
+
+A pessoa decidiu o fim do `opaqueCode` em 28/12/2026.
+
+- Sai `changeScope`. A chave continua aceita no `permissions.yaml` e é ignorada. Editar fora dos `paths` do plano não pede. `orchestration.mode` não muda.
+- Sai `opaqueCode`. Código que o hook não lê (`eval`, `python -c`, scripts) roda sem pedir. A chave continua aceita e é ignorada. Projeto com `ask`, ou sem a chave, passa a valer como `allow`.
+- Sai o aviso de script alterado no mesmo comando.
+- Saem as marcas de ilegível por variável de ambiente, por configuração do git que roda outro programa, por `env -S` e por `script-shell`. O comando que vem com elas é julgado pelo que é.
+- O que o hook lê dentro do código (push, publicação, segredo, chamada de aprovação) segue pela própria regra. Nome de rede em código segue negado com dados `confidential` ou `restricted` e com escrita externa `denied`.
+
+Comparado com a `main`, o hook novo decidiu igual para a sessão principal em 8.465 comandos: 5.670 do histórico deste repositório, 872 que o hook tinha barrado ou perguntado e 1.923 dos testes. Para os revisores, 16 ficaram mais rígidos: `git config` e `git -c` com chave que roda programa deixam de contar como código ilegível. O histórico é só deste repositório.
+
+## Riscos aceitos
+
+- Não há como pedir confirmação para código que o hook não lê.
+- Quem usa `changeScope: ask` deixa de receber a confirmação, sem erro.
+- Um arquivo existente alterado e executado na mesma linha é julgado pelo conteúdo anterior.
+- `env -S 'git push origin main'` e `eval 'git push origin main'` continuam sem ser vistos.
+- `git -c <chave>=... push` numa branch de trabalho passa a pedir também para essas configurações, como já acontecia com outras chaves de `-c`.
+
+## Reversão
+
+Reverter o PR. Não há dado a migrar.

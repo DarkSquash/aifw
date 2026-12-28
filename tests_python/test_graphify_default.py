@@ -10,7 +10,6 @@ import pytest
 
 from aifw import cli
 from aifw.claude import check_project, enable_project
-from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
 from test_workflows import init
 
@@ -226,19 +225,8 @@ def decision(root, command):
 
 
 @pytest.mark.parametrize("command", ['graphify query "x"', "graphify update ."])
-def test_hook_lets_graphify_through_with_opaque_code_allow(tmp_path, command):
+def test_hook_lets_graphify_through(tmp_path, command):
     init(tmp_path)
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="allow"))
-    assert decision(tmp_path, command) not in ("deny", "ask")
-
-
-@pytest.mark.parametrize("command", ['graphify query "x"', "graphify update ."])
-def test_hook_without_opaque_code_key_documents_current_behavior(tmp_path, command):
-    init(tmp_path)
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", {k: v for k, v in policy.items() if k != "opaqueCode"})
-    # Without the opaqueCode key, a plain `graphify ...` yields no decision (neither deny nor ask).
     assert decision(tmp_path, command) is None
 
 

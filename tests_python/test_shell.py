@@ -3,7 +3,7 @@ import io
 import pytest
 
 from aifw import cli
-from aifw.common import AifwError, read_yaml, write_yaml
+from aifw.common import AifwError
 from aifw.hooks import handle
 from aifw.shell import analyze, verification_visible
 from test_workflows import init
@@ -163,15 +163,6 @@ def test_masked_test_run_does_not_count_as_verification(tmp_path):
     assert "app.py" in reason and "hides its exit status" in reason
     event("PostToolUse", tool_name="Bash", tool_input=dict(command="pytest -q"))
     assert event("Stop") is None
-
-
-def test_opaque_commands_ask_when_the_project_asks_for_them(tmp_path):
-    init(tmp_path)
-    payload = dict(cwd=str(tmp_path), tool_name="Bash", tool_input=dict(command='eval "$X"'))
-    assert handle(payload) is None  # new projects allow code the hook cannot read (ADR-0037)
-    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
-    write_yaml(tmp_path / ".aifw/permissions.yaml", dict(policy, opaqueCode="ask"))
-    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "ask"
 
 
 def test_approvals_refuse_the_agent_shell(monkeypatch):

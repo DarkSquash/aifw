@@ -1,17 +1,16 @@
-"""Which file a tool call writes, and whether it lands in an approved plan or in the hook's fixed core.
+"""Which file a tool call writes, and whether it lands in the hook's fixed core.
 
 The lowest of the hook modules: hook_roles, hook_session and hooks import from it.
 """
 
 from fnmatch import fnmatch
 from itertools import islice
-import json
 import os
 from pathlib import Path, PureWindowsPath
 import posixpath
 import re
 
-from .common import gitbash_path, parse_yaml, read_yaml
+from .common import gitbash_path, read_yaml
 from .permissions import load_permission_policy
 from .shell import (
     BLOCK,
@@ -84,21 +83,16 @@ def pattern_files(root, cwd, word):
     return found
 
 
-def approved_plans(root):
-    """The paths each active, approved change planned to touch, by change id (ADR-0039)."""
-    plans = {}
+def approved_changes(root):
+    """The ids of the active, approved changes; one whose tasks.yaml cannot be read counts too (ADR-0077)."""
+    found = []
     for folder in sorted((Path(root) / ".aifw/changes/active").glob("*/")):
         try:
-            if not (read_yaml(folder / "change.yaml") or {}).get("approval"):
-                continue
+            if (read_yaml(folder / "change.yaml") or {}).get("approval"):
+                found.append(folder.name.lower())
         except Exception:  # noqa: BLE001 - an unreadable change.yaml is no approval, never takes the hook down
             continue
-        try:
-            tasks = (read_yaml(folder / "tasks.yaml") or {}).get("tasks") or []
-            plans[folder.name.lower()] = [str(p) for t in tasks for p in t.get("paths") or []]
-        except Exception:  # noqa: BLE001 - an approved change with an unreadable plan keeps the rule, with no paths
-            plans[folder.name.lower()] = []
-    return plans
+    return found
 
 
 def edit_target(root, tool_input):
@@ -569,22 +563,6 @@ def writing_text(command, cwd=None, root=None):
     return "\n".join(dict.fromkeys(t for t in out if t))
 
 
-def outside_plan(root, policy, tool_name, tool_input):
-    """Why an edit asks: it lands outside every approved plan's paths (ADR-0039)."""
-    if tool_name not in EDIT_TOOLS or policy.get("changeScope", "allow") != "ask":
-        return None
-    plans = approved_plans(root)
-    text = edited_file(root, tool_input) if plans else None
-    # The changes' own artifacts are free; change.yaml, approval.md and tasks.yaml are control files.
-    if text is None or text.startswith(".aifw/changes/active/"):
-        return None
-    if in_paths(text, [p for ps in plans.values() for p in ps]):
-        return None
-    return (
-        f"changes {text}, outside the approved plan of {', '.join(plans)}; add it to that change's tasks.yaml"
-    )
-
-
 def session_edit(root, payload):
     """Why the main session may not edit: an approved change is orchestrated (ADR-0040)."""
     tool_name, tool_input = payload.get("tool_name", ""), payload.get("tool_input") or {}
@@ -593,41 +571,17 @@ def session_edit(root, payload):
     orchestration = load_permission_policy(root).get("orchestration") or {}
     if orchestration.get("mode", "required") != "required":
         return None
-    plans = approved_plans(root)
-    text = edited_file(root, tool_input) if plans else None
+    changes = approved_changes(root)
+    text = edited_file(root, tool_input) if changes else None
     if text is None or text.startswith(".aifw/changes/active/"):
         return None
     if in_paths(text, orchestration.get("sessionPaths") or []):
         return None
     return (
-        f"the approved change {', '.join(plans)} is orchestrated: delegate this edit through the cascade "
+        f"the approved change {', '.join(changes)} is orchestrated: delegate this edit through the cascade "
         "(aifw-quick or aifw-executor, ADR-0040, ADR-0048); "
         "changing the orchestration is the person's decision"
     )
-
-
-def widens_plan(path, tool_name, tool_input):
-    """Whether an edit changes the paths of any task in a tasks.yaml; when unsure, it does (ADR-0041)."""
-
-    def planned(text):
-        # The strict loader approved_plans uses: a duplicate key is an error here too, so it asks.
-        tasks = (parse_yaml(text, "tasks.yaml") or {}).get("tasks") or []
-        # Every task counts, a copied id or a task without one included.
-        return sorted((str(task.get("id")), json.dumps(task.get("paths") or [])) for task in tasks)
-
-    try:
-        before = after = Path(path).read_text(encoding="utf-8")
-        if tool_name == "Write":
-            after = tool_input["content"]
-        else:
-            for edit in tool_input["edits"] if tool_name == "MultiEdit" else [tool_input]:
-                old, new = edit["old_string"], edit["new_string"]
-                if not old or old not in after:
-                    return True
-                after = after.replace(old, new) if edit.get("replace_all") else after.replace(old, new, 1)
-        return planned(before) != planned(after)
-    except Exception:  # noqa: BLE001 - an edit the hook cannot apply or read keeps asking
-        return True
 
 
 def names(control, text):
@@ -635,8 +589,8 @@ def names(control, text):
     return bool(re.search(r"(?<![\w.-])" + re.escape(control.lower()), text))
 
 
-def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None, scope=True):
-    """The fixed-core or protected file this call would change, if any; scope keeps the approved tasks.yaml in."""
+def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None):
+    """The fixed-core or protected file this call would change, if any."""
     if tool_name in EDIT_TOOLS:
         target = edit_target(root, tool_input)
         if not target.is_relative_to(Path(root).resolve()):
@@ -660,15 +614,6 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         # Also inside a worktree or a copy of the tree, from where a merge or a copy brings it in.
         if "/.aifw/changes/" in "/" + text and text.endswith(("/change.yaml", "/approval.md")):
             matches.append(text.rsplit("/", 1)[1])  # the approval and its record, kept by the prompt hook
-        plan = re.fullmatch(r"\.aifw/changes/active/([^/]+)/tasks\.yaml", text)
-        # The approved plan does not widen itself (ADR-0039); a status or a title may change (ADR-0041).
-        if (
-            scope
-            and plan
-            and plan.group(1) in approved_plans(root)
-            and widens_plan(target, tool_name, tool_input)
-        ):
-            matches.append(f"tasks.yaml of the approved change {plan.group(1)}")
     elif tool_name in SHELL_TOOLS and mutation:
         command = writing_text(tool_input.get("command", ""), cwd, root).replace("\\", "/")
         text = command.lower()
@@ -692,12 +637,6 @@ def control_target(root, tool_name, tool_input, mutation, protected=(), cwd=None
         if not reach:
             bare = (c for c in HARD_CONTROL if "/" not in c)
             matches += [c for c in bare if re.search(r"(?<![\w.-])(?<!\w/)" + re.escape(c), text)]
-        if scope and "tasks.yaml" in text:
-            matches += [
-                f"tasks.yaml of the approved change {c}"
-                for c in approved_plans(root)
-                if f".aifw/changes/active/{c}/tasks.yaml" in text
-            ]
         # A pattern can name a control file without spelling it (chang?.yaml, approval.m[d]).
         for word in PATTERN_WORD.findall(command):
             for f in pattern_files(root, cwd, word):

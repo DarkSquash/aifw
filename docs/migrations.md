@@ -207,3 +207,10 @@ O hook nega menos em três regras (ADR-0096). Consulte o [CHANGELOG](../CHANGELO
 
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto, para os revisores e a skill receberem os textos novos.
 2. Não há dado nem configuração a migrar.
+
+## Não lançado: saem `opaqueCode` e `changeScope`
+
+Código que o hook não lê roda sem pedir, e editar fora dos `paths` do plano não pede (ADR-0103). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
+2. As chaves `opaqueCode` e `changeScope` do `.aifw/permissions.yaml` continuam aceitas e são ignoradas. Não há dado nem configuração a migrar.
