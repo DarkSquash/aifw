@@ -1,0 +1,39 @@
+apiVersion: aifw.dev/v1alpha1
+kind: ChangeTasks
+changeId: hook-no-prompts
+tasks:
+- id: TASK-HOOK-DECISIONS
+  title: Trocar os pedidos do hook por liberar ou negar, com testes
+  status: pending
+  dependsOn: []
+  requirementIds:
+  - REQ-AUTONOMY-BRANCH-PUSH
+  - REQ-AUTONOMY-EXTERNAL-WRITES
+  - REQ-AUTONOMY-PUBLISH
+  - REQ-HOOK-ASK-DELETE-INSTALL
+  paths:
+  - python/aifw/hooks.py
+  - python/aifw/hook_control.py
+  - python/aifw/permissions.py
+  - python/aifw/shell.py
+  - tests_python/
+  - templates/project-scaffold.json
+  - schemas/permissions.schema.json
+- id: TASK-HOOK-TEXTS
+  title: Deltas das specs, ADR-0108, documentação e skill
+  status: pending
+  dependsOn:
+  - TASK-HOOK-DECISIONS
+  requirementIds:
+  - REQ-AUTONOMY-BRANCH-PUSH
+  - REQ-AUTONOMY-EXTERNAL-WRITES
+  - REQ-AUTONOMY-PUBLISH
+  - REQ-HOOK-ASK-DELETE-INSTALL
+  paths:
+  - .aifw/changes/active/hook-no-prompts/
+  - docs/
+  - templates/claude/
+  - README.md
+  - CHANGELOG.md
+  - PROJECT_MAP.md
+  - .aifw/catalog.yaml

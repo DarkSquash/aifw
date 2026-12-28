@@ -223,6 +223,16 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 2. Versione o `.graphifyignore`.
 3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
 
+## Não lançado: o hook libera ou nega
+
+O hook deixa de parar a tarefa para perguntar (ADR-0108). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
+2. Push na branch padrão, merge e os demais casos de Git e GitHub passam a ser negados com `remoteMutation: branches`. Para voltar a ser perguntado, use `human-approval`, que também passa a perguntar no push de branch de trabalho.
+3. Escrita em serviço fora da allowlist e publicação passam a rodar. Para confirmar as duas, use `externalServices.writes: human-approval`; `denied` nega as duas.
+4. Apagar em banco de dados remoto e enviar arquivo de segredo passam a ser negados.
+5. Projeto já criado mantém o `productionDeployment` que tem. Projetos novos nascem com `denied`; para o mesmo num projeto existente, grave o valor em `.aifw/permissions.yaml`.
+
 ## Não lançado: conferência do mapa e linha `Mapa:`
 
 Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).

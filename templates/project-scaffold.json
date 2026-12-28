@@ -160,7 +160,7 @@
     "localGit": "autonomous",
     "remoteMutation": "branches",
     "previewDeployment": "autonomous",
-    "productionDeployment": "human-approval",
+    "productionDeployment": "denied",
     "destructiveChanges": "human-approval",
     "commits": "allow",
     "childAgents": {

@@ -165,6 +165,90 @@ PATTERN_OPTIONS = {"-e", "--regexp", "-f", "--file", "-pattern"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>", "1>>", "2>>"}
 
 
+SQL_CLIENTS = {"psql", "pgcli", "mysql", "mariadb", "sqlcmd", "cqlsh", "clickhouse-client"}
+MONGO_CLIENTS = {"mongosh", "mongo"}
+DB_CLIENTS = SQL_CLIENTS | MONGO_CLIENTS | {"redis-cli", "dropdb"}
+SQL_DELETION = re.compile(r"\b(delete\s+from|drop\s+\w|truncate\s+\w)", re.IGNORECASE)
+MONGO_DELETION = re.compile(r"\b(deleteOne|deleteMany|dropDatabase|drop|remove)\s*\(")
+REDIS_DELETION = re.compile(r"(?<![\w-])(del|unlink|flushdb|flushall)(?![\w-])", re.IGNORECASE)
+DATABASE_URL = re.compile(r"(postgres(ql)?|mysql|mariadb|mongodb(\+srv)?|rediss?|clickhouse|https?)://")
+# Hosted databases reached over HTTP.
+DATABASE_DOMAINS = (
+    "supabase.co", "supabase.com", "neon.tech", "firebaseio.com", "firestore.googleapis.com", "mongodb.net",
+    "mongodb.com", "planetscale.com", "psdb.cloud", "turso.io", "upstash.io", "cockroachlabs.cloud",
+)  # fmt: skip
+HTTP_DELETE = re.compile(
+    r"""(?:^|\s)(?:-[a-zA-Z]*X\s*|(?i:--request|--method|-method)[= :])['"]?(?i:delete)\b"""
+)
+# Options whose next word is a command, a user or a file, never where the client connects.
+NOT_A_DESTINATION = {
+    "-c", "-e", "--command", "--execute", "--eval", "--query", "-q", "-Q", "-U", "-u", "-p", "-P", "--user",
+    "--username", "--password", "-f", "--file", "-W",
+}  # fmt: skip
+VARIABLE = re.compile(r"^[\"']?(\$|%\w+%)|__aifw_embedded__")
+
+
+def database_deletion(name, text):
+    """The text given to a database client deletes data."""
+    if name == "dropdb":
+        return True
+    if name == "redis-cli":
+        return bool(REDIS_DELETION.search(text))
+    return bool((MONGO_DELETION if name in MONGO_CLIENTS else SQL_DELETION).search(text))
+
+
+def local_host(host):
+    host = re.sub(r"^tcp:|[,\\].*$", "", host.strip("\"'").lower())  # sqlcmd `tcp:server\instance,1433`
+    local = {"", "localhost", "127.0.0.1", "::1", "[::1]", ".", "(local)"}
+    return host in local or host.startswith(("/", "(localdb)"))
+
+
+def url_host(url):
+    netloc = re.split(r"[/?#]", url.split("://", 1)[1], maxsplit=1)[0].rsplit("@", 1)[-1]
+    return netloc[: netloc.find("]") + 1] if netloc.startswith("[") else netloc.split(":")[0]
+
+
+def remote_database(name, args):
+    """The client connects elsewhere: by a host option, a URL or a variable; none of them is this machine."""
+    option = {"sqlcmd": "-S"}.get(name, "-h")
+    hosts, previous = [], ""
+    for word in args:
+        value = re.sub(r"^--[\w-]+=", "", word)
+        if previous in {option, "--host"}:
+            hosts.append(word)
+        elif word.startswith(option) and len(word) > 2:
+            hosts.append(word[2:])
+        elif word.startswith("--host="):
+            hosts.append(value)
+        elif DATABASE_URL.match(value):
+            hosts.append(url_host(value))
+        elif found := re.search(r"(?:^|\s)host(?:addr)?=([^\s'\"]+)", value):
+            hosts.append(found[1])
+        elif VARIABLE.search(value) and (
+            previous not in NOT_A_DESTINATION or (name, previous) == ("redis-cli", "-u")
+        ):
+            return True
+        previous = word
+    return not all(local_host(h) for h in hosts)
+
+
+def deletes_remote_data(name, args, stdin=""):
+    """The command deletes data in a database that is not on this machine; `stdin` is what it is fed."""
+    text = " ".join([*args, stdin])
+    if name in DB_CLIENTS:
+        return database_deletion(name, text) and remote_database(name, args)
+    if name in {"neonctl", "neon", "turso", "pscale"}:
+        return bool({"delete", "destroy"} & {a.lower() for a in args})
+    if name in {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}:
+        hosts = [url_host(a).lower() for a in args if re.match(r"https?://", a, re.IGNORECASE)]
+        hosted = any(h == d or h.endswith("." + d) for h in hosts for d in DATABASE_DOMAINS)
+        return hosted and bool(HTTP_DELETE.search(text) or SQL_DELETION.search(text))
+    if name == "ssh":  # whatever the destination, the client runs on another machine
+        words = [name_of(w.strip("\"'")) for w in re.split(r"[\s|;&()]+", " ".join(args))]
+        return any(database_deletion(w, text) for w in DB_CLIENTS & set(words))
+    return False
+
+
 def secret_file(word, cwd=None):
     """A file that usually holds secrets; an .npmrc given by an absolute path counts outside the project."""
     if SECRET_FILE.search(word):
@@ -344,6 +428,12 @@ def git_subcommand(args):
     return (args[i].lower(), i) if i < len(args) else ("", i)
 
 
+UPLOAD = re.compile(r"^(?:(?:-[A-Za-z]*[dFT]|--[\w-]+=)?[\w.\[\]-]*=?@|--[\w-]+=)")
+IDENTITY_OPTIONS = {
+    "ssh": {"-i"}, "scp": {"-i"}, "sftp": {"-i"}, "curl": {"--key", "--cert", "--cacert", "-E"},
+}  # fmt: skip
+
+
 def secret_use(name, args, cwd=None):
     """How the command uses a file that usually holds secrets: "read" when it shows the content,
     "mention" when it only names or writes it, None when it names none. A search pattern and a
@@ -358,7 +448,12 @@ def secret_use(name, args, cwd=None):
     written = {i + 1 for i in operands if args[i] in REDIRECTS} | {
         i for i in operands if args[i].startswith(">") and args[i] not in REDIRECTS
     }
-    named = [i for i in operands if secret_file(args[i].lstrip(">&|"), cwd)]
+    words = list(args)
+    if name in {"curl", "wget", "gh"}:  # `@file` and `field=@file` upload the file
+        words = [UPLOAD.sub("", a).split(";")[0] if UPLOAD.match(a) else a for a in args]
+    # A key that only authenticates the connection is not sent.
+    identity = {i + 1 for i in operands if args[i] in IDENTITY_OPTIONS.get(name, ())}
+    named = [i for i in operands if i not in identity and secret_file(words[i].lstrip(">&|"), cwd)]
     if not named:
         return None
     shows = name in SHOWS_CONTENT or sub in GIT_SHOWS
@@ -836,7 +931,7 @@ def git_requests(args):
                 continue
             (flags if rest[j].startswith("-") else targets).append(rest[j])
             j += 1
-        # The hook checks where it lands: a work branch runs on its own, the default branch asks (ADR-0037).
+        # The hook checks where it lands: a work branch runs on its own, the default branch is denied (ADR-0037).
         push = request("git-remote", push=dict(targets=targets, flags=flags, folder=git_folder(args[:i])))
         if configured:  # -c remote.origin.push=HEAD:main and friends redirect the push
             push["protected"] = True
@@ -936,7 +1031,7 @@ def http_request(name, args, allowlist):
 
 
 LOCAL_URL = re.compile(r"(https?://)?(localhost|127\.0\.0\.1)(:\d+)?([/?#]\S*)?", re.IGNORECASE)
-# The only options a localhost request may carry; anything else (a proxy, --resolve, -L, -K) asks.
+# The only options a localhost request may carry; anything else (a proxy, --resolve, -L, -K) leaves this machine.
 CURL_LOCAL_FLAGS = {
     "--silent",
     "--show-error",
@@ -1056,7 +1151,7 @@ def gh_api(args):
         i += 1
     if path.strip("/").lower() == "graphql":
         # A query reads; a mutation writes and can reach anything (merge, refs). The hook must see the text:
-        # a file, $(...) or $VAR could hold a mutation, so anything not fully written out asks.
+        # a file, $(...) or $VAR could hold a mutation, so anything not fully written out counts as a write.
         queries = []
         for i, a in enumerate(args):
             if m := GRAPHQL_QUERY.fullmatch(a):
@@ -1077,7 +1172,7 @@ def gh_api(args):
     return github_write(path)
 
 
-# gh commands the hook knows to read; anything else of gh asks, aliases and extensions included (ADR-0082).
+# gh commands the hook knows to read; anything else of gh counts as an account change, aliases and extensions included (ADR-0082).
 GH_READ_TOP = {"search", "status", "browse", "co", "completion", "help", "version", "licenses"}
 GH_READ_SUB = {
     "list", "ls", "view", "watch", "get", "check", "verify", "search", "download", "trusted-root", "logs",
@@ -1172,7 +1267,7 @@ def gh_requests(args):
         # merging, repository and workflow changes reach the default branch or settings
         return [request("git-remote", service="github", protected=True)]
     if group == "discussion" and sub == "comment" and any(a.startswith("--delete") for a in lowered):
-        return github_write("")  # deleting a comment asks, like the other deletions
+        return github_write("")  # deleting a comment is denied, like the other deletions
     if group in GH_READ_TOP or (group in GH_GROUPS and sub in GH_READ_SUB):
         return [request("read-only")]
     if group == "gist" and sub in {"create", "new", "edit"}:  # a gist is published code
@@ -1198,7 +1293,7 @@ FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-who
 def delete_targets(name, args):
     """What a file deletion removes whole, None when it deletes no file.
 
-    The hook only asks when one of them holds the project; a `find` with a name or path filter removes
+    The hook only objects when one of them holds the project; a `find` with a name or path filter removes
     part of its starting points, so none of them is removed whole.
     """
     lowered = [a.lower() for a in args]
@@ -1212,7 +1307,7 @@ def delete_targets(name, args):
 
 
 def deletion(name, args):
-    """Disk-level destruction, which always asks."""
+    """Disk-level destruction, which is denied."""
     return name in {"shred", "mkfs", "format", "dd"}
 
 
@@ -1374,7 +1469,7 @@ RSYNC_WRITERS = (  # options that write a local file besides the destination (rs
 
 
 def writes_locally(name, args, piped):
-    """ssh, sftp or rsync options that write or run something local beyond the host: they always ask."""
+    """ssh, sftp or rsync options that write or run something local beyond the host: they count as `remote-host`."""
     shorts = [a[1:] for a in args if a.startswith("-") and not a.startswith("--")]
     longs = [a.split("=", 1)[0] for a in args if a.startswith("--")]
     if name == "rsync":
@@ -1394,7 +1489,7 @@ def remote_service(name, args, allowlist, piped=False):
         host = remote_host(operands[0]) if operands else None
         return host if host in known else "remote-host"
     hosts = [remote_host(w) if ":" in w else None for w in operands]
-    # a local destination (the last operand) writes the project tree: it always asks
+    # a local destination (the last operand) writes the project tree: it counts as `remote-host`
     if not hosts or hosts[-1] is None or not all(h in known for h in hosts if h):
         return "remote-host"
     return hosts[-1]
@@ -1639,7 +1734,12 @@ def runner_commands(name, args):
     return found
 
 
-def segment_requests(words, piped, allowlist, depth, cwd=None):
+def database_request():
+    return request("filesystem-write", destructive=True, guarded=True, database=True)
+
+
+def segment_requests(words, piped, allowlist, depth, cwd=None, feeds=False):
+    """The requests of one simple command; `feeds` says its output is piped into something that may run it."""
     name, args = program(words)
     lowered = [a.lower() for a in args]
     text = " ".join(words)
@@ -1703,7 +1803,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
         or (name in {"dart", "flutter"} and pub_publishes(lowered))
         or (name in {"docker", "podman"} and "--push" in lowered)  # docker buildx build --push
     ):
-        found.append(request("publish", service="package-registry"))  # always asks, allowlist or not
+        found.append(request("publish", service="package-registry"))  # allowlist or not
     elif name in REMOTE_SHELL:
         found.append(request("external-write", service=remote_service(name, args, allowlist, piped)))
     elif (
@@ -1753,12 +1853,18 @@ def segment_requests(words, piped, allowlist, depth, cwd=None):
             # A shell string is a command for sure.
             sure = isinstance(inner, str) or len(commands) == 1
             found += [r for r in judged if sure or r["kind"] != "filesystem-write"]
-    if DESTRUCTIVE_SQL.search(text):
+    # A search, a `git` or `gh` text only cites SQL; inline shell code is judged command by command.
+    cites = (
+        name in {"git", "gh"} or (name in SHELLS and inline is not None) or found[0]["kind"] == "read-only"
+    )
+    if DESTRUCTIVE_SQL.search(text) and (feeds or not cites):
         found.append(request("filesystem-write", destructive=True, guarded=True))
+    if deletes_remote_data(name, args):
+        found.append(database_request())
     if any(">" in w and set(w) <= set(">&|") for w in words):
         found.append(request("filesystem-write", destructive=False))
     if secret := secret_use(name, args, cwd):
-        # Showing the content is denied; naming the file (.gitignore, cp .env.example .env) only asks.
+        # Showing the content is denied; naming the file runs, unless the same call sends something out.
         found.append(request("secret-read", mention=secret == "mention"))
     # The approval subcommand as consecutive arguments; its help approves nothing.
     approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
@@ -1953,7 +2059,7 @@ def rank(item):
 
 
 def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
-    found, previous = [], ""
+    found, previous, fed = [], "", ""  # `fed` is the text of the pipe so far
     workdir = read_from = ""  # `read_from` follows cd also for relative secret files
     # For pushes, a place is (folder, branch changes). `seen` has every place the line passed through;
     # `current` is what the next command runs in, trusted only along a chain of `&&` of understood commands.
@@ -1961,15 +2067,25 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
     parentheses, snapshots, used = [], [], 0  # what each open `(` saved: None for one inside a command
     # an unquoted heredoc runs its substitutions, which the parts below do not show
     hidden = any(not quoted and ("$(" in text or "`" in text) for text, quoted in heredocs)
-    for words, operator in parts:
-        here = []
+    for number, (words, operator) in enumerate(parts):
+        here, stdin = [], [fed] if previous in {"|", "|&"} else []
         for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
             text, quoted = heredocs.pop(0) if heredocs else ("", True)
+            stdin.append(text)
             here += heredoc_requests(words, text, quoted, allowlist, depth, cwd)
         if previous not in {"|", "|&"} and quoted_literal(command, words):
             here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
         else:
-            here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd)
+            feeds, at = False, number
+            while parts[at][1] in {"|", "|&"} and at + 1 < len(parts):
+                at += 1
+                feeds = feeds or program(parts[at][0])[0] not in READ_ONLY
+            here += segment_requests(words, previous in {"|", "|&"}, allowlist, depth, cwd, feeds)
+        name, args = program(words)
+        if stdin and name in DB_CLIENTS and not deletes_remote_data(name, args):
+            if deletes_remote_data(name, args, " ".join(stdin)):
+                here.append(database_request())
+        fed = " ".join([*stdin, *words]) if operator in {"|", "|&"} else ""
         lead, negated = words, False
         brackets = "".join(w for w in words if set(w) <= set("();<>|&"))
         while lead and (lead[0] in LEADERS or set(lead[0]) == {"("}):

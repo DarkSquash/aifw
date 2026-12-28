@@ -84,7 +84,7 @@ def pattern_files(root, cwd, word):
 
 
 def approved_changes(root):
-    """The ids of the active, approved changes; one whose tasks.yaml cannot be read counts too (ADR-0077)."""
+    """The ids of the active, approved changes; one whose change.yaml cannot be read is not counted (ADR-0077)."""
     found = []
     for folder in sorted((Path(root) / ".aifw/changes/active").glob("*/")):
         try:

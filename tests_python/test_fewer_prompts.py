@@ -66,8 +66,9 @@ def test_ruff_check_without_fix_is_read_only():
     ],
 )
 def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa: F811
-    assert pre(repo, "Bash", command=command) == "ask"
+    assert elsewhere(command, [])
     set_allowlist(repo, ["linucao"])
+    assert not elsewhere(command)
     assert pre(repo, "Bash", command=command) is None
 
 
@@ -107,7 +108,8 @@ def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa:
 )
 def test_remote_commands_that_reach_elsewhere_or_write_here_ask(repo, command):  # noqa: F811
     set_allowlist(repo, ["linucao"])
-    assert pre(repo, "Bash", command=command) == "ask"
+    assert elsewhere(command)
+    assert pre(repo, "Bash", command=command) is None  # runs (PRAC-81)
 
 
 def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_project):  # noqa: F811
@@ -118,9 +120,12 @@ def test_reviewer_shell_write_is_denied_with_the_write_tool_guide(reviewer_proje
 
 def test_commit_beside_a_named_secret_asks_about_the_secret_only(repo):  # noqa: F811
     payload = dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command="ls .env && git commit -m x"))
-    output = handle(payload)["hookSpecificOutput"]
-    assert output["permissionDecision"] == "ask"
-    assert "commit" not in output["permissionDecisionReason"]
+    assert handle(payload) is None  # neither the commit nor the named file asks
+
+
+def elsewhere(command, allowlist=("linucao",)):
+    """The command is read as reaching a host outside the allowlist, or as writing here."""
+    return any(r.get("service") == "remote-host" for r in analyze(command, list(allowlist))["requests"])
 
 
 @pytest.mark.parametrize(
@@ -157,7 +162,7 @@ def test_ruff_fix_only_beside_a_commit_runs_and_no_fix_reads(repo):  # noqa: F81
 
 def test_rsync_and_sftp_option_values_do_not_hide_the_destination(repo):  # noqa: F811
     set_allowlist(repo, ["linucao"])
-    assert pre(repo, "Bash", command="rsync -a linucao:/tmp/p.yaml -P .aifw/permissions.yaml") == "ask"
+    assert elsewhere("rsync -a linucao:/tmp/p.yaml -P .aifw/permissions.yaml")
     assert pre(repo, "Bash", command="rsync -az ./d linucao:/srv/d --exclude node_modules") is None
     assert pre(repo, "Bash", command="rsync -az -P ./d linucao:/srv/d") is None
 
@@ -171,4 +176,4 @@ def test_reviewer_templates_carry_the_write_tool_guide(agent):
 
 
 def test_commit_and_push_beside_a_dd_asks_for_the_dd(repo):  # noqa: F811
-    assert pre(repo, "Bash", command="dd if=a of=b && git commit -m x && git push origin feat/x") == "ask"
+    assert pre(repo, "Bash", command="dd if=a of=b && git commit -m x && git push origin feat/x") == "deny"

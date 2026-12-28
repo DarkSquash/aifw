@@ -27,7 +27,7 @@ def test_delegation_is_free_except_to_cloud_sessions(tmp_path):
     # The model table is the agent's call, L3 included (ADR-0037).
     assert pre(tmp_path, "Agent", model="claude-haiku-5-5") is None
     assert pre(tmp_path, "Agent", subagent_type="general-purpose") is None
-    assert pre(tmp_path, "Agent", subagent_type="general-purpose", isolation="remote") == "ask"
+    assert pre(tmp_path, "Agent", subagent_type="general-purpose", isolation="remote") == "deny"
 
 
 def test_script_files_are_read_like_inline_code(tmp_path):

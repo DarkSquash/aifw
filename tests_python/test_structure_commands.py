@@ -36,7 +36,7 @@ def test_explain_reports_the_decision_without_writing(project, tmp_path_factory)
     assert code == 0 and approval["decision"] == "deny"
     assert any("own terminal" in r for r in approval["reasons"])
     push = run(project, "hook", "explain", "--command", "git push origin main")[0]
-    assert push["decision"] == "ask" and push["parts"] == ["git-remote"]
+    assert push["decision"] == "deny" and push["parts"] == ["git-remote"]
     status = run(project, "hook", "explain", "--command", "git status")[0]
     assert status == dict(status, decision="allow", reasons=[], parts=["read-only"])
     assert "orchestration" in status["note"]

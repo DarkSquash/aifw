@@ -10,6 +10,7 @@ import pytest
 from aifw.common import read_yaml, write_yaml
 from aifw.hooks import handle
 from aifw.shell import analyze, runs_tests
+from test_structure_leftovers import policy
 from test_workflows import init
 
 PUSH = "git push origin main\n"
@@ -56,7 +57,7 @@ VECTORS = [
 @pytest.mark.parametrize("command", VECTORS)
 def test_indirect_code_that_pushes_asks(tmp_path, command):
     init(tmp_path)
-    assert decision(project(tmp_path), command) == "ask"
+    assert decision(project(tmp_path), command) == "deny"
 
 
 @pytest.mark.parametrize("command", [*VECTORS, *PYTHON_VECTORS, "npm test", "python run.py"])
@@ -586,6 +587,7 @@ def test_make_runs_without_asking(tmp_path, command):
 )
 def test_make_publishing_and_deploy_goals_ask(tmp_path, command):
     make_project(tmp_path)
+    policy(tmp_path, externalServices=dict(writes="human-approval"), productionDeployment="human-approval")
     assert decision(tmp_path, command) == "ask"
 
 
@@ -626,6 +628,7 @@ R2_PATHS = [
 @pytest.mark.parametrize("command", R2_PATHS)
 def test_make_path_left_by_a_substitution_counts_as_a_goal(tmp_path, command):
     make_project(tmp_path)
+    policy(tmp_path, externalServices=dict(writes="human-approval"), productionDeployment="human-approval")
     assert decision(tmp_path, command) == "ask"
 
 

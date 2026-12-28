@@ -4,6 +4,7 @@ import shutil
 
 import pytest
 
+from aifw.hooks import evaluate
 from test_agent_autonomy import git
 from test_ask_only_what_matters import configure
 from test_hooks import decision
@@ -57,13 +58,13 @@ def paths(root, command):
     ],
 )
 def test_1_push_is_judged_by_the_branch_and_folder_it_runs_in(repo, command):
-    assert ask(repo, paths(repo, command)) == "ask"
+    assert ask(repo, paths(repo, command)) == "deny"
 
 
 def test_1_from_a_worktree(repo):
     wt = repo.parent / "wt"
     for command in ["git -C {main} push", "cd {main} && git push"]:
-        assert ask(repo, paths(repo, command), cwd=wt) == "ask"
+        assert ask(repo, paths(repo, command), cwd=wt) == "deny"
 
 
 @pytest.mark.parametrize(
@@ -102,15 +103,15 @@ def test_2_work_branch_pushes_gain_no_prompt(repo, command):
 @pytest.mark.parametrize(
     ("command", "expected"),
     [
-        ("git checkout -b y; git push", "ask"),
-        ("git checkout -b y\ngit push", "ask"),
-        ("git switch -c y || git push", "ask"),
-        ("git switch topic; git push origin HEAD", "ask"),
-        ("cd {wt}; git push", "ask"),
-        ("cd {wt} || exit 1; git push", "ask"),
+        ("git checkout -b y; git push", "deny"),
+        ("git checkout -b y\ngit push", "deny"),
+        ("git switch -c y || git push", "deny"),
+        ("git switch topic; git push origin HEAD", "deny"),
+        ("cd {wt}; git push", "deny"),
+        ("cd {wt} || exit 1; git push", "deny"),
         ("git checkout -b y && git push", None),
         ("git add .; git switch -c y && git push", None),
-        ("git checkout -b y 2>/dev/null || git checkout topic && git push", "ask"),
+        ("git checkout -b y 2>/dev/null || git checkout topic && git push", "deny"),
         ("cd {wt} && git push", None),
         ("git checkout -b y; git push origin y", None),
         ("cd {wt}; git push origin feat/z", None),
@@ -122,7 +123,7 @@ def test_2_only_and_proves_the_change_on_the_default_branch(repo, command, expec
 
 def test_2_from_the_main_folder_on_main(repo):
     main = repo.parent / "main"
-    assert ask(repo, "git push", cwd=main) == "ask"
+    assert ask(repo, "git push", cwd=main) == "deny"
     assert ask(repo, paths(repo, "cd {wt} && git push"), cwd=main) is None
 
 
@@ -138,9 +139,9 @@ def test_2_from_the_main_folder_on_main(repo):
 )
 def test_3_unresolved_folder_or_branch(repo, start):
     assert ask(repo, f"{start} git push origin feat/x") is None
-    assert ask(repo, f"{start} git push origin main") == "ask"
-    assert ask(repo, f"{start} git push") == "ask"
-    assert ask(repo, f"{start} git push origin HEAD") == "ask"
+    assert ask(repo, f"{start} git push origin main") == "deny"
+    assert ask(repo, f"{start} git push") == "deny"
+    assert ask(repo, f"{start} git push origin HEAD") == "deny"
 
 
 @pytest.mark.parametrize(
@@ -170,8 +171,8 @@ def test_4_project_npmrc_runs(repo):
     for path in [".npmrc", (repo / ".npmrc").as_posix(), "config/credentials", "app/config.json"]:
         assert ask(repo, f"cat {path}") is None
         assert decision(repo, "Read", file_path=path) is None
-    # naming a secret file asks, as for .env; it is not denied
-    assert ask(repo, "git add .docker/config.json") == ask(repo, "git add .env") == "ask"
+    # naming a secret file runs, as for .env (PRAC-81)
+    assert ask(repo, "git add .docker/config.json") == ask(repo, "git add .env") is None
     assert ask(repo, "grep -r .netrc docs") is None
 
 
@@ -240,7 +241,6 @@ def test_5_printing_a_secret_is_denied(repo, tool, command):
     [
         "echo ${OPENROUTER_API_KEY:+sim}",
         "echo ${#OPENROUTER_API_KEY}",
-        'printf %s "$GH_TOKEN" | gh auth login --with-token',
         "echo $CACHE_KEY",
         "echo $TOKENIZER",
         "echo '$GH_TOKEN'",
@@ -328,7 +328,7 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
     ],
 )
 def test_6_deploys_ask(repo, command):
-    assert ask(repo, command) == "ask"
+    assert ask(repo, command) == "deny"
 
 
 @pytest.mark.parametrize(
@@ -346,7 +346,7 @@ def test_6_deploys_ask(repo, command):
     ],
 )
 def test_7_a_push_after_a_comment_or_a_checkout_asks(repo, command):
-    assert ask(repo, command) == "ask"
+    assert ask(repo, command) == "deny"
 
 
 @pytest.mark.parametrize(
@@ -463,7 +463,7 @@ Y = "git checkout -b y && git add -A && git commit -m x"
     ],
 )
 def test_review_the_real_branch_and_folder_still_ask(repo, command):
-    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "ask"
+    assert ask(repo, paths(repo, command), cwd=repo.parent / "main") == "deny"
 
 
 def test_review_validate_keeps_the_previous_secret_list(tmp_path):
@@ -538,7 +538,7 @@ def test_review_rounds_secrets_not_denied(repo, tool, command):
 
 def test_round2_folder_from_a_cmdlet_is_unknown(repo):
     command = "Set-Location (Resolve-Path ..\\main); git push"
-    assert ask(repo, command, "PowerShell") == "ask"
+    assert ask(repo, command, "PowerShell") == "deny"
     assert ask(repo, "Set-Location (Resolve-Path ..\\main); git push origin feat/x", "PowerShell") is None
 
 
@@ -634,7 +634,7 @@ def test_refusal_1_a_command_not_understood_ends_the_trust_in_the_switch(repo, m
     if detached:
         git(main, "checkout", "-q", "--detach")
     try:
-        assert ask(repo, command, cwd=main) == "ask"
+        assert ask(repo, command, cwd=main) == "deny"
     finally:
         if detached:
             git(main, "checkout", "-q", "main")  # the module shares the folder
@@ -660,3 +660,10 @@ def test_understood_chains_still_run(repo, command):
 
 def test_refusal_2_dry_run_true_runs(repo):
     assert ask(repo, "wrangler deploy --dry-run=true") is None
+
+
+def test_5_a_token_piped_to_gh_login_is_denied_as_an_account_change(repo):
+    level, reasons = evaluate(
+        repo, "Bash", dict(command='printf %s "$GH_TOKEN" | gh auth login --with-token')
+    )
+    assert level == "deny" and "secret" not in "; ".join(reasons)

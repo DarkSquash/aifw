@@ -52,7 +52,6 @@ ASKS = (
     "gh pr merge 1 {--squash,} {-t,} -h",
     "gh pr merge -R $(echo o/r -t) -h",
     "gh secret set X `echo --body` -h",
-    "gh gist create notes.txt {-d,} -h",
     "gh pr merge 1 --help",
     "gh -R o/r pr merge --help",
     "gh api repos/o/r/git/refs -f ref=x --jq -iXGET",
@@ -64,7 +63,6 @@ ASKS = (
     "gh pr merge 1 --squash -t -h",
     "gh pr merge 1 --squash --subject --help",
     "gh api -X DELETE repos/o/r -t --help",
-    "gh gist create notes.txt -d -h",
     "gh secret set X --body -h",
     "gh api --jq -q -X DELETE repos/o/r/git/refs/heads/x",
     "gh api --jq -q -f a=b repos/o/r/git/refs",
@@ -75,7 +73,6 @@ ASKS = (
     "gh mybot check",
     "gh mybot list",
     "gh p view",
-    "gh release create v1 --version",
     "gh -R o/r pr merge 1",
     "gh pr -R o/r merge 1",
     "gh --repo o/r pr merge 1",
@@ -84,11 +81,27 @@ ASKS = (
 )
 
 
+PUBLICATIONS = (
+    "gh gist create notes.txt {-d,} -h",
+    "gh gist create notes.txt -d -h",
+    "gh release create v1 --version",
+)
+
+
+# SCN-AUTONOMY-GH-WRITES
+@pytest.mark.parametrize("command", PUBLICATIONS)
+def test_publication_with_gh_runs_unless_external_writes_ask(tmp_path, command):
+    project(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) is None
+    project(tmp_path, writes="human-approval")
+    assert decision(tmp_path, "Bash", command=command) == "ask"
+
+
 # SCN-AUTONOMY-GH-WRITES
 @pytest.mark.parametrize("command", ASKS)
 def test_unknown_and_account_writes_ask_with_github_allowlisted(tmp_path, command):
     project(tmp_path)
-    assert decision(tmp_path, "Bash", command=command) == "ask"
+    assert decision(tmp_path, "Bash", command=command) == "deny"
 
 
 # SCN-AUTONOMY-GH-WRITES
@@ -103,6 +116,8 @@ def test_unknown_and_account_writes_ask_with_github_allowlisted(tmp_path, comman
 )
 def test_gist_writes_are_publication(tmp_path, command):
     project(tmp_path)
+    assert decision(tmp_path, "Bash", command=command) is None
+    project(tmp_path, writes="human-approval")
     assert decision(tmp_path, "Bash", command=command) == "ask"
     kinds = [r["kind"] for r in analyze(command, ["github"])["requests"]]
     assert kinds == ["external-write", "publish"]
@@ -156,6 +171,8 @@ def test_github_scoped_writes_follow_the_allowlist(tmp_path, command):
     policy(tmp_path, externalServices=dict(writes="denied"))
     assert decision(tmp_path, "Bash", command=command) == "deny"
     project(tmp_path, allowlist=())
+    assert decision(tmp_path, "Bash", command=command) is None
+    project(tmp_path, allowlist=(), writes="human-approval")
     assert decision(tmp_path, "Bash", command=command) == "ask"
 
 
@@ -248,7 +265,7 @@ def test_known_reads_run(tmp_path, command):
 )
 def test_nested_repo_reads_and_bare_groups_stay_as_they_were(tmp_path, command):
     project(tmp_path)
-    expected = None if command == "gh pr" else "ask"
+    expected = None if command == "gh pr" else "deny"
     assert decision(tmp_path, "Bash", command=command) == expected
 
 
@@ -280,7 +297,7 @@ def test_showing_the_token_is_denied(tmp_path, command):
 # SCN-AUTONOMY-GH-WRITES
 def test_repo_flag_is_case_sensitive(tmp_path):
     project(tmp_path)
-    assert decision(tmp_path, "Bash", command="gh -r o/r pr merge 1") == "ask"
+    assert decision(tmp_path, "Bash", command="gh -r o/r pr merge 1") == "deny"
 
 
 # SCN-AUTONOMY-GH-READS
@@ -328,13 +345,13 @@ OTHER_FORMS = (
 @pytest.mark.parametrize("command", GH_FORMS)
 def test_stuck_gh_api_options_write_like_the_separate_form(tmp_path, command):
     project(tmp_path)
-    assert decision(tmp_path, "Bash", command=command) == "ask"
+    assert decision(tmp_path, "Bash", command=command) == "deny"
 
 
 # SCN-AUTONOMY-WRITE-FLAG-FORMS
 @pytest.mark.parametrize("command", [f"{c} {OUT}" for c in CURL_FORMS + OTHER_FORMS])
 def test_stuck_http_options_write_like_the_separate_form(tmp_path, command):
-    project(tmp_path)
+    project(tmp_path, writes="human-approval")
     assert decision(tmp_path, "Bash", command=command) == "ask"
     assert analyze(command, ["github"])["kind"] == "external-write"
 
@@ -370,6 +387,8 @@ def test_a_github_write_beside_a_commit_follows_its_own_rule(tmp_path):
     project(tmp_path)
     assert decision(tmp_path, "Bash", command=command) is None
     project(tmp_path, allowlist=())
+    assert decision(tmp_path, "Bash", command=command) is None
+    project(tmp_path, allowlist=(), writes="human-approval")
     assert decision(tmp_path, "Bash", command=command) == "ask"
 
 
@@ -389,5 +408,5 @@ def test_a_github_write_beside_a_commit_follows_its_own_rule(tmp_path):
     ),
 )
 def test_a_long_option_value_that_looks_like_an_option_does_not_hide_a_write(tmp_path, command):
-    project(tmp_path)
+    project(tmp_path, writes="human-approval")
     assert decision(tmp_path, "Bash", command=command) == "ask"

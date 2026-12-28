@@ -1,0 +1,100 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: hook-no-prompts
+capability: agent-autonomy
+title: Autonomia do agente
+purpose: Deixar o agente trabalhar sem pedir confirmação no que fica registrado e é reversível, e manter a decisão humana só onde o efeito sai do projeto ou não volta atrás.
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-BRANCH-PUSH
+    strength: MUST
+    statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, de tags ou de várias branches, force push sem --force-with-lease, apagar branch remota e merge de PR devem ser negados, com o próximo passo do agente no motivo. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho. Com remoteMutation human-approval esses casos pedem confirmação, e com autonomous rodam.
+    scenarios:
+    - id: SCN-AUTONOMY-BRANCH-PUSH
+      given:
+      - Um repositório na branch feat/x com a branch padrão main.
+      when:
+      - O agente roda git push origin feat/x, git push, gh pr create, git push --force-with-lease origin feat/x, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push --force-with-lease origin main, git push origin --delete ou gh pr merge.
+      then:
+      - Os quatro primeiros rodam; os outros são negados; git push saindo da main é negado.
+      - Também são negados heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido (com o comando que resolve no motivo) e escritas na API do GitHub fora de PR, issue e comentário.
+      - Com destructiveChanges denied, o push com --force-with-lease é negado.
+    - id: SCN-AUTONOMY-PUSH-AFTER-SWITCH
+      given:
+      - Uma sessão na branch feat/x, com a pasta principal na main.
+      when:
+      - O agente roda git checkout main && git push, git -C <pasta principal> push ou cd <pasta principal> && git push.
+      then:
+      - Os três são negados.
+    - id: SCN-AUTONOMY-PUSH-WORK-BRANCH
+      given:
+      - A mesma sessão.
+      when:
+      - O agente roda git checkout -b y && git push -u origin y, ou git -C <worktree em feat/z> push.
+      then:
+      - Os dois rodam sem confirmação.
+  - id: REQ-AUTONOMY-EXTERNAL-WRITES
+    strength: MUST
+    statement: Com externalServices.writes allowlist, escrever num serviço externo, da allowlist ou não, deve rodar sem confirmação, salvo apagar em banco de dados remoto e enviar arquivo de segredo, que são negados, e dados restricted negam. Com writes human-approval a escrita externa pede confirmação. Escrita HTTP em localhost ou 127.0.0.1 e nome de rede em código Python ou JavaScript não pedem, salvo com writes denied ou dados confidential ou restricted.
+    scenarios:
+    - id: SCN-AUTONOMY-EXTERNAL-WRITES
+      given:
+      - spec.externalAllowlist com o domínio da API do projeto e dados internal.
+      when:
+      - O agente faz um POST para esse domínio, para outro domínio, para localhost, roda um python que cita requests, ou faz o POST com dataClassification restricted.
+      then:
+      - Os quatro primeiros rodam, e com restricted o POST é negado.
+      - Com writes human-approval, o POST para os dois domínios pede confirmação.
+  - id: REQ-AUTONOMY-GH-WRITES
+    strength: MUST
+    statement: O hook só deve tratar como leitura os comandos do gh que conhece como leitura. Criar ou editar gist conta como publicação; clonar gist e instalar extensão ou skill, como instalação; run rerun e cancel, label create e edit e discussion create, comment e edit, como escrita externa no GitHub; qualquer outro comando deve seguir remoteMutation, que com branches o nega, mesmo com o GitHub na allowlist. O -R ou --repo, em qualquer posição, não muda a decisão, e mostrar o token deve ser negado. Em gh api, curl, wget e Invoke-RestMethod, a opção colada ao valor ou agrupada deve ter a mesma decisão da forma separada.
+    scenarios:
+    - id: SCN-AUTONOMY-GH-READS
+      given:
+      - O mesmo projeto.
+      when:
+      - O agente roda gh gist list, gh secret list, gh run watch, gh search code, gh auth status, gh gist create --help, gh -R o/r pr list ou gh run rerun, e depois gh auth status --show-token.
+      then:
+      - Os oito primeiros rodam sem pergunta; o último é negado como leitura de segredo.
+    - id: SCN-AUTONOMY-GH-WRITES
+      given:
+      - Um projeto com externalServices.writes allowlist, remoteMutation branches e github na allowlist.
+      when:
+      - O agente roda gh gist create, gh secret set, gh ssh-key add, gh extension install, um alias desconhecido do gh ou gh -R o/r pr merge 1.
+      then:
+      - gh gist create e gh extension install rodam; os outros quatro são negados.
+      - gh gist create é negado com writes denied ou com dados confidential.
+    - id: SCN-AUTONOMY-WRITE-FLAG-FORMS
+      given:
+      - O mesmo projeto com externalServices.writes human-approval.
+      when:
+      - O agente roda gh api repos/o/r/git/refs -fref=x, curl -dx https://example.com, curl -sXPOST, curl --request=POST, wget --method=POST ou curl -fsSL.
+      then:
+      - O primeiro é negado e os quatro seguintes pedem confirmação, como na forma separada; curl -fsSL roda como leitura.
+  - id: REQ-AUTONOMY-LEGACY-BREAKGLASS
+    strength: MUST
+    statement: Um permissions.yaml com a chave breakGlass de versões anteriores deve continuar carregando, sem erro, e a chave e os arquivos .aifw/break-glass/ não devem mudar nenhuma decisão do hook; um permissions.yaml sem a chave também deve carregar.
+    scenarios:
+    - id: SCN-AUTONOMY-LEGACY-BREAKGLASS
+      given:
+      - Um projeto com AIFW cujo permissions.yaml traz o bloco breakGlass antigo e cuja pasta .aifw/break-glass/ tem um grant válido para git-remote.
+      - Um permissions.yaml gravado pelo init, sem a chave breakGlass.
+      when:
+      - O hook avalia git push e o permissions.yaml é carregado.
+      then:
+      - Os dois carregam sem erro.
+      - O git push continua negado, como sem o grant.
+  - id: REQ-AUTONOMY-PUBLISH
+    strength: MUST
+    statement: 'Publicar um pacote, imagem, release ou gist deve seguir externalServices.writes: com allowlist roda sem confirmação, com human-approval pede e com denied é negado. Com dados confidential ou restricted, ou quando a mesma chamada cita um arquivo de segredo, é negado sempre.'
+    scenarios:
+    - id: SCN-AUTONOMY-PUBLISH
+      given:
+      - npm e pypi na allowlist e externalServices.writes allowlist.
+      when:
+      - O agente roda npm publish, twine upload ou gh release create, ou npm publish com dados confidential.
+      then:
+      - Os três rodam e o npm publish com dados confidential é negado.
+      - Com writes human-approval os três pedem confirmação, e com denied são negados.
+  removed: []

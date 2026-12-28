@@ -41,8 +41,8 @@ def test_hook_applies_permission_policy(tmp_path):
     init(tmp_path)
     assert decision(tmp_path, "Edit", file_path="a.py") is None
     assert decision(tmp_path, "Bash", command="git status") is None
-    assert decision(tmp_path, "Bash", command="git push") == "ask"
-    assert decision(tmp_path, "Bash", command="rm -rf .") == "ask"
+    assert decision(tmp_path, "Bash", command="git push") == "deny"
+    assert decision(tmp_path, "Bash", command="rm -rf .") == "deny"
     assert decision(tmp_path, "Bash", command="aifw intake approve --by human:me") == "deny"
     assert decision(tmp_path, "WebFetch", url="https://unknown.example/x") is None
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
@@ -71,7 +71,7 @@ def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch)
         )
     assert case["state"] == "OPEN" and code == 2
     assert decision(tmp_path, "Edit", file_path="a.py") == "deny"
-    assert decision(tmp_path, "Bash", command="python build.py") == "ask"
+    assert decision(tmp_path, "Bash", command="python build.py") == "deny"
     assert decision(tmp_path, "Bash", command="aifw impasse status") is None
     assert run(tmp_path, "impasse", "status")[0]["frozen"] == ["impasse:login"]
     run(
@@ -101,7 +101,7 @@ def test_impasse_lifecycle_freezes_and_releases_mutations(tmp_path, monkeypatch)
         *("--evidence", "tests.log", "--artifacts", "policy.yaml"),
     )
     assert case["state"] == "RESOLVED" and code == 0
-    assert decision(tmp_path, "Bash", command="rm -rf .") == "ask"
+    assert decision(tmp_path, "Bash", command="rm -rf .") == "deny"
 
 
 def test_hook_entrypoint_speaks_claude_code_json(tmp_path):
@@ -228,7 +228,7 @@ def test_removed_options_are_accepted_and_ignored(tmp_path, options):
         ("env -S 'rm .claude/settings.json'", "deny"),
         ("env --split-string='rm .claude/settings.json'", "deny"),
         ('env -S "echo don\'t"; cat .env', "deny"),
-        ("env sudo -SE git push origin main", "ask"),
+        ("env sudo -SE git push origin main", "deny"),
         ("git log -S approval.md --oneline", None),
     ],
 )
@@ -250,7 +250,12 @@ def test_env_split_string_keeps_the_line_unreadable(tmp_path, command, expected)
 )
 def test_a_setting_on_the_line_does_not_hide_the_action(tmp_path, command):
     init(tmp_path)
-    assert decision(tmp_path, "Bash", command=command) == "ask"
+    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")  # publication asks only when opted in
+    write_yaml(
+        tmp_path / ".aifw/permissions.yaml", dict(policy, externalServices=dict(writes="human-approval"))
+    )
+    expected = "ask" if "npm publish" in command or "npm_config" in command else "deny"
+    assert decision(tmp_path, "Bash", command=command) == expected
 
 
 def test_commits_allowed_by_policy_run_beside_anything(tmp_path):
@@ -278,7 +283,7 @@ def test_commits_allowed_by_policy_run_beside_anything(tmp_path):
     )
     (tmp_path / "app.py").write_text("x = 1\n")
     assert decision(tmp_path, "Bash", command=command) is None
-    assert decision(tmp_path, "Bash", command="git push") == "ask"
+    assert decision(tmp_path, "Bash", command="git push") == "deny"
     assert decision(tmp_path, "Bash", command="git commit -S -m x") is None  # a plain commit (ADR-0076)
     assert decision(tmp_path, "Bash", command="git add -A && git commit -m x") is None
     assert decision(tmp_path, "Bash", command="python gen.py && git commit -am x") is None
@@ -480,17 +485,17 @@ def test_external_read_of_sensitive_data_still_denies(tmp_path):
     ("command", "expected"),
     [
         ("rm aifw.yaml", None),
-        ("Remove-Item -Recurse .aifw", "ask"),
+        ("Remove-Item -Recurse .aifw", "deny"),
         ("git rm .claude/skills/aifw-workflow/SKILL.md", None),
-        ("rm -rf .", "ask"),
-        ("rm -rf .claude", "ask"),
+        ("rm -rf .", "deny"),
+        ("rm -rf .claude", "deny"),
         ("rm .claude/agents/aifw-qa.md", None),
         ("rm -f .aifw/changes/active/x/tasks.yaml", None),
         ("find .aifw -name '*.tmp' -delete", None),
-        ("rm -rf .aifw/*", "ask"),
+        ("rm -rf .aifw/*", "deny"),
         ("npm install left-pad", None),
         ("uv tool install --force .", None),
-        ("git push --force origin work", "ask"),
+        ("git push --force origin work", "deny"),
         ("rm docs/x.md", None),
         ("rm -rf build", None),
         ("Remove-Item -Recurse build", None),
@@ -512,7 +517,7 @@ def test_only_deleting_the_project_and_forced_pushes_ask(tmp_path, command, expe
 def test_absolute_path_of_the_project_root_is_a_folder_with_aifw_files(tmp_path):
     """SCN-HOOK-ASK-DELETE-INSTALL"""
     init(tmp_path)
-    assert decision(tmp_path, "Bash", command=f"rm -rf {tmp_path.as_posix()}") == "ask"
+    assert decision(tmp_path, "Bash", command=f"rm -rf {tmp_path.as_posix()}") == "deny"
     assert decision(tmp_path, "Bash", command=f"rm -rf {tmp_path.as_posix()}/build") is None
 
 
@@ -583,25 +588,25 @@ def test_reply_tools_pass_while_the_plan_waits_and_the_rest_is_denied(tmp_path):
         ("""python -c "import shutil; shutil.rmtree('.aifw')" """, None),
         ("""python -c "import shutil; shutil.rmtree('.claude')" """, None),
         ("rm -rf .aifw*", None),
-        ("rm -rf ..", "ask"),
-        ("rm -rf ~", "ask"),
-        ("rm -rf /", "ask"),
+        ("rm -rf ..", "deny"),
+        ("rm -rf ~", "deny"),
+        ("rm -rf /", "deny"),
         ("cd .aifw && rm -rf changes", None),
-        ("cd docs && rm -rf ../.aifw", "ask"),
+        ("cd docs && rm -rf ../.aifw", "deny"),
         ("cd docs && rm -rf x", None),
-        ("cd docs && rm -rf ..", "ask"),
+        ("cd docs && rm -rf ..", "deny"),
         ("Push-Location .aifw; Remove-Item -Recurse changes", None),
         ("pushd .aifw && rm -rf changes", None),
         ("sl .aifw; Remove-Item -Recurse changes", None),
         ("find . -name '*.pyc' -delete", None),
-        ("find . -type f -delete", "ask"),
+        ("find . -type f -delete", "deny"),
         ("find . -type f -name '*.pyc' -delete", None),
-        ("find . -maxdepth 1 -mtime +3 -delete", "ask"),
+        ("find . -maxdepth 1 -mtime +3 -delete", "deny"),
         ("find . -name '*.pyc' -type f -delete", None),
         ("find .aifw -name '*.yaml' -delete", None),
         ("find . -name '.aifw/*' -delete", None),
-        ("find . -delete", "ask"),
-        ("find -delete", "ask"),
+        ("find . -delete", "deny"),
+        ("find -delete", "deny"),
         ("git rm --cached aifw.yaml", None),
         ("git rm -r --cached .aifw", None),
         ("git rm aifw.yaml", None),
