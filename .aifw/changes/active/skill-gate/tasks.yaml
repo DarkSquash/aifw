@@ -4,7 +4,7 @@ changeId: skill-gate
 tasks:
 - id: TASK-SKILL-GATE
   title: Hook aifw-skills, tabela padrão, instalação, testes, ADR e documentação
-  status: pending
+  status: done
   dependsOn: []
   requirementIds:
   - REQ-SKILL-GATE

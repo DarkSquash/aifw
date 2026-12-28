@@ -288,6 +288,8 @@ def test_only_a_command_that_runs_needs_the_skill(home, command, denied):
         ("PowerShell", f"$url = $({PR} --fill)"),
         ("PowerShell", f"({PR} --fill)"),
         ("PowerShell", ".\\.venv\\Scripts\\aifw.exe spec request-approval x"),
+        ("PowerShell", f"if ($?) {{ {PR} --body @'\nDon't\n'@ }}"),
+        ("PowerShell", '.\\.venv\\Scripts\\aifw.exe spec request-approval x --note "Fix `"don\'t`""'),
     ],
 )
 def test_command_the_shell_reader_cannot_read_still_needs_the_skill(home, tool, command):
