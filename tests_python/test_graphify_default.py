@@ -9,7 +9,7 @@ import subprocess
 import pytest
 
 from aifw import cli
-from aifw.claude import check_project, enable_project
+from aifw.claude import GRAPH_EXCLUDED, check_project, enable_project
 from aifw.hooks import handle
 from test_workflows import init
 
@@ -69,6 +69,10 @@ def ignored(root):
     return file.read_text().splitlines() if file.is_file() else []
 
 
+def graphifyignore(root):
+    return (root / ".graphifyignore").read_text(encoding="utf-8").splitlines()
+
+
 def test_absent_from_path_skips_everything(tmp_path, monkeypatch):
     monkeypatch.setattr("aifw.claude.GRAPHIFY", NAME, raising=False)  # not on PATH
     calls = []
@@ -91,14 +95,17 @@ def test_happy_path_in_git_project(tmp_path, graphify):
     assert graphify.subcommands() == [["update", "."], ["hook", "install"]]
     assert Path(graphify.calls[0][1]) == root
     assert "graph built" in result["graphify"] and "git hooks installed" in result["graphify"]
+    assert graphifyignore(root)[1:] == list(GRAPH_EXCLUDED)
 
 
 def test_second_run_skips_update_and_reinstalls_hook(tmp_path, graphify):
     root = git_project(tmp_path)
     enable_project(root)
     graphify.calls.clear()
+    before = (root / ".graphifyignore").read_bytes()
     result = enable_project(root)
     assert graphify.subcommands() == [["hook", "install"]]
+    assert (root / ".graphifyignore").read_bytes() == before
     assert ignored(root).count("graphify-out/") == 1
     assert result["graphify"]
 
@@ -141,6 +148,67 @@ def test_gitignore_not_writable_is_a_note_not_a_crash(tmp_path, graphify, monkey
     result = enable_project(root)
     assert result["status"] == "enabled"
     assert "could not update .gitignore: add `graphify-out/` yourself" in result["graphify"]
+    assert graphify.subcommands() == [["update", "."], ["hook", "install"]]
+
+
+# SCN-GRAPHIFY-SCOPE
+def test_existing_graph_is_forced_once_and_keeps_the_persons_lines(tmp_path, graphify):
+    root = git_project(tmp_path)
+    (root / "graphify-out").mkdir()
+    (root / "graphify-out/graph.json").write_text("{}")
+    (root / ".graphifyignore").write_text("vendor/", encoding="utf-8")  # no final newline
+    result = enable_project(root)
+    assert graphify.subcommands()[0] == ["update", ".", "--force"]
+    assert "rebuilt" in result["graphify"]
+    lines = graphifyignore(root)
+    assert lines[0] == "vendor/" and lines[2:] == list(GRAPH_EXCLUDED)
+    graphify.calls.clear()
+    enable_project(root)
+    assert graphify.subcommands() == [["hook", "install"]]
+    assert graphifyignore(root) == lines
+
+
+@pytest.mark.parametrize("gone", GRAPH_EXCLUDED[:3])
+def test_one_missing_line_keeps_exclude_before_include(tmp_path, graphify, gone):
+    root = git_project(tmp_path)
+    kept = [line for line in GRAPH_EXCLUDED if line != gone]
+    (root / ".graphifyignore").write_text("\n".join(kept) + "\n", encoding="utf-8")
+    enable_project(root)
+    lines = graphifyignore(root)
+    last = {line: index for index, line in enumerate(lines)}
+    assert all(last[".aifw/*"] < last[line] for line in GRAPH_EXCLUDED[1:3])
+    enable_project(root)
+    assert graphifyignore(root) == lines
+
+
+def test_present_negation_is_not_rewritten_without_a_new_exclusion(tmp_path, graphify):
+    root = git_project(tmp_path)
+    kept = [line for line in GRAPH_EXCLUDED if line != "!.aifw/charter.yaml"] + [".aifw/specs/"]
+    (root / ".graphifyignore").write_text("\n".join(kept) + "\n", encoding="utf-8")
+    enable_project(root)
+    lines = graphifyignore(root)
+    assert lines[: len(kept)] == kept
+    assert [line for line in lines[len(kept) :] if not line.startswith("#")] == ["!.aifw/charter.yaml"]
+
+
+def test_forced_update_failure_names_the_forced_command(tmp_path, graphify):
+    root = git_project(tmp_path)
+    (root / "graphify-out").mkdir()
+    (root / "graphify-out/graph.json").write_text("{}")
+    graphify.codes = {"update": 1}
+    assert "`graphify update . --force`" in enable_project(root)["graphify"]
+
+
+@pytest.mark.parametrize("broken", ["not-utf-8", "not-writable"])
+def test_broken_graphifyignore_is_a_note_not_a_crash(tmp_path, graphify, broken):
+    root = git_project(tmp_path)
+    if broken == "not-utf-8":
+        (root / ".graphifyignore").write_bytes(b"\xff\xfe")
+    else:
+        (root / ".graphifyignore").mkdir()  # cannot be opened for writing on any system
+    result = enable_project(root)
+    assert result["status"] == "enabled"
+    assert "could not update .graphifyignore" in result["graphify"]
     assert graphify.subcommands() == [["update", "."], ["hook", "install"]]
 
 

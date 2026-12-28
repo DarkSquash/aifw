@@ -67,15 +67,9 @@ O agente pode descobrir tecnologia e recomendar a stack. O usuário não precisa
 Para aproveitar documentação existente, consulte
 [Inventário de documentação e consistência das instruções](docs/context-intelligence.md).
 
-Requisitos: Python 3.11 ou superior. Com uv instalado, prepare o ambiente local:
+Requisitos: Python 3.11 ou superior.
 
-```powershell
-uv sync --locked --extra dev
-uv run --no-sync python -m pytest -q -n auto
-uv run --no-sync aifw --version
-```
-
-Para usar em qualquer projeto com o Claude Code:
+Para usar em qualquer projeto com o Claude Code, na pasta do AIFW, com uv instalado:
 
 ```powershell
 uv tool install .
@@ -93,7 +87,10 @@ aifw init `
   --existing `
   --primary windows `
   --targets windows,wsl,linux-ci
+aifw claude enable
 ```
+
+No caminho manual, o `aifw claude enable` liga os hooks no projeto, e `adopt approve` e `intake approve` só rodam no terminal da pessoa.
 
 Depois:
 
@@ -110,6 +107,16 @@ aifw doctor
 A CLI não é uma interface que o usuário final precisa operar diariamente. Ela é o **plano de controle** usado pelo agente, pela CI e por automações para produzir resultados determinísticos. Humanos definem intenção e limites, respondem ao plano e aprovam decisões; o agente executa os comandos por trás do fluxo.
 
 No status do intake, `ready` significa que o Charter está pronto e `complete` significa que o intake inteiro está concluído; a aprovação exige também o mapa do projeto, docs/project-blueprint.md, que guarda o que foi decidido (o `PROJECT_MAP.md` é gerado e mostra o que existe), conferido antes pelo `aifw-qa`. Em projetos existentes, o baseline `brownfield-mapping` aparece em `agentAssessments`; o agente produz as evidências e o humano confirma apenas o que exige julgamento. A entrevista do intake usa a skill `grilling` e a revisão do diff usa a skill `code-review` contra os padrões documentados do repositório ([ADR-0013](docs/decisions/ADR-0013-skill-delegation.md)).
+
+## Desenvolver o próprio AIFW
+
+Com uv instalado, na pasta do AIFW, prepare o ambiente local:
+
+```powershell
+uv sync --locked --extra dev
+uv run --no-sync python -m pytest -q -n auto
+uv run --no-sync aifw --version
+```
 
 ## Estrutura
 
@@ -145,7 +152,7 @@ contracts/                      OpenAPI, AsyncAPI e demais contratos
 
 ## Python, Flutter, Web e WSL
 
-O núcleo e a CLI usam Python. Os projetos governados podem usar outras stacks: a distribuição mantém profiles Web, Flutter Mobile e Python. Os contratos persistidos continuam em YAML/JSON/Markdown.
+O núcleo e a CLI usam Python. Os projetos governados podem usar outras stacks, mas só existe o profile `python` (`profiles/`); para as demais, os gates são configurados em `.aifw/gates.yaml`. Os contratos persistidos continuam em YAML/JSON/Markdown.
 
 O histórico TypeScript foi separado da implementação ativa. Consulte [ADR-0011](docs/decisions/ADR-0011-python-runtime.md) e [Windows e WSL](docs/windows-wsl.md).
 

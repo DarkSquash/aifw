@@ -23,12 +23,12 @@ Checklist, aplicado a tudo o que o diff toca:
 - Exposição de dados: resposta, log e erro sem senha, token, dado pessoal ou stack trace.
 - Segredos: nenhuma chave, senha ou token no código, no front ou no repositório.
 - Dependências: pacote novo ou versão com vulnerabilidade conhecida.
-- No AIFW: o hook (`python/aifw/hooks.py`, `hook_control.py`, `hook_roles.py`, `hook_session.py`, `shell.py` e `indirect.py`, em `python/aifw/`) e `.aifw/permissions.yaml` não passam a permitir o que deviam negar ou pedir.
+- Hook e permissões: mudança em hook, em módulo que ele usa para ler ou julgar comandos, em regra de permissão ou `.aifw/permissions.yaml` não passa a permitir o que devia negar ou pedir.
 
 Exemplo, tela de login: o revisor confere do formulário à API. Senha gravada sem hash, login sem limite de tentativas, "e-mail não cadastrado" diferente de "senha errada", token salvo em `localStorage`, cookie de sessão sem `HttpOnly`/`Secure`/`SameSite`. Cada um é um achado com arquivo e linha.
 
 - Ônus da prova: cada achado traz arquivo e linha e o cenário concreto de exploração (entrada do atacante e o que ele obtém). Sem prova é ressalva: registre, mas não reprova.
-- Escopo: o diff e o código que ele toca, a spec e o modelo de ameaça aceito. O hook protege contra erro do agente, não contra um agente decidido a forjar uma aprovação (ADR-0034, ADR-0037).
+- Escopo: o diff e o código que ele toca, a spec e o modelo de ameaça aceito. O hook protege contra erro do agente, não contra um agente decidido a forjar uma aprovação.
 - Não há cota de achados. Não achar brecha é um resultado válido.
 
 ## Passos
@@ -55,7 +55,7 @@ timeout 1200 agy -p "Leia o arquivo <pacote> e siga as instruções dele. Respon
 4. Leia o envelope JSON do arquivo de saída (`Read`): `status`, `conversation_id` e `response`.
 5. Confira a prova de cada achado no código: abra o arquivo e a linha e confirme o caminho do dado; quando der, reproduza com um teste ou comando numa pasta temporária fora do projeto. Achado confirmado é provado; o que não se confirma vira ressalva, com o motivo.
 
-No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo (ADR-0073). Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
+No macOS não há `timeout`: sem ele, o `agy` não roda e vale a regra de Neon fora do ar abaixo. Não use `gtimeout`: o hook não o reconhece como wrapper do `agy`.
 
 ## Neon indisponível
 
