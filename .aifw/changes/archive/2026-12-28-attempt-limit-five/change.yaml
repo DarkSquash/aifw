@@ -6,8 +6,9 @@ metadata:
   level: L3
   createdAt: '2026-12-27T23:27:32.108Z'
 summary: O impasse em L2/L3, a revisão independente e a recusa do Merger passam a parar e chamar a pessoa na quinta falha.
-status: draft
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-27T23:38:16.558Z'
   record: .aifw/changes/active/attempt-limit-five/approval.md
+archivedAt: '2026-12-28T00:09:22.925Z'

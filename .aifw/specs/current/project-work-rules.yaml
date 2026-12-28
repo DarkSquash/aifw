@@ -6,7 +6,7 @@ purpose: Fazer as regras de trabalho com a pessoa, a Multica e o Merger valerem 
 requirements:
 - id: REQ-WORK-MERGER-RETURN
   strength: MUST
-  statement: Com spec.multica, a issue deve voltar ao Merger e iniciar nova execução quando a sessão que abriu o PR resolve um conflito de um PR que estava com o Merger e quando ela envia a correção de uma recusa; por causa de um conflito, uma issue que está com o usuário não deve ser passada ao Merger, e na terceira recusa do mesmo PR a sessão deve parar e perguntar à pessoa.
+  statement: Com spec.multica, a issue deve voltar ao Merger e iniciar nova execução quando a sessão que abriu o PR resolve um conflito de um PR que estava com o Merger e quando ela envia a correção de uma recusa; por causa de um conflito, uma issue que está com o usuário não deve ser passada ao Merger, e na quinta recusa do mesmo PR a sessão deve parar e perguntar à pessoa.
   scenarios:
   - id: SCN-WORK-RETURN-CONFLICT
     given:
@@ -21,7 +21,7 @@ requirements:
     when:
     - O Merger recusa o PR e a sessão envia a correção.
     then:
-    - O texto manda pôr a issue em Em revisão e atribuí-la ao mergerAgentId, sem rerun-task, e parar na terceira recusa.
+    - O texto manda pôr a issue em Em revisão e atribuí-la ao mergerAgentId, sem rerun-task, e parar na quinta recusa.
   - id: SCN-WORK-RETURN-USER
     given:
     - Uma issue atribuída ao usuário (L3 CRITICAL, dúvida de nível ou recusa em correção).
