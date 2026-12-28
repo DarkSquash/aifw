@@ -44,6 +44,17 @@ requirements:
     - A seção de rollback está preenchida, a de abordagem tem conteúdo só num subtítulo, e depois a de rollback fica vazia.
     then:
     - Os dois primeiros casos passam e o terceiro bloqueia.
+- id: REQ-AIFW-BLUEPRINT-LINE
+  strength: MUST
+  statement: Quando docs/project-blueprint.md existe, o gate independent-review deve exigir no independent-review.md a linha Mapa, fora de blocos de código e de citações, e falhar sem ela ou com desatualizado.
+  scenarios:
+  - id: SCN-AIFW-BLUEPRINT-LINE
+    given:
+    - Uma mudança L2 com a revisão em Resultado aprovado, num projeto com o mapa e noutro sem ele.
+    when:
+    - validate --change roda sem a linha Mapa e com ela em desatualizado, atualizado e sem efeito.
+    then:
+    - Com o mapa, o gate falha nos dois primeiros casos e passa nos outros; sem o mapa, passa em todos.
 - id: REQ-AIFW-BROWNFIELD
   strength: MUST
   statement: O framework deve mapear fatos de projetos existentes sem aprovar inferências semânticas automaticamente.
@@ -207,7 +218,7 @@ requirements:
     given:
     - Um Charter pronto sem o mapa preenchido.
     when:
-    - A pessoa roda intake approve, preenche o mapa e roda de novo.
+    - A pessoa roda intake approve, o mapa é preenchido e conferido, e ela roda de novo.
     then:
     - A primeira falha com NOT_READY sem alterar o Charter; a segunda aprova.
   - id: SCN-AIFW-INTAKE-BLUEPRINT-LEGACY
@@ -249,6 +260,24 @@ requirements:
     - intake status roda.
     then:
     - charterApproved continua verdadeiro e a única pergunta é documents.
+- id: REQ-AIFW-INTAKE-REVIEW
+  strength: MUST
+  statement: O intake approve só deve aceitar o Charter e o mapa com uma conferência independente em .aifw/intake-review.md feita sobre o conteúdo atual dos dois e sem reprovação, e o intake status deve pedir essa conferência antes da aprovação; um Charter já aprovado não a exige.
+  scenarios:
+  - id: SCN-AIFW-INTAKE-REVIEW-APPROVED
+    given:
+    - O mesmo projeto com a conferência do conteúdo atual em aprovado ou aprovado com ressalvas.
+    when:
+    - A pessoa roda intake approve.
+    then:
+    - O Charter fica aprovado e o intake completo, sem exigir nova conferência quando só o mapa muda depois.
+  - id: SCN-AIFW-INTAKE-REVIEW-REQUIRED
+    given:
+    - Um Charter pronto com o mapa preenchido, e a conferência ausente, reprovada, sem a linha Resultado ou feita antes de o mapa ou o Charter mudar.
+    when:
+    - A pessoa roda intake approve.
+    then:
+    - O comando falha com NOT_READY sem alterar o Charter e diz o que falta.
 - id: REQ-AIFW-INTAKE-TEXT
   strength: MUST
   statement: O intake set deve gravar o valor de um campo de texto como a pessoa escreveu, sem interpretar o texto como YAML.

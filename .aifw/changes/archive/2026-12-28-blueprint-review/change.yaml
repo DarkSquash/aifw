@@ -6,8 +6,9 @@ metadata:
   level: L2
   createdAt: '2026-12-27T23:58:49.127Z'
 summary: A aprovação do intake passa a exigir uma conferência independente do mapa, e a revisão de cada mudança L2/L3 passa a dizer se o mapa segue verdadeiro.
-status: ready
+status: archived
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T00:08:21.996Z'
   record: .aifw/changes/active/blueprint-review/approval.md
+archivedAt: '2026-12-28T02:45:22.641Z'
