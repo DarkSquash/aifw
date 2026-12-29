@@ -1,4 +1,4 @@
-<!-- aifw:project-map digest=0be3f433cb950a510b503732998f43d4c46feafb356a094f4c4719f268893268 -->
+<!-- aifw:project-map digest=fab62a67079c75cd2fbba74a6c8e8f8ccf281ac4c246849419eb892a7a26c4c9 -->
 # PROJECT_MAP — AI Software Engineering Framework
 
 > Compiled entrypoint. Edit authoritative sources, then regenerate this file.
@@ -8,7 +8,7 @@
 | Field | Value |
 | --- | --- |
 | Project ID | aifw |
-| Framework | 0.5.0 |
+| Framework | 0.6.0 |
 | Verified revision | discovery:84eda1c386f6 |
 
 ## Purpose

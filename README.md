@@ -4,7 +4,7 @@ O AIFW é um plano de controle versionado para desenvolvimento de software com a
 
 O núcleo é independente do agente. O host de referência é o Claude Code, integrado por skill; outro executor pode entrar da mesma forma, e nenhum fornecedor define a Constitution, o lifecycle L0–L3 ou as fontes de verdade do projeto.
 
-> Estado: `v0.5.0`, control plane funcional. O agente trabalha com autonomia dentro de uma mudança aprovada no chat e o hook libera ou nega em vez de parar para perguntar ([ADR-0037](docs/decisions/ADR-0037-agent-autonomy.md), [ADR-0108](docs/decisions/ADR-0108-hook-allows-or-denies.md)).
+> Estado: `v0.6.0`, control plane funcional. O agente trabalha com autonomia dentro de uma mudança aprovada no chat e o hook libera ou nega em vez de parar para perguntar ([ADR-0037](docs/decisions/ADR-0037-agent-autonomy.md), [ADR-0108](docs/decisions/ADR-0108-hook-allows-or-denies.md)).
 
 ## Quando o agente pede sua aprovação
 

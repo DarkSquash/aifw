@@ -2,7 +2,7 @@
 
 Documentação existente e instruções para agentes: [inventário e consistência](docs/context-intelligence.md).
 
-Guia do AIFW v0.5.0. O núcleo e a CLI usam Python 3.11+, sem Node.js. O agente executa os comandos; o humano fornece contexto, revisa propostas e aprova decisões.
+Guia do AIFW v0.6.0. O núcleo e a CLI usam Python 3.11+, sem Node.js. O agente executa os comandos; o humano fornece contexto, revisa propostas e aprova decisões.
 
 ## Preparar o ambiente
 
