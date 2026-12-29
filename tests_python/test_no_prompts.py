@@ -416,6 +416,8 @@ RULE_RUNS = (
     "az login --service-principal --certificate ./cert.pem",
     "docker exec db psql -c \"SELECT 'a\xa0b'\"",
     'kubectl exec db-0 -- psql -d "$POSTGRES_DB" -c "DELETE FROM a"',
+    # round 5
+    "gcloud compute scp vm:/srv/app/.env .env",
 )
 
 RULE_DENIED = (
@@ -549,6 +551,9 @@ RULE_DENIED = (
     "docker exec db psql -c \"SELECT 'a\xa0b'\" && git push origin main",
     'kubectl exec db-0 -- psql -d "$DATABASE_URL" -c "DELETE FROM a"',
     'kubectl exec db-0 -- psql --dbname="$DATABASE_URL" -c "DELETE FROM a"',
+    # round 5
+    "gcloud compute scp .env vm:/srv/",
+    "gcloud compute scp --recurse ./app/.env vm:/srv/app/ --zone z",
 )
 
 

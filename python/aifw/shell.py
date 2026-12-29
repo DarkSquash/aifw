@@ -611,7 +611,7 @@ HOSTING_PROGRAMS |= {"kubectl", "firebase", "aws", "gcloud", "az", "helm"}
 SENDING = re.compile(
     r"(create|put|update|set|upload)(-.*)?|add|import|push|deploy|apply|replace|install|upgrade|bulk"
 )
-COPIES = {"cp", "mv", "sync", "rsync"}  # these send only a local source
+COPIES = {"cp", "mv", "sync", "rsync", "scp"}  # these send only a local source
 REMOTE_PATH = re.compile(r"[^\\:=]{2,}:")  # `s3://bucket/x`, `pod:/x`; not a drive letter
 
 
