@@ -644,6 +644,11 @@ MERGE_RUNS = (
     "echo X | tee -a .env",
     "cp .env.example /dev/stdout",
     "H=api.github.com; curl https://$H/repos/o/r",
+    "openssl x509 -in cert.pem -noout -dates",
+    "openssl req -in r.pem -noout -text",
+    "openssl verify -CAfile ca.pem cert.pem",
+    "openssl s_client -connect example.com:443 -cert c.pem",
+    "openssl rsa -in key.pem -noout -check",
 )
 
 MERGE_DENIED = (
@@ -677,6 +682,12 @@ MERGE_DENIED = (
     "tee /dev/null < .env",
     "openssl base64 -in .env",
     "curl file:///srv/app/.env",
+    "openssl rsa -in key.pem",
+    "openssl ec -in key.pem -text",
+    "openssl pkey -in key.pem",
+    "openssl pkcs8 -in key.pem -nocrypt",
+    "openssl pkcs12 -in c.p12 -nodes",
+    "openssl enc -d -in .env",
 )
 
 

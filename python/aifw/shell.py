@@ -665,6 +665,10 @@ def uploads_secret(name, args, cwd=None):
 SCREENS = {"-", "/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/fd/1", "/dev/fd/2"}
 
 
+# These print back what they read; `x509`, `req`, `verify` and `s_client` read public certificates.
+OPENSSL_CONTENT = {"enc", "base64", "rsa", "ec", "pkey", "pkcs8", "pkcs12"}
+
+
 def on_screen(name, args, cwd=None):
     """A command that puts a secret file it names on the screen, as `cat` does."""
     if name in {"cp", "mv", "ln", "install"}:
@@ -674,8 +678,8 @@ def on_screen(name, args, cwd=None):
         return out in SCREENS and any(secret_file(a[3:], cwd) for a in args if a.startswith("if="))
     if name == "tee":
         return any(previous == "<" and secret_file(a, cwd) for previous, a in zip(args, args[1:]))
-    if name == "openssl" and "-in" in args[:-1]:
-        screen = "-out" not in args[:-1] or args[args.index("-out") + 1] in SCREENS
+    if name == "openssl" and args[:1] and args[0] in OPENSSL_CONTENT and "-in" in args[:-1]:
+        screen = "-noout" not in args and ("-out" not in args[:-1] or args[args.index("-out") + 1] in SCREENS)
         return screen and secret_file(args[args.index("-in") + 1], cwd)
     return name == "curl" and any(a.lower().startswith("file:") and secret_file(a, cwd) for a in args)
 
