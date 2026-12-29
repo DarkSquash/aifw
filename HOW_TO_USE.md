@@ -73,6 +73,8 @@ npx skills add mattpocock/skills --skill grilling --skill code-review --skill se
 
 Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 
+As skills dos pacotes `required` do `~/.claude/skill-packs.yaml` também devem ser instaladas: o hook só cobra as instaladas, então uma que falta passa sem ser carregada e só aparece no aviso do início da sessão ("Skills exigidas não instaladas, que o hook não cobra"). São `my-style` (vem com o `aifw claude install`), `writing-for-agents`, `pr`, `writing-plans`, `architecture-decision-records`, `openapi-spec-generation`, `supabase-postgres-best-practices` e, em telas, `ui-ux-pro-max`, `impeccable`, `modern-web-guidance` e `web-design-guidelines`. Os comandos estão nas tabelas abaixo. Se um pacote não serve aos seus projetos, desligue-o no `skill-packs.yaml`.
+
 ### Recomendados
 
 **Fluxo e qualidade**
@@ -81,7 +83,8 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | --- | --- | --- |
 | superpowers (parte) | ideias, planos, TDD, resposta a revisão, tarefas em paralelo e criação de skills | `npx skills add obra/superpowers --skill brainstorming --skill writing-plans --skill writing-skills --skill receiving-code-review --skill test-driven-development --skill dispatching-parallel-agents -g -a claude-code -y` |
 | ponytail | menor mudança completa, sem código especulativo | `/plugin marketplace add DietrichGebert/ponytail` e `/plugin install ponytail@ponytail` |
-| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `diagnosing-bugs`, `prototype`, `pr`, `retro` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
+| graphify | grafo do código para projetos grandes; o `aifw claude enable` o usa quando está no PATH | `uv tool install graphifyy` e `graphify install` |
+| mattpocock/skills (demais) | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `diagnosing-bugs`, `prototype`, `pr`, `retro`, `writing-for-agents`, `wizard`, `to-questionnaire`, `writing-fragments`, `writing-shape` | `npx skills add mattpocock/skills --skill <nome> -g -a claude-code -y` |
 | wshobson/agents | `architecture-decision-records` e `openapi-spec-generation`, para ADRs e contratos | `npx skills add wshobson/agents --skill architecture-decision-records --skill openapi-spec-generation -g -a claude-code -y` |
 | claude-code-setup | recomenda hooks, skills e MCPs para o projeto | `/plugin install claude-code-setup@claude-plugins-official` |
 | Instruções universais | regras de comunicação, fatos e verificação | copie [AGENTS.md](AGENTS.md) para `~/.claude/CLAUDE.md` |
@@ -90,15 +93,16 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 
 | Item | Para quê | Instalação |
 | --- | --- | --- |
-| Trail of Bits | `static-analysis`, `insecure-defaults`, `supply-chain-risk-auditor`, `differential-review`, `sharp-edges` | `/plugin marketplace add trailofbits/skills` e `/plugin install <nome>@trailofbits` |
+| Trail of Bits | `static-analysis`, `insecure-defaults`, `supply-chain-risk-auditor`, `differential-review`, `sharp-edges`, `property-based-testing` | `/plugin marketplace add trailofbits/skills` e `/plugin install <nome>@trailofbits` |
+| security-audit (Cloudflare) | auditoria de segurança do projeto inteiro, só a pedido | `npx skills add cloudflare/security-audit-skill -g -a claude-code -y` |
 | security-guidance | avisos de segurança durante edições e revisão do diff | `/plugin install security-guidance@claude-plugins-official` |
 
 **Pesquisa e documentação**
 
 | Item | Para quê | Instalação |
 | --- | --- | --- |
-| Context7 | documentação atual de bibliotecas | `npx ctx7@latest library <nome> "<pergunta>"`; sem instalação |
-| Firecrawl | pesquisa e extração na web; exige chave da Firecrawl | `npx skills add firecrawl/skills -g -a claude-code -y` |
+| Context7 | documentação atual de bibliotecas (skill `find-docs`) | `npx skills add upstash/context7 --skill find-docs -g -a claude-code -y`; a skill chama `npx ctx7@latest`, sem instalar o CLI |
+| Firecrawl | pesquisa e extração na web (`firecrawl-search`, `firecrawl-scrape`, `firecrawl-website-design-clone` e outras); exige chave da Firecrawl | `npx skills add firecrawl/skills -g -a claude-code -y` |
 | find-skills | descobrir novas skills | `npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y` |
 | caveman | respostas curtas quando pedido | `npx skills add juliusbrussee/caveman -g -a claude-code -y` |
 
@@ -108,10 +112,12 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | --- | --- |
 | `impeccable` | `npx skills add pbakaus/impeccable -g -a claude-code -y` |
 | `ui-ux-pro-max` | `npx skills add nextlevelbuilder/ui-ux-pro-max-skill -g -a claude-code -y` |
+| `modern-web-guidance` | `npx skills add GoogleChrome/modern-web-guidance --skill modern-web-guidance -g -a claude-code -y` |
 | `frontend-design` | `npx skills add anthropics/skills --skill frontend-design -g -a claude-code -y` |
 | `web-design-guidelines`, `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines --skill vercel-react-best-practices -g -a claude-code -y` |
 | `shadcn` | `npx skills add shadcn-ui/ui -g -a claude-code -y` |
 | `design-motion-principles` | `npx skills add kylezantos/design-motion-principles -g -a claude-code -y` |
+| `playwright-cli` (testar telas) | `npm install -g @playwright/cli@latest` e `playwright-cli install --skills=claude --global` |
 | Figma (plugin com MCP; exige autorização da conta) | diretório de plugins do Claude |
 
 **Dados, documentos e produto**
@@ -129,7 +135,11 @@ Sem essas skills o AIFW funciona, mas a entrevista e a revisão ficam manuais.
 | markitdown | converter PDF, DOCX, XLSX e outros arquivos em Markdown | `claude mcp add markitdown -s user -- uvx markitdown-mcp` |
 | Figma | arquivos de design e tokens | vem com o plugin Figma |
 
-O navegador e o controle do computador já vêm no app desktop do Claude. Context7 e Firecrawl são usados por CLI, não por MCP.
+O navegador e o controle do computador já vêm no app desktop do Claude. As skills do Context7 e da Firecrawl usam os CLIs deles, sem MCP.
+
+Já vêm com o Claude Code ou com o app desktop, sem instalação: `claude-api`, `dataviz`, `update-config`, `plugin-authoring`, `run`, as `anthropic-skills:*` do app (`anthropic-skills:docx`, `:pdf`, `:pptx`, `:xlsx`, `:google-workspace`; são as que o `skill-packs.yaml` cita, diferentes das `docx`, `pdf`, `pptx` e `xlsx` de `anthropics/skills` da tabela acima) e o MCP `claude-platform docs`.
+
+O pacote `imagem nova` do `skill-packs.yaml` cita o MCP `nano-banana`, um servidor local do autor sem pacote público. Sem ele a sugestão não tem efeito: troque pelo seu gerador de imagens ou apague a linha.
 
 ### Serviços opcionais
 
