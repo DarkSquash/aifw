@@ -1048,13 +1048,8 @@ CONTINUATION = re.compile(r"(\\|`)\r?\n")
 SPACED_CONTINUATION = re.compile(r"(?:\\|(?<=\s)`)\r?\n")
 
 
-# openssl prints keys, so where its output goes matters: keep a discarded one in the words.
-OPENSSL_DISCARD = re.compile(r"(\bopenssl\b[^|;&\n>]*)\s1?>\s*(?:/dev/null|\$null|NUL)\b", re.IGNORECASE)
-
-
 def logical_lines(command, anywhere=False):
     """Physical lines joined across continuations and open quotes."""
-    command = OPENSSL_DISCARD.sub(r"\1 -out /dev/null", command)
     command = join_lines(HARMLESS_REDIRECT.sub(" ", command), CONTINUATION)
     buffer, joined = "", 0
     for line in command.splitlines():
@@ -1699,11 +1694,15 @@ def deploy(name, args):
     lowered = [a.lower() for a in args]
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
+            valued = {"--scope", "-s", "--token", "-t", "--cwd", "--team"}
+            words = [a for p, a in zip(["", *lowered], lowered) if not a.startswith("-") and p not in valued]
             production = (
                 "--prod" in lowered
                 or "--target=production" in lowered
                 or ("--target", "production") in zip(lowered, lowered[1:])
-                or (name == "vercel" and lowered[:1] in (["promote"], ["rollback"]))
+                or (
+                    name == "vercel" and words[:1] in (["promote"], ["rollback"]) and words[1:2] != ["status"]
+                )
                 or (name == "netlify" and "-p" in lowered)
             )
             return "production" if production else "preview"

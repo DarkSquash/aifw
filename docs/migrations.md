@@ -229,7 +229,7 @@ A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). A pol
 
 1. Para confirmar escrita externa e publicação, use `externalServices.writes: human-approval`; `denied` nega as duas.
 2. Para negar o deploy de produção, grave `productionDeployment: denied`.
-3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, `DELETE` em `bq`, `snowsql`, `heroku pg:psql`, `mycli`, `sqlplus` e `cockroach`, segredo mostrado na tela, `git commit -F` com segredo junto de push, escrita na API do GitHub com o host em variável `gh pr close -d` (`--delete-branch`), `vercel --target=production`, `vercel promote`, `vercel rollback`, `netlify deploy -p`, `bq rm`, `firebase firestore:delete` e `database:remove` e `gcloud spanner` ou `firestore ... delete`, e teste que grava arquivo durante impasse.
+3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, `DELETE` em `bq`, `snowsql`, `heroku pg:psql`, `mycli`, `sqlplus` e `cockroach`, segredo mostrado na tela, `git commit -F` com segredo junto de push, escrita na API do GitHub com o host em variável, `gh pr close -d` (`--delete-branch`), `vercel --target=production`, `vercel promote`, `vercel rollback`, `netlify deploy -p`, `bq rm`, `firebase firestore:delete` e `database:remove` e `gcloud spanner` ou `firestore ... delete`, e teste que grava arquivo durante impasse.
 
 ## Não lançado: o hook libera ou nega
 

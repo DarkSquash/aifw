@@ -697,11 +697,10 @@ MERGE_RUNS = (
     "grep 'DROP TABLE' x.sql | head -5 | wc -l",
     "openssl rsa -pubin -in pub.pem -text",
     "openssl x509 -in cert.pem -text",
-    "openssl rsa -in key.pem > /dev/null",
-    "openssl rsa -in key.pem -check >/dev/null 2>&1",
     'docker exec app pytest -k "drop table"',
     'kubectl exec app -- pytest -k "drop table"',
     "ssh host.example \"pytest -k 'drop table'\"",
+    "vercel rollback status",
 )
 
 MERGE_DENIED = (
@@ -779,6 +778,11 @@ MERGE_DENIED = (
     "cockroach sql --host=db.example.com:26257 -e 'DELETE FROM a'",
     "grep 'DROP TABLE' x.sql | head -5 | psql",
     "openssl rsa -in key.pem -pubout -text",
+    "cp openssl.cnf .git/config > /dev/null",
+    "rsync -a --delete openssl/ . > /dev/null",
+    "openssl rsa -in key.pem > /dev/null",
+    "vercel --yes rollback",
+    "vercel --scope t promote https://x.vercel.app",
 )
 
 
