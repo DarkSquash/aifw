@@ -6,7 +6,7 @@
 
 ## Approach
 
-O core passa a reconhecer a política de permissões como autorização permanente, com um limite que ela não cruza: dados remotos apagados, histórico remoto, branch padrão e produção.
+O core passa a reconhecer a política de permissões como autorização permanente, e diz o que a política padrão não libera: apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão e deploy de produção.
 
 No hook, a detecção de `DROP`/`TRUNCATE` volta a olhar o texto de qualquer comando, menos citação conhecida, em vez de uma lista de programas de banco.
 
