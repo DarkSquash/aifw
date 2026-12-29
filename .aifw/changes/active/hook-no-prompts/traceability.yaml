@@ -186,6 +186,10 @@ artifacts:
   type: test
   path: tests_python/test_indirect_code.py
   status: passed
+- id: 'TEST:test_no_prompts::test_monitor_denies_a_push_to_the_default_branch'
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
 - id: 'TEST:test_false_blocks::test_monitor_follows_the_shell_rules'
   type: test
   path: tests_python/test_false_blocks.py
@@ -482,6 +486,9 @@ links:
 - from: SCN-HOOK-MAKE-RUNS
   relation: verifiedBy
   to: 'TEST:test_indirect_code::test_make_runs_without_asking'
+- from: SCN-HOOK-MONITOR
+  relation: verifiedBy
+  to: 'TEST:test_no_prompts::test_monitor_denies_a_push_to_the_default_branch'
 - from: SCN-HOOK-MONITOR
   relation: verifiedBy
   to: 'TEST:test_false_blocks::test_monitor_follows_the_shell_rules'

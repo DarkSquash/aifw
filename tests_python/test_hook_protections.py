@@ -297,7 +297,7 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
         "kubectl apply -f x.yaml",
         "helm upgrade app ./chart",
         "gcloud run deploy app",
-        # review writes ask
+        # review writes are denied
         "aws s3 cp --acl public-read a s3://b/a",
         'aws s3 sync --exclude "*.map" dist s3://b',
         "cat x | aws s3 cp - s3://b/x",
@@ -307,14 +307,14 @@ def test_5_other_uses_of_the_variable_are_not_denied(repo, command):
         "wrangler r2 bucket delete b",
         "wrangler kv key put k v --remote",
         "wrangler d1 delete db",
-        # round2 deploys ask
+        # round2 deploys are denied
         "wrangler triggers deploy",
         "wrangler --env-file x.vars deploy",
         "wrangler --name my-worker deploy",
         "wrangler --log-level debug deploy",
         "wrangler --var A:1 deploy",
         "aws --color off s3 rm s3://b/k",
-        # refusal 2 deploys ask
+        # refusal 2 deploys are denied
         "wrangler deploy --local",
         "wrangler pages deploy dist --local",
         "wrangler pages deploy dist --dry-run",
@@ -444,7 +444,7 @@ Y = "git checkout -b y && git add -A && git commit -m x"
         "git checkout -b y && true | git push; git push",
         "{{ git push; }} && git checkout -b y && echo ok",
         "echo $(git push) && git checkout -b y && echo ok",
-        # review 2 switches the hook misread ask
+        # review 2 switches the hook misread are denied
         'git -C "$WT" checkout -b x && git push',
         'git -C "$WT" checkout -b x && git push origin HEAD',
         'git -C "$WT" switch topic && git push',

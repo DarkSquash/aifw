@@ -1,6 +1,6 @@
 # ADR-0090: O hook só pede o que importa
 
-- Status: accepted; `wrangler deploy --dry-run` deixou de pedir pelo [ADR-0093](ADR-0093-hook-protections.md); o nome de rede em código deixou de depender de `opaqueCode` pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
+- Status: accepted; `wrangler deploy --dry-run` deixou de pedir pelo [ADR-0093](ADR-0093-hook-protections.md); o nome de rede em código deixou de depender de `opaqueCode` pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md); excluir a raiz, `.aifw` ou `.claude`, o force push sem lease e o `--force-with-lease` para destino ilegível passaram a ser negados; publicação e escrita externa seguem `externalServices.writes`; comando que só cita segredo roda, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-24
 - Impact: L2
 - Change: `ask-only-what-matters`, PRAC-51

@@ -139,7 +139,7 @@ def test_other_actions_in_the_same_code_keep_their_rule(repo):
 @pytest.mark.parametrize(
     "command",
     [
-        # other forced pushes ask
+        # other forced pushes are denied
         "git push --force-with-lease --force origin feat/x",
         "git push --force-with-lease -f origin feat/x",
         "git push --force-with-lease origin +feat/x",
@@ -151,7 +151,7 @@ def test_other_actions_in_the_same_code_keep_their_rule(repo):
         "git push --force-with-lease origin main",
         "git push --force-with-lease --tags origin",
         "git -c remote.origin.push=HEAD:main push --force-with-lease",
-        # deleting the project or a parent asks
+        # deleting the project or a parent is denied
         "rm -rf .",
         "rm -rf ./",
         "rm -rf ..",
@@ -172,7 +172,7 @@ def test_other_actions_in_the_same_code_keep_their_rule(repo):
         "npx -p vercel@1 vercel --prod",
         "npx gh pr merge 1",
         "npx --call='vercel --prod'",
-        # emptying the project or those folders asks
+        # emptying the project or those folders is denied
         "rm -rf .aifw/*",
         "rm -rf .claude/*",
         "rm -rf ./*",
@@ -187,20 +187,18 @@ def test_other_actions_in_the_same_code_keep_their_rule(repo):
         "npm exec -- firebase-tools deploy",
         "npx firebase-tools deploy",
         "npx netlify-cli deploy --prod",
-        # deleting the home folders asks
+        # deleting the home folders is denied
         "rm -rf ~/.claude",
         "rm -rf ~/.aifw",
         "rm -rf ~/.claude/*",
         "Remove-Item -Recurse ~/.claude",
-        # a look alike of localhost still asks
-        # Option values, redirects and glued PowerShell values: publishing or leaving the machine still asks
         # Shell strings handed to a runner.
         'npx -p typescript -c "rm -rf ."',
         'npm exec -p x -c "git push --force origin feat/x"',
         'pnpm dlx --shell-mode "vercel --prod"',
         'pnpm dlx -s "firebase deploy"',
         'pnpm -c dlx "vercel --prod"',
-        # a lease push to a ref the hook cannot read asks
+        # a lease push to a ref the hook cannot read is denied
         "git push --force-with-lease origin $B",
         "git push --force-with-lease origin ${B}",
         "git push --force-with-lease origin HEAD:$B",

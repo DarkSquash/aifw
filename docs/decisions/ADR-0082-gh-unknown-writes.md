@@ -1,6 +1,6 @@
 # ADR-0082: O hook só trata como leitura o que conhece do gh
 
-- Status: accepted
+- Status: accepted; o comando do `gh` desconhecido passou a ser negado com `remoteMutation: branches`, e a publicação por gist segue `externalServices.writes`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `gh-unknown-writes`, PRAC-34

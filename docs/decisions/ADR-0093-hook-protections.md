@@ -1,6 +1,6 @@
 # ADR-0093: Proteções do hook
 
-- Status: accepted
+- Status: accepted; o push que o hook não situa passou a ser negado, e o deploy, inclusive a simulação que o hook não conhece, segue `productionDeployment`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-25
 - Impact: L2
 - Change: `hook-protections`, PRAC-59

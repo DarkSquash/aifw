@@ -137,7 +137,7 @@ O hook não lê, e deixa rodar sem pedir:
 
 Variável de ambiente (`GIT_SSH_COMMAND`, `NODE_OPTIONS`, `PAGER`, `npm_config_*`...), configuração do git que roda outro programa (`core.hooksPath`, `alias.*`...) e `script-shell` não mudam a decisão: o comando que vem com elas é julgado pelo que é. Módulos de `node -r ./x.js` são lidos.
 
-`make`, `gmake` e `mingw32-make` não têm o Makefile lido (ADR-0094): o hook julga só o nome dos alvos na linha. Alvo com `deploy` no nome, ou `destroy` como palavra, é deploy de produção; alvo com `publish` no nome, ou `release`, `push` ou `upload` como palavra, é publicação. Os dois tipos se somam. Valor de opção (`-C deploy`), `VAR=valor` e redirecionamento (`> publish.log`) não são alvos (mas o que vem logo depois de `$(...)` ou crases conta, mesmo uma opção, e pede a mais); os outros alvos e `make` sem alvo rodam sem pedir, qualquer que seja a receita.
+`make`, `gmake` e `mingw32-make` não têm o Makefile lido (ADR-0094): o hook julga só o nome dos alvos na linha. Alvo com `deploy` no nome, ou `destroy` como palavra, é deploy de produção; alvo com `publish` no nome, ou `release`, `push` ou `upload` como palavra, é publicação. Os dois tipos se somam. Valor de opção (`-C deploy`), `VAR=valor` e redirecionamento (`> publish.log`) não são alvos (mas o que vem logo depois de `$(...)` ou crases conta, mesmo uma opção, e conta a mais); os outros alvos e `make` sem alvo rodam sem pedir, qualquer que seja a receita.
 
 Ferramentas em `.venv/`, `node_modules/` e `.tox/` e programas fora da pasta do projeto rodam sem leitura. Um wrapper de teste (`./gradlew test`) só fica sem leitura quando está no git e inalterado.
 
@@ -160,7 +160,7 @@ Mudanças L2 e L3 são aprovadas no chat (ADR-0037, ADR-0044). O agente apresent
 - só conta o pedido feito na mesma sessão do chat: o hook anota em `.aifw/runs/approvals/<id>.session` a sessão que rodou o comando; uma resposta em outra sessão não o aprova nem o cancela, e o hook avisa quando ela aprovaria;
 - enquanto o pedido espera, o agente daquela sessão fica congelado: o hook nega qualquer ferramenta até a resposta ao plano, menos as que só falam com a pessoa (`mcp__hearthbot__*`, `AskUserQuestion`, `mcp__claude-code-remote__send_message`, ADR-0056); uma mensagem automática ou um comando de barra não o destrava. Aprovar no terminal (`aifw spec approve`) apaga o pedido e destrava a sessão.
 
-O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que já pedem confirmação por conta própria.
+O agente não consegue escrever `approval.md` nem o `change.yaml` sem confirmação, e mensagens automáticas e comandos de barra não contam. Isso protege contra erro do agente, não contra um agente decidido a forjar a aprovação (ADR-0034, ADR-0037, ADR-0044). Depois de aprovada, a mudança não pede novas aprovações, salvo as ações que o hook pede ou nega por conta própria.
 
 O intake e a adoção também são aprovados no chat (ADR-0102): `aifw intake request-approval` pede um "sim" para descoberta, Charter e mapa, com as mesmas regras acima (resposta inteira de aprovação, cancelamento por qualquer outra, congelamento da sessão); se um arquivo mudar antes da resposta, nada é aprovado.
 

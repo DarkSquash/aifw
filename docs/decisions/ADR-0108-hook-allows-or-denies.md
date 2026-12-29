@@ -4,7 +4,7 @@
 - Date: 2026-12-28
 - Impact: L2
 - Change: `hook-no-prompts`, PRAC-81
-- Altera: [ADR-0037](ADR-0037-agent-autonomy.md) (push protegido, sessão na nuvem, publicação e escrita fora da allowlist deixam de pedir), [ADR-0056](ADR-0056-ask-only-delete-install.md) (exclusão da raiz, de `.aifw` ou de `.claude` é negada), [ADR-0082](ADR-0082-gh-unknown-writes.md) (comando do `gh` desconhecido é negado), [ADR-0090](ADR-0090-ask-only-what-matters.md) (segredo citado roda; force sem lease é negado) e [ADR-0093](ADR-0093-hook-protections.md) (push que o hook não situa é negado)
+- Altera: [ADR-0037](ADR-0037-agent-autonomy.md) (push protegido, sessão na nuvem, publicação e escrita fora da allowlist deixam de pedir), [ADR-0056](ADR-0056-ask-only-delete-install.md) (exclusão da raiz, de `.aifw` ou de `.claude` é negada), [ADR-0082](ADR-0082-gh-unknown-writes.md) (comando do `gh` desconhecido é negado), [ADR-0090](ADR-0090-ask-only-what-matters.md) (segredo citado roda; force sem lease é negado) e [ADR-0093](ADR-0093-hook-protections.md) (push que o hook não situa é negado), [ADR-0015](ADR-0015-claude-code-hooks.md) (impasse aberto nega o shell que altera), [ADR-0025](ADR-0025-approval-scope.md) (publicação deixa de pedir), [ADR-0049](ADR-0049-approval-by-project-card.md) (push, merge e allowlist não geram card), [ADR-0072](ADR-0072-fewer-permission-prompts.md) (`sftp`, `ssh -E` e `rsync --log-file` rodam), [ADR-0080](ADR-0080-deny-discussion-writes.md) (merge negado; publicação segue `writes`), [ADR-0084](ADR-0084-hook-comment-and-gh-gaps.md) (GraphQL em arquivo e alias são negados), [ADR-0094](ADR-0094-make-goals.md) (alvo de publicação do make roda)
 
 ## Contexto
 

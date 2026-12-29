@@ -79,7 +79,7 @@ def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa:
         "scp f me@outro:/tmp/",
         "scp linucao:f outro:/tmp/",
         "ssh -o X=linucao outro",
-        # scp and rsync into the project ask even for an allowlisted host
+        # scp and rsync into the project are read as writing here; only wiping .aifw is denied
         "scp linucao:/tmp/p.yaml .aifw/permissions.yaml",
         "rsync -a --delete linucao:/tmp/vazio/ .aifw/",
         "scp linucao:/tmp/a.yaml aifw.yaml && git add aifw.yaml && git commit -m sync",
@@ -88,7 +88,7 @@ def test_ssh_to_an_allowlisted_host_runs_and_others_ask(repo, command):  # noqa:
         "ssh -Ti linucao outro-host id",
         "ssh -tJ linucao outro-host id",
         "ssh -B linucao outro uptime",
-        # remote commands that write locally ask even for an allowlisted host
+        # remote commands that write locally run too, unless they wipe .aifw
         "rsync --remove-source-files -a .aifw linucao:/bak",
         "rsync --remove-source -a .aifw linucao:/bak",
         "rsync -a --log-file=out ./d linucao:/d",

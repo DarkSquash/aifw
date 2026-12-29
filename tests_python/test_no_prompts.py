@@ -290,6 +290,11 @@ def test_make_goals_in_a_new_project(repo_template, command, expected):
     assert verdict(repo_template, command) == expected
 
 
+# SCN-HOOK-MONITOR
+def test_monitor_denies_a_push_to_the_default_branch(repo_template):
+    assert decision(repo_template, "Monitor", command="git push origin main") == "deny"
+
+
 # SCN-HOOK-COMMENT-BACKSLASH
 def test_a_backslash_ending_a_comment_does_not_hide_the_next_line(repo_template):
     assert verdict(repo_template, "ls # nota\\\ngit push origin main") == "deny"

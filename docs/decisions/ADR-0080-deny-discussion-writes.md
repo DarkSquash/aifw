@@ -1,6 +1,6 @@
 # ADR-0080: Escrita externa proibida vale para PR e comentário
 
-- Status: accepted
+- Status: accepted; o merge de PR passou a ser negado com `remoteMutation: branches`, e a publicação segue `externalServices.writes`, negada com `denied`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-22
 - Impact: L2
 - Change: `deny-discussion-writes`, PRAC-33
