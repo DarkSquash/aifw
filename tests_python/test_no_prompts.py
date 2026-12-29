@@ -1,5 +1,7 @@
 """The hook runs or denies, it no longer asks, unless a person opted into asking (PRAC-81)."""
 
+import shutil
+
 import pytest
 
 from aifw.common import read_yaml
@@ -595,6 +597,7 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
         "make test; echo $?",
         "npx vitest run && ruff check .",
         "set -o pipefail; make test 2>&1 | tail -30",
+        "pytest > /dev/null 2>&1",
     ):
         assert verdict(tmp_path, command) is None, command
     for command in (
@@ -605,5 +608,84 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
         "make test | tee x",
         "make test; echo x > f",
         "tail x && touch y",
+        "pytest > src/app.py",
+        "pytest &> out.log",
+        "npx vitest run -u",
+        "npx jest --updateSnapshot",
+        "pytest --snapshot-update",
+        "npm test -- --update-snapshots",
+        "make test --write",
+        "npx vitest run --fix",
     ):
         assert verdict(tmp_path, command) == "deny", command
+
+
+# Findings of the merge review, under both settings of destructive changes
+MERGE_RUNS = (
+    "grep -rn 'DROP TABLE' migrations/",
+    "git log --grep 'drop table'",
+    "multica issue create --title 'DROP TABLE users'",
+    "sed -n '/TRUNCATE TABLE/p' x.sql",
+    "jq '.sql == \"DROP TABLE x\"' a.json",
+    "find . -name '*.sql' -exec grep 'DROP TABLE' {} +",
+    'ls | xargs grep "DROP DATABASE"',
+    'for f in *.sql; do grep "DROP TABLE" "$f"; done',
+    'echo "DROP TABLE x" > a.sql',
+    'echo "DROP TABLE x" | tee a.sql',
+    "cat > a.sql <<'EOF'\nDROP TABLE x;\nEOF",
+    "python - <<'EOF'\ns = 'DROP TABLE x'\nEOF",
+    "ssh host.example \"grep 'drop table' app.log\"",
+    'git commit -m "load .env" && git push origin feat/x',
+    "cp .env.example .env",
+    "source .env",
+    "docker compose --env-file .env up",
+    "echo X >> .env",
+    "openssl enc -aes-256-cbc -in .env -out .env.enc",
+    "echo X | tee -a .env",
+    "cp .env.example /dev/stdout",
+    "H=api.github.com; curl https://$H/repos/o/r",
+)
+
+MERGE_DENIED = (
+    "bq query 'DROP TABLE ds.users'",
+    'snowsql -q "DROP TABLE users"',
+    'mycli -e "DROP DATABASE app"',
+    'sqlplus user@db <<< "DROP TABLE users;"',
+    'cockroach sql -e "DROP SCHEMA s CASCADE"',
+    'heroku pg:psql -c "TRUNCATE TABLE users" -a app',
+    'aws rds-data execute-statement --sql "DROP TABLE users"',
+    "deno eval \"db.query('DROP TABLE users')\"",
+    "php -r \"\\$db->query('DROP TABLE users');\"",
+    "curl -X POST https://db.internal.example.com/sql -d 'DROP TABLE users'",
+    "mycli <<EOF\nDROP TABLE users;\nEOF",
+    'echo "DROP TABLE x" | bq query',
+    "ssh host.example \"bq query 'DROP TABLE ds.users'\"",
+    'docker exec db cockroach sql -e "DROP TABLE users"',
+    "git commit -F .env && git push origin feat/x",
+    "git commit --file=.env && git push origin feat/x",
+    "git commit -aF .env && git push origin feat/x",
+    "git tag -F .env v1 && git push origin feat/x",
+    "H=api.github.com; curl -X PUT -H 'x: y' https://$H/repos/o/r/pulls/1/merge",
+    'H=api.github.com; curl -X DELETE "https://$H/repos/o/r"',
+    'curl -X DELETE "$API/repos/o/r/git/refs/heads/main"',
+    "cp .env /dev/stdout",
+    "mv .env /dev/stderr",
+    "cp .env /dev/tty",
+    "install -m 600 .env /dev/fd/1",
+    "ln .env -",
+    "dd if=.env of=/dev/stdout",
+    "tee /dev/null < .env",
+    "openssl base64 -in .env",
+    "curl file:///srv/app/.env",
+)
+
+
+@pytest.mark.parametrize("destructive", ["human-approval", "denied"])
+@pytest.mark.parametrize(
+    ("command", "expected"), [(c, None) for c in MERGE_RUNS] + [(c, "deny") for c in MERGE_DENIED]
+)
+def test_the_merge_review_findings(tmp_path_factory, repo_template, destructive, command, expected):
+    root = tmp_path_factory.mktemp("merge")
+    shutil.copytree(repo_template, root, dirs_exist_ok=True)
+    policy(root, destructiveChanges=destructive)
+    assert verdict(root, command) == expected

@@ -201,7 +201,13 @@ CURL_NOWHERE = re.compile(r"-[a-zA-Z]*[Hdu]|--header|--data[\w-]*")  # curl and 
 CURL_NOWHERE_GLUED = re.compile(r"-[Hdu].|--header=|--data[\w-]*=")
 CMDLET_NOWHERE = re.compile(r"-headers|-body", re.IGNORECASE)
 CMDLET_NOWHERE_GLUED = re.compile(r"(-headers|-body):", re.IGNORECASE)
-DROP_STATEMENT = re.compile(DROP_SQL, re.IGNORECASE)  # what inline interpreter code may run
+DROP_STATEMENT = re.compile(DROP_SQL, re.IGNORECASE)  # denied in any command that is no known citation
+# Programs that only read, search or write what they are given: SQL in their words is cited.
+CITERS = (READ_ONLY - {""}) | {"git", "gh", "multica", "sed", "jq", "tee"}
+CITERS |= {"out-file", "set-content", "add-content", "for", "foreach"}
+# The same inside a wrapper's line, where a word such as `test` may name a container.
+WRAPPED_CITERS = SEARCHES | {"cat", "head", "tail", "less", "logs", "echo", "printf", "sed", "jq", "awk"}
+WRAPPED_CITERS |= {"git", "gh", "multica", "tee"}
 DATABASE_URL = re.compile(
     r"(postgres(ql)?|mysql|mariadb|mongodb(\+srv)?|rediss?|clickhouse|libsql|https?)://"
 )
@@ -380,6 +386,20 @@ def wrapped_deletes(name, args, text, stdin):
     return False
 
 
+def wrapped_drops(args, stdin):
+    """DROP or TRUNCATE TABLE on a wrapper's line that no command in it merely cites."""
+    if not DROP_STATEMENT.search("\n".join([*args, stdin])):
+        return False
+    cited = False
+    for line in [args, *map(shell_words, stdin.splitlines())]:
+        for command, fed in commands_in(line):
+            cites = bool(WRAPPED_CITERS & {name_of(word) for word in command})
+            if DROP_STATEMENT.search(fed) and not cites:  # piped into something that may run it
+                return True
+            cited = cited or (cites and bool(DROP_STATEMENT.search(" ".join(command))))
+    return not cited
+
+
 def destinations(name, args):
     """The words of an HTTP call that can say where it goes."""
     curl = name in {"curl", "wget"}
@@ -400,11 +420,17 @@ def destroys_data(name, args, stdin=""):
     stdin = "\n".join([stdin, *here])
     text = "\n".join([*args, stdin])
     if name in DB_PROGRAMS | {"clickhouse"}:
-        return client_deletes(name, args, text, stdin)
+        spanner = name == "gcloud" and not {"--help", "-h"} & set(args) and DROP_STATEMENT.search(text)
+        return client_deletes(name, args, text, stdin) or bool(spanner)
     if name in DB_WRAPPERS:
-        return wrapped_deletes(name, args, text, stdin)
-    if name in INTERPRETERS:  # code in a heredoc is how files get edited: only inline code counts
-        return bool(INLINE_CODE_FLAGS & {a.lower() for a in args} and DROP_STATEMENT.search(text))
+        return wrapped_deletes(name, args, text, stdin) or wrapped_drops(args, stdin)
+    if name == "find" and {"-exec", "-execdir"} & set(args):
+        return wrapped_drops(args, stdin)
+    if name in CITERS | SHELLS | {BLOCK, EMBEDDED} or name.startswith("format-"):  # shells are read inside
+        return False
+    # code in a heredoc is how files get edited: an interpreter is judged by its words alone
+    if DROP_STATEMENT.search(" ".join(args if name in INTERPRETERS else [*args, stdin])):
+        return True
     if name in HTTP_PROGRAMS:
         deletes = HTTP_DELETE.search(text) or DROP_ANYWHERE.search(text) or REMOTE_SQL.search(text)
         return bool(deletes) and any(HOSTED_ADDRESS.search(a) for a in destinations(name, args))
@@ -636,6 +662,24 @@ def uploads_secret(name, args, cwd=None):
     return sends and secret_use(name, given, cwd) is not None
 
 
+SCREENS = {"-", "/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/fd/1", "/dev/fd/2"}
+
+
+def on_screen(name, args, cwd=None):
+    """A command that puts a secret file it names on the screen, as `cat` does."""
+    if name in {"cp", "mv", "ln", "install"}:
+        return bool(SCREENS & set(args))
+    if name == "dd":  # without `of=` it writes to the screen
+        out = next((a[3:] for a in args if a.startswith("of=")), "-")
+        return out in SCREENS and any(secret_file(a[3:], cwd) for a in args if a.startswith("if="))
+    if name == "tee":
+        return any(previous == "<" and secret_file(a, cwd) for previous, a in zip(args, args[1:]))
+    if name == "openssl" and "-in" in args[:-1]:
+        screen = "-out" not in args[:-1] or args[args.index("-out") + 1] in SCREENS
+        return screen and secret_file(args[args.index("-in") + 1], cwd)
+    return name == "curl" and any(a.lower().startswith("file:") and secret_file(a, cwd) for a in args)
+
+
 def secret_use(name, args, cwd=None):
     """How the command uses a file that usually holds secrets: "read" when it shows the content,
     "mention" when it only names or writes it, None when it names none. A search pattern and a
@@ -658,12 +702,15 @@ def secret_use(name, args, cwd=None):
         identity |= {i + 1 for i in operands if re.fullmatch(rf"-[A-Za-z]*{letter}", args[i])}
     if name in IDENTITY_WORD:
         identity |= {i for i in operands if IDENTITY_WORD[name].match(args[i])}
-    if sub == "commit":  # the message, or the file it is read from, is not added
-        identity |= {i + 1 for i in operands if re.fullmatch(r"-[A-Za-z]*[mF]|--message|--file", args[i])}
-        identity |= {i for i in operands if re.match(r"-m.|--(message|file)=", args[i])}
+    if sub in {"commit", "tag"}:  # the text of -m is no file; the one -F reads becomes the message
+        identity |= {i + 1 for i in operands if re.fullmatch(r"-[A-Za-z]*m|--message", args[i])}
+        identity |= {i for i in operands if re.match(r"-m.|--message=", args[i])}
+        words = [re.sub(r"^(-[A-Za-z]*F|--file=)", "", a) for a in args]
     named = [i for i in operands if i not in identity and secret_file(words[i].lstrip(">&|"), cwd)]
     if not named:
-        return None
+        return "read" if name == "dd" and on_screen(name, args, cwd) else None
+    if on_screen(name, args, cwd):
+        return "read"
     shows = name in SHOWS_CONTENT or sub in GIT_SHOWS
     return "read" if shows and any(i not in written for i in named) else "mention"
 
@@ -1201,6 +1248,12 @@ def short_options(args, valued):
     return found, used
 
 
+VARIABLE_HOST = re.compile(
+    r"(?:--url=|-uri:)?(?:https?://)?[^/\s]*(?:\$|%\w+%|__aifw_embedded__)[^/\s]*(/repos/[^/\s]+/[^/\s]+.*)",
+    re.IGNORECASE,
+)
+
+
 def http_request(name, args, allowlist):
     lowered = [a.lower() for a in args]
     words = {"--request", "-method", "--method", "-X"} | ({"-x"} if name != "curl" else set())
@@ -1234,6 +1287,9 @@ def http_request(name, args, allowlist):
     )
     if write and url:
         return github_write(re.sub(r"^https?://[^/]+", "", url))
+    held = next(filter(None, map(VARIABLE_HOST.match, destinations(name, args))), None)
+    if write and held:  # `https://$H/repos/o/r`: the path says it is the GitHub API
+        return github_write(held[1])
     local = write and local_only(name, args)
     return [request(kind, service=service_of(" ".join(args), allowlist), local=local)]
 
@@ -1961,6 +2017,14 @@ def database_request():
     return request("filesystem-write", destructive=True, guarded=True, database=True)
 
 
+REWRITES = {"--updateSnapshot", "-u", "--update-snapshots", "--snapshot-update", "--fix", "--write"}
+
+
+def rewrites(words):
+    """A check told to write: snapshots or the code itself."""
+    return bool(REWRITES & {word.split("=")[0] for word in words})
+
+
 def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
     """The requests of one simple command; `stdin` is the text of the heredocs and the pipe that feed it."""
     name, args = program(words)
@@ -2045,7 +2109,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
     elif environment := deploy(name, args):
         found.append(request("deploy", environment=environment))
     elif (
-        is_test(words)
+        (is_test(words) and not rewrites(words))
         or ruff_reads(name, lowered)
         or (
             (name in READ_ONLY or name.startswith("format-"))
@@ -2089,7 +2153,7 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
     if secret or sent:
         # Showing the content is denied; naming the file runs, unless the same call sends something out.
         # a push in the same call sends what git was given
-        staged = name == "git" and git_subcommand(args)[0] in {"add", "stage", "commit"}
+        staged = name == "git" and git_subcommand(args)[0] in {"add", "stage", "commit", "tag"}
         found.append(request("secret-read", mention=secret != "read", staged=staged, sent=sent))
     # The approval subcommand as consecutive arguments; its help approves nothing.
     approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
@@ -2444,10 +2508,14 @@ def only_verifies(command):
             return True
         return all(r["kind"] == "read-only" for r in segment_requests(words, False, (), 0))
 
+    def checks(words):  # no redirect to a file and no option that rewrites snapshots or code
+        redirects = any(">" in w and set(w) <= set(">&|") for w in words)
+        return verifies(words) and not redirects and not rewrites(words)
+
     return all(
         parts
-        and any(verifies(words) for words, _ in parts)
-        and all(verifies(words) or reads(words) for words, _ in parts)
+        and any(checks(words) for words, _ in parts)
+        and all(checks(words) if verifies(words) else reads(words) for words, _ in parts)
         for parts in readings(command)
     )
 
