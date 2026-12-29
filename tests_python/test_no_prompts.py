@@ -400,6 +400,22 @@ RULE_RUNS = (
     'git commit --message="load config/.env" && git push origin feat/x',
     "ssh host.example 'echo get k | redis-cli'",
     "set -o pipefail; make test",
+    # round 4
+    "aws s3 cp s3://bucket/.env .env",
+    "aws s3 cp s3://bucket/.env .env --profile dev",
+    "kubectl cp pod:/app/.env .env",
+    "gcloud storage cp gs://b/app.env .env",
+    "az keyvault secret download --vault-name v --name x --file .env",
+    "kubectl exec app -- ls -la /app/.env",
+    "vercel --cwd apps/web env pull .env.local",
+    'vercel --token "$T" env pull .env.local',
+    "wrangler -c wrangler.toml dev --env-file .env",
+    "heroku -a app local -e .env",
+    "aws --ca-bundle=ca.pem s3 ls",
+    "gcloud compute ssh vm --ssh-key-file=~/.ssh/id_rsa",
+    "az login --service-principal --certificate ./cert.pem",
+    "docker exec db psql -c \"SELECT 'a\xa0b'\"",
+    'kubectl exec db-0 -- psql -d "$POSTGRES_DB" -c "DELETE FROM a"',
 )
 
 RULE_DENIED = (
@@ -517,6 +533,22 @@ RULE_DENIED = (
     'mysql -e"TRUNCATE users"',
     "ssh host.example 'echo FLUSHALL | redis-cli'",
     "git commit -m x config/.env && git push origin feat/x",
+    # round 4
+    "aws s3 cp .env s3://bucket/",
+    "aws s3 cp .env s3://bucket/ --profile dev",
+    "kubectl cp .env pod:/app/",
+    "kubectl create secret generic dev --from-env-file=.env",
+    "kubectl create secret generic app --from-file env=.env",
+    "gcloud secrets versions add dev --data-file .env",
+    "vercel env add K dev < .env",
+    "helm upgrade app ./c -f .env",
+    "gcloud run deploy x --env-vars-file .env",
+    "supabase functions deploy x --env-file .env",
+    "wrangler secret bulk .env",
+    "railway variables --set-from .env --set A=1",
+    "docker exec db psql -c \"SELECT 'a\xa0b'\" && git push origin main",
+    'kubectl exec db-0 -- psql -d "$DATABASE_URL" -c "DELETE FROM a"',
+    'kubectl exec db-0 -- psql --dbname="$DATABASE_URL" -c "DELETE FROM a"',
 )
 
 

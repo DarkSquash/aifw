@@ -8,7 +8,7 @@ operations:
   added:
   - id: REQ-HOOK-SECRET-LEAVES
     strength: MUST
-    statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica ou escreve fora da máquina, também num serviço da allowlist, quando um CLI de hospedagem (vercel, netlify, fly, heroku, railway, wrangler, supabase, eas, kubectl, firebase, aws, gcloud, az, helm) recebe o arquivo fora de um subcomando que não envia, ou quando um git add, stage ou commit do arquivo vem junto de um git push. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo; a chave de identidade do ssh, scp, rsync e curl não conta. Escrita em localhost não conta como saída.
+    statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica ou escreve fora da máquina, também num serviço da allowlist, quando um CLI de hospedagem (vercel, netlify, fly, heroku, railway, wrangler, supabase, eas, kubectl, firebase, aws, gcloud, az, helm) recebe o arquivo com um verbo que envia (create, put, update, set, add, import, push, deploy, apply, replace, upload, install, upgrade, bulk) está no comando (em cp, mv e sync, só com o segredo como origem local), ou quando um git add, stage ou commit do arquivo vem junto de um git push. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo; a chave de identidade do ssh, scp, rsync e curl não conta. Escrita em localhost não conta como saída.
     scenarios:
     - id: SCN-HOOK-SECRET-SENT
       given:

@@ -8,7 +8,6 @@ binary or a language it does not read) is reported as opaque.
 """
 
 import ast
-from itertools import takewhile
 from pathlib import Path
 import re
 import shlex
@@ -269,6 +268,7 @@ def remote_database(name, args, contained=False):
             hosts.append(re.split(r"[:/]", value)[0])
         elif VARIABLE.search(value) and (
             glued
+            or ((previous in database or word.startswith("--dbname=")) and "URL" in value.upper())
             or previous in destination
             or word.startswith(named)
             or (name == "redis-cli" and previous == "-u")
@@ -359,7 +359,9 @@ def commands_in(words):
             current.append(word)
             if re.search(r"\s", word):
                 for line in word.splitlines():
-                    yield from commands_in(shell_words(line))
+                    words_of_line = shell_words(line)
+                    if words_of_line != [word]:  # a no-break space splits nothing
+                        yield from commands_in(words_of_line)
 
 
 def wrapped_deletes(name, args, text, stdin):
@@ -603,21 +605,35 @@ IDENTITY_WORD = {
 }  # fmt: skip
 
 
-# Programs that send what they are given to a hosting service, and their subcommands that only download.
+# Programs of a hosting service; a secret named to them is sent only by a command word that sends.
 HOSTING_PROGRAMS = {"vercel", "netlify", "fly", "flyctl", "heroku", "railway", "wrangler", "supabase", "eas"}
 HOSTING_PROGRAMS |= {"kubectl", "firebase", "aws", "gcloud", "az", "helm"}
-DOWNLOADS = {"pull", "list", "ls", "env:pull", "env:list", "env:get", "dev", "serve", "types", "local"}
+SENDING = re.compile(
+    r"(create|put|update|set|upload)(-.*)?|add|import|push|deploy|apply|replace|install|upgrade|bulk"
+)
+COPIES = {"cp", "mv", "sync", "rsync"}  # these send only a local source
+REMOTE_PATH = re.compile(r"[^\\:=]{2,}:")  # `s3://bucket/x`, `pod:/x`; not a drive letter
 
 
 def uploads_secret(name, args, cwd=None):
-    """A hosting program given a secret file; what it writes into one (`> .env`) is not sent."""
-    command = {a.lower() for a in takewhile(lambda a: not a.startswith("-"), args)}
-    if name not in HOSTING_PROGRAMS or DOWNLOADS & command:
+    """A hosting program sends a secret file; what it downloads or writes into one (`> .env`) is not sent."""
+    if name not in HOSTING_PROGRAMS:
         return False
+    if "exec" in args and "--" in args:  # what follows runs inside the container
+        args = args[: args.index("--")]
     given = [a for previous, a in zip(["", *args], args) if previous not in REDIRECTS]
-    # `--from-env-file=.env` names the file too; a kubeconfig only authenticates
-    given = [re.sub(r"^--[\w-]+=([\w.-]+=)?", "", a) for a in given if not a.startswith("--kubeconfig=")]
-    return secret_use(name, given, cwd) is not None
+    # `--from-env-file=.env` and `env=.env` name the file too; a kubeconfig only authenticates
+    given = [re.sub(r"^(--[\w-]+=)?([\w.-]+=)?", "", a) for a in given if not a.startswith("--kubeconfig=")]
+    words = {a.lower().rsplit(":", 1)[-1] for a in args if not a.startswith("-")}  # `env:import` imports
+    if words & COPIES:  # a local source goes before the remote destination
+        return any(
+            secret_file(word, cwd)
+            and not REMOTE_PATH.match(word)
+            and any(REMOTE_PATH.match(later) for later in given[i + 1 :])
+            for i, word in enumerate(given)
+        )
+    sends = any(map(SENDING.fullmatch, words)) or (name == "railway" and "--set" in args)
+    return sends and secret_use(name, given, cwd) is not None
 
 
 def secret_use(name, args, cwd=None):
