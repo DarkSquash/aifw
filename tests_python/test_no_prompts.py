@@ -304,7 +304,7 @@ def test_a_backslash_ending_a_comment_does_not_hide_the_next_line(repo_template)
 
 # Round 1 of the review: each rule in both directions
 RULE_RUNS = (
-    # A: SQL only counts in a program that can run it
+    # A: DROP and TRUNCATE TABLE count in any command but a known citation
     "sed -n '/DROP TABLE/p' x.sql",
     "sed -i 's/DROP TABLE x//' x.sql",
     "jq '.[] | select(.q == \"DROP TABLE x\")' a.json",

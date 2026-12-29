@@ -32,4 +32,4 @@ Este repositório grava `productionDeployment: denied` e tira a chave morta `opa
 
 ## Reversão
 
-Reverter o PR restaura as regras e o comportamento do ADR-0108 anterior. Não há dado a migrar.
+Reverter o PR 103 restaura as regras anteriores e também as perguntas do hook, porque o ADR-0108 entra no mesmo PR. Não há dado a migrar.

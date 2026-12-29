@@ -179,7 +179,7 @@ CLIENT_SUBCOMMANDS = {
 }
 MONGO_CLIENTS = {"mongosh", "mongo"}
 HOSTED_TOOLS = {"neonctl", "neon", "turso", "pscale"}
-# Programs that can run SQL or delete a database; anywhere else the same words only cite it.
+# Clients judged by their own rules (remote deletion, TRUNCATE alone); DROP and TRUNCATE TABLE count anywhere.
 DB_PROGRAMS = SQL_CLIENTS | MONGO_CLIENTS | HOSTED_TOOLS
 DB_PROGRAMS |= {"wrangler", "supabase", "prisma", "redis-cli", "dropdb", "mysqladmin", "gcloud", "firebase"}
 # They run one of the programs above when their text names it; ssh always runs it on another machine.
