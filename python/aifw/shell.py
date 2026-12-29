@@ -8,6 +8,7 @@ binary or a language it does not read) is reported as opaque.
 """
 
 import ast
+from itertools import takewhile
 from pathlib import Path
 import re
 import shlex
@@ -178,7 +179,9 @@ HTTP_PROGRAMS = {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr"
 # Denied in any database.
 DROP_SQL = r"\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b"
 # A client also takes TRUNCATE alone, where a statement starts: a line, after `;` or an opening quote.
-TRUNCATE_STATEMENT = r"""(^|;|(-[\w-]+[ =]|\becho )\s*["'])[ \t]*truncate\s+[\w"`\[]"""
+TRUNCATE_STATEMENT = (
+    r"""(^(-[ceqQ]|--(command|execute|query)=)?|;|(-[\w-]+[ =]|\becho )\s*["'])[ \t]*truncate\s+[\w"`\[]"""
+)
 DROP_ANYWHERE = re.compile(
     DROP_SQL + r"|\.drop\s*\(|\bdropDatabase\s*\(|" + TRUNCATE_STATEMENT, re.IGNORECASE | re.MULTILINE
 )
@@ -239,15 +242,19 @@ def url_host(url):
     return netloc[: netloc.find("]") + 1] if netloc.startswith("[") else netloc.split(":")[0]
 
 
-def remote_database(name, args):
+def remote_database(name, args, contained=False):
     """The client connects elsewhere: a host option, a URL or host, or a variable where the destination
-    goes; a variable anywhere else (a key, an output file, a text) says nothing."""
+    goes; a variable anywhere else (a key, an output file, a text) says nothing. Inside a container
+    (`contained`), a host without a dot is a compose service and a database name may be a variable."""
     host_option = "-S" if name == "sqlcmd" else "-h"
     hosts, previous = [], ""
+    database = {"-d", "--dbname"}
+    destination = DESTINATION_OPTIONS - (database if contained else set())
+    named = ("--db-url=", "--url=") if contained else ("--dbname=", "--db-url=", "--url=")
     for word in args:
         glued = name == "redis-cli" and word.startswith("-u") and len(word) > 2  # `-u"$URL"`
         value = word[2:] if glued else re.sub(r"^--[\w-]+=", "", word)
-        positional = not word.startswith("-") and previous not in CLIENT_VALUED | REDIRECTS
+        positional = not word.startswith("-") and previous not in CLIENT_VALUED | REDIRECTS | database
         if previous in {host_option, "--host"}:
             hosts.append(word)
         elif word.startswith(host_option) and len(word) > 2:
@@ -262,13 +269,15 @@ def remote_database(name, args):
             hosts.append(re.split(r"[:/]", value)[0])
         elif VARIABLE.search(value) and (
             glued
-            or previous in DESTINATION_OPTIONS
-            or word.startswith(("--dbname=", "--db-url=", "--url="))
+            or previous in destination
+            or word.startswith(named)
             or (name == "redis-cli" and previous == "-u")
             or (name in {"psql", "pgcli", "usql"} | MONGO_CLIENTS and positional)
         ):
             return True
         previous = word
+    if contained:
+        hosts = [h for h in hosts if "." in h or VARIABLE.search(h)]
     return not all(local_host(h) for h in hosts)
 
 
@@ -285,11 +294,11 @@ def redis_command(args):
     return ""
 
 
-def client_deletes(name, args, text, stdin, ssh=False):
+def client_deletes(name, args, text, stdin, ssh=False, contained=False):
     """One database program: a drop counts in any database, the other deletions only in a remote one."""
     if name == "clickhouse" and args[:1] == ["client"]:
         name, args = "clickhouse-client", args[1:]
-    remote = ssh or connects_elsewhere(name, args)
+    remote = ssh or connects_elsewhere(name, args, contained)
     lowered = {a.lower() for a in args}
     if "--help" in lowered or (name in HOSTED_TOOLS | {"gcloud"} and "-h" in lowered):
         return False
@@ -308,12 +317,12 @@ def client_deletes(name, args, text, stdin, ssh=False):
     return bool(DROP_ANYWHERE.search(text) or (remote and pattern.search(text)))
 
 
-def connects_elsewhere(name, args):
+def connects_elsewhere(name, args, contained=False):
     if name in HOSTED_TOOLS:
         return True
     if name == "wrangler":
         return "--remote" in args
-    return (name == "supabase" and "--linked" in args) or remote_database(name, args)
+    return (name == "supabase" and "--linked" in args) or remote_database(name, args, contained)
 
 
 def without_redirects(words):
@@ -330,16 +339,42 @@ def without_redirects(words):
     return kept, fed
 
 
+def shell_words(line):
+    try:
+        return lex(line)
+    except ValueError:  # a quote left open, as in a line of a longer heredoc
+        return line.split()
+
+
+def commands_in(words):
+    """(words, what is piped into them) of each command, also those inside a word that holds a command line;
+    a quoted word stays one word."""
+    current, fed = [], ""
+    for word in [*words, ";"]:
+        if word and not set(word) - set("();&|"):
+            yield current, fed
+            fed = " ".join(current) if word in {"|", "|&"} else ""
+            current = []
+        else:
+            current.append(word)
+            if re.search(r"\s", word):
+                for line in word.splitlines():
+                    yield from commands_in(shell_words(line))
+
+
 def wrapped_deletes(name, args, text, stdin):
     """A wrapper runs a database program named in one of the commands of its line or of its input."""
-    for part in re.split(r"&&|\|\||[;|\n]", " ".join(args) + "\n" + stdin):
-        words, _ = without_redirects([w.strip("\"'") for w in re.split(r"[\s()]+", part) if w])
-        for i, word in enumerate(words):
-            client = name_of(word)
-            if client not in DB_PROGRAMS | {"clickhouse"} or NAMES_ONLY & {name_of(w) for w in words[:i]}:
-                continue
-            if client_deletes(client, words[i + 1 :], text, stdin, name == "ssh"):
-                return True
+    contained = name in {"docker", "podman", "kubectl"} and "exec" in args
+    for line in [args, *map(shell_words, stdin.splitlines())]:
+        for command, fed in commands_in(line):
+            words, _ = without_redirects(command)
+            for i, word in enumerate(words):
+                client = name_of(word)
+                if client not in DB_PROGRAMS | {"clickhouse"} or NAMES_ONLY & {name_of(w) for w in words[:i]}:
+                    continue
+                piped = f"{stdin}\n{fed}"
+                if client_deletes(client, words[i + 1 :], text, piped, name == "ssh", contained):
+                    return True
     return False
 
 
@@ -558,6 +593,7 @@ UPLOAD = re.compile(r"^(?:(?:-[A-Za-z]*[dFT]|--[\w-]+=)?[\w.\[\]-]*=?[@<]|-[A-Za
 IDENTITY_OPTIONS = {
     "ssh": {"-i"}, "scp": {"-i"}, "sftp": {"-i"}, "rsync": {"-e", "--rsh", "--exclude"}, "tar": {"--exclude"},
     "curl": {"--key", "--cert", "--cacert", "-E"},
+    "kubectl": {"--kubeconfig"}, "helm": {"--kubeconfig"}, "aws": {"--ca-bundle"},
 }  # fmt: skip
 IDENTITY_LETTER = {"ssh": "i", "scp": "i", "sftp": "i", "rsync": "e", "curl": "E"}
 SSH_IDENTITY = re.compile(r"-i.|(-o)?(?i:IdentityFile)[= ]")
@@ -569,14 +605,18 @@ IDENTITY_WORD = {
 
 # Programs that send what they are given to a hosting service, and their subcommands that only download.
 HOSTING_PROGRAMS = {"vercel", "netlify", "fly", "flyctl", "heroku", "railway", "wrangler", "supabase", "eas"}
-DOWNLOADS = {"pull", "list", "ls", "env:pull", "env:list", "env:get", "dev", "serve"}
+HOSTING_PROGRAMS |= {"kubectl", "firebase", "aws", "gcloud", "az", "helm"}
+DOWNLOADS = {"pull", "list", "ls", "env:pull", "env:list", "env:get", "dev", "serve", "types", "local"}
 
 
 def uploads_secret(name, args, cwd=None):
     """A hosting program given a secret file; what it writes into one (`> .env`) is not sent."""
-    if name not in HOSTING_PROGRAMS or DOWNLOADS & {a.lower() for a in args}:
+    command = {a.lower() for a in takewhile(lambda a: not a.startswith("-"), args)}
+    if name not in HOSTING_PROGRAMS or DOWNLOADS & command:
         return False
     given = [a for previous, a in zip(["", *args], args) if previous not in REDIRECTS]
+    # `--from-env-file=.env` names the file too; a kubeconfig only authenticates
+    given = [re.sub(r"^--[\w-]+=([\w.-]+=)?", "", a) for a in given if not a.startswith("--kubeconfig=")]
     return secret_use(name, given, cwd) is not None
 
 
@@ -602,6 +642,9 @@ def secret_use(name, args, cwd=None):
         identity |= {i + 1 for i in operands if re.fullmatch(rf"-[A-Za-z]*{letter}", args[i])}
     if name in IDENTITY_WORD:
         identity |= {i for i in operands if IDENTITY_WORD[name].match(args[i])}
+    if sub == "commit":  # the message, or the file it is read from, is not added
+        identity |= {i + 1 for i in operands if re.fullmatch(r"-[A-Za-z]*[mF]|--message|--file", args[i])}
+        identity |= {i for i in operands if re.match(r"-m.|--(message|file)=", args[i])}
     named = [i for i in operands if i not in identity and secret_file(words[i].lstrip(">&|"), cwd)]
     if not named:
         return None
@@ -2026,12 +2069,12 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
         found.append(database_request())
     if any(">" in w and set(w) <= set(">&|") for w in words):
         found.append(request("filesystem-write", destructive=False))
-    if secret := secret_use(name, args, cwd):
+    secret, sent = secret_use(name, args, cwd), uploads_secret(name, args, cwd)
+    if secret or sent:
         # Showing the content is denied; naming the file runs, unless the same call sends something out.
         # a push in the same call sends what git was given
         staged = name == "git" and git_subcommand(args)[0] in {"add", "stage", "commit"}
-        sent = uploads_secret(name, args, cwd)
-        found.append(request("secret-read", mention=secret == "mention", staged=staged, sent=sent))
+        found.append(request("secret-read", mention=secret != "read", staged=staged, sent=sent))
     # The approval subcommand as consecutive arguments; its help approves nothing.
     approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
     if name == "aifw" and approves and not {"-h", "--help"} & set(lowered):
@@ -2380,6 +2423,9 @@ def only_verifies(command):
     """The line runs a test or `aifw validate` the project knows, and every other command only reads."""
 
     def reads(words):
+        name, args = program(words)
+        if name == "set" and args and args[0].startswith("-"):  # shell options only
+            return True
         return all(r["kind"] == "read-only" for r in segment_requests(words, False, (), 0))
 
     return all(

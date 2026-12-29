@@ -379,6 +379,27 @@ RULE_RUNS = (
     "scp -Ci k.pem a.txt host.example:",
     "curl -sE c.pem -d x https://example.com",
     "irm -Method Delete http://localhost:54321/x -Headers @{apikey=$env:SUPABASE_KEY}",
+    # round 3
+    "docker compose exec -T db psql -U app -d app -c \"DELETE FROM users WHERE email = '$EMAIL'\"",
+    "docker exec db psql -c \"DELETE FROM links WHERE url = 'https://example.com'\"",
+    'docker compose exec db psql -h db -c "DELETE FROM a"',
+    "docker exec app redis-cli -h redis DEL k",
+    'docker exec db psql -d "$DB" -c "DELETE FROM a"',
+    'docker exec db psql --dbname="$DB" -c "DELETE FROM a"',
+    'kubectl exec db-0 -- psql postgres://u@db:5432/x -c "DELETE FROM a"',
+    "netlify env:list --context dev",
+    "heroku local -e .env",
+    "wrangler types --env-file .env",
+    "wrangler dev --env-file .env",
+    "kubectl --kubeconfig ~/keys/k.pem get pods",
+    "kubectl --kubeconfig=config/k.pem get pods",
+    "aws --ca-bundle ca.pem s3 ls",
+    "kubectl create secret generic app --from-env-file=.env.example",
+    'git commit -m "fix: load config/.env" && git push origin feat/x',
+    'git commit -am "load config/.env" && git push origin feat/x',
+    'git commit --message="load config/.env" && git push origin feat/x',
+    "ssh host.example 'echo get k | redis-cli'",
+    "set -o pipefail; make test",
 )
 
 RULE_DENIED = (
@@ -479,6 +500,23 @@ RULE_DENIED = (
     "curl --request DELETE https://abc.supabase.co/rest/v1/t",
     "curl -sSfX DELETE https://abc.supabase.co/rest/v1/t",
     'curl -XDELETE https://abc.supabase.co/rest/v1/t -H "x: $SUPABASE_KEY"',
+    # round 3
+    'docker exec db psql -h db.example.com -c "DELETE FROM a; SELECT 1"',
+    'docker exec db psql postgres://u@db.example.com/x -c "DELETE FROM a"',
+    'kubectl exec db-0 -- psql -h "$DB_HOST" -c "DELETE FROM a"',
+    "kubectl create secret generic app --from-env-file=.env",
+    "aws secretsmanager create-secret --name x --secret-string file://.env",
+    "gcloud secrets versions add x --data-file .env",
+    "az keyvault secret set --name x --vault-name v --file .env",
+    "helm install a chart --set-file x=.env",
+    "firebase functions:secrets:set X --data-file .env",
+    "eas env:push --path=.env",
+    "netlify env:import .env --context dev",
+    "fly secrets import -a dev < .env",
+    'psql --command="TRUNCATE users"',
+    'mysql -e"TRUNCATE users"',
+    "ssh host.example 'echo FLUSHALL | redis-cli'",
+    "git commit -m x config/.env && git push origin feat/x",
 )
 
 
@@ -514,6 +552,7 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
         "make test 2>&1 | tail -30",
         "make test; echo $?",
         "npx vitest run && ruff check .",
+        "set -o pipefail; make test 2>&1 | tail -30",
     ):
         assert verdict(tmp_path, command) is None, command
     for command in (
