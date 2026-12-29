@@ -6,7 +6,7 @@ metadata:
   level: L2
   createdAt: '2026-12-28T22:39:11.528Z'
 summary: Escrita externa e publicação rodam; push na branch padrão, merge, exclusões graves e deploy de produção são negados com mensagem que deixa o agente seguir.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-28T22:48:22.576Z'

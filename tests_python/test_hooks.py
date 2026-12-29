@@ -110,7 +110,7 @@ def test_hook_entrypoint_speaks_claude_code_json(tmp_path):
     result = subprocess.run(
         [sys.executable, "-m", "aifw.hooks"], input=payload, text=True, capture_output=True, check=True
     )
-    assert json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 def test_claude_enable_is_per_project_and_idempotent(tmp_path):
