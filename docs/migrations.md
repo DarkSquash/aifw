@@ -24,7 +24,7 @@ Cada `aifw.yaml` fixa `frameworkVersion`; `latest`, ranges e atualização silen
 
 Aprendizado de um projeto vira default apenas por RFC/ADR, evidência em contextos diferentes e aprovação. Até lá permanece project rule.
 
-## Não lançado: remoção de `audit` e `instructions`
+## v0.5.0 → v0.6.0: remoção de `audit` e `instructions`
 
 Esta versão tira dois comandos que se sobrepunham a outros ou nunca foram usados (ADR-0058). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -102,7 +102,15 @@ Esta versão troca a execução por subagentes de papel e tira comandos e arquiv
 8. Saem também `aifw route activate`, `aifw assess activate`, `aifw assess judge` e `.aifw/assessor.yaml` (ADR-0037): o roteamento e o avaliador de tarefas ficam sempre ligados.
 9. Rode `aifw claude enable` para atualizar a skill, os subagentes e os hooks.
 
-## Não lançado
+## v0.5.0 → v0.6.0
+
+Consulte o [CHANGELOG](../CHANGELOG.md). As seções com este mesmo título detalham cada mudança.
+
+1. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`), fixe `frameworkVersion: 0.6.0` em `aifw.yaml` e rode `aifw map build`.
+2. Ignore, nas seções desta versão, os passos que pedem `aifw resolve build`: o comando saiu.
+3. Rode `aifw claude install` uma vez e `aifw claude enable` em cada projeto, e abra uma nova sessão.
+
+## v0.5.0 → v0.6.0: remoção de `route`
 
 Esta versão tira os comandos de roteamento FAST/WORK/BRAIN (ADR-0062). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -112,7 +120,7 @@ Esta versão tira os comandos de roteamento FAST/WORK/BRAIN (ADR-0062). Consulte
 4. A regra `routing.eval-before-automation` vira `delegation.capability-ceiling`; rode `aifw resolve build`.
 5. Rode `aifw claude enable` para atualizar a skill.
 
-## v0.5.0 → próxima versão
+## v0.5.0 → v0.6.0: remoção dos catálogos
 
 Esta versão remove os catálogos de decisão e de princípios (ADR-0061). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -125,11 +133,11 @@ Esta versão remove os catálogos de decisão e de princípios (ADR-0061). Consu
 
 Nenhum arquivo é reescrito automaticamente.
 
-## Perfis flutter-mobile e web-ts removidos
+## v0.5.0 → v0.6.0: remoção dos perfis `flutter-mobile` e `web-ts`
 
 Perfis `flutter-mobile` e `web-ts` removidos (ADR-0060): tire-os de `spec.profiles` do `aifw.yaml` e configure os gates em `.aifw/gates.yaml`. `--flutter` e `--web` saem do `init`. Rode `aifw resolve build` e `aifw map build` depois.
 
-## Não lançado: remoção de `context select`
+## v0.5.0 → v0.6.0: remoção de `context select`
 
 Esta versão tira `aifw context select` e a avaliação `context` do modo sombra (ADR-0065). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -139,7 +147,7 @@ Esta versão tira `aifw context select` e a avaliação `context` do modo sombra
 4. `aifw assess report|verdict --feature context` passa a ser recusado.
 5. Rode `aifw claude enable` para atualizar a skill.
 
-## Não lançado: cortes e decisões da auditoria
+## v0.5.0 → v0.6.0: cortes e decisões da auditoria
 
 Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). Consulte o [CHANGELOG](../CHANGELOG.md). A partir daqui, as notas acima que pedem `aifw resolve build` valem sem esse passo.
 
@@ -150,7 +158,7 @@ Esta versão corta recursos sem leitor e fixa três comportamentos (ADR-0076). C
 5. Projeto já criado mantém o `enforcement` gravado do gate `independent-review`; para bloquear revisão reprovada, mude-o para `hard` em `.aifw/gates.yaml`.
 6. Rode `aifw claude enable` para atualizar a skill.
 
-## Não lançado: proteções do hook
+## v0.5.0 → v0.6.0: proteções do hook
 
 O hook passa a negar a leitura de mais arquivos de credenciais e a exibição de variáveis com nome de segredo, a pedir confirmação em mais deploys e a julgar o push pela pasta e pela branch em que ele roda (ADR-0093). Nenhuma chave de configuração muda.
 
@@ -158,14 +166,14 @@ O hook passa a negar a leitura de mais arquivos de credenciais e a exibição de
 2. Para saber se uma variável existe, use `${X:+sim}` no bash.
 3. Se o projeto usa `externalServices.writes: denied`, liste em `mcpServers.deny` ou `ask` os conectores MCP que escrevem.
 
-## Não lançado: o hook pede menos
+## v0.5.0 → v0.6.0: o hook pede menos
 
 O hook deixa de pedir confirmação para instalar pacote, programa ou projeto (`git clone` incluído), para excluir arquivo do AIFW, para escrita em localhost, para nome de rede em código Python ou JavaScript, para `git push --force-with-lease` numa branch de trabalho (com `remoteMutation: branches`) e para commit na mesma linha de outros comandos (com `commits: allow`) (ADR-0090). Excluir a pasta raiz do projeto, uma que a contenha ou as pastas `.aifw` e `.claude` inteiras (do projeto ou da home) continua pedindo, e o que um executor de pacote roda (`npx vercel --prod`) é julgado como o comando direto.
 
 1. Para continuar confirmando instalações, acrescente `installs: ask` a `.aifw/permissions.yaml`; `trustedPackages` só vale com ele. Um `aifw` antigo recusa a chave `installs`, então atualize a instalação antes.
 2. Reinstale o CLI (`uv tool install --force <pasta-do-aifw>`) e rode `aifw claude enable` em cada projeto.
 
-## Não lançado: documentos no intake e cortes
+## v0.5.0 → v0.6.0: documentos no intake e cortes
 
 Esta versão acrescenta o campo `documents` ao Charter, o gate `project-documents` e corta modelos e comandos (ADR-0088). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -183,7 +191,7 @@ Esta versão acrescenta o campo `documents` ao Charter, o gate `project-document
 5. `aifw assess report` e `aifw assess verdict` saem, sem substituto. As avaliações continuam em `.aifw/assessments/shadow.jsonl`; `verdicts.jsonl`, se existir, fica sem leitor.
 6. Saem os modelos `spec.md`, `technical-plan.md`, `constitution.md`, `capability-spec.yaml`, `project-charter.yaml`, `impasse.yaml` e `policy-set.yaml`. Cópias já feitas no projeto ficam como estão.
 
-## Não lançado: skill com arquivos de apoio
+## v0.5.0 → v0.6.0: skill com arquivos de apoio
 
 Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arquivos em `references/`, e o hook passa a exigir a leitura deles (ADR-0079). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -192,7 +200,7 @@ Esta versão divide a skill `aifw-workflow` em um `SKILL.md` curto e quatro arqu
 3. `aifw claude check` acusa o arquivo ausente ou diferente do template; `aifw claude disable` apaga os intactos e a pasta `references/` vazia.
 4. Abra uma nova sessão depois de habilitar.
 
-## Não lançado: mapa do projeto no intake
+## v0.5.0 → v0.6.0: mapa do projeto no intake
 
 Esta versão exige docs/project-blueprint.md no intake (ADR-0091). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -201,21 +209,21 @@ Esta versão exige docs/project-blueprint.md no intake (ADR-0091). Consulte o [C
 3. `aifw intake approve` passa a falhar com `NOT_READY` sem o mapa preenchido: quem roda o comando em script precisa do arquivo antes.
 4. Se o projeto já tem um docs/project-blueprint.md com outro uso, o intake o mostra como `invalid`: mova o arquivo para outro nome. Se a adoção foi feita com ele no repositório, o arquivo sai dos fatos da descoberta: numa adoção ainda não aprovada `adopt status` fica `stale` (rode `aifw adopt analyze --write`); numa aprovada ele só aparece em `removed` (ADR-0095).
 
-## Não lançado: o hook nega a ação, não a menção
+## v0.5.0 → v0.6.0: o hook nega a ação, não a menção
 
 O hook nega menos em três regras (ADR-0096). Consulte o [CHANGELOG](../CHANGELOG.md).
 
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto, para os revisores e a skill receberem os textos novos.
 2. Não há dado nem configuração a migrar.
 
-## Não lançado: saem `opaqueCode` e `changeScope`
+## v0.5.0 → v0.6.0: saem `opaqueCode` e `changeScope`
 
 Código que o hook não lê roda sem pedir, e editar fora dos `paths` do plano não pede (ADR-0105). Consulte o [CHANGELOG](../CHANGELOG.md).
 
 1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
 2. As chaves `opaqueCode` e `changeScope` do `.aifw/permissions.yaml` continuam aceitas e são ignoradas. Não há dado nem configuração a migrar.
 
-## Não lançado: o graphify sem os arquivos do AIFW
+## v0.5.0 → v0.6.0: o graphify sem os arquivos do AIFW
 
 O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -223,7 +231,7 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 2. Versione o `.graphifyignore`.
 3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
 
-## Não lançado: a política de permissões vale como autorização
+## v0.5.0 → v0.6.0: a política de permissões vale como autorização
 
 A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso. `remoteMutation: autonomous` é escolha da pessoa, e `--force-with-lease` em branch de trabalho roda. Com dados `confidential` ou `restricted`, o projeto só escreve em serviço externo da allowlist e não publica; push e deploy seguem as próprias chaves da política. O hook aplica estas regras aos comandos que reconhece; nos outros, elas continuam valendo para o agente. Projeto existente não precisa mudar nada: o `permissions.yaml` antigo continua válido.
 
@@ -231,7 +239,7 @@ A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). A pol
 2. Para negar o deploy de produção, grave `productionDeployment: denied`.
 3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, `DELETE` em `bq`, `snowsql`, `heroku pg:psql`, `mycli`, `sqlplus` e `cockroach`, segredo mostrado na tela, `git commit -F` com segredo junto de push, escrita na API do GitHub com o host em variável, `gh pr close -d` (`--delete-branch`), `vercel --target=production`, `vercel promote`, `vercel rollback`, `netlify deploy -p`, `bq rm`, `firebase firestore:delete` e `database:remove` e `gcloud spanner` ou `firestore ... delete`, e teste que grava arquivo durante impasse.
 
-## Não lançado: o hook libera ou nega
+## v0.5.0 → v0.6.0: o hook libera ou nega
 
 O hook deixa de parar a tarefa para perguntar (ADR-0108). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -241,7 +249,7 @@ O hook deixa de parar a tarefa para perguntar (ADR-0108). Consulte o [CHANGELOG]
 4. Apagar em banco de dados remoto e enviar arquivo de segredo passam a ser negados.
 5. Projeto já criado mantém o `productionDeployment` que tem. Projetos novos nascem com `denied`; para o mesmo num projeto existente, grave o valor em `.aifw/permissions.yaml`.
 
-## Não lançado: conferência do mapa e linha `Mapa:`
+## v0.5.0 → v0.6.0: conferência do mapa e linha `Mapa:`
 
 Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).
 
@@ -249,7 +257,7 @@ Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobr
 2. Antes da próxima aprovação do intake é preciso a conferência do `aifw-qa` em `.aifw/intake-review.md`: sem ela `aifw intake approve` falha com `NOT_READY`, também em script. Charter já aprovado continua aprovado.
 3. Mudança L2/L3 em andamento num projeto com docs/project-blueprint.md precisa da linha `Mapa:` no `independent-review.md`, senão o gate `independent-review` falha.
 
-## Não lançado: aprovação do intake no chat e gate de testes pela stack
+## v0.5.0 → v0.6.0: aprovação do intake no chat e gate de testes pela stack
 
 O intake e a adoção passam a ser aprovados com um "sim" no chat (ADR-0102). Consulte o [CHANGELOG](../CHANGELOG.md).
 
