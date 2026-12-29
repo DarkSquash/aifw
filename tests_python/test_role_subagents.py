@@ -172,3 +172,16 @@ def test_executors_declare_a_limited_tool_list(project, name):  # SCN-SUBAGENTS-
     assert tools(frontmatter(agent_file(project, name))) == [
         "Read", "Edit", "Write", "Grep", "Glob", "Bash", "PowerShell", "Skill", "Monitor", "TaskStop",
     ]  # fmt: skip
+
+
+@pytest.mark.parametrize("name", ["aifw-executor", "aifw-quick"])
+def test_executors_do_not_loosen_checks_to_pass(project, name):
+    enable_project(project)
+    text = agent_file(project, name).read_text(encoding="utf-8")
+    for item in (
+        "não afrouxe configuração de lint, tipos ou testes",
+        "nem suprima o aviso, pule ou enfraqueça um teste",
+        "pare e devolva a dúvida. É permitido o que o próprio pedido traz",
+        "ajustar um teste porque o comportamento pedido mudou",
+    ):
+        assert item in text

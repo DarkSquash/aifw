@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+### Alterado
+
+- `aifw-executor` e `aifw-quick` não afrouxam configuração de lint, tipos ou testes, nem suprimem aviso ou pulam ou enfraquecem teste, só para a verificação passar: corrigem o código ou devolvem a dúvida (PRAC-88). Atenção ao atualizar: `uv tool install --force .` e `aifw claude enable`.
+
 ## 0.6.0 — 2026-12-29
 
 O hook passa a liberar ou negar em vez de parar a tarefa para perguntar, o intake e a adoção são aprovados com um "sim" no chat, e cada tarefa exige as skills do seu tipo (ADR-0100, ADR-0102, ADR-0108). Quebra compatibilidade: saem `aifw audit`, `aifw instructions`, `aifw route`, `aifw decision`, `aifw principle`, `aifw resolve`, `aifw assess`, `aifw context select`, `aifw context index --write`, a opção `aifw claude enable --headroom` e os perfis `flutter-mobile` e `web-ts`; veja a migração em [docs/migrations.md](docs/migrations.md).
