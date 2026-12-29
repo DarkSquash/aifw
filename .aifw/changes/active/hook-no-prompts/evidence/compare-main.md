@@ -1,10 +1,10 @@
 # Comparação com a main
 
-`python scripts/compare_hook.py --extra <440 comandos montados para esta mudança>`, base `origin/main` a657e1e, 19.290 comandos do histórico e dos casos extras.
+`python scripts/compare_hook.py --extra <443 comandos montados para esta mudança>`, base `origin/main` a466bd6, 19.371 comandos do histórico e dos casos extras.
 
-- Sessão: 115 mais livres, 233 mais rígidos. Revisor: 10 mais livres, 61 mais rígidos.
+- Sessão: 116 mais livres, 235 mais rígidos. Revisor: 10 mais livres, 61 mais rígidos.
 - `deny` para livre na sessão: nenhum.
-- `ask` para livre: escrita externa e publicação (itens 1 e 3), citação de arquivo de segredo sem envio e chave que só autentica a conexão (item 6), citação de SQL em programa que não o executa e `rsync` que não apaga a raiz, `.aifw` ou `.claude`. Só 5 dos 115 vêm do histórico.
+- `ask` para livre: escrita externa e publicação (itens 1 e 3), citação de arquivo de segredo sem envio e chave que só autentica a conexão (item 6), citação de SQL em programa que não o executa e `rsync` que não apaga a raiz, `.aifw` ou `.claude`. Só 5 dos 116 vêm do histórico.
 - Revisor mais livre: só citação de SQL (`grep`, `sed -n`, `jq`, `xargs grep`, texto de issue).
 - Livre para `deny`: exclusão em banco remoto, `DROP`/`TRUNCATE` e apagar banco em qualquer lugar, `mkfs.*` e segredo enviado para fora.
 
