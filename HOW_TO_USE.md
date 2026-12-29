@@ -101,7 +101,7 @@ As skills dos pacotes `required` do `~/.claude/skill-packs.yaml` também devem s
 
 | Item | Para quê | Instalação |
 | --- | --- | --- |
-| Context7 | documentação atual de bibliotecas (skill `find-docs`) | `npx skills add upstash/context7 --skill find-docs -g -a claude-code -y`; a skill usa `npx ctx7@latest`, sem instalação |
+| Context7 | documentação atual de bibliotecas (skill `find-docs`) | `npx skills add upstash/context7 --skill find-docs -g -a claude-code -y`; a skill chama `npx ctx7@latest`, sem instalar o CLI |
 | Firecrawl | pesquisa e extração na web (`firecrawl-search`, `firecrawl-scrape`, `firecrawl-website-design-clone` e outras); exige chave da Firecrawl | `npx skills add firecrawl/skills -g -a claude-code -y` |
 | find-skills | descobrir novas skills | `npx skills add vercel-labs/skills --skill find-skills -g -a claude-code -y` |
 | caveman | respostas curtas quando pedido | `npx skills add juliusbrussee/caveman -g -a claude-code -y` |
@@ -117,7 +117,7 @@ As skills dos pacotes `required` do `~/.claude/skill-packs.yaml` também devem s
 | `web-design-guidelines`, `vercel-react-best-practices` | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines --skill vercel-react-best-practices -g -a claude-code -y` |
 | `shadcn` | `npx skills add shadcn-ui/ui -g -a claude-code -y` |
 | `design-motion-principles` | `npx skills add kylezantos/design-motion-principles -g -a claude-code -y` |
-| `playwright-cli` (testar telas) | `npm install -g @playwright/cli@latest` e `playwright-cli install --skills -g` |
+| `playwright-cli` (testar telas) | `npm install -g @playwright/cli@latest` e `playwright-cli install --skills=claude --global` |
 | Figma (plugin com MCP; exige autorização da conta) | diretório de plugins do Claude |
 
 **Dados, documentos e produto**
@@ -135,9 +135,9 @@ As skills dos pacotes `required` do `~/.claude/skill-packs.yaml` também devem s
 | markitdown | converter PDF, DOCX, XLSX e outros arquivos em Markdown | `claude mcp add markitdown -s user -- uvx markitdown-mcp` |
 | Figma | arquivos de design e tokens | vem com o plugin Figma |
 
-O navegador e o controle do computador já vêm no app desktop do Claude. Context7 e Firecrawl são usados por CLI, não por MCP.
+O navegador e o controle do computador já vêm no app desktop do Claude. As skills do Context7 e da Firecrawl usam os CLIs deles, sem MCP.
 
-Já vêm com o Claude Code ou com o app desktop, sem instalação: `claude-api`, `dataviz`, `update-config`, `plugin-authoring`, `run`, as `anthropic-skills:*` (`docx`, `pdf`, `pptx`, `xlsx`, `google-workspace`) e o MCP `claude-platform docs`.
+Já vêm com o Claude Code ou com o app desktop, sem instalação: `claude-api`, `dataviz`, `update-config`, `plugin-authoring`, `run`, as `anthropic-skills:*` do app (`anthropic-skills:docx`, `:pdf`, `:pptx`, `:xlsx`, `:google-workspace`; são as que o `skill-packs.yaml` cita, diferentes das `docx`, `pdf`, `pptx` e `xlsx` de `anthropics/skills` da tabela acima) e o MCP `claude-platform docs`.
 
 O pacote `imagem nova` do `skill-packs.yaml` cita o MCP `nano-banana`, um servidor local do autor sem pacote público. Sem ele a sugestão não tem efeito: troque pelo seu gerador de imagens ou apague a linha.
 
