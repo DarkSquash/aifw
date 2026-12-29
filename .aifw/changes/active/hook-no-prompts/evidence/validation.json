@@ -1,16 +1,6 @@
 {
-  "status": "blocked",
-  "blockers": [
-    {
-      "gateId": "session-conformance",
-      "enforcement": "hard",
-      "status": "fail",
-      "summary": "Command failed.",
-      "evidence": [
-        "stdout:[\n  {\n    \"session\": \"42ec7a00-0df4-4a13-9e43-c5395a05417c\",\n    \"calls\": 418,\n    \"edits\": 1,\n    \"verifications\": 58,\n    \"failedVerifications\": 4,\n    \"findings\": [\n      \"a turn ended with unverified code despite the Stop warning: python/aifw/permissions.py, python/aifw/shell.py, tests_python/test_ask_only_what_matters.py, tests_python/test_fewer_prompts.py, tests_python/test_hook_protections.py\"\n    ],\n    \"notes\": [],\n    \"status\": \"warning\"\n  }\n]"
-      ]
-    }
-  ],
+  "status": "pass",
+  "blockers": [],
   "warnings": [],
   "passed": [
     {
@@ -86,6 +76,15 @@
       ]
     },
     {
+      "gateId": "session-conformance",
+      "enforcement": "hard",
+      "status": "pass",
+      "summary": "Command passed.",
+      "evidence": [
+        "stdout:[\n  {\n    \"session\": \"42ec7a00-0df4-4a13-9e43-c5395a05417c\",\n    \"calls\": 422,\n    \"edits\": 1,\n    \"verifications\": 60,\n    \"failedVerifications\": 4,\n    \"findings\": [],\n    \"notes\": [],\n    \"status\": \"pass\"\n  }\n]"
+      ]
+    },
+    {
       "gateId": "typecheck",
       "enforcement": "hard",
       "status": "pass",
@@ -95,7 +94,7 @@
   ],
   "changeId": "hook-no-prompts",
   "missingArtifacts": [],
-  "validatedAt": "2026-12-29T01:06:11.957Z",
+  "validatedAt": "2026-12-29T01:07:43.002Z",
   "inputs": {
     "change": "cab3e266809e7b28ceba10008beed8e6640ea38b673d0eb1f236fe2dccc04638",
     "workspace": "b1be050c2a9858617a8b86d323fa54392f4a55abd5c9922118bad50b7bfad290"
