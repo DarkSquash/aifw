@@ -22,6 +22,22 @@ artifacts:
   type: test
   path: tests_python/test_no_prompts.py
   status: passed
+- id: TEST:test_hook_protections::test_1_push_is_judged_by_the_branch_and_folder_it_runs_in
+  type: test
+  path: tests_python/test_hook_protections.py
+  status: passed
+- id: TEST:test_hook_protections::test_2_work_branch_pushes_gain_no_prompt
+  type: test
+  path: tests_python/test_hook_protections.py
+  status: passed
+- id: TEST:test_hook_protections::test_6_local_simulated_and_reads_gain_no_deploy_prompt
+  type: test
+  path: tests_python/test_hook_protections.py
+  status: passed
+- id: TEST:test_no_prompts::test_production_deployment_follows_its_key
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
 links:
 - from: REQ-HOOK-DATABASE-DELETE
   relation: governedBy
@@ -60,5 +76,38 @@ links:
   relation: verifiedBy
   to: TEST:test_no_prompts::test_the_merge_review_findings
 - from: SCN-HOOK-SECRET-MESSAGE
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: REQ-HOOK-PRODUCTION-DEPLOY
+  relation: governedBy
+  to: ADR-0111
+- from: REQ-AUTONOMY-BRANCH-PUSH
+  relation: governedBy
+  to: ADR-0111
+- from: SCN-AUTONOMY-BRANCH-PUSH
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_is_denied
+- from: SCN-AUTONOMY-PUSH-AFTER-SWITCH
+  relation: verifiedBy
+  to: TEST:test_hook_protections::test_1_push_is_judged_by_the_branch_and_folder_it_runs_in
+- from: SCN-AUTONOMY-PUSH-WORK-BRANCH
+  relation: verifiedBy
+  to: TEST:test_hook_protections::test_2_work_branch_pushes_gain_no_prompt
+- from: SCN-AUTONOMY-PR-CLOSE-BRANCH
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-DEPLOY-ASKS
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_production_deployment_follows_its_key
+- from: SCN-HOOK-DEPLOY-LOCAL
+  relation: verifiedBy
+  to: TEST:test_hook_protections::test_6_local_simulated_and_reads_gain_no_deploy_prompt
+- from: SCN-HOOK-DEPLOY-FORMS
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-DATABASE-COMMANDS
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-DATABASE-LOCALHOST
   relation: verifiedBy
   to: TEST:test_no_prompts::test_the_merge_review_findings

@@ -1,0 +1,44 @@
+apiVersion: aifw.dev/v1alpha1
+kind: CapabilityDelta
+changeId: external-effects-rule
+capability: agent-autonomy
+title: Autonomia do agente
+purpose: Deixar o agente trabalhar sem pedir confirmação no que fica registrado e é reversível, e manter a decisão humana só onde o efeito sai do projeto ou não volta atrás.
+operations:
+  added: []
+  modified:
+  - id: REQ-AUTONOMY-BRANCH-PUSH
+    strength: MUST
+    statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, de tags ou de várias branches, force push sem --force-with-lease, apagar branch remota (também por gh pr close -d ou --delete-branch), merge de PR e gh release delete ou delete-asset devem ser negados, com o próximo passo do agente no motivo. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho. Com remoteMutation human-approval esses casos pedem confirmação, e com autonomous rodam, salvo force push (também o --force-with-lease na branch padrão) e apagar branch remota, que pedem confirmação.
+    scenarios:
+    - id: SCN-AUTONOMY-BRANCH-PUSH
+      given:
+      - Um repositório na branch feat/x com a branch padrão main.
+      when:
+      - O agente roda git push origin feat/x, git push, gh pr create, git push --force-with-lease origin feat/x, git push origin main, git push origin feat/x:main, git push --tags, git push --force, git push --force-with-lease origin main, git push origin --delete ou gh pr merge.
+      then:
+      - Os quatro primeiros rodam; os outros são negados; git push saindo da main é negado.
+      - Também são negados heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido (com o comando que resolve no motivo) e escritas na API do GitHub fora de PR, issue e comentário.
+      - Com destructiveChanges denied, o push com --force-with-lease é negado.
+    - id: SCN-AUTONOMY-PUSH-AFTER-SWITCH
+      given:
+      - Uma sessão na branch feat/x, com a pasta principal na main.
+      when:
+      - O agente roda git checkout main && git push, git -C <pasta principal> push ou cd <pasta principal> && git push.
+      then:
+      - Os três são negados.
+    - id: SCN-AUTONOMY-PUSH-WORK-BRANCH
+      given:
+      - A mesma sessão.
+      when:
+      - O agente roda git checkout -b y && git push -u origin y, ou git -C <worktree em feat/z> push.
+      then:
+      - Os dois rodam sem confirmação.
+    - id: SCN-AUTONOMY-PR-CLOSE-BRANCH
+      given:
+      - Um projeto com remoteMutation branches.
+      when:
+      - O agente roda gh pr close 1 -d, gh pr close 1 --delete-branch e gh pr close 1.
+      then:
+      - Os dois primeiros são negados e o terceiro roda.
+  removed: []

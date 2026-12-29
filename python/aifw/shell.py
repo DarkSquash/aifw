@@ -169,7 +169,8 @@ SQL_CLIENTS = {
 }  # fmt: skip
 # Clients of a database that is never this machine's.
 REMOTE_CLIENTS = {"bq", "snowsql", "mycli", "sqlplus", "cockroach-sql", "heroku-sql"}
-SQL_CLIENTS |= REMOTE_CLIENTS
+SQL_CLIENTS |= REMOTE_CLIENTS | {"invoke-sqlcmd"}
+LOCAL_CAPABLE = {"mycli", "sqlplus", "cockroach-sql"}  # local only when the line shows a local destination
 # A program and the word that turns it into a client.
 CLIENT_SUBCOMMANDS = {
     "clickhouse": ("client", "clickhouse-client"),
@@ -180,7 +181,7 @@ MONGO_CLIENTS = {"mongosh", "mongo"}
 HOSTED_TOOLS = {"neonctl", "neon", "turso", "pscale"}
 # Programs that can run SQL or delete a database; anywhere else the same words only cite it.
 DB_PROGRAMS = SQL_CLIENTS | MONGO_CLIENTS | HOSTED_TOOLS
-DB_PROGRAMS |= {"wrangler", "supabase", "prisma", "redis-cli", "dropdb", "mysqladmin", "gcloud"}
+DB_PROGRAMS |= {"wrangler", "supabase", "prisma", "redis-cli", "dropdb", "mysqladmin", "gcloud", "firebase"}
 # They run one of the programs above when their text names it; ssh always runs it on another machine.
 DB_WRAPPERS = {"ssh", "docker", "podman", "kubectl", "xargs"}
 HTTP_PROGRAMS = {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}
@@ -269,7 +270,7 @@ def remote_database(name, args, contained=False):
         glued = name == "redis-cli" and word.startswith("-u") and len(word) > 2  # `-u"$URL"`
         value = word[2:] if glued else re.sub(r"^--[\w-]+=", "", word)
         positional = not word.startswith("-") and previous not in CLIENT_VALUED | REDIRECTS | database
-        if previous in {host_option, "--host"}:
+        if previous in {host_option, "--host"} or previous.lower() == "-serverinstance":
             hosts.append(word)
         elif word.startswith(host_option) and len(word) > 2:
             hosts.append(word[2:])
@@ -330,14 +331,38 @@ def client_deletes(name, args, text, stdin, ssh=False, contained=False):
         command = redis_command(args)  # none when the commands are fed to it
         return remote and bool(REDIS_DELETIONS & ({command} if command else set(stdin.lower().split())))
     if name == "gcloud":
-        return {"sql", "delete"} <= lowered
+        if "delete" in lowered and lowered & {"sql", "spanner", "firestore"}:
+            return True
+        fed = DROP_ANYWHERE.search(text) or REMOTE_SQL.search(text)
+        return {"sql", "connect"} <= lowered and bool(fed)
+    if name == "firebase":
+        return bool(lowered & {"firestore:delete", "database:remove"})
+    if name == "bq" and "rm" in lowered:
+        return True
     if name in HOSTED_TOOLS and {"delete", "destroy"} & lowered:
         return True
     pattern = REMOTE_MONGO if name in MONGO_CLIENTS else REMOTE_SQL
     return bool(DROP_ANYWHERE.search(text) or (remote and pattern.search(text)))
 
 
+def shown_hosts(args):
+    """The destinations a line shows: a host option, a URL or `user@host`."""
+    for previous, word in zip(["", *args], args):
+        value = re.sub(r"^--[\w-]+=", "", word)
+        if previous in {"-h", "--host"}:
+            yield word
+        elif word.startswith("--host=") or (word.startswith("-h") and len(word) > 2):
+            yield value if word.startswith("--") else word[2:]
+        elif DATABASE_URL.match(value):
+            yield url_host(value)
+        elif not re.search(r"\s", word) and (found := re.search(r"[^@]@([^/@]+)", word)):
+            yield found[1]
+
+
 def connects_elsewhere(name, args, contained=False):
+    if name in LOCAL_CAPABLE:
+        hosts = [re.sub(r":\d+$", "", host) for host in shown_hosts(args)]
+        return not hosts or not all(local_host(host) for host in hosts)
     if name in HOSTED_TOOLS | REMOTE_CLIENTS:
         return True
     if name == "wrangler":
@@ -434,7 +459,8 @@ def wrapped_drops(args, stdin):
     cited = False
     for line in [args, *map(shell_words, stdin.splitlines())]:
         for command, fed in commands_in(line):
-            cites = bool(WRAPPED_CITERS & {name_of(word) for word in command}) or verifies(command)
+            tests = any(verifies(command[i:]) for i in range(len(command)))
+            cites = bool(WRAPPED_CITERS & {name_of(word) for word in command}) or tests
             if DROP_STATEMENT.search(fed) and not cites:  # piped into something that may run it
                 return True
             said = DROP_STATEMENT.search(" ".join(command))
@@ -717,7 +743,7 @@ OPENSSL_CONTENT = {"enc", "base64", "rsa", "ec", "pkey", "pkcs8", "pkcs12"}
 
 def prints_content(args):
     """openssl shows what it read: nothing sends the output elsewhere or keeps it to the public key."""
-    if "-pubout" in args or ("-noout" in args and "-text" not in args):
+    if "-pubin" in args or ("-text" not in args and {"-pubout", "-noout"} & set(args)):
         return False
     kept = {"-out", ">", ">>", ">|", "&>", "1>"}  # `2>` keeps only the errors
     return not any(
@@ -1022,8 +1048,13 @@ CONTINUATION = re.compile(r"(\\|`)\r?\n")
 SPACED_CONTINUATION = re.compile(r"(?:\\|(?<=\s)`)\r?\n")
 
 
+# openssl prints keys, so where its output goes matters: keep a discarded one in the words.
+OPENSSL_DISCARD = re.compile(r"(\bopenssl\b[^|;&\n>]*)\s1?>\s*(?:/dev/null|\$null|NUL)\b", re.IGNORECASE)
+
+
 def logical_lines(command, anywhere=False):
     """Physical lines joined across continuations and open quotes."""
+    command = OPENSSL_DISCARD.sub(r"\1 -out /dev/null", command)
     command = join_lines(HARMLESS_REDIRECT.sub(" ", command), CONTINUATION)
     buffer, joined = "", 0
     for line in command.splitlines():
@@ -1594,6 +1625,9 @@ def gh_requests(args):
                     discussion=branch_work,
                 )
             ]
+        deletes_branch = any(re.fullmatch(r"-[a-z]*d[a-z]*|--delete-branch(=.*)?", a) for a in lowered[2:])
+        if (group, sub) == ("pr", "close") and deletes_branch:
+            return github_write("")
         if discuss:
             return [request("external-write", service="github", discussion=True)]
         if group == "release" and sub.startswith("delete"):  # what was published goes away
@@ -1665,7 +1699,14 @@ def deploy(name, args):
     lowered = [a.lower() for a in args]
     if name in {"vercel", "netlify"}:
         if name == "vercel" or "deploy" in lowered:
-            return "production" if "--prod" in lowered else "preview"
+            production = (
+                "--prod" in lowered
+                or "--target=production" in lowered
+                or ("--target", "production") in zip(lowered, lowered[1:])
+                or (name == "vercel" and lowered[:1] in (["promote"], ["rollback"]))
+                or (name == "netlify" and "-p" in lowered)
+            )
+            return "production" if production else "preview"
     if name in {"firebase", "fly", "flyctl"} and "deploy" in lowered:
         return "production"
     if name in {"terraform", "tofu"} and lowered[:1] in (["apply"], ["destroy"]):
@@ -2441,7 +2482,8 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             here += segment_requests(words, piped, allowlist, depth, cwd, "\n".join(stdin))
         piping = operator in {"|", "|&"}
         fed = piped_text(words, "\n".join(stdin)) if piping else ""
-        said = "\n".join([*stdin, *words]) if piping else ""
+        earlier = [said] if previous in {"|", "|&"} else []
+        said = "\n".join([*earlier, *stdin, *words]) if piping else ""
         lead, negated = words, False
         brackets = "".join(w for w in words if set(w) <= set("();<>|&"))
         while lead and (lead[0] in LEADERS or set(lead[0]) == {"("}):

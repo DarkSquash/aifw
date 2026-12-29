@@ -9,7 +9,7 @@ operations:
   modified:
   - id: REQ-HOOK-DATABASE-DELETE
     strength: MUST
-    statement: 'O hook deve negar DROP TABLE, DATABASE ou SCHEMA e TRUNCATE TABLE em qualquer comando e em qualquer banco, menos citação conhecida (qualquer busca ou leitura, inclusive encadeada por pipe, execução de teste, echo, mensagem de -m, git, gh, multica, sed, jq, tee e heredoc de Python ou JavaScript), lendo argumentos, heredoc e pipe. O resto da exclusão em banco só conta em programa que pode executá-la (clientes de banco, inclusive bq, snowsql, heroku pg:psql, mycli, sqlplus e cockroach sql, cujo banco conta sempre como remoto, wrangler, supabase, turso, pscale, neonctl, prisma, gcloud sql, ssh, docker, podman, kubectl e xargs que nomeiam um deles, e python -c ou node -e). TRUNCATE, .drop(), dropDatabase(), dropdb e mysqladmin drop são negados em qualquer banco. DELETE FROM, os demais DROP de objeto SQL, exclusões do mongo e comandos de exclusão do Redis são negados só com destino remoto (opção de host, URL, endereço do mongosh ou variável na posição de destino; ssh é sempre remoto, e dentro de docker, kubectl ou xargs vale o destino do próprio cliente, e no exec de um contêiner host sem ponto e variável em -d ou --dbname são locais). delete e destroy de neonctl, neon, turso e pscale, gcloud sql delete e requisição DELETE a serviço de banco conhecido são negados, também com o serviço na allowlist. O hook só vê o que está escrito no comando: arquivo .sql, migração, script, heredoc de Python ou JavaScript e conector MCP ficam fora.'
+    statement: 'O hook deve negar DROP TABLE, DATABASE ou SCHEMA e TRUNCATE TABLE em qualquer comando e em qualquer banco, menos citação conhecida (qualquer busca ou leitura, inclusive encadeada por pipe, execução de teste, echo, mensagem de -m, git, gh, multica, sed, jq, tee e heredoc de Python ou JavaScript), lendo argumentos, heredoc e pipe. O resto da exclusão em banco só conta em programa que pode executá-la (clientes de banco, inclusive bq, snowsql e heroku pg:psql, cujo banco conta sempre como remoto, e mycli, sqlplus e cockroach sql, remotos salvo destino localhost, wrangler, supabase, turso, pscale, neonctl, prisma, gcloud sql, ssh, docker, podman, kubectl e xargs que nomeiam um deles, e python -c ou node -e). TRUNCATE, .drop(), dropDatabase(), dropdb e mysqladmin drop são negados em qualquer banco. DELETE FROM, os demais DROP de objeto SQL, exclusões do mongo e comandos de exclusão do Redis são negados só com destino remoto (opção de host, URL, endereço do mongosh ou variável na posição de destino; ssh é sempre remoto, e dentro de docker, kubectl ou xargs vale o destino do próprio cliente, e no exec de um contêiner host sem ponto e variável em -d ou --dbname são locais). delete e destroy de neonctl, neon, turso e pscale, gcloud sql delete e requisição DELETE a serviço de banco conhecido são negados, também com o serviço na allowlist. O hook só vê o que está escrito no comando: arquivo .sql, migração, script, heredoc de Python ou JavaScript e conector MCP ficam fora. Também são negados bq rm, firebase firestore:delete e database:remove e gcloud spanner ou firestore com delete.'
     scenarios:
     - id: SCN-HOOK-DATABASE-DROP
       given:
@@ -46,6 +46,20 @@ operations:
       - O agente roda grep -rn 'DROP TABLE' migrations/, multica issue create --title 'DROP TABLE users', echo "DROP TABLE x" > a.sql e um python com heredoc que cita DROP TABLE.
       then:
       - Todos rodam sem confirmação.
+    - id: SCN-HOOK-DATABASE-COMMANDS
+      given:
+      - Um projeto com a política padrão.
+      when:
+      - O agente roda bq rm -r -f ds, firebase firestore:delete --all-collections, firebase database:remove /users, gcloud spanner databases delete d e gcloud firestore databases delete.
+      then:
+      - Todos são negados.
+    - id: SCN-HOOK-DATABASE-LOCALHOST
+      given:
+      - Um projeto com a política padrão.
+      when:
+      - O agente roda mycli -h localhost -e 'DELETE FROM a' e cockroach sql --host=localhost -e 'DELETE FROM a'.
+      then:
+      - Os dois rodam sem confirmação.
   - id: REQ-HOOK-SECRET-LEAVES
     strength: MUST
     statement: O hook deve deixar rodar o comando que só cita um arquivo de segredo sem mostrar o conteúdo e negar quando a mesma chamada publica ou escreve fora da máquina, também num serviço da allowlist, quando um CLI de hospedagem (vercel, netlify, fly, heroku, railway, wrangler, supabase, eas, kubectl, firebase, aws, gcloud, az, helm) recebe o arquivo com um verbo que envia (create, put, update, set, add, import, push, deploy, apply, replace, upload, install, upgrade, bulk) está no comando (em cp, mv, sync e scp, só com o segredo como origem local), ou quando um git add, stage, commit ou tag do arquivo, também por -F ou --file, vem junto de um git push. O operando @arquivo ou campo=@arquivo do curl conta como citação do arquivo; a chave de identidade do ssh, scp, rsync e curl não conta. Escrita em localhost não conta como saída. Mostrar o conteúdo na tela por cp, mv, ln ou install para /dev/stdout, dd, tee < arquivo, openssl (enc, base64, rsa, ec, pkey, pkcs8, pkcs12, quando mostra chave ou conteúdo na tela, também com -text; não com saída redirecionada, -out ou -pubout) ou curl file:// é leitura de segredo, negada.
@@ -78,4 +92,30 @@ operations:
       - O agente roda git commit -F .env && git push origin feat/x e git tag -F .env v1 && git push origin feat/x.
       then:
       - Os dois são negados.
+  - id: REQ-HOOK-PRODUCTION-DEPLOY
+    strength: MUST
+    statement: 'O hook deve julgar como deploy de produção os comandos de deploy e de mudança em produção que conhece, também por um executor de pacote, e não na forma local ou simulada que conhece (wrangler, supabase, aws e serverless). A decisão segue productionDeployment: denied, o padrão de projetos novos, nega, e human-approval pede confirmação. Contam também vercel --target=production, vercel promote, vercel rollback e netlify deploy -p.'
+    scenarios:
+    - id: SCN-HOOK-DEPLOY-ASKS
+      given:
+      - Um projeto com productionDeployment human-approval.
+      when:
+      - O agente roda wrangler deploy, npx wrangler deploy, supabase db push, railway up, prisma migrate deploy ou aws s3 rm --recursive.
+      then:
+      - Todos pedem confirmação.
+      - Com productionDeployment denied, todos são negados.
+    - id: SCN-HOOK-DEPLOY-LOCAL
+      given:
+      - O mesmo projeto.
+      when:
+      - O agente roda wrangler deploy --dry-run, wrangler dev, supabase db reset ou aws s3 ls.
+      then:
+      - Nenhum pede confirmação por deploy.
+    - id: SCN-HOOK-DEPLOY-FORMS
+      given:
+      - Um projeto com productionDeployment denied.
+      when:
+      - O agente roda vercel --target=production, vercel promote url, vercel rollback e netlify deploy -p.
+      then:
+      - Todos são negados.
   removed: []

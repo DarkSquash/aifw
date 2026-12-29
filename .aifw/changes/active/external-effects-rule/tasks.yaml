@@ -9,6 +9,8 @@ tasks:
   requirementIds:
   - REQ-HOOK-DATABASE-DELETE
   - REQ-HOOK-SECRET-LEAVES
+  - REQ-HOOK-PRODUCTION-DEPLOY
+  - REQ-AUTONOMY-BRANCH-PUSH
   paths:
   - python/aifw/
   - tests_python/
@@ -20,6 +22,8 @@ tasks:
   requirementIds:
   - REQ-HOOK-DATABASE-DELETE
   - REQ-HOOK-SECRET-LEAVES
+  - REQ-HOOK-PRODUCTION-DEPLOY
+  - REQ-AUTONOMY-BRANCH-PUSH
   paths:
   - CONSTITUTION.md
   - policies/core.yaml
