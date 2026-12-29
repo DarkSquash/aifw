@@ -223,6 +223,14 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 2. Versione o `.graphifyignore`.
 3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
 
+## Não lançado: a política de permissões vale como autorização
+
+A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). Projeto existente não precisa mudar nada: o `permissions.yaml` antigo continua válido.
+
+1. Para confirmar escrita externa e publicação, use `externalServices.writes: human-approval`; `denied` nega as duas.
+2. Para negar o deploy de produção, grave `productionDeployment: denied`.
+3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, segredo mostrado na tela, `git commit -F` com segredo junto de push e teste que grava arquivo durante impasse.
+
 ## Não lançado: o hook libera ou nega
 
 O hook deixa de parar a tarefa para perguntar (ADR-0108). Consulte o [CHANGELOG](../CHANGELOG.md).

@@ -1,5 +1,64 @@
 apiVersion: aifw.dev/v1alpha1
 kind: ChangeTraceability
 changeId: external-effects-rule
-artifacts: []
-links: []
+artifacts:
+- id: ADR-0111
+  type: adr
+  path: docs/decisions/ADR-0111-permission-policy-as-standing-approval.md
+  status: passed
+- id: TEST:test_no_prompts::test_an_allowlisted_host_frees_neither_secrets_nor_database_deletion
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
+- id: TEST:test_no_prompts::test_is_denied
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
+- id: TEST:test_no_prompts::test_runs_without_a_prompt
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
+- id: TEST:test_no_prompts::test_the_merge_review_findings
+  type: test
+  path: tests_python/test_no_prompts.py
+  status: passed
+links:
+- from: REQ-HOOK-DATABASE-DELETE
+  relation: governedBy
+  to: ADR-0111
+- from: REQ-HOOK-SECRET-LEAVES
+  relation: governedBy
+  to: ADR-0111
+- from: SCN-HOOK-DATABASE-DROP
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_is_denied
+- from: SCN-HOOK-DATABASE-REMOTE
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_is_denied
+- from: SCN-HOOK-DATABASE-REMOTE
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_an_allowlisted_host_frees_neither_secrets_nor_database_deletion
+- from: SCN-HOOK-DATABASE-RUNS
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_runs_without_a_prompt
+- from: SCN-HOOK-DATABASE-UNLISTED
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-DATABASE-CITED
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-SECRET-MENTION
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_runs_without_a_prompt
+- from: SCN-HOOK-SECRET-SENT
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_is_denied
+- from: SCN-HOOK-SECRET-SENT
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_an_allowlisted_host_frees_neither_secrets_nor_database_deletion
+- from: SCN-HOOK-SECRET-SCREEN
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings
+- from: SCN-HOOK-SECRET-MESSAGE
+  relation: verifiedBy
+  to: TEST:test_no_prompts::test_the_merge_review_findings

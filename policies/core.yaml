@@ -41,9 +41,9 @@ rules:
     source: policies/core.yaml
     overridable: false
   - id: safety.destructive-human-approval
-    version: 1.0.0
+    version: 1.1.0
     keyword: MUST
-    statement: Obtain explicit human approval before destructive, irreversible or production-impacting actions.
+    statement: Obtain explicit human approval before destructive, irreversible or production-impacting actions. The project permission policy is standing approval for the external writes and publication it allows; it never covers deleting remote data, rewriting remote history, changing the default branch or production.
     scope: [project, agent, production]
     rationale: High-impact side effects require accountable human intent.
     owner: framework:governance

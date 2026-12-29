@@ -1,0 +1,35 @@
+# ADR-0111: A política de permissões vale como autorização permanente
+
+- Status: accepted
+- Date: 2026-12-29
+- Impact: L3
+- Change: `external-effects-rule`, PRAC-81
+- Altera: Constitution §9, `safety.destructive-human-approval` (1.1.0) e [ADR-0108](ADR-0108-hook-allows-or-denies.md) (detecção de `DROP` e `TRUNCATE`)
+
+## Motivação
+
+O ADR-0108 fez o hook liberar escrita externa e publicação sem perguntar. A Constitution §9 ainda exigia a allowlist, e `safety.destructive-human-approval` exigia aprovação antes de ação irreversível. Divergência entre texto e regra é defeito L3 (Constitution §1). A pessoa decidiu em 29/12/2026 mudar as regras, não o comportamento.
+
+## Decisão
+
+A política de permissões do projeto (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. Ela nunca autoriza sozinha apagar dados em banco remoto, reescrever o histórico remoto, mudar a branch padrão ou produção. Dados `confidential` ou `restricted` nunca saem para serviço fora da allowlist.
+
+Entram as correções dos defeitos achados pelo Merger no PR 103: `DROP`/`TRUNCATE` volta a ser visto em qualquer comando que não seja citação conhecida, e não só numa lista de programas de banco; segredo mostrado na tela; `git commit -F` com push; API do GitHub com host em variável; teste que grava arquivo durante impasse.
+
+Este repositório grava `productionDeployment: denied` e tira a chave morta `opaqueCode`.
+
+## Alternativas
+
+- Manter as regras e negar publicação e escrita fora da allowlist: recusada pela pessoa.
+- Deixar a divergência registrada só no ADR-0108: a Constitution §1 a trata como defeito.
+
+## Riscos aceitos
+
+- Uma publicação feita por engano não volta atrás.
+- Escrita externa pode gerar custo ou repetição; o hook não limita, valem o plano aprovado e o log.
+- O agente pode editar `.aifw/permissions.yaml` sem confirmação (ADR-0056), e a mudança vale na sessão antes do merge. Ela aparece no diff, o classificador a marca como L3 e o merge é da pessoa.
+- SQL em arquivo, migração, script ou conector MCP continua sem ser visto.
+
+## Reversão
+
+Reverter o PR restaura as regras e o comportamento do ADR-0108 anterior. Não há dado a migrar.

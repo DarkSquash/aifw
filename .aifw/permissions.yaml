@@ -1,16 +1,14 @@
 apiVersion: aifw.dev/v1alpha1
 kind: PermissionPolicy
 localGit: autonomous
-# Work branches push on their own; the default branch, tags and remote history ask (ADR-0037).
+# Work branches push on their own; the default branch, tags and remote history are denied (ADR-0037, ADR-0108).
 remoteMutation: branches
 previewDeployment: autonomous
-productionDeployment: human-approval
+productionDeployment: denied
 destructiveChanges: human-approval
 externalServices:
-  # Writes to services in spec.externalAllowlist run on their own; others ask (ADR-0037).
+  # Writes and publication run on their own, listed or not, except deleting remote data and sending secrets (ADR-0108).
   writes: allowlist
-# Opaque code (scripts, eval) runs; the commands inside it keep their own rules (ADR-0037).
-opaqueCode: allow
 # Commits run without asking (ADR-0030, ADR-0056).
 commits: allow
 # With an approved change active, the main session edits only the live hook core; the rest goes to

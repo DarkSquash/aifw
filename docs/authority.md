@@ -48,3 +48,5 @@ Não há exceção temporária (ADR-0047): mude a regra ou registre uma ADR. Mud
 ## Onde as regras ficam
 
 A [Constitution](../CONSTITUTION.md) traz os princípios irrenunciáveis e `policies/core.yaml` as regras do núcleo. Os profiles ficam em `profiles/` e as regras do projeto em `.aifw/project-rules.yaml`, opcional.
+
+A política de permissões (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. Ela nunca autoriza sozinha apagar dados em banco remoto, reescrever o histórico remoto, mudar a branch padrão ou produção (Constitution §9, ADR-0111).
