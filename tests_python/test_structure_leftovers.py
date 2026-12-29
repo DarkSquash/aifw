@@ -53,6 +53,8 @@ def manifest(root, **spec):
 def test_writes_denied_denies_allowlisted_and_unknown_services(tmp_path):
     init(tmp_path)
     manifest(tmp_path, externalAllowlist=["api.meubanco.com"])
+    assert decision(tmp_path, "Bash", command=POST_OUT) is None
+    policy(tmp_path, externalServices=dict(writes="human-approval"))
     assert decision(tmp_path, "Bash", command=POST_OUT) == "ask"
     policy(tmp_path, externalServices=dict(writes="denied"))
     for command in (POST_IN, POST_OUT):
@@ -179,7 +181,7 @@ def test_rm_of_the_project_by_gitbash_path_asks(tmp_path):
     assert decision(tmp_path, "Bash", command=f"rm -rf {gitbash(tmp_path)}/.aifw/changes") is None
     for target in (f"{gitbash(tmp_path)}/.aifw", gitbash(tmp_path), gitbash(tmp_path.parent)):
         out = hook(tmp_path, "Bash", command=f"rm -rf {target}")
-        assert out["permissionDecision"] == "ask" and "project folder" in out["permissionDecisionReason"]
+        assert out["permissionDecision"] == "deny" and "project folder" in out["permissionDecisionReason"]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Git Bash paths exist only on Windows")

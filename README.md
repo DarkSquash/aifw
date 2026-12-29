@@ -4,18 +4,18 @@ O AIFW é um plano de controle versionado para desenvolvimento de software com a
 
 O núcleo é independente do agente. O host de referência é o Claude Code, integrado por skill; outro executor pode entrar da mesma forma, e nenhum fornecedor define a Constitution, o lifecycle L0–L3 ou as fontes de verdade do projeto.
 
-> Estado: `v0.5.0`, control plane funcional. O agente trabalha com autonomia dentro de uma mudança aprovada no chat e só para nas ações que saem do projeto ou não voltam atrás ([ADR-0037](docs/decisions/ADR-0037-agent-autonomy.md)).
+> Estado: `v0.5.0`, control plane funcional. O agente trabalha com autonomia dentro de uma mudança aprovada no chat e o hook libera ou nega em vez de parar para perguntar ([ADR-0037](docs/decisions/ADR-0037-agent-autonomy.md), [ADR-0108](docs/decisions/ADR-0108-hook-allows-or-denies.md)).
 
 ## Quando o agente pede sua aprovação
 
-| Pede | Não pede |
-| --- | --- |
-| plano de uma mudança L2/L3, uma vez, respondido no chat ("sim") | commits |
-| instalar pacote, programa ou projeto, só com `installs: ask` | push para branch de trabalho, PR e comentário em PR (com `externalServices.writes: denied`, PR e comentário são negados) |
-| push para a branch padrão, tags, force push sem `--force-with-lease`, apagar branch remota, merge de PR | escrita em serviço da allowlist do projeto |
-| escrever em serviço fora da allowlist (e incluir um domínio novo nela) | delegar trabalho a subagentes (haiku/sonnet/opus) |
-| publicar pacote ou release, deploy de produção, excluir a pasta raiz do projeto, uma que a contenha ou `.aifw` e `.claude` inteiras | código opaco (`python -c`, scripts) |
-| impasse, decisões de arquitetura, e Charter, mapa e adoção (um "sim" no chat para os três) | deploy de preview, editar arquivos de controle, excluir outros arquivos (os do AIFW também), ler serviço fora da allowlist, instalar e `git clone`, `--force-with-lease` em branch de trabalho, escrita em localhost |
+| Pede sua aprovação | O hook nega | Roda sem perguntar |
+| --- | --- | --- |
+| plano de uma mudança L2/L3, uma vez, respondido no chat ("sim") | push para a branch padrão, de tags ou de várias branches, force push sem `--force-with-lease`, apagar branch remota, merge de PR, comando do `gh` desconhecido ou que muda segredo ou configuração | commits, push para branch de trabalho, `--force-with-lease` nela, PR e comentário em PR (com `externalServices.writes: denied`, PR e comentário são negados) |
+| impasse, decisões de arquitetura, e Charter, mapa e adoção (um "sim" no chat para os três) | excluir a pasta raiz do projeto, uma que a contenha ou `.aifw` e `.claude` inteiras; `DROP TABLE`, `TRUNCATE`, `dd`, `format`, `mkfs`, `shred`; apagar em banco de dados remoto; apagar release | excluir outros arquivos (os do AIFW também), editar arquivos de controle, `DELETE` em banco desta máquina, citar SQL numa busca ou num texto (`grep`, `git`, `gh`) |
+| o que você configurou para perguntar (`installs: ask`, `commits: ask`, `mcpServers.ask`, `protectedPaths`, `human-approval`) e erro do próprio hook | deploy de produção (`productionDeployment: denied`, padrão de projeto novo), sessão na nuvem | escrever em serviço externo (na allowlist ou não), publicar pacote, imagem, release ou gist (os dois seguem `externalServices.writes`: `human-approval` pede, `denied` nega), deploy de preview, instalar e `git clone`, subagentes, leituras externas |
+| | arquivo de segredo citado na mesma chamada que publica ou escreve fora da máquina, ou entregue a um CLI de hospedagem | comando que só cita um arquivo de segredo, escrita em localhost, código opaco (`python -c`, scripts) |
+
+A negação diz ao agente como seguir; o que é seu (merge, deploy, exclusão em banco) ele entrega como comando no fim.
 
 Ler segredos (`.env`, chaves, credenciais na pasta do usuário, `printenv`, `echo` de um token) é sempre negado. Conectores MCP não seguem `externalServices.writes`; o controle deles é `mcpServers.deny` e `mcpServers.ask`.
 

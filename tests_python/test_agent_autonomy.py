@@ -343,39 +343,39 @@ def repo(tmp_path, repo_template):
         ("git push -u origin feat/x", None),
         ("git push", None),  # the current branch, feat/x
         ("git push origin HEAD:refs/heads/feat/x", None),
-        ("git push origin main", "ask"),
-        ("git push origin feat/x:main", "ask"),
-        ("git push origin heads/main", "ask"),
-        ("git push origin +HEAD:refs/heads/main", "ask"),
-        ("git push origin 'refs/heads/*'", "ask"),
-        ("git push --branches", "ask"),
-        ("git push --tags", "ask"),
-        ("git push origin v1.0", "ask"),
-        ("git push origin refs/tags/v1.0", "ask"),
-        ("git push origin tag v1.0", "ask"),
-        ("git push origin feat/x:refs/tags/v2", "ask"),
-        ("git -c remote.origin.push=HEAD:main push", "ask"),
-        ("git push https://example.com/r.git feat/x", "ask"),  # no remote HEAD to place it
-        ("git push --force origin feat/x", "ask"),
-        ("git push -fu origin feat/x", "ask"),
-        ("git push origin --delete feat/old", "ask"),
+        ("git push origin main", "deny"),
+        ("git push origin feat/x:main", "deny"),
+        ("git push origin heads/main", "deny"),
+        ("git push origin +HEAD:refs/heads/main", "deny"),
+        ("git push origin 'refs/heads/*'", "deny"),
+        ("git push --branches", "deny"),
+        ("git push --tags", "deny"),
+        ("git push origin v1.0", "deny"),
+        ("git push origin refs/tags/v1.0", "deny"),
+        ("git push origin tag v1.0", "deny"),
+        ("git push origin feat/x:refs/tags/v2", "deny"),
+        ("git -c remote.origin.push=HEAD:main push", "deny"),
+        ("git push https://example.com/r.git feat/x", "deny"),  # no remote HEAD to place it
+        ("git push --force origin feat/x", "deny"),
+        ("git push -fu origin feat/x", "deny"),
+        ("git push origin --delete feat/old", "deny"),
         ("gh pr create --fill", None),
         ("gh pr comment 1 --body ok", None),
         ("gh api repos/o/r/issues/1/comments -f body=ok", None),
         ("gh api repos/o/r/pulls/1", None),  # a read
-        ("gh pr merge 1", "ask"),
-        ("gh api -X PUT repos/o/r/pulls/1/merge", "ask"),
-        ("gh api -X DELETE repos/o/r/git/refs/heads/main", "ask"),
-        ("gh api --method PATCH repos/o/r/git/refs/heads/main -f sha=x", "ask"),
-        ("curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge", "ask"),
+        ("gh pr merge 1", "deny"),
+        ("gh api -X PUT repos/o/r/pulls/1/merge", "deny"),
+        ("gh api -X DELETE repos/o/r/git/refs/heads/main", "deny"),
+        ("gh api --method PATCH repos/o/r/git/refs/heads/main -f sha=x", "deny"),
+        ("curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge", "deny"),
         ("curl -X POST https://api.github.com/repos/o/r/issues/1/comments -d '{}'", None),
-        ("curl -X PUT https://api.github.com:443/repos/o/r/pulls/1/merge", "ask"),
-        ("gh api -q .x repos/o/r/pulls/1/merge -X PUT", "ask"),
+        ("curl -X PUT https://api.github.com:443/repos/o/r/pulls/1/merge", "deny"),
+        ("gh api -q .x repos/o/r/pulls/1/merge -X PUT", "deny"),
         ("gh release download v1", None),
-        ("curl -X PUT https://user@api.github.com/repos/o/r/pulls/1/merge", "ask"),
-        ("gh release create v1", "ask"),
-        ("gh release upload v1 x.zip", "ask"),
-        ("git send-pack https://example.com/r.git HEAD:refs/heads/main", "ask"),
+        ("curl -X PUT https://user@api.github.com/repos/o/r/pulls/1/merge", "deny"),
+        ("gh release create v1", None),
+        ("gh release upload v1 x.zip", None),
+        ("git send-pack https://example.com/r.git HEAD:refs/heads/main", "deny"),
     ],
 )
 def test_work_branches_push_on_their_own(repo, command, decision):
@@ -394,20 +394,20 @@ def test_work_branches_push_on_their_own(repo, command, decision):
 )
 def test_a_bare_push_that_lands_on_the_default_branch_asks(repo, setup):
     git(repo, *setup)
-    assert pre(repo, "Bash", command="git push") == "ask"
+    assert pre(repo, "Bash", command="git push") == "deny"
 
 
 def test_without_the_remote_head_every_push_asks(repo):
     git(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
     output = handle(dict(cwd=str(repo), tool_name="Bash", tool_input=dict(command="git push origin feat/x")))
-    assert output["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert "git remote set-head origin --auto" in output["hookSpecificOutput"]["permissionDecisionReason"]
 
 
 def test_committing_and_pushing_a_work_branch_in_one_line_runs(repo):
     (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
     assert pre(repo, "Bash", command="git add -A && git commit -m x && git push -u origin feat/x") is None
-    assert pre(repo, "Bash", command="git commit -am x && git push origin main") == "ask"
+    assert pre(repo, "Bash", command="git commit -am x && git push origin main") == "deny"
 
 
 def test_a_push_to_a_url_says_why_it_asks(repo):
@@ -423,7 +423,7 @@ def test_pull_requests_run_without_github_in_the_allowlist(repo):
     assert pre(repo, "Bash", command="gh pr view 1") is None
     assert pre(repo, "Bash", command="gh pr checks 1") is None
     assert pre(repo, "Bash", command="gh pr comment 1 --body ok") is None
-    assert pre(repo, "Bash", command="gh pr merge 1") == "ask"
+    assert pre(repo, "Bash", command="gh pr merge 1") == "deny"
     set_allowlist(repo, [], "confidential")
     assert pre(repo, "Bash", command="gh pr create --fill") == "deny"
 
@@ -438,6 +438,9 @@ def test_writes_to_allowlisted_services_run_and_others_ask(tmp_path):
     init(tmp_path)
     set_allowlist(tmp_path, ["api.meubanco.com"])
     assert pre(tmp_path, "Bash", command="curl -X POST https://api.meubanco.com/rest/v1/t -d '{}'") is None
+    assert pre(tmp_path, "Bash", command="curl -X POST https://outro.example/x -d '{}'") is None
+    file = tmp_path / ".aifw/permissions.yaml"
+    write_yaml(file, dict(read_yaml(file), externalServices=dict(writes="human-approval")))
     assert pre(tmp_path, "Bash", command="curl -X POST https://outro.example/x -d '{}'") == "ask"
     set_allowlist(tmp_path, ["api.meubanco.com"], "restricted")
     assert pre(tmp_path, "Bash", command="curl -X POST https://api.meubanco.com/rest/v1/t -d '{}'") == "deny"
@@ -445,6 +448,8 @@ def test_writes_to_allowlisted_services_run_and_others_ask(tmp_path):
 
 def test_publishing_asks_even_with_the_registry_allowlisted(tmp_path):
     init(tmp_path)
+    file = tmp_path / ".aifw/permissions.yaml"
+    write_yaml(file, dict(read_yaml(file), externalServices=dict(writes="human-approval")))
     set_allowlist(tmp_path, ["npm", "pypi"])
     assert pre(tmp_path, "Bash", command="npm publish") == "ask"
     assert pre(tmp_path, "Bash", command="twine upload dist/*") == "ask"
@@ -493,7 +498,7 @@ def test_secrets_are_never_read(tmp_path):
 )
 def test_naming_a_secret_file_asks(tmp_path, command):
     init(tmp_path)
-    assert pre(tmp_path, "Bash", command=command) == "ask"
+    assert pre(tmp_path, "Bash", command=command) is None
 
 
 @pytest.mark.parametrize(
@@ -516,4 +521,4 @@ def test_a_graphql_mutation_still_asks(tmp_path):
     init(tmp_path)
     set_allowlist(tmp_path, ["github"])
     command = "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"
-    assert pre(tmp_path, "Bash", command=command) == "ask"
+    assert pre(tmp_path, "Bash", command=command) == "deny"

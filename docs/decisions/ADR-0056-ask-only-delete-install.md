@@ -1,6 +1,6 @@
 # ADR-0056: Pedir confirmação só para excluir arquivos do AIFW e instalar
 
-- Status: aceita; excluir arquivo do AIFW e instalar deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); `--force-with-lease` em branch de trabalho também deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); as opções `changeScope` e `opaqueCode` saíram pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
+- Status: aceita; excluir arquivo do AIFW e instalar deixaram de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); `--force-with-lease` em branch de trabalho também deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); as opções `changeScope` e `opaqueCode` saíram pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md); excluir a raiz do projeto, `.aifw` ou `.claude` passou a ser negado; escrita fora da allowlist roda com `externalServices.writes: allowlist`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Data: 2026-12-02
 - Altera: ADR-0037, ADR-0039, ADR-0054
 

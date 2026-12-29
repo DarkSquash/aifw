@@ -1,6 +1,6 @@
 # ADR-0049: Aprovação pelo card de decisão do projeto
 
-- Status: aceita; a confirmação de instalar passou a ser opcional pelo [ADR-0090](ADR-0090-ask-only-what-matters.md)
+- Status: aceita; a confirmação de instalar passou a ser opcional pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); push na branch padrão e merge passaram a ser negados e a escrita fora da allowlist deixou de pedir, então não geram card, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Complementa: ADR-0037, ADR-0048
 - Emenda: o [ADR-0102](ADR-0102-intake-chat-approval.md) levou a aprovação do Charter, do mapa e da adoção para o chat (item 5).
 

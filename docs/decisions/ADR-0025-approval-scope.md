@@ -1,6 +1,6 @@
 # ADR-0025 — Escopo das aprovações: instalações, commits e L3
 
-- Status: accepted; a confirmação de instalação passou a ser opcional e a de commit não depende mais dos vizinhos pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md); a confirmação para código que o hook não lê saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md)
+- Status: accepted; a confirmação de instalação passou a ser opcional e a de commit não depende mais dos vizinhos pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md); a confirmação para código que o hook não lê saiu pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md); publicar deixou de pedir e passou a seguir `externalServices.writes`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-10-18
 - Impact: L3
 - Approved by: human:DarkSquash

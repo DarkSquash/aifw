@@ -1,6 +1,6 @@
 # ADR-0072: Menos pedidos de permissão do hook
 
-- Status: accepted; o commit misto sob `commits: allow` passou a ser negado pelo [ADR-0078](ADR-0078-review-delays.md); o commit misto saiu no [ADR-0090](ADR-0090-ask-only-what-matters.md); apagar arquivo do AIFW deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); mais arquivos e variáveis de segredo são negados pelo [ADR-0093](ADR-0093-hook-protections.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md)
+- Status: accepted; o commit misto sob `commits: allow` passou a ser negado pelo [ADR-0078](ADR-0078-review-delays.md); o commit misto saiu no [ADR-0090](ADR-0090-ask-only-what-matters.md); apagar arquivo do AIFW deixou de pedir pelo [ADR-0090](ADR-0090-ask-only-what-matters.md); mais arquivos e variáveis de segredo são negados pelo [ADR-0093](ADR-0093-hook-protections.md); alterado em parte pelo [ADR-0096](ADR-0096-hook-acts-not-mentions.md); host fora da allowlist, `scp` e `rsync` com destino local, `rsync --log-file` e `--write-batch`, `sftp` e `ssh -E` passaram a rodar com `externalServices.writes: allowlist`; `rsync` que apaga `.aifw` ou `.claude` é negado, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-18
 - Impact: L2
 - Change: `fewer-permission-prompts`

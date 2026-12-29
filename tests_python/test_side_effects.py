@@ -29,6 +29,10 @@ def test_pseudo_terminals_and_inline_code(command, kind, approval):
 
 def test_external_actions_outside_the_allowlist_ask_unless_data_is_sensitive(tmp_path):
     init(tmp_path)
+    policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
+    write_yaml(
+        tmp_path / ".aifw/permissions.yaml", dict(policy, externalServices=dict(writes="human-approval"))
+    )
     assert pre(tmp_path, "Bash", command="npm publish") == "ask"
     assert pre(tmp_path, "Bash", command="scp dump.sql host:/tmp") == "ask"
     assert pre(tmp_path, "Bash", command="curl -X POST https://unknown.example/x") == "ask"

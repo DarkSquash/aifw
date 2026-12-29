@@ -187,7 +187,7 @@ def test_approvals_require_typing_the_project_id(monkeypatch):
 def test_prompts_are_logged_for_review(tmp_path):
     init(tmp_path)
     payload = dict(cwd=str(tmp_path), session_id="s1", tool_name="Bash", tool_input=dict(command="git push"))
-    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert handle(payload)["hookSpecificOutput"]["permissionDecision"] == "deny"
     handle(dict(payload, tool_input=dict(command="git status")))
     entries = (tmp_path / ".aifw/runs/s1.jsonl").read_text().splitlines()
     assert len(entries) == 1 and '"tool": "Ask"' in entries[0] and "git push" in entries[0]

@@ -223,6 +223,24 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 2. Versione o `.graphifyignore`.
 3. Rode `aifw claude install` e cole de novo a saída de `aifw claude projects` no Claude Projects.
 
+## Não lançado: a política de permissões vale como autorização
+
+A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso. `remoteMutation: autonomous` é escolha da pessoa, e `--force-with-lease` em branch de trabalho roda. Com dados `confidential` ou `restricted`, o projeto só escreve em serviço externo da allowlist e não publica; push e deploy seguem as próprias chaves da política. O hook aplica estas regras aos comandos que reconhece; nos outros, elas continuam valendo para o agente. Projeto existente não precisa mudar nada: o `permissions.yaml` antigo continua válido.
+
+1. Para confirmar escrita externa e publicação, use `externalServices.writes: human-approval`; `denied` nega as duas.
+2. Para negar o deploy de produção, grave `productionDeployment: denied`.
+3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, `DELETE` em `bq`, `snowsql`, `heroku pg:psql`, `mycli`, `sqlplus` e `cockroach`, segredo mostrado na tela, `git commit -F` com segredo junto de push, escrita na API do GitHub com o host em variável, `gh pr close -d` (`--delete-branch`), `vercel --target=production`, `vercel promote`, `vercel rollback`, `netlify deploy -p`, `bq rm`, `firebase firestore:delete` e `database:remove` e `gcloud spanner` ou `firestore ... delete`, e teste que grava arquivo durante impasse.
+
+## Não lançado: o hook libera ou nega
+
+O hook deixa de parar a tarefa para perguntar (ADR-0108). Consulte o [CHANGELOG](../CHANGELOG.md).
+
+1. Atualize o `aifw` (`uv tool install --force .`) e rode `aifw claude enable` em cada projeto.
+2. Push na branch padrão, merge e os demais casos de Git e GitHub passam a ser negados com `remoteMutation: branches`. Para voltar a ser perguntado, use `human-approval`, que também passa a perguntar no push de branch de trabalho.
+3. Escrita em serviço fora da allowlist e publicação passam a rodar. Para confirmar as duas, use `externalServices.writes: human-approval`; `denied` nega as duas.
+4. Apagar em banco de dados remoto e enviar arquivo de segredo passam a ser negados.
+5. Projeto já criado mantém o `productionDeployment` que tem. Projetos novos nascem com `denied`; para o mesmo num projeto existente, grave o valor em `.aifw/permissions.yaml`.
+
 ## Não lançado: conferência do mapa e linha `Mapa:`
 
 Esta versão confere o conteúdo do mapa antes da aprovação do intake e o cobra na revisão (ADR-0101). Consulte o [CHANGELOG](../CHANGELOG.md).

@@ -1,6 +1,6 @@
 # ADR-0015 — Aplicar permissões e impasses por hook do Claude Code
 
-- Status: accepted
+- Status: accepted; com impasse aberto, o comando de shell que altera algo passou a ser negado, e testes e `aifw validate` reconhecidos rodam, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-10-11
 - Impact: L3
 - Approved by: human:DarkSquash

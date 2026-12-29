@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: external-effects-rule
+  title: Regras do core seguem a política de permissões do projeto
+  level: L3
+  createdAt: '2026-12-29T01:26:25.888Z'
+summary: Constitution §9 e safety.destructive-human-approval passam a aceitar a política de permissões aprovada pela pessoa como autorização permanente; entram as correções dos defeitos achados pelo Merger no PR 103.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-29T01:41:27.782Z'
+  record: .aifw/changes/active/external-effects-rule/approval.md
+archivedAt: '2026-12-29T02:53:25.641Z'

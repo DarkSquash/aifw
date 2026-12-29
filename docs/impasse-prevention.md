@@ -54,7 +54,7 @@ aifw impasse close --id login-radius --by human:proprietario --reason "..."
 
 Cada item de `--evidence` precisa ser um arquivo do projeto que exista; senão o comando falha e não grava nada (ADR-0095).
 
-Os casos ficam em `.aifw/impasses/`. `impasse status` retorna código 2 enquanto algum caso estiver `OPEN` ou `HUMAN_REVIEW`. No Claude Code, o hook `aifw-hook` aplica o congelamento: nega edições e comandos destrutivos e pede confirmação para outros comandos de shell ([Claude Code](claude-code.md)).
+Os casos ficam em `.aifw/impasses/`. `impasse status` retorna código 2 enquanto algum caso estiver `OPEN` ou `HUMAN_REVIEW`. No Claude Code, o hook `aifw-hook` aplica o congelamento: nega edições, comandos destrutivos e outros comandos de shell que alteram algo; testes, leituras e `aifw impasse` rodam, mas teste que redireciona para arquivo ou usa opção que reescreve (`-u`, `--fix`, `--snapshot-update`) é negado ([Claude Code](claude-code.md)).
 
 ## Protocolo de escalada
 

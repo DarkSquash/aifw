@@ -59,7 +59,7 @@ def test_mcp_delegation_and_data_classification(tmp_path):
 
 def test_legacy_break_glass_key_is_ignored(tmp_path):
     init(tmp_path)
-    assert pre(tmp_path, "Bash", command="git push") == "ask"
+    assert pre(tmp_path, "Bash", command="git push") == "deny"
     policy = read_yaml(tmp_path / ".aifw/permissions.yaml")
     policy["breakGlass"] = dict(
         enabled=True, requiresIncidentId=True, requiresHumanApproval=True, expires=True
@@ -76,7 +76,7 @@ def test_legacy_break_glass_key_is_ignored(tmp_path):
     (tmp_path / ".aifw/break-glass").mkdir(parents=True)
     write_yaml(tmp_path / ".aifw/break-glass/inc-1.yaml", grant)
     permissions.load_permission_policy(tmp_path)
-    assert pre(tmp_path, "Bash", command="git push") == "ask"
+    assert pre(tmp_path, "Bash", command="git push") == "deny"
 
 
 def test_permissions_without_break_glass_validate(tmp_path):

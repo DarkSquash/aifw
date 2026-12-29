@@ -70,7 +70,7 @@ def decide_action(request, data, allowlist=None):
             externalAllowlist=external["allowlist"] if allowlist is None else allowlist,
             approveRemoteMutations=data["remoteMutation"] != "autonomous",
             approveProduction=True,
-            # "allowlist": writes to allowlisted services run on their own; others ask (ADR-0037).
+            # "allowlist": writes run on their own, listed or not (ADR-0108).
             approveExternalWrites=external["writes"] != "allowlist",
             approveDestructiveWrites=True,
         ),
@@ -84,7 +84,7 @@ def decide_action(request, data, allowlist=None):
         "external-write": None if external["writes"] == "allowlist" else external["writes"],
         "filesystem-write": data["destructiveChanges"] if request.get("destructive") else None,
     }.get(kind)
-    # Before the allowlist: a service outside it is denied by the policy too, not just asked for.
+    # Before the allowlist: `denied` covers listed and unlisted services alike.
     if setting == "denied":
         return dict(decision="deny", reason=f"policy-denies-{kind}")
     # Any value but the known ones (say, a file that skipped validation) asks the person.

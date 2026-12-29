@@ -4,7 +4,7 @@ PreToolUse enforces the permission policy, open impasses and control files; it n
 auto-approves, so Claude Code's own permission rules still apply. PostToolUse records the
 session log, Stop blocks unverified code changes and SessionStart injects project state.
 Outside an AIFW project every event is a no-op. The rest lives in hook_control (which file a
-call writes, plan and fixed core), hook_roles (reviewers, verdict and delegation) and
+call writes and the fixed core), hook_roles (reviewers, verdict and delegation) and
 hook_session (session log, PostToolUse, Stop, SessionStart and the pending approval).
 """
 
@@ -36,7 +36,16 @@ from .hook_session import (
 )
 from .impasse import load_cases, mutation_allowed
 from .permissions import decide_action, load_permission_policy
-from .shell import BLOCK, EMBEDDED, analyze, domains_for, secret_file, service_of, simple_commands
+from .shell import (
+    BLOCK,
+    EMBEDDED,
+    analyze,
+    domains_for,
+    only_verifies,
+    secret_file,
+    service_of,
+    simple_commands,
+)
 
 
 def classify(tool_name, tool_input, allowlist, cwd=None):
@@ -90,7 +99,8 @@ def git_output(root, *args):
 
 PROTECTED_PUSH = (
     "changes the default branch, the remote history, or the account and settings on GitHub;"
-    " work goes through a branch"
+    " work goes through a branch; leave it for the person (or the Merger): go on with the rest and hand"
+    " over the exact command at the end"
 )
 
 
@@ -142,11 +152,11 @@ def push_place(root, cwd, push):
 
 
 def protected_push(root, item):
-    """Why a push asks: it reaches the default branch, all branches or tags, or the hook cannot place it.
+    """Why a push is denied: it reaches the default branch, all branches or tags, or the hook cannot place it.
 
     "" for a push to a work branch, which runs on its own (ADR-0037); forced pushes other than
     `--force-with-lease` and deletions are
-    destructive and ask through destructiveChanges. A gh write that is not a pull request arrives as
+    destructive and denied by `item_findings`. A gh write that is not a pull request arrives as
     protected.
     """
     if item.get("protected"):
@@ -156,14 +166,14 @@ def protected_push(root, item):
     targets, flags = item["push"]["targets"], {f.split("=", 1)[0] for f in item["push"]["flags"]}
     if flags & {"--all", "--branches", "--mirror", "--tags", "--follow-tags", "--prune"}:
         return PROTECTED_PUSH
-    # A lease overwrites what it lands on, so a ref the hook cannot read asks (ADR-0090).
+    # A lease overwrites what it lands on, so a ref the hook cannot read is denied (ADR-0090).
     if "--force-with-lease" in flags and any(UNREADABLE_REF.search(t) for t in targets):
-        return "forces a push to a ref the hook cannot read (a variable or substitution)"
+        return "forces a push to a ref the hook cannot read (a variable or substitution); name the branch"
     remote, specs = (targets[0], targets[1:]) if targets else ("origin", [])
     top, left, created = push_place(root, item.get("cwd") or root, item["push"])
     where = top or root  # an unresolved folder is compared with the project's default branch
     current = git_output(where, "rev-parse", "--abbrev-ref", "HEAD") if left is None else left
-    # Without the remote's HEAD (a URL, or a remote added by hand) the default branch is unknown: ask.
+    # Without the remote's HEAD (a URL, or a remote added by hand) the default branch is unknown: deny.
     head = git_output(where, "symbolic-ref", "--short", f"refs/remotes/{remote}/HEAD").split("/", 1)[-1]
     if not head and re.search(r"[:/@\\]", remote):
         return "pushes to a URL, whose default branch the hook cannot tell; push through a named remote"
@@ -244,16 +254,22 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
     if kind == "opaque":
         pass  # code the hook cannot read runs (ADR-0105)
     elif kind == "secret-read" and item.get("mention"):
-        findings.append(("ask", "names a file that usually holds secrets"))
+        pass  # only named; `evaluate` denies it beside something that leaves the machine
     elif kind == "secret-read":
         # The person reads secrets; the agent never does (ADR-0037).
         findings.append(("deny", "reads files or variables that usually hold secrets"))
     elif kind == "publish" and classification in {"confidential", "restricted"}:
         findings.append(("deny", f"publishes the project's code outside the machine ({shown} data)"))
     elif kind == "publish":
-        findings.append(
-            ("ask", "publishes a package, release or gist; what was published cannot be taken back")
-        )
+        writes = policy.get("externalServices", {}).get("writes")
+        if writes == "denied":
+            findings.append(
+                ("deny", "policy-denies-publish: external writes are denied; leave it for the person")
+            )
+        elif writes != "allowlist":
+            findings.append(
+                ("ask", "publishes a package, release or gist; what was published cannot be taken back")
+            )
     elif kind == "install":
         # Installs run on their own unless the project asks (ADR-0090); trusted packages still run then.
         if policy.get("installs", "allow") != "allow" and item.get("package") not in policy.get(
@@ -275,10 +291,15 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
         # The model may go above the assessor's cascade, never below: `delegation_gap` (ADR-0053).
         if item.get("remote"):
             # Subagents on this machine inherit these hooks; a cloud session runs outside them.
-            findings.append(("ask", "delegates to a cloud session, outside this machine's AIFW hooks"))
+            findings.append(
+                (
+                    "deny",
+                    "delegates to a cloud session, outside this machine's AIFW hooks; use a local subagent",
+                )
+            )
     elif kind == "git-remote" and policy.get("remoteMutation") == "branches":
         if reason := protected_push(root, item):
-            findings.append(("ask", reason))
+            findings.append(("deny", reason))
     elif (
         writable
         and kind in {"external-write", "external-read"}
@@ -296,31 +317,54 @@ def item_findings(root, policy, item, allowlist, classification, shown=None):
     ):
         pass  # `--force-with-lease` alone: `protected_push` judges where it lands (ADR-0090)
     elif kind == "filesystem-write" and item.get("destructive") and not item.get("guarded"):
-        # Only deleting the project or its .aifw or .claude folder asks (ADR-0090); other destructive writes only freeze impasses.
+        # Only deleting the project or its .aifw or .claude folder is denied (ADR-0090); other destructive writes only freeze impasses.
         folder = Path(item.get("cwd") or root) / Path(item.get("workdir") or ".").expanduser()
         if gone := deletes_root(root, folder, item.get("deletes") or []):
             findings.append(
                 (
-                    "ask",
-                    f"deletes the project folder, one that holds it, or its whole .aifw or .claude folder: {gone}",
+                    "deny",
+                    "deletes the project folder, one that holds it, or its whole .aifw or .claude folder: "
+                    f"{gone}; delete specific files, or leave the command for the person",
                 )
             )
     elif kind == "external-read" and classification not in {"confidential", "restricted"}:
         pass  # reading outside the allowlist no longer asks (ADR-0056); sensitive data still denies
     else:
         decision = decide_action(item, policy, allowlist)
-        # Outside the allowlist, a person confirms external reads and writes; sensitive data is denied.
+        # Outside the allowlist, sensitive data is denied.
         outside = kind in {"external-read", "external-write"} and decision["decision"] == "deny"
         if outside and classification in {"confidential", "restricted"}:
             findings.append(("deny", f"{decision['reason']} ({shown} data)"))
         elif kind == "external-write" and classification == "restricted":
             findings.append(("deny", f"external writes are denied for {shown} data"))
         elif decision["decision"] == "deny":
-            # A service outside the allowlist is confirmed by the human; a policy denial stays denied.
+            # Outside the allowlist a write runs when the policy says `allowlist`, else a person confirms it.
             unlisted = decision["reason"] == "service-not-allowlisted"
-            findings.append(("ask" if unlisted else "deny", decision["reason"]))
+            listed_only = policy.get("externalServices", {}).get("writes") == "allowlist"
+            if not (unlisted and kind == "external-write" and listed_only):
+                reason = decision["reason"]
+                if reason == "policy-denies-deploy":
+                    reason += ": deploying is the person's; go on with the rest and hand over the command at the end"
+                findings.append(("ask" if unlisted else "deny", reason))
         elif decision["decision"] == "require-approval":
-            findings.append(("ask", decision["reason"]))
+            level, reason = "ask", decision["reason"]
+            # A forced push under `human-approval` or `autonomous` remote mutation stays a question.
+            forced = "lease" in item
+            if item.get("destructive") and (not forced or policy.get("remoteMutation") == "branches"):
+                level = "deny"
+                if item.get("database"):
+                    reason = (
+                        "deletes database data: deleting in a database is the person's; go on with the rest "
+                        "and hand over the command at the end"
+                    )
+                elif forced:
+                    reason = (
+                        "forces a push or deletes on the remote; use --force-with-lease on a work branch, or "
+                        "leave the command for the person"
+                    )
+                else:
+                    reason += ": delete specific files, or leave the command for the person"
+            findings.append((level, reason))
     return findings
 
 
@@ -330,20 +374,42 @@ def evaluate(root, tool_name, tool_input, cwd=None):
     allowlist, classification, shown = project_settings(root)
     request = classify(tool_name, tool_input, service_domains(policy, allowlist), cwd or root)
     findings = []
+    # The project's own checks run during an impasse: `make test` writes, but only to verify.
+    checks = (
+        tool_name in SHELL_TOOLS
+        and not request.get("destructive")
+        and {r["kind"] for r in request.get("requests", [])}
+        <= {"filesystem-write", "read-only", "install"}  # `npx vitest` installs
+        and only_verifies(tool_input.get("command", ""))
+    )
     for case in load_cases(root):
-        if request["mutation"] and not mutation_allowed(case, request.get("destructive", False)):
-            # Shell text is classified heuristically, so a frozen case asks instead of denying it.
-            soft = case["state"] in {"OPEN", "HUMAN_REVIEW"} and tool_name in SHELL_TOOLS
+        if (
+            request["mutation"]
+            and not checks
+            and not mutation_allowed(case, request.get("destructive", False))
+        ):
             findings.append(
                 (
-                    "ask" if soft and not request.get("destructive") else "deny",
-                    f"impasse {case['id']} is {case['state']}; see `aifw impasse status`",
+                    "deny",
+                    f"impasse {case['id']} is {case['state']}; see `aifw impasse status`; read, test and "
+                    "move on with `aifw impasse`",
                 )
             )
     items = request.get("requests", [request])
     for item in items:
         item = dict(item, cwd=cwd or root)
         findings += item_findings(root, policy, item, allowlist, classification, shown)
+    sends = any(
+        i["kind"] == "publish" or (i["kind"] == "external-write" and not (i.get("local") or i.get("code")))
+        for i in items
+    )
+    pushes_it = any("push" in i for i in items) and any(i.get("staged") for i in items)
+    uploaded = any(i.get("sent") for i in items)
+    if pushes_it or uploaded or (sends and any(i.get("mention") for i in items)):
+        reason = (
+            "sends or publishes beside a file that usually holds secrets; leave the secret out of the call"
+        )
+        findings.append(("deny", reason))
     control = control_target(
         root,
         tool_name,

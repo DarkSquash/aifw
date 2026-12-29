@@ -1,0 +1,14 @@
+apiVersion: aifw.dev/v1alpha1
+kind: SpecChange
+metadata:
+  id: hook-no-prompts
+  title: Hook libera ou nega em vez de perguntar
+  level: L2
+  createdAt: '2026-12-28T22:39:11.528Z'
+summary: Escrita externa e publicação rodam; push na branch padrão, merge, exclusões graves e deploy de produção são negados com mensagem que deixa o agente seguir.
+status: archived
+approval:
+  approvedBy: human:DarkSquash
+  approvedAt: '2026-12-28T22:48:22.576Z'
+  record: .aifw/changes/active/hook-no-prompts/approval.md
+archivedAt: '2026-12-29T01:07:44.149Z'

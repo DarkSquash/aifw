@@ -90,8 +90,9 @@ DENY = (
 
 @pytest.mark.parametrize("command", ASK)
 def test_gaps_ask(tmp_path, command):
-    project(tmp_path)
-    assert decision(tmp_path, "Bash", command=command) == "ask"
+    project(tmp_path, writes="human-approval")
+    expected = "ask" if command.startswith("curl") else "deny"
+    assert decision(tmp_path, "Bash", command=command) == expected
 
 
 @pytest.mark.parametrize("command", RUN)
@@ -122,8 +123,8 @@ POWERSHELL = (
 @pytest.mark.parametrize("command", POWERSHELL)
 def test_powershell_comment_glued_to_a_word_still_shows_the_merge(tmp_path, command):
     project(tmp_path)
-    assert decision(tmp_path, "PowerShell", command=command) == "ask"
-    assert decision(tmp_path, "Bash", command=command) == "ask"
+    assert decision(tmp_path, "PowerShell", command=command) == "deny"
+    assert decision(tmp_path, "Bash", command=command) == "deny"
 
 
 # SCN-HOOK-HASH-IN-WORD

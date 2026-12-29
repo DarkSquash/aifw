@@ -1,6 +1,6 @@
 # ADR-0094: `make` julgado pelo nome do alvo
 
-- Status: accepted; `MAKEFLAGS=...` ou `ENV=...` antes de `make` deixou de contar como código opaco pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md), e valem só os alvos
+- Status: accepted; `MAKEFLAGS=...` ou `ENV=...` antes de `make` deixou de contar como código opaco pelo [ADR-0105](ADR-0105-drop-opaque-and-scope-options.md), e valem só os alvos; alvo de publicação passou a seguir `externalServices.writes` (`allowlist` roda), e alvo de deploy segue `productionDeployment`, pelo [ADR-0108](ADR-0108-hook-allows-or-denies.md)
 - Date: 2026-12-25
 - Impact: L2
 - Change: `hook-make-allow`, PRAC-56
