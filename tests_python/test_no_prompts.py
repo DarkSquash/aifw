@@ -349,6 +349,36 @@ RULE_RUNS = (
     "rsync -an --delete empty/ ./",
     "rsync -a --dry-run --delete empty/ ./",
     "rsync -a --delay-updates a/ ./",
+    # round 2
+    'docker exec db psql -c "DELETE FROM a"',
+    "ssh host.example 'which dropdb'",
+    "ssh host.example \"docker logs psql | grep 'drop table'\"",
+    "ssh host.example 'turso db destroy --help'",
+    "echo FLUSHALL | redis-cli",
+    "redis-cli <<EOF\nDEL k\nEOF",
+    "redis-cli -h r.example.com --cacert ca.pem get user:del",
+    "echo 'get k' | ssh host.example redis-cli -n 1",
+    'redis-cli -u"redis://localhost" DEL k',
+    'curl -X DELETE http://localhost:54321/rest/v1/todos -H "apikey: $SUPABASE_ANON_KEY"',
+    "curl -X DELETE http://localhost/x -d 'owner=a@abc.supabase.co'",
+    'curl -X DELETE http://localhost/x -u "$SUPABASE_KEY:"',
+    "psql -c \"INSERT INTO t VALUES ('truncate later')\"",
+    "psql -c \"INSERT INTO t VALUES (1, 'truncate later')\"",
+    "python -c \"print('truncate the output')\"",
+    "curl -d 'note=truncate logs' https://api.turso.io/v1/q",
+    "source .env && vercel deploy",
+    "source .env && vercel ls",
+    "vercel env pull .env.local",
+    "netlify env:list > .env",
+    "heroku config -s > .env",
+    "rsync -a --exclude .env ./ host.example:/srv/",
+    "tar czf a.tgz --exclude .env . && scp a.tgz host.example:",
+    "git commit -m x && git push origin feat/x",
+    "git commit .env.example -m x && git push origin feat/x",
+    "ssh -vi ~/.ssh/id_rsa host.example ls",
+    "scp -Ci k.pem a.txt host.example:",
+    "curl -sE c.pem -d x https://example.com",
+    "irm -Method Delete http://localhost:54321/x -Headers @{apikey=$env:SUPABASE_KEY}",
 )
 
 RULE_DENIED = (
@@ -415,6 +445,40 @@ RULE_DENIED = (
     "gh release delete v1",
     "gh release delete-asset v1 a.zip",
     "mkfs.ext4 /dev/sdb1",
+    # round 2
+    'echo a | xargs psql -h db.example.com -c "DELETE FROM a"',
+    'docker run --rm postgres psql -h db.example.com -c "DELETE FROM a"',
+    'docker exec db psql -h db.example.com -c "DELETE FROM a"',
+    'kubectl exec db-0 -- psql "$DATABASE_URL" -c "DELETE FROM a"',
+    "echo FLUSHALL | ssh host.example redis-cli -n 1",
+    "ssh host.example redis-cli <<EOF\nDEL k\nEOF",
+    "ssh host.example redis-cli <<EOF\nFLUSHALL\nEOF",
+    'redis-cli -h r.example.com <<< "DEL k"',
+    'echo "DEL k" | redis-cli -h r.example.com -n 1',
+    "redis-cli -h r.example.com --cacert ca.pem DEL k",
+    'ssh host.example "turso db destroy x && df -h"',
+    'ssh host.example clickhouse client -q "DROP TABLE x"',
+    "docker exec db clickhouse client -q 'TRUNCATE a'",
+    'usql "$DATABASE_URL" -c "DELETE FROM a"',
+    'redis-cli -u"$REDIS_URL" DEL k',
+    'psql -c "BEGIN; TRUNCATE a"',
+    "docker exec db psql -c 'TRUNCATE TABLE a'",
+    "echo 'TRUNCATE a' | psql",
+    "python -c \"cur.execute('TRUNCATE TABLE a')\"",
+    "vercel env add X < .env",
+    "npx vercel env add X < .env",
+    "fly secrets import < .env",
+    "netlify env:import .env",
+    "supabase secrets set --env-file .env",
+    "git stage .env && git push origin feat/x",
+    "git commit .env -m x && git push origin feat/x",
+    "Invoke-RestMethod -Method Delete https://abc.supabase.co/rest/v1/t",
+    "Invoke-RestMethod -Method Delete -Uri https://abc.supabase.co/rest/v1/t",
+    "iwr -Method Delete https://abc.supabase.co/rest/v1/t",
+    "irm -Uri https://abc.supabase.co/rest/v1/t -Method Delete",
+    "curl --request DELETE https://abc.supabase.co/rest/v1/t",
+    "curl -sSfX DELETE https://abc.supabase.co/rest/v1/t",
+    'curl -XDELETE https://abc.supabase.co/rest/v1/t -H "x: $SUPABASE_KEY"',
 )
 
 
@@ -443,7 +507,22 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
             *("impasse", "attempt", "--id", "login", "--outcome", "failure", "--at", AT),
             *("--hypothesis", f"cause {n}", "--intervention", f"fix {n}", "--evidence", "log.txt"),
         )
-    for command in ("make test", "npx vitest run", "cd app && make test"):
+    for command in (
+        "make test",
+        "npx vitest run",
+        "cd app && make test",
+        "make test 2>&1 | tail -30",
+        "make test; echo $?",
+        "npx vitest run && ruff check .",
+    ):
         assert verdict(tmp_path, command) is None, command
-    for command in ("make build", "make test && touch x", "make test publish", "make test > x.log && rm x"):
+    for command in (
+        "make build",
+        "make test && touch x",
+        "make test publish",
+        "make test > x.log && rm x",
+        "make test | tee x",
+        "make test; echo x > f",
+        "tail x && touch y",
+    ):
         assert verdict(tmp_path, command) == "deny", command

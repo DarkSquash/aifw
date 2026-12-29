@@ -400,12 +400,12 @@ def evaluate(root, tool_name, tool_input, cwd=None):
         item = dict(item, cwd=cwd or root)
         findings += item_findings(root, policy, item, allowlist, classification, shown)
     sends = any(
-        i["kind"] in {"publish", "deploy"}
-        or (i["kind"] == "external-write" and not (i.get("local") or i.get("code")))
+        i["kind"] == "publish" or (i["kind"] == "external-write" and not (i.get("local") or i.get("code")))
         for i in items
     )
     pushes_it = any("push" in i for i in items) and any(i.get("staged") for i in items)
-    if pushes_it or (sends and any(i.get("mention") for i in items)):
+    uploaded = any(i.get("sent") for i in items)
+    if pushes_it or uploaded or (sends and any(i.get("mention") for i in items)):
         reason = (
             "sends or publishes beside a file that usually holds secrets; leave the secret out of the call"
         )

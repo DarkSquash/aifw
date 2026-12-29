@@ -176,8 +176,12 @@ DB_PROGRAMS |= {"wrangler", "supabase", "prisma", "redis-cli", "dropdb", "mysqla
 DB_WRAPPERS = {"ssh", "docker", "podman", "kubectl", "xargs"}
 HTTP_PROGRAMS = {"curl", "wget", "invoke-webrequest", "invoke-restmethod", "iwr", "irm"}
 # Denied in any database.
-DROP_SQL = r"\bdrop\s+(table|database|schema)\b|\btruncate\s+[\w\"`\[]"
-DROP_ANYWHERE = re.compile(DROP_SQL + r"|\.drop\s*\(|\bdropDatabase\s*\(", re.IGNORECASE)
+DROP_SQL = r"\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b"
+# A client also takes TRUNCATE alone, where a statement starts: a line, after `;` or an opening quote.
+TRUNCATE_STATEMENT = r"""(^|;|(-[\w-]+[ =]|\becho )\s*["'])[ \t]*truncate\s+[\w"`\[]"""
+DROP_ANYWHERE = re.compile(
+    DROP_SQL + r"|\.drop\s*\(|\bdropDatabase\s*\(|" + TRUNCATE_STATEMENT, re.IGNORECASE | re.MULTILINE
+)
 # Denied only in a remote database; `drop` needs an SQL object, so a text such as 'drop shipping' is none.
 REMOTE_SQL = re.compile(
     r"\bdelete\s+from\b|\bdrop\s+(view|index|column|function|procedure|trigger|sequence|type|role|user"
@@ -187,6 +191,14 @@ REMOTE_SQL = re.compile(
 REMOTE_MONGO = re.compile(r"\b(deleteOne|deleteMany|findOneAndDelete|remove)\s*\(")
 REDIS_DELETIONS = {"del", "unlink", "hdel", "srem", "zrem", "getdel", "flushdb", "flushall"}
 REDIS_VALUED = {"-h", "-p", "-a", "-u", "-n", "-i", "-r", "-d", "-D", "--user", "--pass"}
+REDIS_VALUED |= {"--cacert", "--cacertdir", "--cert", "--key", "--sni", "--tls-ciphers", "--tls-ciphersuites"}
+# After one of these a client's name is only its argument: `which dropdb`, `docker logs psql`.
+NAMES_ONLY = SEARCHES | {"which", "logs", "cat", "tail", "head", "ls", "less", "man"}
+# An HTTP value that is no destination: a header, a body or a user, alone or glued to its option.
+CURL_NOWHERE = re.compile(r"-[a-zA-Z]*[Hdu]|--header|--data[\w-]*")  # curl and wget
+CURL_NOWHERE_GLUED = re.compile(r"-[Hdu].|--header=|--data[\w-]*=")
+CMDLET_NOWHERE = re.compile(r"-headers|-body", re.IGNORECASE)
+CMDLET_NOWHERE_GLUED = re.compile(r"(-headers|-body):", re.IGNORECASE)
 DROP_STATEMENT = re.compile(DROP_SQL, re.IGNORECASE)  # what inline interpreter code may run
 DATABASE_URL = re.compile(
     r"(postgres(ql)?|mysql|mariadb|mongodb(\+srv)?|rediss?|clickhouse|libsql|https?)://"
@@ -205,7 +217,7 @@ HOSTED_ADDRESS = re.compile(
     re.IGNORECASE,
 )
 HTTP_DELETE = re.compile(
-    r"""(?:^|\s)(?:-[a-zA-Z]*X\s*|(?i:--request|--method|-method)[= :])['"]?(?i:delete)\b"""
+    r"""(?:^|\s)(?:-[a-zA-Z]*X\s*|(?i:--request|--method|-method)[=\s:])['"]?(?i:delete)\b"""
 )
 # Options whose next word is a destination, and those whose next word is something else.
 DESTINATION_OPTIONS = {"-h", "--host", "-d", "--dbname", "--db-url", "--url"}
@@ -233,7 +245,8 @@ def remote_database(name, args):
     host_option = "-S" if name == "sqlcmd" else "-h"
     hosts, previous = [], ""
     for word in args:
-        value = re.sub(r"^--[\w-]+=", "", word)
+        glued = name == "redis-cli" and word.startswith("-u") and len(word) > 2  # `-u"$URL"`
+        value = word[2:] if glued else re.sub(r"^--[\w-]+=", "", word)
         positional = not word.startswith("-") and previous not in CLIENT_VALUED | REDIRECTS
         if previous in {host_option, "--host"}:
             hosts.append(word)
@@ -248,10 +261,11 @@ def remote_database(name, args):
         elif name in MONGO_CLIENTS and positional and MONGO_ADDRESS.match(value):
             hosts.append(re.split(r"[:/]", value)[0])
         elif VARIABLE.search(value) and (
-            previous in DESTINATION_OPTIONS
+            glued
+            or previous in DESTINATION_OPTIONS
             or word.startswith(("--dbname=", "--db-url=", "--url="))
             or (name == "redis-cli" and previous == "-u")
-            or (name in {"psql", "pgcli"} | MONGO_CLIENTS and positional)
+            or (name in {"psql", "pgcli", "usql"} | MONGO_CLIENTS and positional)
         ):
             return True
         previous = word
@@ -271,8 +285,11 @@ def redis_command(args):
     return ""
 
 
-def client_deletes(name, args, text, remote):
+def client_deletes(name, args, text, stdin, ssh=False):
     """One database program: a drop counts in any database, the other deletions only in a remote one."""
+    if name == "clickhouse" and args[:1] == ["client"]:
+        name, args = "clickhouse-client", args[1:]
+    remote = ssh or connects_elsewhere(name, args)
     lowered = {a.lower() for a in args}
     if "--help" in lowered or (name in HOSTED_TOOLS | {"gcloud"} and "-h" in lowered):
         return False
@@ -281,8 +298,8 @@ def client_deletes(name, args, text, remote):
     if name == "mysqladmin":
         return "drop" in lowered
     if name == "redis-cli":
-        command = redis_command(args)  # none when the commands are piped in
-        return remote and bool(REDIS_DELETIONS & ({command} if command else set(text.lower().split())))
+        command = redis_command(args)  # none when the commands are fed to it
+        return remote and bool(REDIS_DELETIONS & ({command} if command else set(stdin.lower().split())))
     if name == "gcloud":
         return {"sql", "delete"} <= lowered
     if name in HOSTED_TOOLS and {"delete", "destroy"} & lowered:
@@ -299,25 +316,61 @@ def connects_elsewhere(name, args):
     return (name == "supabase" and "--linked" in args) or remote_database(name, args)
 
 
+def without_redirects(words):
+    """(the words a program gets, the texts of its here-strings): a redirect or heredoc and its target are
+    neither a command nor an argument."""
+    kept, fed, rest = [], [], iter(words)
+    for word in rest:
+        if set(word) & set("<>") and not set(word) - set("<>&|"):
+            target = next(rest, "")
+            if word == "<<<":
+                fed.append(target)
+        else:
+            kept.append(word)
+    return kept, fed
+
+
+def wrapped_deletes(name, args, text, stdin):
+    """A wrapper runs a database program named in one of the commands of its line or of its input."""
+    for part in re.split(r"&&|\|\||[;|\n]", " ".join(args) + "\n" + stdin):
+        words, _ = without_redirects([w.strip("\"'") for w in re.split(r"[\s()]+", part) if w])
+        for i, word in enumerate(words):
+            client = name_of(word)
+            if client not in DB_PROGRAMS | {"clickhouse"} or NAMES_ONLY & {name_of(w) for w in words[:i]}:
+                continue
+            if client_deletes(client, words[i + 1 :], text, stdin, name == "ssh"):
+                return True
+    return False
+
+
+def destinations(name, args):
+    """The words of an HTTP call that can say where it goes."""
+    curl = name in {"curl", "wget"}
+    valued, joined = (CURL_NOWHERE, CURL_NOWHERE_GLUED) if curl else (CMDLET_NOWHERE, CMDLET_NOWHERE_GLUED)
+    skipped = False
+    for word in args:
+        if skipped:
+            skipped = False
+        elif valued.fullmatch(word):
+            skipped = True
+        elif not joined.match(word):
+            yield word
+
+
 def destroys_data(name, args, stdin=""):
     """The command deletes data in a database; `stdin` is what a heredoc or a pipe feeds it."""
-    if name == "clickhouse" and args[:1] == ["client"]:
-        name, args = "clickhouse-client", args[1:]
-    text = " ".join([*args, stdin])
-    if name in DB_PROGRAMS:
-        return client_deletes(name, args, text, connects_elsewhere(name, args))
+    args, here = without_redirects(args)
+    stdin = "\n".join([stdin, *here])
+    text = "\n".join([*args, stdin])
+    if name in DB_PROGRAMS | {"clickhouse"}:
+        return client_deletes(name, args, text, stdin)
     if name in DB_WRAPPERS:
-        words = [w.strip("\"'") for w in re.split(r"[\s|;&()]+", text) if w]
-        return any(
-            client_deletes(name_of(word), words[i + 1 :], text, name == "ssh")
-            for i, word in enumerate(words)
-            if name_of(word) in DB_PROGRAMS
-        )
+        return wrapped_deletes(name, args, text, stdin)
     if name in INTERPRETERS:  # code in a heredoc is how files get edited: only inline code counts
         return bool(INLINE_CODE_FLAGS & {a.lower() for a in args} and DROP_STATEMENT.search(text))
     if name in HTTP_PROGRAMS:
         deletes = HTTP_DELETE.search(text) or DROP_ANYWHERE.search(text) or REMOTE_SQL.search(text)
-        return bool(deletes) and any(HOSTED_ADDRESS.search(a) for a in args)
+        return bool(deletes) and any(HOSTED_ADDRESS.search(a) for a in destinations(name, args))
     return False
 
 
@@ -503,14 +556,28 @@ def git_subcommand(args):
 UPLOAD = re.compile(r"^(?:(?:-[A-Za-z]*[dFT]|--[\w-]+=)?[\w.\[\]-]*=?[@<]|-[A-Za-z]*[TF](?=[.~])|--[\w-]+=)")
 # A key that only authenticates the connection is not sent: the option before it, or the word holding both.
 IDENTITY_OPTIONS = {
-    "ssh": {"-i"}, "scp": {"-i"}, "sftp": {"-i"}, "rsync": {"-e", "--rsh"},
+    "ssh": {"-i"}, "scp": {"-i"}, "sftp": {"-i"}, "rsync": {"-e", "--rsh", "--exclude"}, "tar": {"--exclude"},
     "curl": {"--key", "--cert", "--cacert", "-E"},
 }  # fmt: skip
+IDENTITY_LETTER = {"ssh": "i", "scp": "i", "sftp": "i", "rsync": "e", "curl": "E"}
 SSH_IDENTITY = re.compile(r"-i.|(-o)?(?i:IdentityFile)[= ]")
 IDENTITY_WORD = {
     "ssh": SSH_IDENTITY, "scp": SSH_IDENTITY, "sftp": SSH_IDENTITY,
     "rsync": re.compile(r"--rsh=|-[A-Za-z]*e."), "curl": re.compile(r"--(key|cert|cacert)=|-E."),
 }  # fmt: skip
+
+
+# Programs that send what they are given to a hosting service, and their subcommands that only download.
+HOSTING_PROGRAMS = {"vercel", "netlify", "fly", "flyctl", "heroku", "railway", "wrangler", "supabase", "eas"}
+DOWNLOADS = {"pull", "list", "ls", "env:pull", "env:list", "env:get", "dev", "serve"}
+
+
+def uploads_secret(name, args, cwd=None):
+    """A hosting program given a secret file; what it writes into one (`> .env`) is not sent."""
+    if name not in HOSTING_PROGRAMS or DOWNLOADS & {a.lower() for a in args}:
+        return False
+    given = [a for previous, a in zip(["", *args], args) if previous not in REDIRECTS]
+    return secret_use(name, given, cwd) is not None
 
 
 def secret_use(name, args, cwd=None):
@@ -531,8 +598,8 @@ def secret_use(name, args, cwd=None):
     if name in {"curl", "wget", "gh"}:  # `@file` and `field=@file` upload the file
         words = [UPLOAD.sub("", a).split(";")[0] if UPLOAD.match(a) else a for a in args]
     identity = {i + 1 for i in operands if args[i] in IDENTITY_OPTIONS.get(name, ())}
-    if name == "rsync":  # grouped: `-ave "ssh -i key"`
-        identity |= {i + 1 for i in operands if re.fullmatch(r"-[A-Za-z]*e", args[i])}
+    if letter := IDENTITY_LETTER.get(name):  # grouped: `ssh -vi key`, `rsync -ave "ssh -i key"`
+        identity |= {i + 1 for i in operands if re.fullmatch(rf"-[A-Za-z]*{letter}", args[i])}
     if name in IDENTITY_WORD:
         identity |= {i for i in operands if IDENTITY_WORD[name].match(args[i])}
     named = [i for i in operands if i not in identity and secret_file(words[i].lstrip(">&|"), cwd)]
@@ -1961,8 +2028,10 @@ def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
         found.append(request("filesystem-write", destructive=False))
     if secret := secret_use(name, args, cwd):
         # Showing the content is denied; naming the file runs, unless the same call sends something out.
-        staged = name == "git" and git_subcommand(args)[0] == "add"  # a push in the same call sends it
-        found.append(request("secret-read", mention=secret == "mention", staged=staged))
+        # a push in the same call sends what git was given
+        staged = name == "git" and git_subcommand(args)[0] in {"add", "stage", "commit"}
+        sent = uploads_secret(name, args, cwd)
+        found.append(request("secret-read", mention=secret == "mention", staged=staged, sent=sent))
     # The approval subcommand as consecutive arguments; its help approves nothing.
     approves = any(f"{a} {b}" in APPROVALS for a, b in zip(lowered, lowered[1:]))
     if name == "aifw" and approves and not {"-h", "--help"} & set(lowered):
@@ -2174,8 +2243,8 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
             here.append(request("read-only"))  # a string on its own line, as PowerShell prints it
         else:
             piped = previous in {"|", "|&"}
-            here += segment_requests(words, piped, allowlist, depth, cwd, " ".join(stdin))
-        fed = " ".join([*stdin, *words]) if operator in {"|", "|&"} else ""
+            here += segment_requests(words, piped, allowlist, depth, cwd, "\n".join(stdin))
+        fed = "\n".join([*stdin, *words]) if operator in {"|", "|&"} else ""
         lead, negated = words, False
         brackets = "".join(w for w in words if set(w) <= set("();<>|&"))
         while lead and (lead[0] in LEADERS or set(lead[0]) == {"("}):
@@ -2308,9 +2377,15 @@ def runs_tests(command, idle=None):
 
 
 def only_verifies(command):
-    """Every command of the line is a test run or `aifw validate` the project knows, or a `cd`."""
+    """The line runs a test or `aifw validate` the project knows, and every other command only reads."""
+
+    def reads(words):
+        return all(r["kind"] == "read-only" for r in segment_requests(words, False, (), 0))
+
     return all(
-        parts and all(verifies(words) or program(words)[0] == "cd" for words, _ in parts)
+        parts
+        and any(verifies(words) for words, _ in parts)
+        and all(verifies(words) or reads(words) for words, _ in parts)
         for parts in readings(command)
     )
 
