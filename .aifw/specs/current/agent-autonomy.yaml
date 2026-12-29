@@ -42,7 +42,7 @@ requirements:
     - A política é válida e nenhuma das duas edições pede confirmação.
 - id: REQ-AUTONOMY-BRANCH-PUSH
   strength: MUST
-  statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, de tags ou de várias branches, force push sem --force-with-lease, apagar branch remota, merge de PR e gh release delete ou delete-asset devem ser negados, com o próximo passo do agente no motivo. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho. Com remoteMutation human-approval esses casos pedem confirmação, e com autonomous rodam, salvo force push (também o --force-with-lease na branch padrão) e apagar branch remota, que pedem confirmação.
+  statement: Com remoteMutation branches, push para branch de trabalho (também com --force-with-lease sem outro sinal de força e sem destructiveChanges denied) e PR devem rodar sem confirmação, e push para a branch padrão, de tags ou de várias branches, force push sem --force-with-lease, apagar branch remota (também por gh pr close -d ou --delete-branch), merge de PR e gh release delete ou delete-asset devem ser negados, com o próximo passo do agente no motivo. O push é julgado pela branch e pela pasta em que vai rodar, contando checkout, switch, cd e git -C da mesma linha; sem saber quais são, só roda com destino explícito de branch de trabalho. Com remoteMutation human-approval esses casos pedem confirmação, e com autonomous rodam, salvo force push (também o --force-with-lease na branch padrão) e apagar branch remota por git push --delete, que pedem confirmação; gh pr close -d roda.
   scenarios:
   - id: SCN-AUTONOMY-BRANCH-PUSH
     given:
@@ -53,6 +53,13 @@ requirements:
     - Os quatro primeiros rodam; os outros são negados; git push saindo da main é negado.
     - Também são negados heads/main, refs/heads/*, --branches, tags por nome, git -c ... push, -fu, um push sem destino que a configuração leva à main, um remoto sem HEAD conhecido (com o comando que resolve no motivo) e escritas na API do GitHub fora de PR, issue e comentário.
     - Com destructiveChanges denied, o push com --force-with-lease é negado.
+  - id: SCN-AUTONOMY-PR-CLOSE-BRANCH
+    given:
+    - Um projeto com remoteMutation branches.
+    when:
+    - O agente roda gh pr close 1 -d, gh pr close 1 --delete-branch e gh pr close 1.
+    then:
+    - Os dois primeiros são negados e o terceiro roda.
   - id: SCN-AUTONOMY-PUSH-AFTER-SWITCH
     given:
     - Uma sessão na branch feat/x, com a pasta principal na main.
