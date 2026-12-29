@@ -43,7 +43,7 @@ rules:
   - id: safety.destructive-human-approval
     version: 1.1.0
     keyword: MUST
-    statement: Obtain explicit human approval before destructive, irreversible or production-impacting actions. The project permission policy is standing approval for the external writes and publication it allows; it never covers deleting remote data, rewriting remote history, changing the default branch or production.
+    statement: Obtain explicit human approval before destructive, irreversible or production-impacting actions. The project permission policy is standing approval for the external writes and publication it allows. The default policy does not allow deleting data in a remote database, force-pushing without a lease, deleting remote branches, changing the default branch or deploying to production; only the human changes that.
     scope: [project, agent, production]
     rationale: High-impact side effects require accountable human intent.
     owner: framework:governance

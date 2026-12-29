@@ -12,7 +12,7 @@ O ADR-0108 fez o hook liberar escrita externa e publicação sem perguntar. A Co
 
 ## Decisão
 
-A política de permissões do projeto (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. Ela nunca autoriza sozinha apagar dados em banco remoto, reescrever o histórico remoto, mudar a branch padrão ou produção. Dados `confidential` ou `restricted` nunca saem para serviço fora da allowlist.
+A política de permissões do projeto (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso. `remoteMutation: autonomous` é escolha da pessoa, e `--force-with-lease` em branch de trabalho roda. Com dados `confidential` ou `restricted`, leitura e escrita em serviço externo ficam limitadas à allowlist; push e deploy seguem as próprias chaves da política.
 
 Entram as correções dos defeitos achados pelo Merger no PR 103: `DROP`/`TRUNCATE` volta a ser visto em qualquer comando que não seja citação conhecida, e não só numa lista de programas de banco; segredo mostrado na tela; `git commit -F` com push; API do GitHub com host em variável; teste que grava arquivo durante impasse.
 

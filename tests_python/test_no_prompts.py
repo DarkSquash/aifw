@@ -598,6 +598,7 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
         "npx vitest run && ruff check .",
         "set -o pipefail; make test 2>&1 | tail -30",
         "pytest > /dev/null 2>&1",
+        "python -u -m pytest",
     ):
         assert verdict(tmp_path, command) is None, command
     for command in (
@@ -616,6 +617,10 @@ def test_an_open_impasse_lets_the_project_s_checks_run(tmp_path):
         "npm test -- --update-snapshots",
         "make test --write",
         "npx vitest run --fix",
+        "npm test -- --update",
+        "go test ./... -update",
+        "flutter test --update-goldens",
+        "python -u -m pytest --snapshot-update",
     ):
         assert verdict(tmp_path, command) == "deny", command
 
@@ -649,6 +654,34 @@ MERGE_RUNS = (
     "openssl verify -CAfile ca.pem cert.pem",
     "openssl s_client -connect example.com:443 -cert c.pem",
     "openssl rsa -in key.pem -noout -check",
+    "grep -rl 'DROP TABLE' migrations | xargs wc -l",
+    "git grep -l 'DROP TABLE' | xargs head -5",
+    "grep -n 'DROP TABLE' x.sql | column -t",
+    "grep -rl 'DROP TABLE' m | while read f; do echo $f; done",
+    "kubectl logs db-0 --selector 'q=drop table' | column -t",
+    "ssh host.example \"grep 'drop table' app.log | wc -l\"",
+    "egrep 'DROP TABLE' x.sql",
+    "fgrep 'DROP TABLE' x.sql",
+    'findstr "DROP TABLE" x.sql',
+    "ag 'DROP TABLE'",
+    "zgrep 'DROP TABLE' x.sql.gz",
+    'pytest -k "drop table"',
+    'npx vitest run -t "drop table"',
+    'npm test -- -t "drop table"',
+    'alembic revision -m "drop table legacy"',
+    'alembic revision --message="drop table legacy"',
+    "ssh host.example \"alembic revision -m 'drop table legacy'\"",
+    "bq query 'SELECT 1'",
+    "snowsql -q 'INSERT INTO a VALUES (1)'",
+    "heroku pg:psql -c 'UPDATE a SET b = 1'",
+    "cockroach sql -e 'SELECT 1'",
+    "openssl rsa -in key.pem -pubout",
+    "openssl rsa -in key.pem > public.pem -pubout",
+    "openssl pkey -in key.pem > public.pem",
+    "openssl enc -aes-256-cbc -in .env > .env.enc",
+    "openssl base64 -in key.pem > key.b64",
+    "openssl ec -in key.pem -noout",
+    "grep 'DROP TABLE' x.sql | wc -l",
 )
 
 MERGE_DENIED = (
@@ -688,6 +721,24 @@ MERGE_DENIED = (
     "openssl pkcs8 -in key.pem -nocrypt",
     "openssl pkcs12 -in c.p12 -nodes",
     "openssl enc -d -in .env",
+    'echo "DROP TABLE x" | bq query',
+    'echo "DROP TABLE x" | cat | psql',
+    "cat <<EOF | psql\nDROP TABLE x;\nEOF",
+    "bq query 'DELETE FROM ds.users WHERE true'",
+    "snowsql -q 'TRUNCATE users'",
+    "heroku pg:psql -c 'DELETE FROM users' -a app",
+    "mycli -e 'DELETE FROM users'",
+    "sqlplus user@db <<< 'DELETE FROM users;'",
+    "cockroach sql -e 'TRUNCATE users'",
+    'echo "DELETE FROM a" | snowsql',
+    'echo "TRUNCATE a" | mycli',
+    "openssl rsa -in key.pem -noout -text",
+    "openssl pkey -in key.pem -noout -text",
+    "openssl ec -in key.pem -noout -text",
+    "openssl base64 < .env",
+    "openssl rsa -in key.pem 2> err.log",
+    "grep 'DROP TABLE' x.sql | psql",
+    "grep 'DROP TABLE' x.sql | docker exec -i db psql",
 )
 
 

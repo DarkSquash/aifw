@@ -153,13 +153,13 @@ AWK_INPLACE = re.compile(r"(-i|--include)[ =]?inplace\b")
 AWK_WRITES = re.compile(r"\bprintf?\b(?:\"[^\"]*\"|[^;}\"])*[>|]|\|&|\bsystem\s*\(")
 # Programs that put a file's content in front of the agent: on a secret file they are denied (ADR-0037).
 SHOWS_CONTENT = {
-    "cat", "type", "get-content", "gc", "less", "more", "head", "tail", "grep", "egrep", "fgrep", "rg",
+    "cat", "type", "get-content", "gc", "less", "more", "head", "tail", "grep", "egrep", "fgrep", "zgrep", "rg",
     "ag", "findstr", "select-string", "sls", "xxd", "od", "hexdump", "strings", "bat", "nl", "awk",
     "gawk", "sed", "cut", "sort", "uniq", "tac", "rev", "base64", "certutil", "diff", "cmp", "comm",
     "jq", "yq", "fold", "column", "iconv", "format-hex",
 }  # fmt: skip
 GIT_SHOWS = {"show", "diff", "log", "blame", "cat-file", "grep", "annotate"}
-SEARCHES = {"grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"}
+SEARCHES = {"grep", "egrep", "fgrep", "zgrep", "rg", "ag", "findstr", "select-string", "sls"}
 PATTERN_OPTIONS = {"-e", "--regexp", "-f", "--file", "-pattern"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>", "1>>", "2>>"}
 
@@ -167,6 +167,15 @@ REDIRECTS = {">", ">>", ">|", "&>", "&>>", "1>", "2>", "1>>", "2>>"}
 SQL_CLIENTS = {
     "psql", "pgcli", "mysql", "mariadb", "sqlcmd", "cqlsh", "clickhouse-client", "sqlite3", "duckdb", "usql",
 }  # fmt: skip
+# Clients of a database that is never this machine's.
+REMOTE_CLIENTS = {"bq", "snowsql", "mycli", "sqlplus", "cockroach-sql", "heroku-sql"}
+SQL_CLIENTS |= REMOTE_CLIENTS
+# A program and the word that turns it into a client.
+CLIENT_SUBCOMMANDS = {
+    "clickhouse": ("client", "clickhouse-client"),
+    "cockroach": ("sql", "cockroach-sql"),
+    "heroku": ("pg:psql", "heroku-sql"),
+}
 MONGO_CLIENTS = {"mongosh", "mongo"}
 HOSTED_TOOLS = {"neonctl", "neon", "turso", "pscale"}
 # Programs that can run SQL or delete a database; anywhere else the same words only cite it.
@@ -203,7 +212,7 @@ CMDLET_NOWHERE = re.compile(r"-headers|-body", re.IGNORECASE)
 CMDLET_NOWHERE_GLUED = re.compile(r"(-headers|-body):", re.IGNORECASE)
 DROP_STATEMENT = re.compile(DROP_SQL, re.IGNORECASE)  # denied in any command that is no known citation
 # Programs that only read, search or write what they are given: SQL in their words is cited.
-CITERS = (READ_ONLY - {""}) | {"git", "gh", "multica", "sed", "jq", "tee"}
+CITERS = (READ_ONLY - {""}) | SEARCHES | {"git", "gh", "multica", "sed", "jq", "tee"}
 CITERS |= {"out-file", "set-content", "add-content", "for", "foreach"}
 # The same inside a wrapper's line, where a word such as `test` may name a container.
 WRAPPED_CITERS = SEARCHES | {"cat", "head", "tail", "less", "logs", "echo", "printf", "sed", "jq", "awk"}
@@ -300,10 +309,15 @@ def redis_command(args):
     return ""
 
 
+def as_client(name, args):
+    """`clickhouse client`, `cockroach sql` and `heroku pg:psql` are one client each."""
+    word, client = CLIENT_SUBCOMMANDS.get(name, ("", ""))
+    return (client, args[args.index(word) + 1 :]) if word in args else (name, args)
+
+
 def client_deletes(name, args, text, stdin, ssh=False, contained=False):
     """One database program: a drop counts in any database, the other deletions only in a remote one."""
-    if name == "clickhouse" and args[:1] == ["client"]:
-        name, args = "clickhouse-client", args[1:]
+    name, args = as_client(name, args)
     remote = ssh or connects_elsewhere(name, args, contained)
     lowered = {a.lower() for a in args}
     if "--help" in lowered or (name in HOSTED_TOOLS | {"gcloud"} and "-h" in lowered):
@@ -324,7 +338,7 @@ def client_deletes(name, args, text, stdin, ssh=False, contained=False):
 
 
 def connects_elsewhere(name, args, contained=False):
-    if name in HOSTED_TOOLS:
+    if name in HOSTED_TOOLS | REMOTE_CLIENTS:
         return True
     if name == "wrangler":
         return "--remote" in args
@@ -352,6 +366,22 @@ def shell_words(line):
         return line.split()
 
 
+# Their words are what they print; the words of a search or a log reader are not their output.
+TEXT_PRINTERS = PRINTERS | {"sed", "awk", "gawk"}
+
+
+def piped_text(words, fed):
+    """What a command passes down a pipe: what fed it, plus its words when it prints them."""
+    printed = program(words)[0] in TEXT_PRINTERS or (len(words) == 1 and " " in words[0])  # `"..." | psql`
+    return "\n".join([fed, *words] if fed else words) if printed else fed
+
+
+def feeds_client(words):
+    """A database program receives the pipe, alone or inside a wrapper: any producer's words may run."""
+    clients = DB_PROGRAMS | set(CLIENT_SUBCOMMANDS)
+    return any(name_of(part.strip("\"'")) in clients for word in words for part in word.split())
+
+
 def commands_in(words):
     """(words, what is piped into them) of each command, also those inside a word that holds a command line;
     a quoted word stays one word."""
@@ -359,7 +389,7 @@ def commands_in(words):
     for word in [*words, ";"]:
         if word and not set(word) - set("();&|"):
             yield current, fed
-            fed = " ".join(current) if word in {"|", "|&"} else ""
+            fed = piped_text(current, fed) if word in {"|", "|&"} else ""
             current = []
         else:
             current.append(word)
@@ -378,12 +408,23 @@ def wrapped_deletes(name, args, text, stdin):
             words, _ = without_redirects(command)
             for i, word in enumerate(words):
                 client = name_of(word)
-                if client not in DB_PROGRAMS | {"clickhouse"} or NAMES_ONLY & {name_of(w) for w in words[:i]}:
+                if client not in DB_PROGRAMS | set(CLIENT_SUBCOMMANDS) or NAMES_ONLY & {
+                    name_of(w) for w in words[:i]
+                }:
                     continue
                 piped = f"{stdin}\n{fed}"
                 if client_deletes(client, words[i + 1 :], text, piped, name == "ssh", contained):
                     return True
     return False
+
+
+def without_messages(words):
+    """The words without the values of `-m` and `--message`, which are never SQL."""
+    return [
+        word
+        for previous, word in zip(["", *words], words)
+        if not (re.fullmatch(r"-[A-Za-z]*m|--message", previous) or word.startswith("--message="))
+    ]
 
 
 def wrapped_drops(args, stdin):
@@ -393,10 +434,12 @@ def wrapped_drops(args, stdin):
     cited = False
     for line in [args, *map(shell_words, stdin.splitlines())]:
         for command, fed in commands_in(line):
-            cites = bool(WRAPPED_CITERS & {name_of(word) for word in command})
+            cites = bool(WRAPPED_CITERS & {name_of(word) for word in command}) or verifies(command)
             if DROP_STATEMENT.search(fed) and not cites:  # piped into something that may run it
                 return True
-            cited = cited or (cites and bool(DROP_STATEMENT.search(" ".join(command))))
+            said = DROP_STATEMENT.search(" ".join(command))
+            message = said and not DROP_STATEMENT.search(" ".join(without_messages(command)))
+            cited = cited or bool(said and (cites or message))
     return not cited
 
 
@@ -419,7 +462,7 @@ def destroys_data(name, args, stdin=""):
     args, here = without_redirects(args)
     stdin = "\n".join([stdin, *here])
     text = "\n".join([*args, stdin])
-    if name in DB_PROGRAMS | {"clickhouse"}:
+    if as_client(name, args)[0] in DB_PROGRAMS:
         spanner = name == "gcloud" and not {"--help", "-h"} & set(args) and DROP_STATEMENT.search(text)
         return client_deletes(name, args, text, stdin) or bool(spanner)
     if name in DB_WRAPPERS:
@@ -428,6 +471,9 @@ def destroys_data(name, args, stdin=""):
         return wrapped_drops(args, stdin)
     if name in CITERS | SHELLS | {BLOCK, EMBEDDED} or name.startswith("format-"):  # shells are read inside
         return False
+    if verifies([name, *args]):  # `pytest -k "drop table"` picks tests
+        return False
+    args = without_messages(args)
     # code in a heredoc is how files get edited: an interpreter is judged by its words alone
     if DROP_STATEMENT.search(" ".join(args if name in INTERPRETERS else [*args, stdin])):
         return True
@@ -669,6 +715,17 @@ SCREENS = {"-", "/dev/stdout", "/dev/stderr", "/dev/tty", "/dev/fd/1", "/dev/fd/
 OPENSSL_CONTENT = {"enc", "base64", "rsa", "ec", "pkey", "pkcs8", "pkcs12"}
 
 
+def prints_content(args):
+    """openssl shows what it read: nothing sends the output elsewhere or keeps it to the public key."""
+    if "-pubout" in args or ("-noout" in args and "-text" not in args):
+        return False
+    kept = {"-out", ">", ">>", ">|", "&>", "1>"}  # `2>` keeps only the errors
+    return not any(
+        option in kept and previous != "2" and target not in SCREENS
+        for previous, option, target in zip(["", *args], args, args[1:])
+    )
+
+
 def on_screen(name, args, cwd=None):
     """A command that puts a secret file it names on the screen, as `cat` does."""
     if name in {"cp", "mv", "ln", "install"}:
@@ -678,9 +735,10 @@ def on_screen(name, args, cwd=None):
         return out in SCREENS and any(secret_file(a[3:], cwd) for a in args if a.startswith("if="))
     if name == "tee":
         return any(previous == "<" and secret_file(a, cwd) for previous, a in zip(args, args[1:]))
-    if name == "openssl" and args[:1] and args[0] in OPENSSL_CONTENT and "-in" in args[:-1]:
-        screen = "-noout" not in args and ("-out" not in args[:-1] or args[args.index("-out") + 1] in SCREENS)
-        return screen and secret_file(args[args.index("-in") + 1], cwd)
+    if name == "openssl" and args[:1] and args[0] in OPENSSL_CONTENT:
+        return prints_content(args) and any(
+            option in {"-in", "<"} and secret_file(file, cwd) for option, file in zip(args, args[1:])
+        )
     return name == "curl" and any(a.lower().startswith("file:") and secret_file(a, cwd) for a in args)
 
 
@@ -1087,6 +1145,14 @@ def name_of(word):
     return re.sub(r"^(python3?)\.\d+$", r"\1", name)  # python3.12 is python3
 
 
+def module_flag(words, i):
+    """Index of the `-m` of a Python call, behind flags that take no value; 0 when there is none."""
+    j = i + 1
+    while words[j : j + 1] and words[j] in {"-u", "-B", "-O", "-I", "-E"}:
+        j += 1
+    return j if words[j : j + 1] == ["-m"] else 0
+
+
 def program_at(words):
     """Index of the word naming the program, after assignments and wrappers such as sudo, uv run and python -m."""
     i = 0
@@ -1103,8 +1169,8 @@ def program_at(words):
                 if not words[i].startswith("-"):
                     positionals -= 1
                 i += 2 if words[i] in values else 1
-        elif name in PYTHONS and words[i + 1 : i + 2] == ["-m"] and i + 2 < len(words):
-            return i + 2
+        elif name in PYTHONS and (at := module_flag(words, i)) and at + 1 < len(words):
+            return at + 1
         else:
             return i
     return i
@@ -2022,11 +2088,12 @@ def database_request():
 
 
 REWRITES = {"--updateSnapshot", "-u", "--update-snapshots", "--snapshot-update", "--fix", "--write"}
+REWRITES |= {"--update", "-update", "--update-goldens"}
 
 
 def rewrites(words):
     """A check told to write: snapshots or the code itself."""
-    return bool(REWRITES & {word.split("=")[0] for word in words})
+    return bool(REWRITES & {word.split("=")[0] for word in program(words)[1]})
 
 
 def segment_requests(words, piped, allowlist, depth, cwd=None, stdin=""):
@@ -2352,7 +2419,7 @@ def rank(item):
 
 
 def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
-    found, previous, fed = [], "", ""  # `fed` is the text of the pipe so far
+    found, previous, fed, said = [], "", "", ""  # the pipe so far: what was printed, and every word
     workdir = read_from = ""  # `read_from` follows cd also for relative secret files
     # For pushes, a place is (folder, branch changes). `seen` has every place the line passed through;
     # `current` is what the next command runs in, trusted only along a chain of `&&` of understood commands.
@@ -2361,7 +2428,8 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
     # an unquoted heredoc runs its substitutions, which the parts below do not show
     hidden = any(not quoted and ("$(" in text or "`" in text) for text, quoted in heredocs)
     for words, operator in parts:
-        here, stdin = [], [fed] if previous in {"|", "|&"} else []
+        received = said if feeds_client(words) else fed
+        here, stdin = [], [received] if previous in {"|", "|&"} else []
         for _ in [w for w in words if w.startswith("<<") and not w.startswith("<<<")]:
             text, quoted = heredocs.pop(0) if heredocs else ("", True)
             stdin.append(text)
@@ -2371,7 +2439,9 @@ def reading_requests(parts, command, heredocs, bodies, allowlist, depth, cwd):
         else:
             piped = previous in {"|", "|&"}
             here += segment_requests(words, piped, allowlist, depth, cwd, "\n".join(stdin))
-        fed = "\n".join([*stdin, *words]) if operator in {"|", "|&"} else ""
+        piping = operator in {"|", "|&"}
+        fed = piped_text(words, "\n".join(stdin)) if piping else ""
+        said = "\n".join([*stdin, *words]) if piping else ""
         lead, negated = words, False
         brackets = "".join(w for w in words if set(w) <= set("();<>|&"))
         while lead and (lead[0] in LEADERS or set(lead[0]) == {"("}):

@@ -225,11 +225,11 @@ O grafo deixa de incluir os arquivos da ferramenta (ADR-0103). Consulte o [CHANG
 
 ## Não lançado: a política de permissões vale como autorização
 
-A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). Projeto existente não precisa mudar nada: o `permissions.yaml` antigo continua válido.
+A Constitution §9 e `safety.destructive-human-approval` mudam (ADR-0111). A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso. `remoteMutation: autonomous` é escolha da pessoa, e `--force-with-lease` em branch de trabalho roda. Com dados `confidential` ou `restricted`, leitura e escrita em serviço externo ficam limitadas à allowlist; push e deploy seguem as próprias chaves da política. Projeto existente não precisa mudar nada: o `permissions.yaml` antigo continua válido.
 
 1. Para confirmar escrita externa e publicação, use `externalServices.writes: human-approval`; `denied` nega as duas.
 2. Para negar o deploy de produção, grave `productionDeployment: denied`.
-3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, segredo mostrado na tela, `git commit -F` com segredo junto de push e teste que grava arquivo durante impasse.
+3. O hook passa a negar mais casos: `DROP`/`TRUNCATE` em qualquer comando que não seja citação, `DELETE` em `bq`, `snowsql`, `heroku pg:psql`, `mycli`, `sqlplus` e `cockroach`, segredo mostrado na tela, `git commit -F` com segredo junto de push, escrita na API do GitHub com o host em variável e teste que grava arquivo durante impasse.
 
 ## Não lançado: o hook libera ou nega
 

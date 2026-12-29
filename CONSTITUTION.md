@@ -74,9 +74,9 @@ Um gate hard ou humano não executado bloqueia. Auditoria não determinística p
 
 ## 9. Segurança e efeitos externos
 
-Segredos nunca podem aparecer em prompts, logs, commits ou respostas. Dados e ferramentas externas obedecem à política de permissões do projeto e ao princípio do menor privilégio. Dados `confidential` ou `restricted` nunca saem para serviço fora da allowlist.
+Segredos nunca podem aparecer em prompts, logs, commits ou respostas. Dados e ferramentas externas obedecem à política de permissões do projeto e ao princípio do menor privilégio. Com dados `confidential` ou `restricted`, leitura e escrita em serviço externo ficam limitadas à allowlist; push e deploy seguem as próprias chaves da política.
 
-Git local e previews podem ser autônomos quando o Charter permitir. Push, PR, escrita externa, publicação, produção, destruição e irreversibilidade exigem a política de aprovação correspondente. A política de permissões do projeto vale como autorização permanente para a escrita externa e a publicação que ela libera. Ela nunca autoriza sozinha apagar dados em banco remoto, reescrever o histórico remoto, mudar a branch padrão ou produção.
+Git local e previews podem ser autônomos quando o Charter permitir. Push, PR, escrita externa, publicação, produção, destruição e irreversibilidade exigem a política de aprovação correspondente. A política de permissões do projeto vale como autorização permanente para a escrita externa e a publicação que ela libera. A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso.
 
 Subagentes nunca recebem capacidade que o agente pai não possui.
 

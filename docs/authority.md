@@ -49,4 +49,4 @@ Não há exceção temporária (ADR-0047): mude a regra ou registre uma ADR. Mud
 
 A [Constitution](../CONSTITUTION.md) traz os princípios irrenunciáveis e `policies/core.yaml` as regras do núcleo. Os profiles ficam em `profiles/` e as regras do projeto em `.aifw/project-rules.yaml`, opcional.
 
-A política de permissões (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. Ela nunca autoriza sozinha apagar dados em banco remoto, reescrever o histórico remoto, mudar a branch padrão ou produção (Constitution §9, ADR-0111).
+A política de permissões (`.aifw/permissions.yaml`) vale como autorização permanente para a escrita externa e a publicação que libera. A política padrão não libera apagar dados em banco remoto, force push sem lease, apagar branch remota, mudar a branch padrão nem deploy de produção; só a pessoa muda isso. `remoteMutation: autonomous` é escolha da pessoa, e `--force-with-lease` em branch de trabalho roda. Com dados `confidential` ou `restricted`, leitura e escrita em serviço externo ficam limitadas à allowlist; push e deploy seguem as próprias chaves da política. (Constitution §9, ADR-0111)
