@@ -6,7 +6,7 @@ metadata:
   level: L3
   createdAt: '2026-12-29T01:26:25.888Z'
 summary: Constitution §9 e safety.destructive-human-approval passam a aceitar a política de permissões aprovada pela pessoa como autorização permanente; entram as correções dos defeitos achados pelo Merger no PR 103.
-status: draft
+status: ready
 approval:
   approvedBy: human:DarkSquash
   approvedAt: '2026-12-29T01:41:27.782Z'
